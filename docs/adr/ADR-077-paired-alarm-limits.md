@@ -50,10 +50,14 @@ pair is refused, what an edit that meets the other limit does, how a change is a
    force and shows the refusal's word and an outlined mark; a stepped one keeps the proposal before the step. Neither
    can be confirmed until a valid value is proposed.
 6. **An edit starts only on an editor on display** and bound: its package is the shown screen, no modal layer is open
-   and nothing is moving. **Every doubt cancels** and changes neither limit: cancel, `Back`, a cancelled pointer, a
-   dropped batch, a drag released off its track, focus lost or moved (to the other limit included), a press elsewhere,
-   another screen or locale, a modal layer, a running transition, a disabled control, injected time going backwards,
-   `limitIdleTimeoutMs` (60 s, provisional) without input, and either bound limit changing or being unbound.
+   and nothing is moving, and a commit key must have gone down under the same conditions. **Every doubt cancels** and
+   changes neither limit: cancel, `Back`, a cancelled pointer, a dropped batch, a drag released off its track, focus
+   moved to another control or to the other limit, focus lost by a keyboard edit, the editor declared otherwise (range,
+   unit, source), a press elsewhere, another screen or locale, a modal layer, a running transition, a disabled control,
+   injected time going backwards, `limitIdleTimeoutMs` (60 s, provisional) without input, and either bound limit
+   changing or being unbound. A pointer edit holds no keyboard focus, so an empty focus ends only an edit the keyboard
+   held and the pointer has not since taken over, as in ADR-076; a host that loses its input calls `cancel()`. Every
+   call takes the shown screen, and the declaration is compared on each.
 7. **Drawing.** The high limit is the upper band and the low one the lower, each with its word, its value in force and
    its own track. The thumb of a value in force is filled and a proposed one is an outline; the edited band is
    outlined, so the side being edited does not rest on a word alone. Cancel and Confirm are shown while an edit is

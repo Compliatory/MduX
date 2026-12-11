@@ -565,11 +565,11 @@ public:
                     perform(confirm_.pointerMove(*screen_, pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
                     held_.moved(hit ? *press : std::nullopt);
                     quantity_.pointerMove(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_);
-                    limit_.pointerMove(hit ? *press : std::nullopt, limitContext(), disabled_);
+                    limit_.pointerMove(*screen_, hit ? *press : std::nullopt, limitContext(), disabled_);
                 } else if (pointer->kind == ms::PointerKind::Up) {
                     perform(confirm_.pointerUp(*screen_, hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
                     perform(quantity_.pointerUp(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_), outcome);
-                    perform(limit_.pointerUp(hit ? *press : std::nullopt, limitContext(), disabled_), outcome);
+                    perform(limit_.pointerUp(*screen_, hit ? *press : std::nullopt, limitContext(), disabled_), outcome);
                     keyboard_.pointerReleased();
                     held_.release();
                     if (latch_.release(node, option) && hit) {
@@ -741,7 +741,7 @@ public:
             activate(*due, outcome);
         }
         quantity_.observe(*screen_, quantityContext(), disabled_);
-        limit_.observe(limitContext(), disabled_);
+        limit_.observe(*screen_, limitContext(), disabled_);
         // After the input, so that a release seen in this frame cancels a hold rather than losing the race.
         if (!partOfBatch_ || quiet) {
             perform(confirm_.advance(*screen_, confirmContext(), nowMs, disabled_), outcome);

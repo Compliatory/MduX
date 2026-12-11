@@ -84,7 +84,9 @@ public:
                      const LimitContext&               context,
                      Ineligible                        ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         press_ = Press::None;
+        keyed_ = false;  // the pointer has it now, and takes the keyboard focus to no control
         if (under.has_value() && under->limit.has_value() && (under->limit->part == LimitPart::Low || under->limit->part == LimitPart::High)) {
             const LimitSide side = under->limit->part == LimitPart::High ? LimitSide::High : LimitSide::Low;
             if (!open(owner, under->nodeId, side, context, ineligible)) {
@@ -110,8 +112,12 @@ public:
 
     /// The pointer moved over what `under` resolves to. A drag follows its own track only; leaving an answer
     /// abandons that press, not the edit.
-    void pointerMove(const std::optional<PressAction>& under, const LimitContext& context, Ineligible ineligible = {}) noexcept {
+    void pointerMove(const ScreenPackage&              owner,
+                     const std::optional<PressAction>& under,
+                     const LimitContext&               context,
+                     Ineligible                        ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfForeign(owner);
         if (press_ == Press::Drag && onTrack(under)) {
             propose(under->limit->at, context.nowMs, true);
         } else if ((press_ == Press::PointerCancel || press_ == Press::PointerConfirm) && !over(under, press_)) {
@@ -120,9 +126,15 @@ public:
     }
 
     /// The primary pointer was released over what `under` resolves to. A drag released off its track is abandoned.
-    [[nodiscard]] std::optional<LimitCommit>
-    pointerUp(const std::optional<PressAction>& under, const LimitContext& context, Ineligible ineligible = {}) noexcept {
+    [[nodiscard]] std::optional<LimitCommit> pointerUp(const ScreenPackage&              owner,
+                                                       const std::optional<PressAction>& under,
+                                                       const LimitContext&               context,
+                                                       Ineligible                        ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfForeign(owner);
+        if (!pointerPress(press_)) {
+            return std::nullopt;  // a release without its press leaves a key press as it is
+        }
         const Press pressed = std::exchange(press_, Press::None);
         if (pressed == Press::Drag) {
             if (onTrack(under)) {
@@ -132,7 +144,7 @@ public:
             }
             return std::nullopt;
         }
-        if ((pressed != Press::PointerCancel && pressed != Press::PointerConfirm) || !over(under, pressed)) {
+        if (!over(under, pressed)) {
             return std::nullopt;
         }
         if (pressed == Press::PointerCancel) {
@@ -150,19 +162,26 @@ public:
                  const LimitContext&  context,
                  Ineligible           ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         press_ = Press::None;
         if (specOf(owner, focused) == nullptr || part > 1) {
             return;
         }
         const LimitSide side = part == 1 ? LimitSide::High : LimitSide::Low;
         if (editing_ && focused == nodeId_ && owner.id == screenId_ && side == side_) {
+            keyed_ = true;
             arm(Press::KeyConfirm, context.nowMs);
             return;
         }
         cancel();
-        press_   = Press::KeyOpen;
-        pending_ = owner.find(focused)->id;
-        side_    = side;
+        // The press itself must be made on an editor on display: one begun under a layer opens nothing after it.
+        if (!onDisplay(owner, focused, context, ineligible)) {
+            return;
+        }
+        press_         = Press::KeyOpen;
+        pending_       = owner.find(focused)->id;
+        pendingScreen_ = owner.id;
+        side_          = side;
     }
 
     /// The commit key came up and the keyboard confirms part `part` of `confirmedNode`: empty where it confirms
@@ -173,13 +192,19 @@ public:
                                                    const LimitContext&  context,
                                                    Ineligible           ineligible = {}) noexcept {
         guard(context, ineligible);
-        const Press pressed = std::exchange(press_, Press::None);
-        const LimitSide side = part == 1 ? LimitSide::High : LimitSide::Low;
+        dropIfForeign(owner);
+        if (press_ != Press::KeyOpen && press_ != Press::KeyConfirm) {
+            return std::nullopt;  // a key coming up does not end a pointer's gesture
+        }
+        const Press     pressed = std::exchange(press_, Press::None);
+        const LimitSide side    = part == 1 ? LimitSide::High : LimitSide::Low;
         if (part > 1 || side != side_) {
             return std::nullopt;
         }
-        if (pressed == Press::KeyOpen && confirmedNode == pending_) {
-            static_cast<void>(open(owner, confirmedNode, side, context, ineligible));
+        if (pressed == Press::KeyOpen) {
+            if (confirmedNode == pending_ && owner.id == pendingScreen_ && open(owner, confirmedNode, side, context, ineligible)) {
+                keyed_ = true;
+            }
             return std::nullopt;
         }
         if (pressed != Press::KeyConfirm || confirmedNode != nodeId_) {
@@ -192,8 +217,8 @@ public:
         return commit();
     }
 
-    /// A caret, direction, `Back` or `Cancel` key while the focus is on part `part` of `focused`. True when the edit
-    /// consumed it, so that the host does not also move the focus. Left and down step down, right and up step up,
+    /// A caret or direction key while the focus is on part `part` of `focused`, or `Back` or `Cancel` wherever it
+    /// is: an edit a pointer made holds no focus and is dropped by them all the same. True when the edit consumed it, so that the host does not also move the focus. Left and down step down, right and up step up,
     /// `CaretHome` and `CaretEnd` go to an end of the range; each is refused where it would meet or cross the partner.
     [[nodiscard]] bool step(const ScreenPackage&   owner,
                             std::string_view       focused,
@@ -202,17 +227,18 @@ public:
                             const LimitContext&    context,
                             Ineligible             ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
+        if (editing_ && (event.key == KeyCode::Back || event.key == KeyCode::Cancel)) {
+            if (event.kind == KeyKind::Down) {
+                cancel();
+            }
+            return true;
+        }
         if (!worked(owner, focused, part)) {
             return false;
         }
         KeyEvent mapped = event;
         switch (event.key) {
-            case KeyCode::Back:
-            case KeyCode::Cancel:
-                if (event.kind == KeyKind::Down) {
-                    cancel();
-                }
-                return true;
             case KeyCode::DirectionUp:
             case KeyCode::DirectionRight: mapped.key = KeyCode::CaretRight; break;
             case KeyCode::DirectionDown:
@@ -224,6 +250,7 @@ public:
             default:                      return false;
         }
         press_ = Press::None;
+        keyed_ = true;
         // From the proposal. A step past an end of the range changes nothing, as on a slider.
         if (const auto asked = rangeKey(limitRange(spec_), proposed_, mapped); asked.has_value() && asked->has_value()) {
             propose(**asked, context.nowMs, false);
@@ -239,10 +266,12 @@ public:
                               const LimitContext&  context,
                               Ineligible           ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         if (!worked(owner, focused, part)) {
             return false;
         }
         press_ = Press::None;
+        keyed_ = true;
         if (event.kind == RotaryKind::Turn) {
             const std::int64_t asked = event.detents;
             const std::int64_t count = std::min<std::int64_t>(asked < 0 ? -asked : asked, maxDetentsPerBatch);
@@ -262,18 +291,26 @@ public:
     }
 
     /// Call once a frame with the current context, so that a stale edit is not shown.
-    void observe(const LimitContext& context, Ineligible ineligible = {}) noexcept {
+    void observe(const ScreenPackage& owner, const LimitContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
     }
 
-    /// Keyboard focus is now on part `part` of `focused`, empty for none. Focus moving elsewhere, the other limit
-    /// included, abandons the edit; losing it abandons a key press.
+    /// Keyboard focus is now on part `part` of `focused`, empty for none. Focus moving to another control or to the
+    /// other limit abandons the edit, and so does the keyboard losing the focus it had on it. An edit the keyboard
+    /// never held, or that the pointer has since taken over, is not the focus's to end: the host calls `cancel()` when
+    /// it loses the input altogether.
     void focusChanged(std::string_view focused, std::uint32_t part) noexcept {
-        if (focused.empty()) {
-            if (press_ == Press::KeyOpen || press_ == Press::KeyConfirm) {
-                press_ = Press::None;
-            }
-        } else if (editing_ && (focused != nodeId_ || part != static_cast<std::uint32_t>(side_))) {
+        const bool same = part == static_cast<std::uint32_t>(side_);
+        if (press_ == Press::KeyOpen && (focused != pending_ || !same)) {
+            press_ = Press::None;
+        }
+        if (!editing_) {
+            return;
+        }
+        if (focused == nodeId_ && same) {
+            keyed_ = true;
+        } else if (!focused.empty() || keyed_) {
             cancel();
         }
     }
@@ -284,6 +321,8 @@ public:
         editing_  = false;
         crossed_  = false;
         press_    = Press::None;
+        keyed_    = false;
+        side_     = LimitSide::Low;
         proposed_ = 0;
         low_      = 0;
         high_     = 0;
@@ -291,6 +330,7 @@ public:
         nodeId_   = {};
         screenId_ = {};
         pending_  = {};
+        pendingScreen_ = {};
         locale_.fill('\0');
         localeLength_ = 0;
     }
@@ -359,13 +399,11 @@ private:
             lastInputMs_ = context.nowMs;
             return true;
         }
-        const LimitSpec* const spec = specOf(owner, nodeId);
-        const LimitSlot* const slot = pairOf(context, nodeId);
-        if (spec == nullptr || slot == nullptr || context.screen != owner.id || !context.layer.empty() || context.moving
-            || std::ranges::contains(ineligible, nodeId) || context.locale.size() > locale_.size()
-            || !checkLimitPair(*spec, slot->low, slot->high).has_value()) {
+        if (!onDisplay(owner, nodeId, context, ineligible)) {
             return false;
         }
+        const LimitSpec* const spec = specOf(owner, nodeId);
+        const LimitSlot* const slot = pairOf(context, nodeId);
         cancel();
         editing_  = true;
         spec_     = *spec;
@@ -380,6 +418,39 @@ private:
         stagedMs_     = context.nowMs;
         lastInputMs_  = context.nowMs;
         return true;
+    }
+
+    /// Whether `nodeId` is an editor shown, answering and holding a pair it can show.
+    [[nodiscard]] bool onDisplay(const ScreenPackage& owner, std::string_view nodeId, const LimitContext& context, Ineligible ineligible) const noexcept {
+        const LimitSpec* const spec = specOf(owner, nodeId);
+        const LimitSlot* const slot = pairOf(context, nodeId);
+        return spec != nullptr && slot != nullptr && context.screen == owner.id && context.layer.empty() && !context.moving
+               && !std::ranges::contains(ineligible, nodeId) && context.locale.size() <= locale_.size()
+               && checkLimitPair(*spec, slot->low, slot->high).has_value();
+    }
+
+    [[nodiscard]] static bool pointerPress(Press press) noexcept {
+        return press == Press::Drag || press == Press::PointerCancel || press == Press::PointerConfirm;
+    }
+
+    /// Cancels an edit met by a call for another screen than the one it was made on.
+    void dropIfForeign(const ScreenPackage& owner) noexcept {
+        if (editing_ && owner.id != screenId_) {
+            cancel();
+        }
+        dropIfRedeclared(owner);
+    }
+
+    /// Cancels an edit whose own screen no longer declares the editor as it was when the edit started: a value
+    /// proposed against another range, unit or source is not that editor's.
+    void dropIfRedeclared(const ScreenPackage& owner) noexcept {
+        if (!editing_ || owner.id != screenId_) {
+            return;
+        }
+        const LimitSpec* const spec = specOf(owner, nodeId_);
+        if (spec == nullptr || !(*spec == spec_)) {
+            cancel();
+        }
     }
 
     /// Takes `value` as the proposal, or refuses it where it would meet or cross the partner. A refused drag proposes
@@ -419,6 +490,11 @@ private:
         }
         if (stale) {
             cancel();
+        }
+        if (press_ == Press::KeyOpen
+            && (context.screen != pendingScreen_ || !context.layer.empty() || context.moving || context.nowMs < lastMs_
+                || std::ranges::contains(ineligible, pending_))) {
+            press_ = Press::None;
         }
         lastMs_ = context.nowMs;
     }
@@ -463,6 +539,8 @@ private:
     std::string_view          screenId_{};
     std::string_view          nodeId_{};
     std::string_view          pending_{};  ///< the editor a key press is opening, in the package's storage
+    std::string_view          pendingScreen_{};
+    bool                      keyed_{false};  ///< the keyboard focus has been on the edit since the pointer last was
     std::int64_t              proposed_{0};
     std::int64_t              low_{0};     ///< the pair in force when the edit began
     std::int64_t              high_{0};

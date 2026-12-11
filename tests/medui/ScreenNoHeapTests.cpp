@@ -915,10 +915,10 @@ const mdux::spec::Register limitsAllocateNothing{
                           };
                           draw();
                           entry.pointerDown(limitScreen, press(ms::LimitPart::High, 60), at(0));
-                          static_cast<void>(entry.pointerUp(press(ms::LimitPart::High, 60), at(0)));
+                          static_cast<void>(entry.pointerUp(limitScreen, press(ms::LimitPart::High, 60), at(0)));
                           draw();  // refused: below the low limit
                           entry.pointerDown(limitScreen, press(ms::LimitPart::High, 200), at(10));
-                          static_cast<void>(entry.pointerUp(press(ms::LimitPart::High, 200), at(10)));
+                          static_cast<void>(entry.pointerUp(limitScreen, press(ms::LimitPart::High, 200), at(10)));
                           draw();
                           static_cast<void>(entry.rotate(limitScreen, "limits", 1, {.kind = ms::RotaryKind::Turn, .detents = 2}, at(20)));
                           static_cast<void>(entry.step(limitScreen, "limits", 1, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionDown}, at(20)));

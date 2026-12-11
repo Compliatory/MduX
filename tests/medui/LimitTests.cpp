@@ -57,13 +57,13 @@ constexpr std::array<ms::LimitSlot, 1> inForce{ms::LimitSlot{.nodeId = "pressure
 [[nodiscard]] ms::LimitEntry staged(ms::LimitPart part, std::int64_t value, std::uint64_t nowMs = 1000) {
     ms::LimitEntry entry;
     entry.pointerDown(screen, on(part, value), at(nowMs));
-    static_cast<void>(entry.pointerUp(on(part, value), at(nowMs)));
+    static_cast<void>(entry.pointerUp(screen, on(part, value), at(nowMs)));
     return entry;
 }
 
 [[nodiscard]] std::optional<ms::LimitCommit> confirm(ms::LimitEntry& entry, std::uint64_t nowMs = 2000) {
     entry.pointerDown(screen, on(ms::LimitPart::Confirm), at(nowMs));
-    return entry.pointerUp(on(ms::LimitPart::Confirm), at(nowMs + 20));
+    return entry.pointerUp(screen, on(ms::LimitPart::Confirm), at(nowMs + 20));
 }
 
 [[nodiscard]] ms::KeyEvent keyDown(ms::KeyCode code) {
@@ -209,7 +209,7 @@ const mdux::spec::Register limitAbandoned{
                           checks.expect(!confirm(entry, 90000).has_value(), "and a confirm commits nothing");
                       };
                       const auto observed = [](ms::LimitContext context, std::span<const std::string_view> off = {}) {
-                          return [context, off](ms::LimitEntry& e) { e.observe(context, off); };
+                          return [context, off](ms::LimitEntry& e) { e.observe(screen, context, off); };
                       };
                       abandoned("cancel", [](ms::LimitEntry& e) { e.cancel(); });
                       abandoned("focus moving", [](ms::LimitEntry& e) { e.focusChanged("other", 0); });
@@ -220,11 +220,11 @@ const mdux::spec::Register limitAbandoned{
                       });
                       abandoned("the cancel answer", [](ms::LimitEntry& e) {
                           e.pointerDown(screen, on(ms::LimitPart::Cancel), at(1100));
-                          static_cast<void>(e.pointerUp(on(ms::LimitPart::Cancel), at(1120)));
+                          static_cast<void>(e.pointerUp(screen, on(ms::LimitPart::Cancel), at(1120)));
                       });
                       abandoned("a drag released off its track", [](ms::LimitEntry& e) {
                           e.pointerDown(screen, on(ms::LimitPart::High, 200), at(1100));
-                          static_cast<void>(e.pointerUp(on(ms::LimitPart::Low, 100), at(1120)));
+                          static_cast<void>(e.pointerUp(screen, on(ms::LimitPart::Low, 100), at(1120)));
                       });
                       ms::LimitContext changed = at(1100);
                       changed.screen           = "other";
@@ -252,6 +252,96 @@ const mdux::spec::Register limitAbandoned{
             .Execute();
     }};
 
+const mdux::spec::Register limitKeyboardAndPointer{
+    "Losing the keyboard, a redeclared editor and stray releases end an edit or leave it alone as they should",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-limit-lost-keyboard")
+            .Given("edits made by keys and by pointer", [] {})
+            .When("the focus is lost, the editor is declared otherwise or an unrelated release arrives", [] {})
+            .Then("a keyboard edit ends with the focus, a pointer edit survives it, and nothing is confirmed against another declaration",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      ms::LimitEntry keyed = opened(1);
+                      static_cast<void>(keyed.step(screen, "pressure", 1, keyDown(ms::KeyCode::DirectionUp), at(1100)));
+                      keyed.focusChanged("", 0);
+                      checks.expect(!keyed.view().editing, "focus lost ends a keyboard edit");
+                      checks.expect(!confirm(keyed).has_value(), "and nothing confirms it");
+
+                      ms::LimitEntry touched = staged(ms::LimitPart::High, 200);
+                      touched.focusChanged("", 0);
+                      checks.expect(touched.view().editing, "a pointer edit holds no focus to lose");
+                      touched.keyDown(screen, "pressure", 1, at(2000));
+                      touched.focusChanged("", 0);
+                      checks.expect(!touched.view().editing, "once the keyboard has it, losing the focus ends it");
+
+                      ms::LimitEntry taken = opened(1);
+                      taken.pointerDown(screen, on(ms::LimitPart::High, 200), at(1500));
+                      static_cast<void>(taken.pointerUp(screen, on(ms::LimitPart::High, 200), at(1500)));
+                      taken.focusChanged("", 0);
+                      checks.expect(taken.view().editing, "the pointer taking it over keeps it");
+                      checks.expect(taken.step(screen, "", 0, keyDown(ms::KeyCode::Back), at(1600)) && !taken.view().editing,
+                                    "Back drops a pointer edit though nothing is focused");
+
+                      ms::LimitContext covered = at(1000);
+                      covered.layer            = "dialog";
+                      ms::LimitEntry late;
+                      late.keyDown(screen, "pressure", 1, covered);
+                      static_cast<void>(late.keyUp(screen, "pressure", 1, at(1100)));
+                      checks.expect(!late.view().editing, "a key pressed under a layer opens nothing after it");
+
+                      ms::LimitEntry moved;
+                      moved.keyDown(screen, "pressure", 1, at(1000));
+                      moved.focusChanged("pressure", 0);
+                      static_cast<void>(moved.keyUp(screen, "pressure", 1, at(1100)));
+                      checks.expect(!moved.view().editing, "nor one the focus has left");
+
+                      ms::LimitEntry dragged;
+                      dragged.pointerDown(screen, on(ms::LimitPart::High, 200), at(1000));
+                      static_cast<void>(dragged.keyUp(screen, "", 0, at(1010)));
+                      static_cast<void>(dragged.pointerUp(screen, on(ms::LimitPart::Low, 100), at(1020)));
+                      checks.expect(!dragged.view().editing, "a key coming up does not swallow the end of a drag");
+
+                      for (const std::string_view what : {"range", "unit", "source"}) {
+                          ms::LimitSpec other = pressure;
+                          if (what == "range") {
+                              other.maximum = 300;
+                          } else if (what == "unit") {
+                              other.unitId = "kPa";
+                          } else {
+                              other.highSource = "alarm.other";
+                          }
+                          const std::array<ms::CompiledNode, 1> redeclared{ms::CompiledNode{.id = "pressure", .bounds = area, .payload = other}};
+                          const ms::ScreenPackage               again{.id            = "limits",
+                                                                      .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                      .surfaceWidth  = 400,
+                                                                      .surfaceHeight = 480,
+                                                                      .nodes         = redeclared};
+                          ms::LimitEntry released = staged(ms::LimitPart::High, 200);
+                          released.pointerDown(screen, on(ms::LimitPart::Confirm), at(2000));
+                          checks.expect(!released.pointerUp(again, on(ms::LimitPart::Confirm), at(2020)).has_value() && !released.view().editing,
+                                        std::format("a release after the {} changed confirms nothing", what));
+                          ms::LimitEntry entered = staged(ms::LimitPart::High, 200);
+                          entered.keyDown(screen, "pressure", 1, at(2000));
+                          checks.expect(!entered.keyUp(again, "pressure", 1, at(2020)).has_value() && !entered.view().editing,
+                                        std::format("nor a key after the {} changed", what));
+                          ms::LimitEntry watched = staged(ms::LimitPart::High, 200);
+                          watched.observe(again, at(1100));
+                          checks.expect(!watched.view().editing, "and the next frame no longer shows it");
+                      }
+
+                      const ms::ScreenPackage elsewhere{
+                          .id = "elsewhere", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = nodes};
+                      ms::LimitEntry foreign = staged(ms::LimitPart::High, 200);
+                      foreign.keyDown(screen, "pressure", 1, at(2000));
+                      checks.expect(!foreign.keyUp(elsewhere, "pressure", 1, at(2020)).has_value() && !foreign.view().editing,
+                                    "a key released on another package confirms nothing");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register limitShownOnly{
     "An edit starts only on an editor that is on display",
     "evidence-unit",
@@ -271,8 +361,8 @@ const mdux::spec::Register limitShownOnly{
                       for (ms::LimitContext context : {covered, away, moving, at(1000, {})}) {
                           ms::LimitEntry entry;
                           entry.pointerDown(screen, on(ms::LimitPart::High, 200), context);
-                          entry.pointerMove(on(ms::LimitPart::High, 205), context);
-                          static_cast<void>(entry.pointerUp(on(ms::LimitPart::High, 205), context));
+                          entry.pointerMove(screen, on(ms::LimitPart::High, 205), context);
+                          static_cast<void>(entry.pointerUp(screen, on(ms::LimitPart::High, 205), context));
                           checks.expect(!entry.view().editing, "a press starts nothing");
                           entry.keyDown(screen, "pressure", 1, context);
                           static_cast<void>(entry.keyUp(screen, "pressure", 1, context));
@@ -280,14 +370,14 @@ const mdux::spec::Register limitShownOnly{
                           checks.expect(!entry.step(screen, "pressure", 1, keyDown(ms::KeyCode::DirectionUp), context), "nor a direction");
                           context.nowMs = 3000;
                           entry.pointerDown(screen, on(ms::LimitPart::Confirm), context);
-                          checks.expect(!entry.pointerUp(on(ms::LimitPart::Confirm), context).has_value(), "nothing is committed");
+                          checks.expect(!entry.pointerUp(screen, on(ms::LimitPart::Confirm), context).has_value(), "nothing is committed");
                       }
                       // The same ids resolved on a package that is not the one the edit was started on.
                       const ms::ScreenPackage elsewhere{
                           .id = "elsewhere", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = nodes};
                       ms::LimitEntry entry = staged(ms::LimitPart::High, 200);
                       entry.pointerDown(elsewhere, on(ms::LimitPart::Confirm), at(2000));
-                      checks.expect(!entry.pointerUp(on(ms::LimitPart::Confirm), at(2020)).has_value() && !entry.view().editing,
+                      checks.expect(!entry.pointerUp(elsewhere, on(ms::LimitPart::Confirm), at(2020)).has_value() && !entry.view().editing,
                                     "a press on another package abandons the edit");
                       checks.raise();
                   })
@@ -313,10 +403,10 @@ const mdux::spec::Register limitGestures{
 
                       ms::LimitEntry slid = staged(ms::LimitPart::High, 200);
                       slid.pointerDown(screen, on(ms::LimitPart::Confirm), at(2000));
-                      slid.pointerMove(std::nullopt, at(2010));
-                      slid.pointerMove(on(ms::LimitPart::Confirm), at(2020));
-                      checks.expect(!slid.pointerUp(on(ms::LimitPart::Confirm), at(2030)).has_value(), "a press that left the answer is gone");
-                      checks.expect(!slid.pointerUp(on(ms::LimitPart::Confirm), at(2200)).has_value() && slid.view().editing,
+                      slid.pointerMove(screen, std::nullopt, at(2010));
+                      slid.pointerMove(screen, on(ms::LimitPart::Confirm), at(2020));
+                      checks.expect(!slid.pointerUp(screen, on(ms::LimitPart::Confirm), at(2030)).has_value(), "a press that left the answer is gone");
+                      checks.expect(!slid.pointerUp(screen, on(ms::LimitPart::Confirm), at(2200)).has_value() && slid.view().editing,
                                     "a release alone confirms nothing");
 
                       ms::LimitEntry keyed = opened(1);
