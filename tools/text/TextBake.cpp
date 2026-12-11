@@ -2678,14 +2678,17 @@ struct ShapingSource {
         }
         // Only a package that bakes kerning has a pair a mark could stand between; its report says which table they came from.
         if (!font.package.kerning.empty()) {
-            kerning = gpos::Kerning::parse(chain.front(), error);
-            if (!kerning.has_value()) {
-                return refuse(std::format("'{}': {}", input.path, error));
-            }
+            // The report says which source the pairs came from, and only that one is read: the other is not this
+            // package's kerning, and a malformed table of it is not a reason to refuse the line.
             const json::Value* baked  = bake->options.find("kerning");
             const json::Value* source = baked != nullptr && baked->kind() == json::Value::Kind::Object ? baked->find("source") : nullptr;
+            std::optional<gpos::KernSource> only;
             if (source != nullptr) {
-                kerning->use(source->asString().value_or("") == "kern" ? gpos::KernSource::Legacy : gpos::KernSource::Gpos);
+                only = source->asString().value_or("") == "kern" ? gpos::KernSource::Legacy : gpos::KernSource::Gpos;
+            }
+            kerning = gpos::Kerning::parse(chain.front(), error, only);
+            if (!kerning.has_value()) {
+                return refuse(std::format("'{}': {}", input.path, error));
             }
         }
     }
@@ -2905,7 +2908,14 @@ std::optional<KerningPlan> planKerning(std::span<const std::byte> face, const Fo
         return plan;
     }
     std::string error;
-    const auto  kerning = gpos::Kerning::parse(face, error);
+    // A recipe that chose a source has the other left unread: its malformation is not this bake's concern.
+    std::optional<gpos::KernSource> only;
+    if (spec.kerningSource == "gpos") {
+        only = gpos::KernSource::Gpos;
+    } else if (spec.kerningSource == "kern") {
+        only = gpos::KernSource::Legacy;
+    }
+    const auto  kerning = gpos::Kerning::parse(face, error, only);
     if (!kerning.has_value()) {
         report(diagnostics, std::string{recipePath}, 0, kerningUnusable, std::format("the kerning of the font cannot be read: {}", error),
                "A font whose kern tables are malformed is not baked: nothing is skipped silently. [kerning] source = \"none\" bakes no "
@@ -3233,20 +3243,25 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             // between letters of one script run, as the font's own lookups would find them.
             if (next < items.size() && !items[i].substituted && !items[next].substituted && runOf[i] == runOf[next]) {
                 const std::int16_t kerned = font.kerningFor(point, items[next].point);
-                if (kerned != 0 && next > i + 1) {
+                // A glyph a fallback face draws has a number in that face, which the first face's lookups cannot judge.
+                const bool foreign = anchors != nullptr && (anchors->foreign.contains(point) || anchors->foreign.contains(items[next].point));
+                if (next > i + 1 && !foreign) {
                     // Marks between the two: the font kerns across them only where its lookups skip them (ADR-086 D4).
+                    // Judged per lookup whatever the sum is: two lookups that cancel adjacent may differ across a mark.
                     std::vector<std::uint16_t> between;
                     for (std::size_t m = i + 1; m < next; ++m) {
                         between.push_back(items[m].glyph->glyphIndex);
                     }
                     const gpos::Kerning* kerning = shaping.kerning();
                     if (kerning == nullptr) {
-                        fail(kerningAcrossMark,
-                             std::format("has U+{:04X} and U+{:04X} kerned by {} with a mark between them, and no font file to say whether it kerns across it",
-                                         value, static_cast<std::uint32_t>(items[next].point), kerned),
-                             "Write the pair without the mark between, or bake the string from a font package with its report.");
+                        if (kerned != 0) {
+                            fail(kerningAcrossMark,
+                                 std::format("has U+{:04X} and U+{:04X} kerned by {} with a mark between them, and no font file to say whether it kerns across it",
+                                             value, static_cast<std::uint32_t>(items[next].point), kerned),
+                                 "Write the pair without the mark between, or bake the string from a font package with its report.");
+                        }
                     } else {
-                        switch (kerning->crossing(static_cast<gpos::Script>(runOf[i]), between)) {
+                        switch (kerning->crossing(static_cast<gpos::Script>(runOf[i]), glyph->glyphIndex, items[next].glyph->glyphIndex, between)) {
                             case gpos::Kerning::Crossing::Passes:
                                 line.pen += kerned;
                                 break;
@@ -3254,8 +3269,8 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
                                 break;  // the font kerns nothing across it, and so neither does this line
                             case gpos::Kerning::Crossing::Mixed:
                                 fail(kerningAcrossMark,
-                                     std::format("has U+{:04X} and U+{:04X} kerned by {} with a mark between them that only some of the font's kern lookups skip",
-                                                 value, static_cast<std::uint32_t>(items[next].point), kerned),
+                                     std::format("has U+{:04X} and U+{:04X} with a mark between them that only some of the font's kern lookups, which hold the pair, skip",
+                                                 value, static_cast<std::uint32_t>(items[next].point)),
                                      "No single adjustment is the font's: write the pair without the mark between.");
                                 break;
                         }

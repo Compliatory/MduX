@@ -111,8 +111,11 @@ enum class KernSource : std::uint8_t {
  */
 class Kerning {
 public:
-    /// Reads `font` (a whole sfnt file). A font with neither source parses to `KernSource::None`.
-    [[nodiscard]] static std::optional<Kerning> parse(std::span<const std::byte> font, std::string& error);
+    /// Reads `font` (a whole sfnt file). A font with neither source parses to `KernSource::None`. With `only`, the other
+    /// source is not read or validated at all (a recipe that chose one is not blocked by the other's malformation); its
+    /// presence is still recorded by `hasLegacy()`.
+    [[nodiscard]] static std::optional<Kerning> parse(std::span<const std::byte> font, std::string& error,
+                                                      std::optional<KernSource> only = std::nullopt);
 
     [[nodiscard]] KernSource source() const noexcept {
         return source_;
@@ -152,8 +155,10 @@ public:
         Mixed,    ///< some do and some do not: no single number is the font's answer
     };
 
-    /// The legacy table, which has no skip flags, blocks at any glyph between.
-    [[nodiscard]] Crossing crossing(Script script, std::span<const std::uint16_t> marks) const;
+    /// What `marks` between `first` and `second` do to this pair, judged lookup by lookup over the lookups that hold the
+    /// pair (so two lookups that cancel in the sum are still two answers). No lookup holding it: `Passes`. The legacy
+    /// table, which has no skip flags, blocks at any glyph between.
+    [[nodiscard]] Crossing crossing(Script script, std::uint16_t first, std::uint16_t second, std::span<const std::uint16_t> marks) const;
 
 private:
     struct Value {
@@ -179,6 +184,9 @@ private:
         bool                                                            overriding{false};
         std::map<std::pair<std::uint16_t, std::uint16_t>, std::int16_t> pairs;
     };
+
+    /// The value of `lookup` for the pair, null when it skips an endpoint or no subtable holds it.
+    [[nodiscard]] const Value* find(const Lookup& lookup, std::uint16_t first, std::uint16_t second) const;
 
     /// What the lookups at `indices` say about the pair.
     [[nodiscard]] KernValue evaluate(const std::vector<std::size_t>& indices, std::uint16_t first, std::uint16_t second) const;

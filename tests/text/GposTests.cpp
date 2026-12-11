@@ -840,7 +840,7 @@ const mdux::spec::Register kernCrossing{
                           const auto kerning = gpos::Kerning::parse(
                               asBytes(kernFont(std::move(lookups), oneScript("latn", {0}), std::move(kern), gdefTable({{1, 1}, {2, 1}, {3, 1}, {7, 3}}, {}, {{9}}))), why);
                           Assertions::require(kerning.has_value(), "parses: {}", why);
-                          return kerning->crossing(gpos::Script::Latin, mark);
+                          return kerning->crossing(gpos::Script::Latin, 2, 3, mark);
                       };
                       using Crossing = gpos::Kerning::Crossing;
                       checks.expect(crossing({{2, {f1}, 0x0008}, {2, {f1}, 0x0008}}) == Crossing::Passes, "every lookup ignores marks");
@@ -1234,6 +1234,9 @@ struct Repository {
         write("differ", squareKern({{2, {avGpos}}}, legacyKern({{2, 3, -90}})));
         write("legacyextra", squareKern({{2, {avGpos}}}, legacyKern({{2, 3, -100}, {4, 5, -45}})));
         write("yadvance", squareKern({{2, {pairFormat1({{2, {{3, {0x000C, {-100, 5}}}}}}, 0x000C)}}}, std::nullopt));
+        // One source is sound and the other is not, so a recipe that chooses the sound one must not be blocked by the other.
+        write("badkern", squareKern({{2, {avGpos}}}, Bytes{0x00, 0x05, 0x00, 0x00}));
+        write("badgpos", squareKern({{3, {cursivePos({{2, {{0, 0}}, {{600, 0}}}})}}}, legacyKern(av)));
         write("cursivelookup", squareKern({{3, {cursivePos({{2, {{0, 0}}, {{600, 0}}}})}}}, std::nullopt));
         std::filesystem::copy_file(std::filesystem::path{MDUX_REPO_ROOT} / "recipes/font/noto-sans/NotoSans-Regular.ttf", root / "recipes/font/noto.ttf");
     }
@@ -1364,6 +1367,16 @@ const mdux::spec::Register kerningBake{
                       checks.expect(bakedPairs(*none.outputs).empty() && kernReport(*none.outputs).source == "none" && kernReport(*none.outputs).legacy == "unread",
                                     "choosing none: no pairs, and the report says so");
 
+                      // A recipe that chose a source never consults the other: its malformation is not this bake's concern.
+                      checks.expect(baked("badkern").code == "TXT055", "an unchosen malformed kern table still stops an automatic choice: " + baked("badkern").code);
+                      const Result goodGpos = baked("badkern", "[kerning]\nsource = \"gpos\"\n");
+                      Assertions::require(goodGpos.outputs.has_value(), "choosing GPOS bakes beside a malformed kern table: {} {}", goodGpos.code, goodGpos.message);
+                      checks.expect(bakedPairs(*goodGpos.outputs) == av && kernReport(*goodGpos.outputs).source == "GPOS" && kernReport(*goodGpos.outputs).legacy == "ignored",
+                                    "GPOS chosen: its pair, and the unread table stated as ignored");
+                      checks.expect(baked("badgpos").code == "TXT055", "an unchosen unreadable GPOS kern feature still stops an automatic choice: " + baked("badgpos").code);
+                      const Result goodKern = baked("badgpos", "[kerning]\nsource = \"kern\"\n");
+                      Assertions::require(goodKern.outputs.has_value(), "choosing kern bakes beside an unreadable GPOS feature: {} {}", goodKern.code, goodKern.message);
+                      checks.expect(bakedPairs(*goodKern.outputs) == av && kernReport(*goodKern.outputs).source == "kern", "kern chosen: its pair");
                       // A record that moves more than the first glyph's advance is not a pair adjustment.
                       const Result moved = baked("yadvance");
                       checks.expect(!moved.outputs.has_value() && moved.code == "TXT055" && moved.message.find("U+0041 U+0056") != std::string::npos,
@@ -1513,6 +1526,50 @@ const mdux::spec::Register committedKerning{
                           ++packages;
                       }
                       checks.expect(packages == 7 && pairsSeen > 1000, std::format("{} packages hold {} pairs", packages, pairsSeen));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register kernPerLookup{
+    "A pair two lookups cancel adjacent is still judged lookup by lookup across a mark, and a chosen source leaves the other unread", "evidence-unit", [] {
+        return speclab::Test("gpos-kern-per-lookup")
+            .Given("two lookups that kern A V by -100 and +100, one skipping marks and one not, and fonts with one unsound source", [] {})
+            .When("the pair is evaluated adjacent and across a mark, and the fonts are read with a source chosen", [] {})
+            .Then("the sum is zero but the mark is Mixed, and the unchosen table is never read",
+                  [] {
+                      mdux::spec::Checks checks;
+                      std::string        why;
+                      const Bytes        minus = pairFormat1({{2, {{3, xAdvance(-100)}}}});
+                      const Bytes        plus  = pairFormat1({{2, {{3, xAdvance(100)}}}});
+                      const std::array<std::uint16_t, 1> mark{7};
+                      using Crossing = gpos::Kerning::Crossing;
+                      const auto parse = [&](std::vector<Lookup> lookups) {
+                          const auto kerning = gpos::Kerning::parse(asBytes(kernFont(std::move(lookups))), why);
+                          Assertions::require(kerning.has_value(), "parses: {}", why);
+                          return *kerning;
+                      };
+                      const auto cancelling = parse({{2, {minus}, 0x0008}, {2, {plus}, 0x0000}});
+                      checks.expect(cancelling.gpos(gpos::Script::Latin, 2, 3).value == 0 && cancelling.gpos(gpos::Script::Latin, 2, 3).matched, "adjacent, the two sum to nothing");
+                      checks.expect(cancelling.crossing(gpos::Script::Latin, 2, 3, mark) == Crossing::Mixed, "across a mark that only one skips, there is no single answer");
+                      checks.expect(parse({{2, {minus}, 0x0008}, {2, {plus}, 0x0008}}).crossing(gpos::Script::Latin, 2, 3, mark) == Crossing::Passes, "both skip it");
+                      checks.expect(parse({{2, {minus}, 0x0000}, {2, {plus}, 0x0000}}).crossing(gpos::Script::Latin, 2, 3, mark) == Crossing::Blocked, "neither does");
+                      checks.expect(cancelling.crossing(gpos::Script::Latin, 3, 2, mark) == Crossing::Passes, "a pair no lookup holds has nothing to cross");
+
+                      // One source chosen: the other is not read, whatever its state, and is still noted when present.
+                      const Bytes        av   = pairFormat1({{2, {{3, xAdvance(-100)}}}});
+                      const Bytes        badKern{0x00, 0x05, 0x00, 0x00};
+                      const Bytes        bothFont = squareKern({{2, {av}}}, badKern);
+                      const auto         both     = asBytes(bothFont);
+                      checks.expect(!gpos::Kerning::parse(both, why).has_value(), "unchosen, a malformed kern table is refused");
+                      const auto gposOnly = gpos::Kerning::parse(both, why, gpos::KernSource::Gpos);
+                      checks.expect(gposOnly.has_value() && gposOnly->source() == gpos::KernSource::Gpos && gposOnly->hasLegacy(), "chosen GPOS: read, the kern table noted");
+                      const Bytes badFont = squareKern({{3, {cursivePos({{2, {{0, 0}}, {{600, 0}}}})}}}, legacyKern({{2, 3, -100}}));
+                      const auto  badGpos = asBytes(badFont);
+                      checks.expect(!gpos::Kerning::parse(badGpos, why).has_value(), "unchosen, an unlisted lookup type is refused");
+                      const auto kernOnly = gpos::Kerning::parse(badGpos, why, gpos::KernSource::Legacy);
+                      checks.expect(kernOnly.has_value() && kernOnly->source() == gpos::KernSource::Legacy && kernOnly->legacy(2, 3).value == -100,
+                                    "chosen kern: read, the GPOS feature not");
                       checks.raise();
                   })
             .Execute();

@@ -383,7 +383,7 @@ std::optional<Offset> MarkPositioning::offset(Script script, Target target, std:
 // Pair kerning
 // ---------------------------------------------------------------------------
 
-std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::string& error) {
+std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::string& error, std::optional<KernSource> only) {
     const auto fail = [&error](std::string message) -> std::optional<Kerning> {
         error = std::move(message);
         return std::nullopt;
@@ -396,11 +396,12 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
     result.definitions_ = *definitions;
     Budget budget;
 
+    // A source the recipe did not choose is not consulted: a malformed table of it does not block the bake.
     const auto gpos = otlayout::table(font, "GPOS");
-    if (!gpos.has_value()) {
+    if (!gpos.has_value() && only != KernSource::Legacy) {
         return fail("the GPOS table runs past the end of the font");
     }
-    if (!gpos->empty()) {
+    if (only != KernSource::Legacy && !gpos->empty()) {
         const Reader r{*gpos};
         if (r.u16(0) != 1) {
             return fail("the GPOS table has a version this baker does not read");
@@ -556,6 +557,10 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
 
     // The legacy `kern` table: version 0, horizontal format 0 subtables.
     const auto kernTable = otlayout::table(font, "kern");
+    if (only == KernSource::Gpos) {
+        result.legacyPresent_ = kernTable.has_value() && !kernTable->empty();  // noted, not read
+        return result;
+    }
     if (!kernTable.has_value()) {
         return fail("the kern table runs past the end of the font");
     }
@@ -607,43 +612,44 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
     return result;
 }
 
+const Kerning::Value* Kerning::find(const Lookup& lookup, std::uint16_t first, std::uint16_t second) const {
+    // A lookup that skips either glyph of the pair (by IgnoreBaseGlyphs, IgnoreLigatures, IgnoreMarks, a mark
+    // filtering set or an attachment class) never pairs them: it starts on neither a skipped first glyph nor,
+    // adjacent, a skipped second one. Parse refused a font that needs GDEF classes and has none (ADR-086 D5).
+    if (definitions_.skips(lookup.flags, lookup.markSet, first) || definitions_.skips(lookup.flags, lookup.markSet, second)) {
+        return nullptr;
+    }
+    for (const PairSubtable& table : lookup.subtables) {
+        if (!table.covered.contains(first)) {
+            continue;
+        }
+        if (table.format == 1) {
+            if (const auto found = table.pairs.find({first, second}); found != table.pairs.end()) {
+                return &found->second;
+            }
+        } else {
+            const auto a = table.firstClass.find(first);
+            const auto b = table.secondClass.find(second);
+            const std::size_t one = a == table.firstClass.end() ? 0 : a->second;
+            const std::size_t two = b == table.secondClass.end() ? 0 : b->second;
+            if (one < table.firstClasses && two < table.secondClasses) {
+                return &table.matrix[one * table.secondClasses + two];
+            }
+        }
+        // this subtable does not hold the pair; the next may
+    }
+    return nullptr;  // the first subtable of a lookup that holds the pair ends the lookup
+}
+
 KernValue Kerning::evaluate(const std::vector<std::size_t>& indices, std::uint16_t first, std::uint16_t second) const {
     KernValue result;
     for (const std::size_t index : indices) {
-        const Lookup& lookup = lookupTable_[index];
-        // A lookup that skips either glyph of the pair (by IgnoreBaseGlyphs, IgnoreLigatures, IgnoreMarks, a mark
-        // filtering set or an attachment class) never pairs them: it starts on neither a skipped first glyph nor,
-        // adjacent, a skipped second one. Parse refused a font that needs GDEF classes and has none (ADR-086 D5).
-        if (definitions_.skips(lookup.flags, lookup.markSet, first) || definitions_.skips(lookup.flags, lookup.markSet, second)) {
-            continue;
-        }
-        for (const PairSubtable& table : lookup.subtables) {
-            if (!table.covered.contains(first)) {
-                continue;
-            }
-            const Value* value = nullptr;
-            if (table.format == 1) {
-                if (const auto found = table.pairs.find({first, second}); found != table.pairs.end()) {
-                    value = &found->second;
-                }
-            } else {
-                const auto a = table.firstClass.find(first);
-                const auto b = table.secondClass.find(second);
-                const std::size_t one = a == table.firstClass.end() ? 0 : a->second;
-                const std::size_t two = b == table.secondClass.end() ? 0 : b->second;
-                if (one < table.firstClasses && two < table.secondClasses) {
-                    value = &table.matrix[one * table.secondClasses + two];
-                }
-            }
-            if (value == nullptr) {
-                continue;  // this subtable does not hold the pair; the next may
-            }
+        if (const Value* value = find(lookupTable_[index], first, second); value != nullptr) {
             result.matched = true;
             result.value += value->xAdvance;
             if (!value->plain) {
                 result.unrepresentable = true;
             }
-            break;  // the first subtable of a lookup that holds the pair ends the lookup
         }
     }
     return result;
@@ -678,22 +684,27 @@ KernValue Kerning::adjustment(Script script, std::uint16_t first, std::uint16_t 
     return {};
 }
 
-Kerning::Crossing Kerning::crossing(Script script, std::span<const std::uint16_t> marks) const {
+Kerning::Crossing Kerning::crossing(Script script, std::uint16_t first, std::uint16_t second, std::span<const std::uint16_t> marks) const {
     if (source_ == KernSource::None) {
         return Crossing::Passes;
     }
     if (source_ == KernSource::Legacy) {
         return Crossing::Blocked;
     }
+    // Lookup by lookup, never netted: two lookups that cancel in the adjacent sum are still two answers across a mark.
+    std::size_t holding = 0;
     std::size_t passing = 0;
-    const auto& indices = scriptLookups_[static_cast<std::size_t>(script)];
-    for (const std::size_t index : indices) {
+    for (const std::size_t index : scriptLookups_[static_cast<std::size_t>(script)]) {
         const Lookup& lookup = lookupTable_[index];
+        if (find(lookup, first, second) == nullptr) {
+            continue;
+        }
+        ++holding;
         if (std::ranges::all_of(marks, [&](std::uint16_t mark) { return definitions_.skips(lookup.flags, lookup.markSet, mark); })) {
             ++passing;
         }
     }
-    if (passing == indices.size()) {
+    if (passing == holding) {
         return Crossing::Passes;
     }
     return passing == 0 ? Crossing::Blocked : Crossing::Mixed;

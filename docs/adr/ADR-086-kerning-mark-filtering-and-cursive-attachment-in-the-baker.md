@@ -37,7 +37,8 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
    (`TXT056`) naming the pair and both numbers. The font's two tables are therefore never reconciled by reading one
    first. A maintainer who has decided which is the font's own writes `[kerning] source = "gpos"` or `"kern"` in the
    font recipe, and the report records the choice and that the other table was ignored (`legacyKern: "ignored"`). The
-   committed fonts agree on all 32 004 pairs of `dejavu-ui` (and every other package), so none needs the table.
+   With a source chosen the other is not read at all, so a malformed table of it does not block the bake; the report
+   still says it was ignored. The committed fonts agree on all 32 004 pairs of `dejavu-ui` (and every other package), so none needs the table.
 2. **A pair adjustment is one number: the first glyph's advance.** A `PairPos` record that places a glyph
    (`xPlacement`, `yPlacement`), moves it vertically (`yAdvance`), or carries a second value record (which also consumes
    the second glyph) is reported `unrepresentable`, and a package pair that needs one fails the bake (`TXT055`). Device
@@ -68,7 +69,9 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
    reads the font's kern lookups (it already loads the face for any string with a mark) and asks whether **every**
    lookup skips the marks (`IgnoreMarks`, a filtering set or attachment class that excludes them): then the pair kerns as if
    adjacent; if **none** does, the font kerns nothing across them and neither does the bake; if some do and some do not,
-   no single number is the font's and the string is refused (`TXT057`). The legacy table has no flags and blocks. DejaVu's
+   no single number is the font's and the string is refused (`TXT057`). The legacy table has no flags and blocks.
+   The judgement is per lookup that holds the pair, never on the net: two lookups that cancel adjacent but differ across
+   a mark are `Mixed` (`TXT057`). DejaVu's
    lookups carry no flags, so `T` + macron + `o` is not kerned although `To` is.
 5. **Lookup flags and mark filtering sets.** A mark lookup honours `IgnoreBaseGlyphs`, `IgnoreLigatures`,
    `IgnoreMarks`, a mark attachment class and `UseMarkFilteringSet` through the one `GDEF` reader (#551): a mark the
