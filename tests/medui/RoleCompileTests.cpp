@@ -176,4 +176,39 @@ const mdux::spec::Register absence{
             .Execute();
     }};
 
+const mdux::spec::Register groupedFocus{
+    "A focus order written as groups compiles for each role, with a gated name dropped from its group",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-role-grouped-focus")
+            .Given("a screen whose focus order is groups naming a control of each role", [] {})
+            .When("it is compiled for each role", [] {})
+            .Then("a name is dropped from its group and a group left empty is dropped",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string source = screen(button("apply") + button("calibrate", "@roles(service)") + button("next-item", "@roles(clinician)") + std::string{critical},
+                                                        "    focus_order: [[apply, calibrate], [next-item], [halt]];\n");
+                      const auto service   = compile(source);
+                      const auto clinician = compile(source, "names = [\"clinician\", \"service\"]\nactive = \"clinician\"\n", "role-probe-clinician");
+                      checks.expect(service.built(), std::format("the service variant compiles: {}", service.first()));
+                      checks.expect(clinician.built(), std::format("the clinician variant compiles: {}", clinician.first()));
+                      if (service.built() && clinician.built()) {
+                          const auto a = md::readPackage(service.outputs->packageJson, "service.json");
+                          const auto b = md::readPackage(clinician.outputs->packageJson, "clinician.json");
+                          checks.expect(a.ok() && b.ok(), "both read back");
+                          if (a.ok() && b.ok()) {
+                              const auto hasStop = [](const mdux::medui::ScreenPackage& package, std::string_view id) {
+                                  return std::ranges::any_of(package.neighbours, [&](const mdux::medui::FocusNeighbours& each) { return each.nodeId == id; });
+                              };
+                              const auto& s = a.document.package();
+                              const auto& c = b.document.package();
+                              checks.expect(hasStop(s, "calibrate") && !hasStop(s, "next-item") && hasStop(s, "halt"), "the service focus table has only its own stops");
+                              checks.expect(hasStop(c, "next-item") && !hasStop(c, "calibrate") && hasStop(c, "halt"), "the clinician focus table has only its own stops");
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

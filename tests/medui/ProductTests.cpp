@@ -16,6 +16,7 @@ import mdux.evidence.report;
 import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.input;
+import mdux.tools.medui.emit;
 import mdux.tools.medui.package;
 import mdux.tools.medui.product;
 
@@ -223,6 +224,68 @@ template <class Body>
               })
         .Execute();
 }
+
+/// A product of one role's variant, compiled from memory; its product.json, or nothing.
+[[nodiscard]] std::optional<std::string> roleProductJson(std::string_view role, std::string_view id) {
+    static constexpr std::array<std::string_view, 2> names{"clinician", "service"};
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const std::string                                screenId = std::format("home-{}", role);
+    const std::array<ms::CompiledNode, 1>            nodes{ms::CompiledNode{.id      = "go",
+                                                                           .bounds  = {.x = 0, .y = 0, .width = 96, .height = 48},
+                                                                           .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1"}}};
+    const std::string bytes = tools::writePackage(ms::ScreenPackage{.id                   = screenId,
+                                                                    .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                                    .surfaceWidth         = 640,
+                                                                    .surfaceHeight        = 480,
+                                                                    .approvedTextPackages = approvals,
+                                                                    .nodes                = nodes,
+                                                                    .budget               = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64},
+                                                                    .roles                = names,
+                                                                    .role                 = role});
+    const std::string recipe = std::format("[package]\nid = \"{}\"\n[product]\nstart = \"{}\"\nscreens = [\"home.json\"]\nterminal = []\n{}", id, screenId,
+                                           role.empty() ? "" : std::format("role = \"{}\"\n", role));
+    const mdux::tools::InputReader reader = [&bytes](const std::filesystem::path&) -> std::optional<std::vector<std::byte>> {
+        const auto view = std::as_bytes(std::span{bytes});
+        return std::vector<std::byte>{view.begin(), view.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    if (!outputs.has_value()) {
+        return std::nullopt;
+    }
+    return outputs->productJson;
+}
+
+const mdux::spec::Register emittedRole{
+    "A product's role is in the C++ emitted for it as it is in its product.json",
+    "unit",
+    [] {
+        return scenario("medui-product-emitted-role", [](mdux::spec::Checks& checks) {
+            const auto json = roleProductJson("service", "shell-service");
+            checks.expect(json.has_value(), "a product of one role's variant compiles");
+            if (!json.has_value()) {
+                return;
+            }
+            std::vector<cli::Diagnostic> read;
+            const auto                   product = tools::readProduct(*json, "product.json", read);
+            checks.expect(product.has_value() && product->package().role == "service" && product->package().consistent(), "product.json carries the role");
+            const std::filesystem::path dir = std::filesystem::temp_directory_path() / "mdux-role-product-emit";
+            std::filesystem::create_directories(dir);
+            const auto path = dir / "product.json";
+            {
+                std::ofstream out{path, std::ios::binary};
+                out << *json;
+            }
+            std::vector<cli::Diagnostic> emitted;
+            const auto                   sources = tools::renderScreen(path, emitted);
+            checks.expect(sources.has_value(), "it is emitted");
+            if (sources.has_value()) {
+                checks.expect(sources->headerSource.contains(".role = \"service\""), "the emitted package states the role");
+                checks.expect(sources->moduleSource.contains(".role = \"service\""), "and so does the module");
+            }
+            std::filesystem::remove_all(dir);
+        });
+    }};
 
 const mdux::spec::Register graphs{
     "A product's graph is refused for an unknown target, an unreachable screen or no way back",
