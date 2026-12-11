@@ -1,0 +1,141 @@
+# Screen lock (#548, ADR-083), Cleaning mode. A slide to the end of its track, released there, unlocks; one released
+# short, leaving the track, jumping across it, made too fast, cancelled or joined by a second contact does not.
+
+scenario lock-cleaning-panel-gestures
+screen lock-cleaning-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-LK-SLIDE SRS-LK-HALT SRS-LK-APPLY SRS-LK-ITEM
+
+advance
+expect value guard 1
+capture locked
+
+# A wipe: presses on every control, and a drag across them.
+pointer down halt
+pointer up halt
+pointer down apply
+pointer up apply
+pointer down item
+pointer up item
+pointer down banner
+pointer up banner
+pointer down guard
+pointer up guard
+pointer down halt
+pointer move apply
+pointer move item
+pointer move guard
+pointer up apply
+advance
+expect value guard 1
+expect activations halt 0
+expect activations apply 0
+expect activations item 0
+
+# The commit key does not slide.
+wait 400
+advance
+key down Commit
+advance
+wait 5000
+advance
+key up Commit
+advance
+expect value guard 1
+
+# Released short of the end.
+pointer down guard handle
+advance
+wait 600
+advance
+pointer move guard middle
+advance
+capture sliding
+pointer up guard middle
+advance
+expect value guard 1
+
+# Leaving the track cancels, and coming back restores nothing.
+wait 400
+advance
+pointer down guard handle
+advance
+pointer move guard middle
+pointer move halt
+pointer move guard middle
+pointer move guard end
+advance
+wait 600
+advance
+pointer up guard end
+advance
+expect value guard 1
+
+# A leap from the start to the end is not a slide.
+wait 400
+advance
+pointer down guard handle
+advance
+wait 600
+advance
+pointer move guard end
+pointer up guard end
+advance
+expect value guard 1
+
+# The whole track in under half a second is not deliberate.
+wait 400
+advance
+pointer down guard handle
+pointer move guard middle
+pointer move guard end
+pointer up guard end
+advance
+expect value guard 1
+
+# A cancelled pointer, and a second contact.
+wait 400
+advance
+pointer down guard handle
+pointer move guard middle
+advance
+pointer cancel
+advance
+wait 400
+advance
+pointer down guard handle
+pointer move guard middle
+pointer down apply
+pointer up apply
+wait 600
+advance
+pointer move guard end
+pointer up guard end
+advance
+expect value guard 1
+expect activations apply 0
+
+# A slide made deliberately, released at the end.
+wait 400
+advance
+pointer down guard handle
+advance
+wait 300
+advance
+pointer move guard middle
+advance
+wait 300
+advance
+pointer move guard end
+advance
+expect value guard 1
+pointer up guard end
+advance
+expect value guard 0
+expect activations guard 1
+capture open
+pointer down apply
+pointer up apply
+advance
+expect activations apply 1

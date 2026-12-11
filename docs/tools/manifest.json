@@ -246,6 +246,10 @@
         "MDUX-X060",
         "MDUX-X061",
         "MDUX-X062",
+        "MDUX-X063",
+        "MDUX-X064",
+        "MDUX-X065",
+        "MDUX-X066",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -1748,6 +1752,74 @@
           ]
         },
         {
+          "id": "lock-cleaning-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/lock-cleaning-panel.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/lock-cleaning-panel/LockCleaningPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "lock-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/lock-panel.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/lock-panel/LockPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "mark-panel",
           "kind": "screen",
           "outputs": [
@@ -2423,6 +2495,10 @@
         "MDUX-X060",
         "MDUX-X061",
         "MDUX-X062",
+        "MDUX-X063",
+        "MDUX-X064",
+        "MDUX-X065",
+        "MDUX-X066",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -3051,6 +3127,66 @@
           ]
         },
         {
+          "id": "lock-cleaning-panel-gestures",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/lock-cleaning-panel-gestures.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/screen/lock-cleaning-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "lock-panel-gestures",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/lock-panel-gestures.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/screen/lock-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "recipes/scenario/lock-panel-gestures/gestures.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "quality-panel-stated",
           "kind": "scenario",
           "outputs": [
@@ -3457,6 +3593,10 @@
         "MDUX-X060",
         "MDUX-X061",
         "MDUX-X062",
+        "MDUX-X063",
+        "MDUX-X064",
+        "MDUX-X065",
+        "MDUX-X066",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -6340,6 +6480,74 @@
           ]
         },
         {
+          "id": "lock-cleaning-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/lock-cleaning-panel.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/lock-cleaning-panel/LockCleaningPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "lock-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/lock-panel.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/lock-panel/LockPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "mark-panel",
           "kind": "screen",
           "outputs": [
@@ -7440,6 +7648,66 @@
             "generated/text/gallery-vi-vn/package.json",
             "generated/text/gallery-vi-vn/runs.bin",
             "recipes/scenario/limit-panel-pointer/pointer.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "lock-cleaning-panel-gestures",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/lock-cleaning-panel-gestures.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/screen/lock-cleaning-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "lock-panel-gestures",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/lock-panel-gestures.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/screen/lock-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "recipes/scenario/lock-panel-gestures/gestures.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

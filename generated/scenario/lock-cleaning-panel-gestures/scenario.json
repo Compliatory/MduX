@@ -1,0 +1,749 @@
+{
+  "captureNames": [
+    "locked",
+    "sliding",
+    "open"
+  ],
+  "id": "lock-cleaning-panel-gestures",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-LK-SLIDE",
+    "SRS-LK-HALT",
+    "SRS-LK-APPLY",
+    "SRS-LK-ITEM"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "lock-cleaning-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "locked"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 196,
+        "y": 96
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 196,
+        "y": 96
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 196,
+        "y": 232
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 196,
+        "y": 232
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 400,
+        "y": 36
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 400,
+        "y": 36
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 256,
+        "y": 344
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 256,
+        "y": 344
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 196,
+        "y": 96
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 196,
+        "y": 232
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 256,
+        "y": 344
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "halt"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "apply"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "item"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 600
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "capture",
+      "name": "sliding"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 196,
+        "y": 96
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 600
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 600
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Cancel",
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 600
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "apply"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "handle",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 300
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 300
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "guard",
+        "part": "end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "guard",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "guard"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "open"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 196,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "apply"
+      },
+      "kind": "expect"
+    }
+  ]
+}

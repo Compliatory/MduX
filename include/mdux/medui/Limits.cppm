@@ -46,6 +46,9 @@ struct LimitContext {
     std::uint64_t              nowMs{0};
     std::string_view           locale{};
     std::span<const LimitSlot> values{};
+    /// The lock (#548), `lockout(owner, locks)`. A locked screen starts nothing and ends what was started, and a screen
+    /// with a `ScreenLock` is locked until this says otherwise.
+    Lockout lockout{Lockout::Unstated};
 };
 
 /// A confirmed limit, and the only way one leaves the library. It changes one limit; `partner` is the other, which
@@ -440,7 +443,7 @@ private:
     [[nodiscard]] bool onDisplay(const ScreenPackage& owner, std::string_view nodeId, const LimitContext& context, Ineligible ineligible) const noexcept {
         const LimitSpec* const spec = specOf(owner, nodeId);
         const LimitSlot* const slot = pairOf(context, nodeId);
-        return spec != nullptr && slot != nullptr && context.screen == owner.id && context.layer.empty() && !context.moving
+        return spec != nullptr && slot != nullptr && context.screen == owner.id && context.layer.empty() && !context.moving && !lockedOut(owner, context.lockout)
                && !std::ranges::contains(ineligible, nodeId) && context.locale.size() <= locale_.size()
                && checkLimitPair(*spec, slot->low, slot->high).has_value();
     }
@@ -464,7 +467,7 @@ private:
             return;
         }
         const LimitSpec* const spec = specOf(owner, nodeId_);
-        if (spec == nullptr || !(*spec == spec_)) {
+        if (spec == nullptr || lockedOut(owner, lockout_) || !(*spec == spec_)) {
             cancel();
         }
     }
@@ -500,14 +503,15 @@ private:
         bool stale = false;
         if (standing()) {
             const LimitSlot* const slot = pairOf(context, nodeId_);
-            stale = context.screen != screenId_ || !context.layer.empty() || context.moving || context.nowMs < lastMs_
+            stale = context.screen != screenId_ || !context.layer.empty() || context.moving || context.lockout == Lockout::Locked || context.nowMs < lastMs_
                     || context.locale != locale() || std::ranges::contains(ineligible, nodeId_)
                     || context.nowMs - lastInputMs_ >= limitIdleTimeoutMs || slot == nullptr || slot->low != low_ || slot->high != high_;
         }
         if (stale) {
             cancel();
         }
-        lastMs_ = context.nowMs;
+        lastMs_  = context.nowMs;
+        lockout_ = context.lockout;
     }
 
     /// Starts the press of an answer. A confirming press too soon after the proposal changed is a bounce or a double
@@ -556,6 +560,7 @@ private:
     std::array<char, 35>      locale_{};
     std::size_t               localeLength_{0};
     std::uint64_t             lastMs_{0};
+    Lockout                   lockout_{Lockout::Unstated};
     std::uint64_t             lastInputMs_{0};
     std::uint64_t             stagedMs_{0};
 };

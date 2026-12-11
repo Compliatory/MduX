@@ -844,6 +844,9 @@ struct GoldenEntry {
     if (const auto* confirm = std::get_if<mdux::medui::ConfirmSpec>(&node.payload); confirm != nullptr) {
         return confirm->colorToken;
     }
+    if (const auto* lock = std::get_if<mdux::medui::ScreenLockSpec>(&node.payload); lock != nullptr) {
+        return mdux::medui::lockFaceToken(lock->mode);
+    }
     if (const auto* numeric = std::get_if<mdux::medui::NumericDisplaySpec>(&node.payload); numeric != nullptr) {
         return numeric->colorToken;
     }
@@ -1262,6 +1265,21 @@ struct PlacedGlyph {
             .id       = node.id,
             .bounds   = mdux::medui::facing(node, mdux::medui::noticeLabel(node.bounds)),
             .payload  = mdux::medui::ButtonSpec{.labelKey = toast->messageKeys[index], .colorToken = mdux::medui::unshownTabToken, .source = toast->source},
+            .mirrored = node.mirrored
+        };
+    }
+    // A screen lock's words (#548): the state word of its mode, the author's label and the release word of a hold.
+    if (const auto* lock = std::get_if<mdux::medui::ScreenLockSpec>(&node.payload); lock != nullptr) {
+        const bool hold = lock->unlock == mdux::medui::UnlockGesture::HoldToUnlock;
+        if (index > 2 || (index == 2 && !hold)) {
+            return std::nullopt;
+        }
+        const std::string_view key  = index == 0 ? mdux::medui::lockStateKey(lock->mode) : index == 1 ? lock->labelKey : mdux::medui::lockReleaseKey;
+        const mdux::medui::NodeRect area = index == 0 ? mdux::medui::lockStateArea(node.bounds) : mdux::medui::lockLabelArea(node.bounds);
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::facing(node, area),
+            .payload  = mdux::medui::ButtonSpec{.labelKey = key, .colorToken = mdux::medui::lockFaceToken(lock->mode), .requirement = lock->requirement},
             .mirrored = node.mirrored
         };
     }

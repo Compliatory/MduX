@@ -1,0 +1,175 @@
+# Screen lock (#548, ADR-083), Lock mode. While locked nothing activates; a full hold released unlocks; a short hold, a
+# cancelled pointer, a contact that leaves its area, a second contact, bounce and an overlong contact do not.
+# `guard` holds 1 while locked and 0 once open.
+
+scenario lock-panel-gestures
+screen lock-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-LK-HOLD SRS-LK-HALT SRS-LK-APPLY SRS-LK-ITEM
+
+advance
+expect value guard 1
+capture locked
+
+# A press on every control while locked, the critical one included.
+pointer down halt
+pointer up halt
+pointer down apply
+pointer up apply
+pointer down item
+pointer up item
+pointer down banner
+pointer up banner
+pointer down guard
+pointer up guard
+advance
+expect value guard 1
+expect activations halt 0
+expect activations apply 0
+expect activations item 0
+expect activations guard 0
+
+# The keyboard reaches nothing either: Enter on nothing, traversal, then Enter again.
+key down FocusNext
+key up FocusNext
+key down Commit
+key up Commit
+advance
+wait 400
+advance
+expect activations halt 0
+expect activations apply 0
+expect value guard 1
+
+# Released 20 ms before the 2 s hold: nothing, and time passing afterwards completes nothing.
+pointer down guard handle
+advance
+wait 1000
+advance
+capture holding
+wait 980
+advance
+pointer up guard handle
+advance
+wait 5000
+advance
+expect value guard 1
+
+# A cancelled pointer.
+pointer down guard handle
+advance
+wait 2000
+advance
+pointer cancel
+advance
+expect value guard 1
+
+# The contact leaves its area.
+wait 400
+advance
+pointer down guard handle
+advance
+pointer move halt
+pointer move guard handle
+advance
+wait 2000
+advance
+pointer up guard handle
+advance
+expect value guard 1
+expect activations halt 0
+
+# A second contact while holding: neither unlocks.
+wait 400
+advance
+pointer down guard handle
+advance
+wait 2000
+advance
+pointer down apply
+pointer up apply
+pointer up guard handle
+advance
+expect value guard 1
+expect activations apply 0
+
+# Bounce: a press 100 ms after a release starts nothing.
+wait 400
+advance
+pointer down guard handle
+pointer up guard handle
+advance
+wait 100
+advance
+pointer down guard handle
+advance
+wait 2500
+advance
+pointer up guard handle
+advance
+expect value guard 1
+
+# A contact resting beyond the release window asks nothing: a wet cloth, an arm.
+wait 400
+advance
+pointer down guard handle
+advance
+wait 4100
+advance
+pointer up guard handle
+advance
+expect value guard 1
+
+# Held for the 2 s, shown as ready, and released: open.
+wait 400
+advance
+pointer down guard handle
+advance
+wait 2000
+advance
+expect value guard 1
+capture ready
+pointer up guard handle
+advance
+expect value guard 0
+expect activations guard 1
+capture open
+
+# Open, the controls answer again.
+pointer down apply
+pointer up apply
+advance
+expect activations apply 1
+
+# The host locks again; the critical button takes nothing.
+bind guard 1
+advance
+pointer down halt
+pointer up halt
+advance
+expect activations halt 0
+expect value guard 1
+
+# A press begun while open and released after the host locked completes nothing, and the next is the lock's.
+bind guard 0
+advance
+pointer down apply
+advance
+bind guard 1
+advance
+pointer up apply
+advance
+expect activations apply 1
+
+# By the commit key alone: held 2 s and released.
+wait 400
+advance
+key down Commit
+advance
+wait 2000
+advance
+key up Commit
+advance
+expect value guard 0
+expect activations guard 2

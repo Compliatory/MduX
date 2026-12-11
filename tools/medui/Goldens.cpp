@@ -428,12 +428,12 @@ namespace {
 
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
-    static constexpr std::array<std::string_view, 31> live{
+    static constexpr std::array<std::string_view, 32> live{
         "CriticalButton", "ConfirmAction", "SignalTrace",       "VulkanViewport", "NumericDisplay", "Clock",    "StatusIndicator", "ProgressBar",
         "Bar",            "ArcGauge",          "ActivityIndicator", "LineChart",   "BarChart", "ScatterChart",    "TrendChart", "Table",
         "List",           "QrCode",            "Barcode",        "Message",        "AlarmBanner", "AlarmList",    "ParameterTile",
         "QuantityInput", "LimitEditor", "SweepWaveform", "Timer",  "Countdown",        "Stopwatch",  "DeviceStatus",
-        "PatientBanner"};
+        "PatientBanner", "ScreenLock"};
     return std::ranges::find(live, component) != live.end();
 }
 
@@ -574,6 +574,41 @@ SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file) {
     return result;
 }
 
+SafetyResult checkScreenLocks(const LayoutResult& layout, std::string file) {
+    SafetyResult result;
+    std::size_t  locks = 0;
+    for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
+        const ResolvedNode& lock = layout.nodes[index];
+        if (lock.component != "ScreenLock") {
+            continue;
+        }
+        const auto refuse = [&](const ResolvedNode& other, std::string message) {
+            result.diagnostics.push_back(
+                diagnose(Code::ScreenLockCovers, file, other.source.position.line, other.source.position.column, std::move(message)));
+        };
+        if (++locks == 2) {
+            refuse(lock, std::format("'{}' is the screen's second ScreenLock; a screen is locked once", lock.id));
+        }
+        for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
+            const ResolvedNode& cover = layout.nodes[other];
+            // An open list is drawn over the whole screen, wherever its Dropdown is in paint order.
+            if (other != index && cover.component == "Dropdown") {
+                const auto popup = popupOf(cover, layout.surfaceHeight);
+                if (popup.has_value()
+                    && sharePixel(LayoutRect{.x = popup->x, .y = popup->y, .width = popup->width, .height = popup->height}, lock.bounds)) {
+                    refuse(cover, std::format("the open list of {} '{}' would share pixels with the lock '{}'", cover.component, cover.id, lock.id));
+                }
+            }
+            // A container's own ground painted before the lock is the one thing it may lie on.
+            const bool ground = other < index && cover.synthetic && !std::ranges::any_of(cover.source.annotations, isSafetyCritical);
+            if (other != index && !ground && sharePixel(lock.bounds, cover.bounds)) {
+                refuse(cover, std::format("node {} '{}' would share pixels with the lock '{}'", cover.component, cover.id, lock.id));
+            }
+        }
+    }
+    return result;
+}
+
 SafetyResult checkPatientBanners(const LayoutResult& layout, std::string file) {
     SafetyResult result;
     for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
@@ -647,6 +682,10 @@ std::vector<GoldenReference> collectGoldens(const LayoutResult& layout) {
         // (A2-DRAFT-A6) can be, and then its background is the node a golden names: the container's
         // rectangle, under the id `<id>-background`, pinned like any other annotated node.
         if (node.synthetic && node.source.annotations.empty()) {
+            continue;
+        }
+        // A `ScreenLock` draws nothing while open (#548), so a position or a golden could pin nothing of it.
+        if (node.component == "ScreenLock") {
             continue;
         }
 

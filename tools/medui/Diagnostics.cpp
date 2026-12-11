@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 93> table{
+constexpr std::array<CodeInfo, 97> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -545,7 +545,31 @@ constexpr std::array<CodeInfo, 93> table{
          Severity::Error,
          "a screen has two PatientBanners, or two screens of a product show the patient's identity with different fields or sizes",
          "keep one PatientBanner a screen, and give every banner of a product the same fields and the same [patientBanner] sizes and "
-         "charsets, so identity is presented one way. A local extension of this compiler (ADR-082), not part of the shared contract"}
+         "charsets, so identity is presented one way. A local extension of this compiler (ADR-082), not part of the shared contract"},
+     {Code::ScreenLockCovers,
+         "MDUX-X063",
+         Severity::Error,
+         "something would share pixels with a ScreenLock, or a screen has two",
+         "give the ScreenLock room of its own: only a container's own background may lie beneath it, so that a locked screen never "
+         "hides an alarm, a reading or a control. A local extension of this compiler (ADR-083), not part of the shared contract"},
+     {Code::ScreenLockMisplaced,
+         "MDUX-X064",
+         Severity::Error,
+         "a ScreenLock is on a modal layer, or on a screen a product can navigate away from",
+         "put the ScreenLock on the product's frame, or on the only screen of a single-screen product, so that it is on display for as "
+         "long as it is locked. A local extension of this compiler (ADR-083), not part of the shared contract"},
+     {Code::UnlockWithoutKeyboardPath,
+         "MDUX-X065",
+         Severity::Error,
+         "a SlideToUnlock lock is on a screen that declares focus_order or initial_focus, and a keyboard cannot slide it",
+         "use HoldToUnlock, which the commit key can work, on a screen operated without a pointer. A local extension of this compiler "
+         "(ADR-083), not part of the shared contract"},
+     {Code::LockWordsNotDistinct,
+         "MDUX-X066",
+         Severity::Error,
+         "two words of a ScreenLock draw the same text in a bound locale",
+         "give the label its own text, and keep the locked, cleaning and release words apart: the words say which mode this is and "
+         "when to let go. A local extension of this compiler (ADR-083), not part of the shared contract"}
      }
 };
 

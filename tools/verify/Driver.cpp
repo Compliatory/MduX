@@ -712,6 +712,20 @@ std::vector<mdux::medui::ConfirmView> confirmStateViews(const mdux::medui::Scree
     return views;
 }
 
+std::vector<mdux::medui::LockView> lockStateViews(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
+    std::vector<mdux::medui::LockView> views;
+    const auto*                        spec = std::get_if<mdux::medui::ScreenLockSpec>(&node.payload);
+    if (spec == nullptr) {
+        return views;
+    }
+    using Phase             = mdux::medui::LockPhase;
+    const std::size_t shown = mdux::medui::lockScreenKey(screen.id);
+    const bool        hold  = spec->unlock == mdux::medui::UnlockGesture::HoldToUnlock;
+    views.push_back({.screen = shown, .phase = hold ? Phase::Holding : Phase::Sliding, .progress = mdux::medui::unlockProgressFull / 2});
+    views.push_back({.screen = shown, .phase = hold ? Phase::Ready : Phase::Sliding, .progress = mdux::medui::unlockProgressFull});
+    return views;
+}
+
 /// Every state a quantity input's entry can show (#541): empty, as long as it can be, refused for each reason, and
 /// read back within its soft limits, below and above them.
 std::vector<mdux::medui::QuantityView> quantityStateViews(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
@@ -953,7 +967,9 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::SweepBinding&     sweeps     = {},
             const mdux::medui::TrendBinding&     trends     = {},
             const mdux::medui::DurationBinding&  durations  = {},
-            const mdux::medui::PatientBinding&   patients   = {}) noexcept {
+            const mdux::medui::PatientBinding&   patients   = {},
+            const mdux::medui::LockBinding&      locks      = {},
+            const mdux::medui::LockView&         unlocking  = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -985,7 +1001,7 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
                                screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps,
                                trends.slots().empty() ? mdux::medui::TrendBinding{} : trendsHeld,
                                durations.slots().empty() ? mdux::medui::DurationBinding{} : timedHeld,
-                               patients);
+                               patients, locks, unlocking);
 }
 
 }  // namespace
@@ -1022,6 +1038,15 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
         }
         if (std::holds_alternative<mdux::medui::QuantitySpec>(node.payload)) {
             continue;  // below: each state of an entry needs its own frame, numbered after the confirmed actions'
+        }
+        // A `ScreenLock`'s state word and label are on the rest frame, which is locked; the release word is below.
+        if (std::holds_alternative<mdux::medui::ScreenLockSpec>(node.payload)) {
+            for (std::size_t index = 0; index < 2; ++index) {
+                if (const auto word = mv::choiceWord(node, index); word.has_value()) {
+                    result.targets.push_back({.node = *word, .owner = node.id, .id = std::format("{}/{}", node.id, index), .value = 0});
+                }
+            }
+            continue;
         }
         // A limit editor's two names are on the rest frame; the words of an edit are below.
         if (std::holds_alternative<mdux::medui::LimitSpec>(node.payload)) {
@@ -1198,6 +1223,23 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                 shows(LimitWord::Cancel);
             }
             ++state;
+        }
+    }
+    // A `ScreenLock` (#548): the release word of a hold that has lasted.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        for (const mdux::medui::LockView& view : lockStateViews(screen, node)) {
+            if (view.phase != mdux::medui::LockPhase::Ready) {
+                continue;
+            }
+            if (const auto word = mv::choiceWord(node, 2); word.has_value()) {
+                result.lockViews.push_back(view);
+                result.targets.push_back({.node  = *word,
+                                          .owner = node.id,
+                                          .id    = std::format("{}/2", node.id),
+                                          .value = 0,
+                                          .frame = result.views.size() + result.tableViews.size() + result.noticeViews.size() + result.confirmViews.size()
+                                                   + result.quantityViews.size() + result.limitViews.size() + result.lockViews.size()});
+            }
         }
     }
     return result;
@@ -2109,6 +2151,9 @@ struct Shown {
     TextTargets::LimitCase limit{};
     /// The duration displays bound, each in a run state of its own (#545).
     std::vector<mdux::medui::DurationSlot> durations{};
+    /// A `ScreenLock` (#548) held or dragged to a point, or open.
+    mdux::medui::LockView lockView{};
+    bool                  lockOpen{false};
 };
 
 /// The duration a run-state case shows: one that every format writes, in a state other than running only where the
@@ -3516,7 +3561,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::ConfirmView&      confirm = {},
                                          const mdux::medui::QuantityView&     entry   = {},
                                          const TextTargets::LimitCase&        limit   = {},
-                                         const mdux::medui::TrendBinding*     trend   = nullptr) {
+                                         const mdux::medui::TrendBinding*     trend   = nullptr,
+                                         const mdux::medui::LockView&         unlock  = {}) {
             const std::vector<mdux::medui::LimitSlot> pairs = limitSlots(screen, limit.slot);
             const auto                                shown = mdux::medui::LimitBinding::create(screen, pairs);
             drawList->reset();
@@ -3550,7 +3596,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        limit.view,
                                        {},
                                        trend != nullptr ? *trend : *trended,
-                                       *timed);
+                                       *timed,
+                                       {},
+                                       {},
+                                       unlock);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3690,6 +3739,22 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             }
             viewPixels.emplace_back(read->begin(), read->end());
         }
+        // Then one per `ScreenLock` whose hold has lasted, for its release word (#548). The frames before it are
+        // locked and at rest.
+        const auto drawLockViews = [&]() -> bool {
+            for (std::size_t index = 0; hasText && index < words.lockViews.size(); ++index) {
+                if (!drawArrangement(frameScreen, *off, nullptr, nullptr, nullptr, nullptr, nullptr, {}, {}, {}, nullptr, words.lockViews[index]).has_value()) {
+                    return false;
+                }
+                Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+                if (another.error.has_value() || !read.has_value()) {
+                    return false;
+                }
+                viewPixels.emplace_back(read->begin(), read->end());
+            }
+            return true;
+        };
         // Then one per gesture state of each `ConfirmAction`: armed, and held or dragged to each point (#540).
         for (std::size_t index = 0; hasText && index < words.confirmViews.size(); ++index) {
             const mdux::medui::ConfirmView& view = words.confirmViews[index];
@@ -3734,6 +3799,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 return result;
             }
             viewPixels.emplace_back(read->begin(), read->end());
+        }
+        if (!drawLockViews()) {
+            report(result.diagnostics, packagePath, "VUI008", "screen runtime refused an unlock state");
+            return result;
         }
         std::vector<mv::FramebufferView> viewFrames;
         viewFrames.reserve(viewPixels.size());
@@ -5247,7 +5316,11 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             const auto      limits    = mdux::medui::LimitBinding::create(screen, pairs);
             const auto      timers    = mdux::medui::DurationBinding::create(screen, values.durations);
             const auto      named     = mdux::medui::PatientBinding::create(screen, identities);
-            if (!limits.has_value() || !timers.has_value() || !named.has_value()) {
+            // The lock is shown locked, as the rest frame draws it, except in its own open state (#548).
+            const mdux::medui::CompiledNode* const held = mdux::medui::lockNode(screen);
+            const mdux::medui::LockSlot            lockSlots[]{{.nodeId = held == nullptr ? std::string_view{} : held->id, .locked = !values.lockOpen}};
+            const auto locking = mdux::medui::LockBinding::create(screen, std::span{lockSlots}.first(held == nullptr ? 0U : 1U));
+            if (!limits.has_value() || !timers.has_value() || !named.has_value() || !locking.has_value()) {
                 return Marked{};
             }
             if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()
@@ -5286,7 +5359,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    {},
                                                    {},
                                                    *timers,
-                                                   *named);
+                                                   *named,
+                                                   *locking,
+                                                   values.lockView);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -5592,6 +5667,13 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             for (const mdux::medui::QuantityView& view : quantityStateViews(screen, node)) {
                 states.emplace_back().quantity = view;
             }
+            // And every state of a `ScreenLock` (#548, ADR-083): part way, complete, and open, where it draws nothing.
+            if (std::holds_alternative<mdux::medui::ScreenLockSpec>(node.payload)) {
+                for (const mdux::medui::LockView& view : lockStateViews(screen, node)) {
+                    states.emplace_back().lockView = view;
+                }
+                states.emplace_back().lockOpen = true;
+            }
             // And every run state of a duration display (#545, ADR-080) at its sample value, so that a stopped one
             // differs from the running frame by its mark and an expired one by its mark and frame. The frame above
             // is the running one.
@@ -5619,7 +5701,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             // clock, so their idle frame is drawn the same way, with every duration running, rather than taken
             // from the static frame, which holds them.
             std::vector<mdux::core::ColorRgba8> idle{unmarked};
-            if (std::holds_alternative<mdux::medui::DurationSpec>(node.payload)) {
+            if (std::holds_alternative<mdux::medui::DurationSpec>(node.payload) || std::holds_alternative<mdux::medui::ScreenLockSpec>(node.payload)) {
                 Shown resting{};
                 resting.durations  = durationSlots;
                 const auto atRest = renderStates({}, {}, resting);
@@ -5631,7 +5713,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     continue;
                 }
                 idle = atRest->pixels;
-                drawn.push_back(idle);  // no state may draw as the running one
+                drawn.push_back(idle);  // no state may draw as the one at rest
             }
             for (Shown& values : states) {
                 // The other durations stay as the static frame holds them.

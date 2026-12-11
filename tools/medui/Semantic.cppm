@@ -121,6 +121,8 @@ enum class FieldDomain : std::uint8_t {
     /// Local extension (#534): the closed `edge` set, `Start | End`.
     DrawerEdgeName,
     ConfirmModeName,  ///< a `ConfirmAction`'s `mode` (#540)
+    LockModeName,       ///< a `ScreenLock`'s `mode` (#548)
+    UnlockGestureName,  ///< a `ScreenLock`'s `unlock` (#548)
     QuantityConfirmName,  ///< a `QuantityInput`'s `confirm` (#541)
     /// Local extension (#532): `Theme.Stroke.<Token>`, a governed stroke width.
     StrokeToken,

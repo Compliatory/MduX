@@ -219,6 +219,9 @@ struct TextTargets {
     };
     /// The states of each limit editor beyond the rest frame. Their frames follow `quantityViews`'.
     std::vector<LimitCase> limitViews;
+    /// The unlock states of a `ScreenLock` that write another word than the rest frame (#548). Their frames follow
+    /// `limitViews`'.
+    std::vector<mdux::medui::LockView> lockViews;
 };
 
 /**
@@ -395,6 +398,9 @@ struct StateCase {
 /// `StatusIndicator` is taken once deferred and once per state it can show.
 /// The states a `ConfirmAction` is drawn in besides the unarmed one (#540): armed, or its hold or slide at the
 /// start, the middle and the end. Empty for any other node.
+/// Every state of a `ScreenLock`'s unlock gesture that draws other than the rest frame (#548): half way and complete.
+[[nodiscard]] std::vector<mdux::medui::LockView> lockStateViews(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node);
+
 [[nodiscard]] std::vector<mdux::medui::ConfirmView> confirmStateViews(const mdux::medui::ScreenPackage& screen,
                                                                     const mdux::medui::CompiledNode&   node);
 

@@ -36,6 +36,9 @@ struct ConfirmContext {
     std::string_view layer{};
     bool             moving{false};
     std::string_view frame{};
+    /// The lock (#548), `lockout(owner, locks)`. A locked screen starts nothing and ends what was started, and a screen
+    /// with a `ScreenLock` is locked until this says otherwise.
+    Lockout lockout{Lockout::Unstated};
 };
 
 /**
@@ -228,12 +231,13 @@ private:
     /// an armed control past its time.
     void guard(const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible) noexcept {
         const bool stale = stage_ != Stage::Idle
-                           && (context.screen != context_.screen || context.layer != context_.layer || context.frame != context_.frame || context.moving || nowMs < lastMs_
+                           && (context.screen != context_.screen || context.layer != context_.layer || context.frame != context_.frame || context.moving || context.lockout == Lockout::Locked || nowMs < lastMs_
                                || std::ranges::contains(ineligible, nodeId_) || (stage_ == Stage::Armed && nowMs - sinceMs_ >= spec_.timeoutMs));
         if (stale) {
             cancel();
         }
-        lastMs_ = nowMs;
+        lastMs_  = nowMs;
+        lockout_ = context.lockout;
     }
 
     /// Cancels an attempt whose own package no longer declares the control as it was when the attempt began: its
@@ -244,7 +248,7 @@ private:
         }
         const CompiledNode* const node = owner.find(nodeId_);
         const ConfirmSpec* const  spec = specOf(owner, nodeId_);
-        if (spec == nullptr || !(*spec == spec_) || !(node->bounds == bounds_) || node->mirrored != mirrored_) {
+        if (spec == nullptr || lockedOut(owner, lockout_) || !(*spec == spec_) || !(node->bounds == bounds_) || node->mirrored != mirrored_) {
             cancel();
         }
     }
@@ -266,7 +270,7 @@ private:
                Ineligible            ineligible) noexcept {
         // A control of a package that is not on the display starts nothing. Under a modal layer the screen and the
         // frame stay eligible: a critical control is never covered and stays operable beneath it (ADR-059).
-        if (owner.id != context.screen && owner.id != context.layer && owner.id != context.frame) {
+        if ((owner.id != context.screen && owner.id != context.layer && owner.id != context.frame) || lockedOut(owner, context.lockout)) {
             cancel();
             return;
         }
@@ -362,6 +366,7 @@ private:
     std::uint32_t    progress_{0};
     std::uint64_t    sinceMs_{0};  ///< when a hold started, or a `TwoStep` control was armed
     std::uint64_t    lastMs_{0};
+    Lockout          lockout_{Lockout::Unstated};
     // The last release on a `TwoStep` control, for the press gap.
     std::optional<std::size_t> releasedScreen_{};
     std::optional<std::size_t> releasedNode_{};

@@ -18,7 +18,7 @@
     {
       "id": "confirm-panel",
       "role": "screenPackage",
-      "sha256": "3e4c88570ce27d4b155c06bafbe166802cf2e1c42bcb55315441a486b77018fe"
+      "sha256": "99f728377953857f9558955625e5985aaa985c236b8414958c1b450ab5dda93e"
     },
     {
       "id": "confirm-panel",
@@ -34,49 +34,49 @@
       "id": "gallery-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "d63af213fbeab8c062b4972a3ef1e8294ba6a3473b5b15dbe69fbbbb26314fe5"
+      "sha256": "67e8da2de1a79c725db2daf26d7797d7145b2f55d9612ea146d9ed890b121297"
     },
     {
       "id": "dejavu-gallery",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+      "sha256": "84a91e8c11a4f130b23787e6d6046815bd9c1f0ca83d13b5e373b95b017c5344"
     },
     {
       "id": "gallery-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "930a3347ac9f6780bba7d901bfdaf508a0f480c7d423138d3d6e8434201bda33"
+      "sha256": "c0db1ec2b0252446451be7f85b34788dbb0704178ca872e19125aba61837b9c4"
     },
     {
       "id": "dejavu-gallery",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+      "sha256": "84a91e8c11a4f130b23787e6d6046815bd9c1f0ca83d13b5e373b95b017c5344"
     },
     {
       "id": "gallery-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "e0dcea019c47a475772f394c9e189fea1c61b273aa233bda156cffb8b7396b38"
+      "sha256": "d94b3374133eefaff5124439c2170e349335c56aa4f55aef43010b90a08f3de2"
     },
     {
       "id": "dejavu-gallery",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+      "sha256": "84a91e8c11a4f130b23787e6d6046815bd9c1f0ca83d13b5e373b95b017c5344"
     },
     {
       "id": "gallery-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "10dc6a22cc8ffba0c8c4b982ae9cc7e2f9c4ffb6a939f915a7581ced8c4233af"
+      "sha256": "969c4ba7ebdcc6d5ffdcb00466440f2fd270acf68cc507c7c54b85eb1d7d557e"
     },
     {
       "id": "dejavu-gallery",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+      "sha256": "84a91e8c11a4f130b23787e6d6046815bd9c1f0ca83d13b5e373b95b017c5344"
     }
   ],
   "kind": "scenario",

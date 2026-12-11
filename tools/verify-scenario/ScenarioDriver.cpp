@@ -35,6 +35,7 @@ import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.confirm;
 import mdux.medui.limits;
+import mdux.medui.lock;
 import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
@@ -355,7 +356,10 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         // So may the words on a tab or pager page, and which tab word is shown is the capture's own.
         const ms::CompiledNode* const owner = screen.find(word.owner);
         const bool                    paged = owner != nullptr && (owner->page.owner != 0 || std::holds_alternative<ms::PagedSpec>(owner->payload));
-        if (paged || word.frame != 0 || word.value != 0 || std::ranges::contains(sceneNodes, std::string_view{word.owner})
+        // A `ScreenLock` writes its words only while locked, and the release word in their place once a hold has
+        // lasted (#548): which a capture shows is the gesture's. The static gate checks every state.
+        const bool locking = owner != nullptr && std::holds_alternative<ms::ScreenLockSpec>(owner->payload);
+        if (paged || locking || word.frame != 0 || word.value != 0 || std::ranges::contains(sceneNodes, std::string_view{word.owner})
             || std::ranges::count(word.id, '/') > 1) {
             unseen.emplace_back(word.id);
         }

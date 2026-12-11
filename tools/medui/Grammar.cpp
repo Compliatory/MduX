@@ -182,6 +182,10 @@ template <typename Enum, typename Name>
             return "DrawerEdgeName";
         case FieldDomain::ConfirmModeName:
             return "ConfirmModeName";
+        case FieldDomain::LockModeName:
+            return "LockModeName";
+        case FieldDomain::UnlockGestureName:
+            return "UnlockGestureName";
         case FieldDomain::QuantityConfirmName:
             return "QuantityConfirmName";
         case FieldDomain::TransitionName:
@@ -313,6 +317,10 @@ template <typename Enum, typename Name>
             return "a member of namedValues.edge";
         case FieldDomain::ConfirmModeName:
             return "a member of namedValues.mode";
+        case FieldDomain::LockModeName:
+            return "a member of namedValues.lock_mode";
+        case FieldDomain::UnlockGestureName:
+            return "a member of namedValues.unlock_gesture";
         case FieldDomain::QuantityConfirmName:
             return "a member of namedValues.confirm";
         case FieldDomain::TransitionName:
@@ -946,7 +954,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 96> stateCarriers{
+constexpr std::array<StateCarrier, 97> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -1036,6 +1044,7 @@ constexpr std::array<StateCarrier, 96> stateCarriers{
      {"DeviceStatus", dataQuality, "shape", "ADR-081: a status that is not Valid shows no state, under the ADR-031 mark"},
      {"PatientBanner", ownValue, "keyed-text", "an identity not confirmed carries the word STR-PATIENT-UNCONFIRMED and none STR-PATIENT-UNAVAILABLE; two words that draw the same text are MDUX-X060 (ADR-082)"},
      {"PatientBanner", dataQuality, "shape", "ADR-082: an identity that is not Valid shows no value, the word STR-PATIENT-UNAVAILABLE, under the ADR-031 mark"},
+     {"ScreenLock", ownValue, "keyed-text", "each mode writes its own word and symbol, and a hold that has lasted writes STR-LOCK-RELEASE; two words that draw the same text are MDUX-X066 (ADR-083)"},
      {"Clock", dataQuality, "shape", markCheck},
      {"Timer", ownValue, "shape", durationMark},
      {"Timer", dataQuality, "shape", markCheck},
@@ -1063,7 +1072,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 72> qualityApplicability{
+constexpr std::array<QualityApplicability, 73> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1106,6 +1115,7 @@ constexpr std::array<QualityApplicability, 72> qualityApplicability{
     {"Button", "excluded", actionOnly},
     {"CriticalButton", "excluded", actionOnly},
     {"ConfirmAction", "excluded", actionOnly},
+    {"ScreenLock", "excluded", "the locked state is the host's own decision, with no acquisition to be stale or invalid (ADR-083)"},
     {"IconButton", "excluded", actionOnly},
     {"ButtonGroup", "excluded", actionOnly},
     {"Card", "excluded", staticContent},
@@ -1188,7 +1198,7 @@ constexpr std::array<QualityApplicability, 72> qualityApplicability{
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
             || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer"
             || component.name == "Toast" || component.name == "SweepWaveform"
-            || component.name == "PatientBanner") {
+            || component.name == "PatientBanner" || component.name == "ScreenLock") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -1254,6 +1264,9 @@ constexpr std::array<QualityApplicability, 72> qualityApplicability{
     put(section, "repeat", literals({"None", "Repeat"}));
     // Local extension (A2-DRAFT-E4), required on a ConfirmAction.
     put(section, "mode", spellings(members<mdux::medui::ConfirmMode>(wire)));
+    // Local extensions (A2-DRAFT-E12), `mode` and `unlock` of a ScreenLock.
+    put(section, "lock_mode", spellings(members<mdux::medui::LockMode>(wire)));
+    put(section, "unlock_gesture", spellings(members<mdux::medui::UnlockGesture>(wire)));
     // Local extension (A2-DRAFT-E5), required on a QuantityInput.
     put(section, "confirm", spellings(members<mdux::medui::QuantityConfirm>(wire)));
     // Local extensions (A2-DRAFT-C3), both required on a Scale.

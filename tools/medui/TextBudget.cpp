@@ -494,6 +494,10 @@ private:
             checkConfirm(node);
             return;
         }
+        if (node.source.component == "ScreenLock") {
+            checkScreenLock(node);
+            return;
+        }
         if (node.source.component == "Card") {
             // The title band is narrower than the card, so the word is measured against it (#532).
             if (const ast::Value* title = fieldValue(node, "title"); title != nullptr) {
@@ -673,6 +677,33 @@ private:
             if ((field.name == "label" || field.name == "confirm_label") && field.value != nullptr) {
                 keyed(boxed, field, *field.value);
             }
+        }
+    }
+
+    /// The words of a `ScreenLock` (#548) fit the areas the runtime draws them in: the state word of its mode, then
+    /// the author's label and, for a hold, the release word that replaces it. A node too small is `MEDUI-E051`.
+    void checkScreenLock(const ResolvedNode& node) {
+        const ast::Value* written = fieldValue(node, "mode");
+        const auto        mode    = written != nullptr ? mdux::medui::lockModeFromWire(written->text) : std::nullopt;
+        const auto        label   = std::ranges::find(node.source.fields, "label", &ast::Field::name);
+        if (!mode.has_value() || label == node.source.fields.end() || label->value == nullptr || !mdux::medui::lockFits(rectOf(node))) {
+            return;
+        }
+        const auto boxed = [this, &node](mdux::medui::NodeRect box) {
+            // The word's area already lies inside the face, so the inset roomOf() takes off a face is given back here.
+            const std::int32_t inset = mdux::medui::faceInset(mdux::medui::faceLookOfComponent(node.source.component), box);
+            return boxedIn(node, {.x = box.x - inset, .y = box.y - inset, .width = box.width + 2 * inset, .height = box.height + 2 * inset});
+        };
+        const auto fixed = [&](mdux::medui::NodeRect box, std::string_view key) {
+            ast::Value word = *label->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.text       = std::string{key};
+            keyed(boxed(box), *label, word);
+        };
+        fixed(mdux::medui::lockStateArea(rectOf(node)), mdux::medui::lockStateKey(*mode));
+        keyed(boxed(mdux::medui::lockLabelArea(rectOf(node))), *label, *label->value);
+        if (const ast::Value* unlock = fieldValue(node, "unlock"); unlock != nullptr && unlock->text == "HoldToUnlock") {
+            fixed(mdux::medui::lockLabelArea(rectOf(node)), mdux::medui::lockReleaseKey);
         }
     }
 

@@ -159,6 +159,17 @@ constexpr std::array patientBannerFields{field("id", true, Identifier),
                                          field("requirement", true, String),
                                          field("source", true, String),
                                          field("position", false, Point)};
+// Screen lock (#548, A2-DRAFT-E12). `hold` belongs to `HoldToUnlock` alone.
+constexpr std::array screenLockFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("mode", true, LockModeName),
+                                      field("unlock", true, UnlockGestureName),
+                                      field("label", true, TextKey),
+                                      field("source", true, String),
+                                      field("requirement", true, String),
+                                      field("position", false, Point),
+                                      field("hold", false, FieldDomain::Duration)};
 constexpr std::array labelFields{field("id", true, Identifier),
                                  field("width", true, Size),
                                  field("height", true, Size),
@@ -704,7 +715,7 @@ constexpr std::array sweepWaveformFields{field("id", true, Identifier),
                                          field("unit", false, UnitRef),
                                          field("amplitude_min", false, Quantity)};
 
-constexpr std::array<ComponentRule, 72> componentRules{
+constexpr std::array<ComponentRule, 73> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -722,6 +733,7 @@ constexpr std::array<ComponentRule, 72> componentRules{
      {"StatusIndicator", statusIndicatorFields},
      {"DeviceStatus", deviceStatusFields},
      {"PatientBanner", patientBannerFields},
+     {"ScreenLock", screenLockFields},
      {"Label", labelFields},
      {"Clock", clockFields},
      {"Timer", durationFields},
@@ -888,6 +900,8 @@ constexpr std::int64_t maxWritten = 65535;
         case DialogButtonsName:
         case DrawerEdgeName:
         case ConfirmModeName:
+        case LockModeName:
+        case UnlockGestureName:
         case QuantityConfirmName:
         case StrokeToken:
             return value.kind == ast::ValueKind::Identifier;
@@ -944,6 +958,10 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::drawerEdgeFromWire(text).has_value();
         case ConfirmModeName:
             return mdux::medui::confirmModeFromWire(text).has_value();
+        case LockModeName:
+            return mdux::medui::lockModeFromWire(text).has_value();
+        case UnlockGestureName:
+            return mdux::medui::unlockGestureFromWire(text).has_value();
         case QuantityConfirmName:
             return mdux::medui::quantityConfirmFromWire(text).has_value();
         case RepeatName:
@@ -1023,6 +1041,10 @@ constexpr std::int64_t maxWritten = 65535;
             return "Start, End";
         case ConfirmModeName:
             return "TwoStep, HoldToConfirm, SlideToConfirm";
+        case LockModeName:
+            return "Lock, Cleaning";
+        case UnlockGestureName:
+            return "HoldToUnlock, SlideToUnlock";
         case QuantityConfirmName:
             return "ReadBack";
         case RepeatName:
@@ -1122,6 +1144,8 @@ constexpr std::int64_t maxWritten = 65535;
         case DialogButtonsName:
         case DrawerEdgeName:
         case ConfirmModeName:
+        case LockModeName:
+        case UnlockGestureName:
         case QuantityConfirmName:
         case TransitionName:
         case EasingName:
@@ -1362,6 +1386,58 @@ private:
         }
     }
 
+    /// A `ScreenLock`'s `hold` (#548, ADR-083) belongs to `HoldToUnlock`, and the words it writes without a field
+    /// naming them are in every approved locale.
+    void analyzeLock(const ast::Node& node) {
+        if (node.component != "ScreenLock") {
+            return;
+        }
+        for (const ast::Annotation& annotation : node.annotations) {
+            if (annotation.name == "safety_critical") {
+                report(Code::AnnotationNotAllowed,
+                       annotation.position,
+                       "a ScreenLock draws nothing while open, so no golden can pin it; its 'requirement' traces it");
+            }
+        }
+        const ast::Field* unlock = fieldFor(node, "unlock");
+        const auto known = unlock != nullptr && unlock->value != nullptr ? mdux::medui::unlockGestureFromWire(unlock->value->text) : std::nullopt;
+        const ast::Field* hold = fieldFor(node, "hold");
+        if (known == mdux::medui::UnlockGesture::HoldToUnlock && hold == nullptr) {
+            report(Code::ConditionalFieldMissing, unlock->value->position, "'hold' is required when 'unlock' is HoldToUnlock");
+        }
+        if (known == mdux::medui::UnlockGesture::SlideToUnlock && hold != nullptr && hold->value != nullptr) {
+            report(Code::RangeInconsistent, hold->value->position, "'hold' applies only to 'unlock: HoldToUnlock'");
+        }
+        if (hold != nullptr && hold->value != nullptr) {
+            const auto length = ast::durationMs(*hold->value);
+            if (length.has_value()
+                && (*length < 0 || *length > mdux::medui::maxUnlockHoldMs || !mdux::medui::isUnlockHold(static_cast<std::uint32_t>(*length)))) {
+                report(Code::MotionTimingOutOfRange,
+                       hold->value->position,
+                       std::format("'hold' is {} ms; it is {} to {} ms, a multiple of {} ms",
+                                   *length,
+                                   mdux::medui::minUnlockHoldMs,
+                                   mdux::medui::maxUnlockHoldMs,
+                                   mdux::medui::animationStepMs));
+            }
+        }
+        const ast::Field* mode = fieldFor(node, "mode");
+        const auto        locking = mode != nullptr && mode->value != nullptr ? mdux::medui::lockModeFromWire(mode->value->text) : std::nullopt;
+        if (!locking.has_value()) {
+            return;  // said of the field itself
+        }
+        const auto required = [&](std::string_view key) {
+            ast::Value word = *mode->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.text       = std::string{key};
+            analyzeTextKey(word, false);
+        };
+        required(mdux::medui::lockStateKey(*locking));
+        if (known == mdux::medui::UnlockGesture::HoldToUnlock) {
+            required(mdux::medui::lockReleaseKey);
+        }
+    }
+
     /// Nothing is activatable while a transition runs, so a screen with a CriticalButton declares none (MDUX-X037).
     void analyzeCriticalMotion(const ast::Node& node) {
         if (const ast::Field* transition = fieldFor(node, "transition"); transition != nullptr && transition->value != nullptr) {
@@ -1498,13 +1574,13 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 38> visibleAlways{
+        static constexpr std::array<std::string_view, 39> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart", "TrendChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
             "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform",   "Timer",           "Countdown", "Stopwatch",  "DeviceStatus",
-            "PatientBanner"};
+            "PatientBanner",  "ScreenLock"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -2860,6 +2936,7 @@ private:
             analyzePatientFields(node);
             analyzeChoiceList(node);
             analyzeConfirm(node);
+            analyzeLock(node);
             analyzeQuantityLimits(node);
             analyzeDialogAnswers(node);
             analyzeAlarm(node);

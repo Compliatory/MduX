@@ -1,0 +1,240 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "67e8da2de1a79c725db2daf26d7797d7145b2f55d9612ea146d9ed890b121297"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "c0db1ec2b0252446451be7f85b34788dbb0704178ca872e19125aba61837b9c4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "d94b3374133eefaff5124439c2170e349335c56aa4f55aef43010b90a08f3de2"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "969c4ba7ebdcc6d5ffdcb00466440f2fd270acf68cc507c7c54b85eb1d7d557e"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "item",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "item",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "lock-cleaning-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 40,
+        "width": 768,
+        "x": 16,
+        "y": 16
+      },
+      "glyphBound": 26,
+      "id": "banner",
+      "kind": "AlarmBanner",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 768,
+        "x": 16,
+        "y": 16
+      },
+      "spec": {
+        "maxRows": 1,
+        "messageKeys": [
+          "STR-GA-ALARM-1",
+          "STR-GA-ALARM-2"
+        ],
+        "requirement": "SRS-LK-ALARM",
+        "source": "alarms.banner"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 360,
+        "x": 16,
+        "y": 64
+      },
+      "glyphBound": 5,
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 360,
+        "x": 424,
+        "y": 64
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-HALT",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-LK-HALT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 360,
+        "x": 16,
+        "y": 136
+      },
+      "glyphBound": 9,
+      "id": "apply",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 360,
+        "x": 424,
+        "y": 136
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-APPLY",
+        "requirement": "SRS-LK-APPLY",
+        "source": "ui.apply"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 360,
+        "x": 16,
+        "y": 208
+      },
+      "glyphBound": 7,
+      "id": "item",
+      "kind": "Checkbox",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 360,
+        "x": 424,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "keys": [
+          "STR-GA-ITEM-1"
+        ],
+        "requirement": "SRS-LK-ITEM",
+        "source": "ui.item"
+      }
+    },
+    {
+      "bounds": {
+        "height": 160,
+        "width": 480,
+        "x": 16,
+        "y": 264
+      },
+      "glyphBound": 40,
+      "id": "guard",
+      "kind": "ScreenLock",
+      "mirroredBounds": {
+        "height": 160,
+        "width": 480,
+        "x": 304,
+        "y": 264
+      },
+      "spec": {
+        "labelKey": "STR-GA-UNLOCK-SLIDE",
+        "mode": "Cleaning",
+        "requirement": "SRS-LK-SLIDE",
+        "source": "ui.lock",
+        "unlock": "SlideToUnlock"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}

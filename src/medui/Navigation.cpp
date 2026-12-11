@@ -189,16 +189,22 @@ bool recordLayerGround(mdux::draw::DrawList& list, const NodeRect& extent, mdux:
 
 mdux::core::Result<std::optional<RoutedPress>, NavigationError>
 resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
-                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion, const PageBinding& pages) noexcept {
-    const auto at = [x, y, &pages](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
+                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion, const PageBinding& pages,
+                    const LockBinding& locks) noexcept {
+    const bool layered = !navigator.layer().empty();
+    // A lock on the screen, the frame or the layer takes the whole display (#548, ADR-083).
+    if (suppressedByLock(screen, locks) || (frame != nullptr && suppressedByLock(*frame, locks))
+        || (layered && layer != nullptr && suppressedByLock(*layer, locks))) {
+        return std::optional<RoutedPress>{};
+    }
+    const auto at = [x, y, &pages, &locks](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
         // The binding names one screen; the frame and a layer are resolved with no page shown.
-        const auto resolved = resolvePress(package, x, y, {}, {}, {}, {}, {}, pages.approvedBy(package) ? pages : PageBinding{});
+        const auto resolved = resolvePress(package, x, y, {}, {}, {}, {}, {}, pages.approvedBy(package) ? pages : PageBinding{}, locks);
         if (!resolved.has_value() || !resolved->has_value()) {
             return std::nullopt;
         }
         return RoutedPress{.press = **resolved, .frame = onFrame};
     };
-    const bool layered = !navigator.layer().empty();
     const bool beneath = layered && navigator.region(x, y, mirrored) == PressRegion::BeneathLayer;
     std::optional<RoutedPress> hit;
     if (layered && !beneath) {

@@ -53,6 +53,11 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
         }
         return;
     }
+    // A screen lock (#548): where its gesture starts, the thumb alone for a slide.
+    if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&payload)) {
+        add(0, lock->unlock == ms::UnlockGesture::SlideToUnlock ? ms::lockThumb(bounds, 0) : ms::lockControlArea(bounds));
+        return;
+    }
     // A confirmed action (#540): the whole face, or the thumb alone for a slide, which is what a drag must start on.
     if (std::holds_alternative<ms::ConfirmSpec>(payload)) {
         add(0, ms::controlPressArea(payload, bounds, 0));

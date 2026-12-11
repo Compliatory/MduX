@@ -444,6 +444,9 @@ enum class ScreenError : std::uint8_t {
     WaterfallBandTooSmall,         ///< a bound waterfall's node has fewer pixels than its grid has rows or bins
     ScreenNotApproved,             ///< a signal binding built for one screen was offered to another
     ConfirmViewMismatch,           ///< a confirmation view names no `ConfirmAction` of this screen that can show it
+    UnknownLockNode,               ///< a lock slot names no `ScreenLock` on this screen (#548)
+    DuplicateLockSlot,             ///< two lock slots name the same node
+    LockViewMismatch,              ///< an unlock view shows a phase this screen's `ScreenLock` has no gesture for
     UnknownQuantityNode,           ///< a quantity slot names no `QuantityInput` on this screen
     DuplicateQuantitySlot,         ///< two quantity slots name the same node
     QuantityOutOfRange,            ///< a bound quantity lies outside the hard range, refused and never clamped
@@ -3013,6 +3016,90 @@ struct ConfirmView {
     [[nodiscard]] constexpr bool operator==(const ConfirmView&) const noexcept = default;
 };
 
+// Screen lock (#548, ADR-083). The host owns the locked state; this module reads it and suppresses input.
+
+/// The host's locked state of one `ScreenLock`. `locked` is true unless the host says otherwise.
+struct LockSlot {
+    std::string_view nodeId{};
+    bool             locked{true};
+};
+
+/**
+ * @brief The locked state of a screen's `ScreenLock`, once the join with the screen is proved.
+ *
+ * **Absence is locked.** A screen that holds a `ScreenLock` takes no input, and draws itself locked, unless a binding
+ * built for it says that lock is open: a host that forgets to bind one sees a locked screen, never an unprotected one.
+ * A binding that holds a locked slot suppresses *every* package it is passed with, which is how a lock on a product's
+ * frame covers the screen and layer shown with it (`engaged()`).
+ *
+ * The slots are the caller's storage and are read at each call, so setting `locked` takes effect at once.
+ */
+class LockBinding {
+public:
+    constexpr LockBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<LockBinding, ScreenError> create(const ScreenPackage& screen, std::span<const LockSlot> slots) noexcept;
+
+    /// Whether any bound slot is locked.
+    [[nodiscard]] constexpr bool engaged() const noexcept {
+        for (const LockSlot& slot : slots_) {
+            if (slot.locked) {
+                return true;
+            }
+        }
+        return false;
+    }
+    /// Whether this binding was built for `screen` and says its lock `nodeId` is open.
+    [[nodiscard]] constexpr bool opens(const ScreenPackage& screen, std::string_view nodeId) const noexcept {
+        if (screen.id != screenId_) {
+            return false;
+        }
+        for (const LockSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return !slot.locked;
+            }
+        }
+        return false;
+    }
+
+private:
+    constexpr LockBinding(std::string_view screenId, std::span<const LockSlot> slots) noexcept : slots_{slots}, screenId_{screenId} {}
+
+    std::span<const LockSlot> slots_{};
+    std::string_view          screenId_{};
+};
+
+static_assert(!std::is_aggregate_v<LockBinding>, "a LockBinding must only be obtainable through create()");
+
+/// The screen's `ScreenLock`, or null. `validate()` admits one.
+[[nodiscard]] const CompiledNode* lockNode(const ScreenPackage& screen) noexcept;
+
+/// Whether `screen` takes no input now: a bound lock is engaged, or the screen has a lock nothing says is open.
+[[nodiscard]] bool suppressedByLock(const ScreenPackage& screen, const LockBinding& locks) noexcept;
+
+/// What a host tells a gesture object (`ConfirmGate`, `QuantityEntry`, `LimitEntry`, `HeldRepeat`) about the lock.
+/// `Unstated` is the default and is taken for locked on a screen that holds a `ScreenLock`.
+enum class Lockout : std::uint8_t { Unstated, Open, Locked };
+
+[[nodiscard]] Lockout lockout(const ScreenPackage& owner, const LockBinding& locks) noexcept;
+/// Whether a control of `owner` may not be worked under `state`.
+[[nodiscard]] bool lockedOut(const ScreenPackage& owner, Lockout state) noexcept;
+
+/// Where the unlock gesture stands. `Ready` is a hold that has lasted long enough and waits for the release.
+enum class LockPhase : std::uint8_t { Idle, Holding, Ready, Sliding };
+
+/// What the next frame draws of an unlock gesture. It names its screen by a hash, so it holds no view of anything.
+/// It is a view and unlocks nothing.
+struct LockView {
+    std::size_t   screen{0};
+    LockPhase     phase{LockPhase::Idle};
+    std::uint32_t progress{0};  ///< thousandths of the hold or the travel; 0 when idle
+
+    [[nodiscard]] constexpr bool operator==(const LockView&) const noexcept = default;
+};
+
+[[nodiscard]] std::size_t lockScreenKey(std::string_view screenId) noexcept;
+
 /// A transition the host started (#531): which node, when, and the first row or entry it left. The one arrived
 /// at is the node's own slot. The host starts one when it changes a page and drops it once elapsed.
 ///
@@ -3086,7 +3173,9 @@ struct MotionView {
                                                                  const SweepBinding&     sweeps     = {},
                                                                  const TrendBinding&     trends     = {},
                                                                  const DurationBinding&  durations  = {},
-                                                                 const PatientBinding&   patients   = {}) noexcept;
+                                                                 const PatientBinding&   patients   = {},
+                                                                 const LockBinding&      locks      = {},
+                                                                 const LockView&         unlocking  = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -3208,6 +3297,9 @@ struct PressAction {
 /// `selections` says where each selection control stands (#486). While a `Dropdown` is open, a press
 /// on a row or a pager of its list chooses or pages and one elsewhere inside the list does nothing; a
 /// press outside the list resolves to its `Cancel` and to nothing beneath, except a `CriticalButton`, whose action is never swallowed by an open list.
+///
+/// `locks` is the screen's lock (#548). While it is locked, a `CriticalButton` included, nothing resolves; a screen with
+/// a `ScreenLock` and no binding that opens it is locked. The unlock gesture is `mdux.medui.lock`'s and is not a press.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
 resolvePress(const ScreenPackage& screen,
              std::int32_t         x,
@@ -3217,7 +3309,8 @@ resolvePress(const ScreenPackage& screen,
              const KeyboardView&     keyboards  = {},
              const DateTimeBinding&  dates      = {},
              const MotionView&       motion     = {},
-             const PageBinding&      pages      = {}) noexcept;
+             const PageBinding&      pages      = {},
+             const LockBinding&      locks      = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -3258,12 +3351,13 @@ public:
         return pressed;
     }
 
-    /// Injected time has reached `nowMs`: the held activation if one is due, at most one per call.
-    [[nodiscard]] std::optional<PressAction> advance(std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
+    /// Injected time has reached `nowMs`: the held activation if one is due, at most one per call. A locked screen
+    /// (#548) ends the hold.
+    [[nodiscard]] std::optional<PressAction> advance(std::uint64_t nowMs, Ineligible ineligible = {}, Lockout lock = Lockout::Unstated) noexcept {
         if (!held_.has_value()) {
             return std::nullopt;
         }
-        if (nowMs < last_ || std::ranges::contains(ineligible, held_->nodeId)) {
+        if (nowMs < last_ || lock == Lockout::Locked || std::ranges::contains(ineligible, held_->nodeId)) {
             cancel();
             return std::nullopt;
         }
@@ -3358,6 +3452,10 @@ struct KeyboardCommit {
  * pointer latch. Eligibility is the host's: every call that depends on it takes the ids of the
  * nodes that are not eligible now.
  *
+ * Every call takes the screen's `LockBinding` (#548). While the screen is locked the operator holds no focus, no arm
+ * and no staged value and every call asks nothing; a screen with a `ScreenLock` and no binding that opens it is
+ * locked. The unlock by keys is `mdux.medui.lock`'s.
+ *
  * Holds `string_view`s into the screen's storage: `blur()` before that storage is rebuilt.
  */
 class KeyboardOperator {
@@ -3376,18 +3474,18 @@ public:
     }
 
     /// Takes the screen's initial focus, or none. Drops what was engaged or armed.
-    void enter(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void enter(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
 
     /// A modal layer opened over `beneath`: remembers the focus, confines it to `layer` (later calls pass
     /// `layer` as the screen) and enters it. One layer at a time, as `Navigator` opens them.
     void openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible = {}, const SelectionBinding& selections = {},
-                   const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+                   const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
     /// The layer closed: lifts the confinement and restores the focus that opened it, if still focusable.
-    void closeLayer(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void closeLayer(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
 
     /// The first stop of the next or previous focus group, wrapping.
-    void focusNextGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
-    void focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void focusNextGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
+    void focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
 
     /// A directional key (`Direction*`, or `CaretLeft`/`CaretRight` that no field consumed): moves focus by
     /// the compiled table, or steps the engaged value (up and right increase). A repeat moves focus and
@@ -3398,7 +3496,8 @@ public:
               const SelectionBinding&      selections = {},
               const TableBinding&          tables     = {},
               const MotionView&            motion     = {},
-              const PageBinding&           pages      = {}) noexcept;
+              const PageBinding&           pages      = {},
+              const LockBinding&           locks      = {}) noexcept;
 
     /// Starts a new accepted batch: `maxDetentsPerBatch` detents may be applied again.
     constexpr void beginBatch() noexcept {
@@ -3413,7 +3512,8 @@ public:
                 const SelectionBinding&         selections = {},
                 const TableBinding&             tables     = {},
                 const MotionView&               motion     = {},
-                const PageBinding&              pages      = {}) noexcept;
+                const PageBinding&              pages      = {},
+                const LockBinding&              locks      = {}) noexcept;
 
     /// The slider being adjusted, or empty, and the value staged for it, which the host shows.
     [[nodiscard]] constexpr std::string_view engaged() const noexcept {
@@ -3444,12 +3544,12 @@ public:
     }
 
     /// Focuses the next focusable node, wrapping, and clears the arm.
-    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
-    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
 
     /// Focuses `nodeId` on the host's request; clears focus if it names no focusable node.
-    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
 
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
@@ -3460,7 +3560,8 @@ public:
                    Ineligible              ineligible = {},
                    const SelectionBinding& selections = {},
                    const KeyboardView&     keyboards  = {},
-                   const PageBinding&      pages      = {}) noexcept;
+                   const PageBinding&      pages      = {},
+                   const LockBinding&      locks      = {}) noexcept;
     /// A primary pointer release: withdraws a key arm and never activates it.
     constexpr void pointerReleased() noexcept {
         armed_ = {};
@@ -3485,7 +3586,8 @@ public:
                     Ineligible              ineligible = {},
                     const SelectionBinding& selections = {},
                     const TableBinding&     tables     = {},
-                    const PageBinding&      pages      = {}) noexcept;
+                    const PageBinding&      pages      = {},
+                    const LockBinding&      locks      = {}) noexcept;
 
     /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
     /// focused `TextInput`. A repeated or modified press does neither.
@@ -3496,7 +3598,8 @@ public:
               const SelectionBinding&      selections = {},
               const TableBinding&          tables     = {},
               const MotionView&            motion     = {},
-              const PageBinding&           pages      = {}) noexcept;
+              const PageBinding&           pages      = {},
+              const LockBinding&           locks      = {}) noexcept;
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
@@ -3510,7 +3613,8 @@ public:
             const TableBinding&          tables     = {},
             const MotionView&            motion     = {},
             const RangeBinding&          ranges     = {},
-            const PageBinding&           pages      = {}) noexcept;
+            const PageBinding&           pages      = {},
+            const LockBinding&           locks      = {}) noexcept;
 
     /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
@@ -3518,12 +3622,21 @@ public:
            const mdux::medui::KeyEvent& event,
            const SelectionBinding&      selections,
            const MotionView&            motion = {},
-           const PageBinding&           pages  = {}) noexcept;
+           const PageBinding&           pages  = {},
+           const LockBinding&           locks  = {}) noexcept;
 
 private:
     void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, bool forward) noexcept;
     void crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, bool forward) noexcept;
     void take(std::string_view nodeId, std::size_t part, bool beneath) noexcept;
+    /// Whether the screen, or the one beneath the open layer, is locked; it then drops everything held.
+    [[nodiscard]] bool locked(const ScreenPackage& screen, const LockBinding& locks) noexcept {
+        if (!suppressedByLock(screen, locks) && !(beneath_.has_value() && suppressedByLock(*beneath_, locks))) {
+            return false;
+        }
+        blur();
+        return true;
+    }
     [[nodiscard]] const ScreenPackage& owner(const ScreenPackage& screen) const noexcept {
         return onBeneath_ && beneath_.has_value() ? *beneath_ : screen;
     }

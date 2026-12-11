@@ -284,6 +284,7 @@ target_sources(MduXCore
             include/mdux/medui/Motion.cppm
             include/mdux/medui/Notice.cppm
             include/mdux/medui/Confirm.cppm
+            include/mdux/medui/Lock.cppm
             include/mdux/medui/Quantity.cppm
             include/mdux/medui/Limits.cppm
             include/mdux/medui/Cost.cppm
@@ -2903,6 +2904,46 @@ mdux_compile_screen(
 )
 
 mdux_compile_screen(
+    ID lock-panel
+    RECIPE recipes/screen/lock-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
+    ID lock-cleaning-panel
+    RECIPE recipes/screen/lock-cleaning-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
     ID quantity-panel
     RECIPE recipes/screen/quantity-panel.toml
     THEMES light dark high-contrast
@@ -3780,6 +3821,60 @@ mdux_bake_artifact(
     SOURCES
         recipes/scenario/confirm-panel-gestures/gestures.scenario
         generated/screen/confirm-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+mdux_bake_artifact(
+    KIND scenario
+    ID lock-panel-gestures
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/lock-panel-gestures.toml
+    SOURCES
+        recipes/scenario/lock-panel-gestures/gestures.scenario
+        generated/screen/lock-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+mdux_bake_artifact(
+    KIND scenario
+    ID lock-cleaning-panel-gestures
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/lock-cleaning-panel-gestures.toml
+    SOURCES
+        recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario
+        generated/screen/lock-cleaning-panel/package.json
         generated/shader/mdux-ui/package.json
         generated/shader/mdux-ui/shaders.spv
         generated/font/dejavu-gallery/package.json
