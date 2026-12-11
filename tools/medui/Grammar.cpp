@@ -138,6 +138,10 @@ template <typename Enum, typename Name>
             return "ClockFormatName";
         case FieldDomain::DurationFormatName:
             return "DurationFormatName";
+        case FieldDomain::DeviceStatusName:
+            return "DeviceStatusName";
+        case FieldDomain::IconRefList:
+            return "IconRefList";
         case FieldDomain::SystemEventName:
             return "SystemEventName";
         case FieldDomain::AlignName:
@@ -251,6 +255,10 @@ template <typename Enum, typename Name>
             return "a member of namedValues.format";
         case FieldDomain::DurationFormatName:
             return "a member of namedValues.duration_format";
+        case FieldDomain::DeviceStatusName:
+            return "a member of namedValues.device_status";
+        case FieldDomain::IconRefList:
+            return "a non-empty list of icon(\"ID\") values, one per state";
         case FieldDomain::SystemEventName:
             return "a member of namedValues.on_press";
         case FieldDomain::AlignName:
@@ -824,7 +832,7 @@ constexpr std::array<Production, 24> productions{
       .rejects = noRejects},
      {.name    = "list",
       .rule    = "list = \"[\" [ value { \",\" value } ] \"]\" ;",
-      .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a "
+      .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:`, `icons:` and `colors:` on a DeviceStatus, by `states:` on a "
                  "Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       .accepts = listAccepts,
       .rejects = noRejects},
@@ -933,7 +941,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 92> stateCarriers{
+constexpr std::array<StateCarrier, 94> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -1019,6 +1027,8 @@ constexpr std::array<StateCarrier, 92> stateCarriers{
      {"NumericDisplay", dataQuality, "shape", markCheck},
      {"StatusIndicator", ownStates, "keyed-text", textCheck},
      {"StatusIndicator", dataQuality, "shape", markCheck},
+     {"DeviceStatus", ownStates, "keyed-text", "MDUX-X057 and MDUX-X002: no two states draw the same word or the same symbol (ADR-081)"},
+     {"DeviceStatus", dataQuality, "shape", "ADR-081: a status that is not Valid shows no state, under the ADR-031 mark"},
      {"Clock", dataQuality, "shape", markCheck},
      {"Timer", ownValue, "shape", durationMark},
      {"Timer", dataQuality, "shape", markCheck},
@@ -1046,7 +1056,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 70> qualityApplicability{
+constexpr std::array<QualityApplicability, 71> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1054,6 +1064,7 @@ constexpr std::array<QualityApplicability, 70> qualityApplicability{
     {"Countdown", "node", {}},
     {"Stopwatch", "node", {}},
     {"StatusIndicator", "node", {}},
+    {"DeviceStatus", "node", {}},
     {"SignalTrace", "node", {}},
     {"SweepWaveform", "node", {}},
     {"VulkanViewport", "node", {}},
@@ -1202,6 +1213,8 @@ constexpr std::array<QualityApplicability, 70> qualityApplicability{
     put(section, "format", spellings(members<mdux::medui::ClockFormat>(wire)));
     // Local extension (A2-DRAFT-E9), required on a Timer, a Countdown and a Stopwatch.
     put(section, "duration_format", spellings(members<mdux::medui::DurationFormat>(wire)));
+    // Local extension (A2-DRAFT-E10), required on a DeviceStatus as `kind`.
+    put(section, "device_status", spellings(members<mdux::medui::DeviceStatusKind>(wire)));
     put(section, "on_press", spellings(members<mdux::medui::SystemEvent>(wire)));
     // Local extensions (A2-DRAFT-A6): sets only this compiler defines, listed because an author
     // needs them in the same place as the contract's.

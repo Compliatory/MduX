@@ -140,6 +140,17 @@ constexpr std::array statusIndicatorFields{field("id", true, Identifier),
                                            field("states", true, TextKeyList),
                                            field("position", false, Point),
                                            field("colors", false, ColorTokenList)};
+// Device status (#546, A2-DRAFT-E10). `states` and `icons` pair one to one; `colors` may be omitted.
+constexpr std::array deviceStatusFields{field("id", true, Identifier),
+                                        field("width", true, Size),
+                                        field("height", true, Size),
+                                        field("kind", true, DeviceStatusName),
+                                        field("requirement", true, String),
+                                        field("source", true, String),
+                                        field("states", true, TextKeyList),
+                                        field("icons", true, IconRefList),
+                                        field("position", false, Point),
+                                        field("colors", false, ColorTokenList)};
 constexpr std::array labelFields{field("id", true, Identifier),
                                  field("width", true, Size),
                                  field("height", true, Size),
@@ -685,7 +696,7 @@ constexpr std::array sweepWaveformFields{field("id", true, Identifier),
                                          field("unit", false, UnitRef),
                                          field("amplitude_min", false, Quantity)};
 
-constexpr std::array<ComponentRule, 70> componentRules{
+constexpr std::array<ComponentRule, 71> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -701,6 +712,7 @@ constexpr std::array<ComponentRule, 70> componentRules{
      {"SignalTrace", signalTraceFields},
      {"NumericDisplay", numericDisplayFields},
      {"StatusIndicator", statusIndicatorFields},
+     {"DeviceStatus", deviceStatusFields},
      {"Label", labelFields},
      {"Clock", clockFields},
      {"Timer", durationFields},
@@ -806,6 +818,8 @@ constexpr std::int64_t maxWritten = 65535;
             return listContains(value, ast::ValueKind::TextKey);
         case ScreenRefList:
             return listContains(value, ast::ValueKind::ScreenRef);
+        case IconRefList:
+            return listContains(value, ast::ValueKind::IconRef);
         case ColorToken:
             return value.kind == ast::ValueKind::ColorToken;
         case ColorTokenList:
@@ -847,6 +861,7 @@ constexpr std::int64_t maxWritten = 65535;
         case ClockFormatName:
         case DurationFormatName:
         case SystemEventName:
+        case DeviceStatusName:
         case AlignName:
         case DistributeName:
         case VerticalAlignName:
@@ -886,6 +901,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::durationFormatFromWire(text).has_value();
         case SystemEventName:
             return mdux::medui::systemEventFromWire(text).has_value();
+        case DeviceStatusName:
+            return mdux::medui::deviceStatusKindFromWire(text).has_value();
         case AlignName:
             return text == "Start" || text == "Center" || text == "End";
         case DistributeName:
@@ -957,6 +974,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "MinutesSeconds, HoursMinutesSeconds";
         case SystemEventName:
             return "NoOp, TriggerHalt, AcknowledgeAlarm, PauseAudio";
+        case DeviceStatusName:
+            return "Battery, Mains, Connectivity, SignalQuality, Storage";
         case AlignName:
             return "Start, Center, End";
         case DistributeName:
@@ -1033,6 +1052,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "a non-empty list of t(\"KEY\") values";
         case ScreenRefList:
             return "a non-empty list of screen(\"ID\") values";
+        case IconRefList:
+            return "a non-empty list of icon(\"ID\") values";
         case ColorToken:
             return "Theme.Colors.<Token>";
         case ColorTokenList:
@@ -1073,6 +1094,7 @@ constexpr std::int64_t maxWritten = 65535;
         case ClockFormatName:
         case DurationFormatName:
         case SystemEventName:
+        case DeviceStatusName:
         case AlignName:
         case DistributeName:
         case VerticalAlignName:
@@ -1362,12 +1384,12 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 36> visibleAlways{
+        static constexpr std::array<std::string_view, 37> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart", "TrendChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
-            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform",   "Timer",           "Countdown", "Stopwatch"};
+            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform",   "Timer",           "Countdown", "Stopwatch",  "DeviceStatus"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -1592,6 +1614,14 @@ private:
             report(Code::UnknownResourceId, field.value->position, std::format("symbol identifier '{}' does not resolve to a baked symbol", field.value->text));
             return;
         }
+        if (domain == IconRefList && field.value->kind == ast::ValueKind::List) {
+            for (const std::shared_ptr<ast::Value>& element : field.value->list) {
+                if (element != nullptr && element->kind == ast::ValueKind::IconRef && unresolved(inputs_.iconIds, element->text)) {
+                    report(Code::UnknownResourceId, element->position, std::format("symbol identifier '{}' does not resolve to a baked symbol", element->text));
+                }
+            }
+            return;
+        }
         if (domain == UnitRef && field.value->kind == ast::ValueKind::UnitRef && unresolved(inputs_.unitIds, field.value->text)) {
             report(Code::UnknownResourceId, field.value->position, std::format("unit identifier '{}' does not resolve to the baked unit table", field.value->text));
             return;
@@ -1661,6 +1691,56 @@ private:
                 return;
             default:
                 return;
+        }
+    }
+
+    /// A `DeviceStatus` (#546, ADR-081): one symbol per state, a bounded list, and no two states with the same
+    /// key or symbol. One key in two colours is MDUX-X002, which `analyzeStateColors()` reports.
+    void analyzeDeviceStatus(const ast::Node& node) {
+        if (node.component != "DeviceStatus") {
+            return;
+        }
+        const ast::Field* states = fieldFor(node, "states");
+        if (states == nullptr || states->value == nullptr || !listContains(*states->value, ast::ValueKind::TextKey)) {
+            return;  // a missing or wrong-kind list is its own diagnostic
+        }
+        const auto& keys = states->value->list;
+        if (keys.size() > mdux::medui::maxDeviceStates) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   states->value->position,
+                   std::format("'states' holds {} states; at most {} are carried", keys.size(), mdux::medui::maxDeviceStates));
+        }
+        const ast::Field* colors = fieldFor(node, "colors");
+        const bool        tinted = colors != nullptr && colors->value != nullptr && colors->value->kind == ast::ValueKind::List
+                            && colors->value->list.size() == keys.size();
+        for (std::size_t later = 1; later < keys.size(); ++later) {
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (keys[later]->text == keys[earlier]->text && (!tinted || colors->value->list[later]->text == colors->value->list[earlier]->text)) {
+                    report(Code::DuplicateListMember, keys[later]->position, std::format("'states' names the key '{}' twice", keys[later]->text));
+                    break;
+                }
+            }
+        }
+        const ast::Field* icons = fieldFor(node, "icons");
+        if (icons == nullptr || icons->value == nullptr || !listContains(*icons->value, ast::ValueKind::IconRef)) {
+            return;
+        }
+        const auto& symbols = icons->value->list;
+        if (symbols.size() != keys.size()) {
+            report(Code::ListLengthMismatch,
+                   icons->value->position,
+                   std::format("'icons' holds {} symbol(s) for {} state(s)", symbols.size(), keys.size()));
+            return;
+        }
+        for (std::size_t later = 1; later < symbols.size(); ++later) {
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (symbols[later]->text == symbols[earlier]->text) {
+                    report(Code::DeviceStatesNotDistinct,
+                           symbols[later]->position,
+                           std::format("states {} and {} both draw the symbol '{}'", earlier, later, symbols[later]->text));
+                    break;
+                }
+            }
         }
     }
 
@@ -2661,6 +2741,7 @@ private:
             }
 
             analyzeStateColors(node);
+            analyzeDeviceStatus(node);
             analyzeChoiceList(node);
             analyzeConfirm(node);
             analyzeQuantityLimits(node);

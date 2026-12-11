@@ -169,6 +169,7 @@ enum class Code : std::uint8_t {
     SweepCalibrationUnfit,           ///< MDUX-X054 (#543)
     SweepWordsNotDistinct,           ///< MDUX-X055 (#543)
     TrendMarkersNotDistinct,         ///< MDUX-X056 (#544)
+    DeviceStatesNotDistinct,         ///< MDUX-X057 (#546)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

@@ -242,6 +242,8 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             }
         } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
             here = widest(status->stateKeys);
+        } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload)) {
+            here = widest(device->stateKeys);  // one state at a time
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
             // A switch writes the one word of its value; every other choice writes each option's.
             here = choice->kind == ms::ChoiceKind::Switch ? widest(choice->keys) : sum(choice->keys);
@@ -2188,8 +2190,39 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             return std::nullopt;
         }
     }
+    // Every symbol of a DeviceStatus fits its symbol area at a baked size, as an IconButton's does (ADR-081).
+    for (const ResolvedNode& node : layout.nodes) {
+        if (node.component != "DeviceStatus") {
+            continue;
+        }
+        const auto icons = std::ranges::find(node.source.fields, std::string_view{"icons"}, &ast::Field::name);
+        if (icons == node.source.fields.end() || icons->value == nullptr) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::format("DeviceStatus '{}' reached layout without symbols", node.id));
+            return std::nullopt;
+        }
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        const mdux::medui::NodeRect area = mdux::medui::deviceStatusIconArea(bounds);
+        for (const auto& element : icons->value->list) {
+            if (element != nullptr && iconButtonSymbol(symbols, element->text, bounds, mdux::medui::LabelPlacement::End) == nullptr) {
+                diagnostics.push_back(diagnose(Code::IconSizeUnbaked,
+                                               recipe.source,
+                                               element->position.line,
+                                               element->position.column,
+                                               std::format("DeviceStatus '{}' leaves {}x{} for a symbol, and no baked size of '{}' fits it",
+                                                           node.id,
+                                                           area.width,
+                                                           area.height,
+                                                           element->text),
+                                               "make the node taller, or add a smaller bitmap to the symbol recipe"));
+                return std::nullopt;
+            }
+        }
+    }
     const bool hasIcon = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return node.component == "Icon" || node.component == "IconButton";
+        return node.component == "Icon" || node.component == "IconButton" || node.component == "DeviceStatus";
     });
     if (!hasIcon && !iconApprovals.empty()) {
         report(diagnostics,

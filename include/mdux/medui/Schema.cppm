@@ -129,6 +129,10 @@ enum class SchemaError : std::uint8_t {
     EmptyRequiredName,            ///< a spec field the component dictionary requires is empty
     NoStates,                     ///< a status indicator that can show nothing
     StateColorCountMismatch,      ///< per-state tints that do not pair one-to-one with the states
+    StateIconCountMismatch,       ///< a device status whose symbols do not pair one-to-one with its states (#546)
+    TooManyDeviceStates,          ///< a device status with more states than `maxDeviceStates`
+    IndistinctDeviceStates,       ///< two states of a device status name the same word or draw the same symbol
+    DeviceSymbolDoesNotFit,       ///< a state's symbol, or the word beside it, does not fit the node
     NonPositiveMaxLength,         ///< a text input that can hold no character
     EmptyBudget,                  ///< a screen with nodes whose budget can hold no primitive
     BudgetExceedsIndexWidth,      ///< more vertices than a 16-bit index can address
@@ -273,6 +277,14 @@ enum class SchemaError : std::uint8_t {
             return "a status indicator declares no state to show";
         case SchemaError::StateColorCountMismatch:
             return "per-state colours do not pair one-to-one with the states";
+        case SchemaError::StateIconCountMismatch:
+            return "per-state symbols do not pair one-to-one with the states";
+        case SchemaError::TooManyDeviceStates:
+            return "a device status carries more states than it may";
+        case SchemaError::IndistinctDeviceStates:
+            return "two states of a device status name the same word or draw the same symbol";
+        case SchemaError::DeviceSymbolDoesNotFit:
+            return "a device status node has no room for a state's symbol and its word";
         case SchemaError::NonPositiveMaxLength:
             return "a text input accepts no character";
         case SchemaError::EmptyBudget:
@@ -3675,6 +3687,109 @@ struct IconButtonSpec {
     return spec.iconWidth > 0 && spec.iconHeight > 0 && spec.iconWidth <= area.width && spec.iconHeight <= area.height && label.width > 0 && label.height > 0;
 }
 
+// ===========================================================================
+// Device status (#546, ADR-081)
+// ===========================================================================
+
+/// The closed set `device_status`: which part of the device a `DeviceStatus` reports. It fixes no state list
+/// (ADR-081 decision 2). `Unspecified` leads for `ClockFormat`'s reason.
+enum class DeviceStatusKind : std::uint8_t { Unspecified, Battery, Mains, Connectivity, SignalQuality, Storage };
+
+inline constexpr std::array<DeviceStatusKind, 5> deviceStatusKinds{DeviceStatusKind::Battery,
+                                                                   DeviceStatusKind::Mains,
+                                                                   DeviceStatusKind::Connectivity,
+                                                                   DeviceStatusKind::SignalQuality,
+                                                                   DeviceStatusKind::Storage};
+
+[[nodiscard]] constexpr std::string_view toWire(DeviceStatusKind kind) noexcept {
+    switch (kind) {
+        case DeviceStatusKind::Battery:
+            return "Battery";
+        case DeviceStatusKind::Mains:
+            return "Mains";
+        case DeviceStatusKind::Connectivity:
+            return "Connectivity";
+        case DeviceStatusKind::SignalQuality:
+            return "SignalQuality";
+        case DeviceStatusKind::Storage:
+            return "Storage";
+        case DeviceStatusKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DeviceStatusKind> deviceStatusKindFromWire(std::string_view wire) noexcept {
+    for (const DeviceStatusKind kind : deviceStatusKinds) {
+        if (wire == toWire(kind)) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The most states one `DeviceStatus` carries. Each copies a symbol's geometry into the screen.
+inline constexpr std::size_t maxDeviceStates = 8;
+
+/// The symbol of one state, copied from a baked symbol package as an `Icon`'s is (ADR-036).
+struct DeviceStatusSymbol {
+    std::string_view          iconId{};
+    bool                      directional{false};  ///< only a directional symbol is reflected (ADR-056)
+    std::uint16_t             width{0};
+    std::uint16_t             height{0};
+    std::span<const IconRect> rects{};
+
+    [[nodiscard]] constexpr bool operator==(const DeviceStatusSymbol& other) const noexcept {
+        return iconId == other.iconId && directional == other.directional && width == other.width && height == other.height
+               && std::ranges::equal(rects, other.rects);
+    }
+};
+
+/**
+ * @brief A device status: one bound index selects a state's symbol, word and tint together (#546, ADR-081).
+ *
+ * `stateKeys` and `symbols` have one entry per state. `colorTokens` is empty - every state's face is
+ * `deviceStatusNeutralToken` - or has one token per state.
+ */
+struct DeviceStatusSpec {
+    std::string_view                    requirement{};
+    std::string_view                    source{};
+    DeviceStatusKind                    kind{DeviceStatusKind::Unspecified};
+    std::span<const std::string_view>   stateKeys{};
+    std::span<const DeviceStatusSymbol> symbols{};
+    std::span<const std::string_view>   colorTokens{};
+
+    [[nodiscard]] constexpr bool operator==(const DeviceStatusSpec& other) const noexcept {
+        return requirement == other.requirement && source == other.source && kind == other.kind && std::ranges::equal(stateKeys, other.stateKeys)
+               && std::ranges::equal(symbols, other.symbols) && std::ranges::equal(colorTokens, other.colorTokens);
+    }
+};
+
+/// The face with no state shown, and of every state of a node that declares no `colors`.
+inline constexpr std::string_view deviceStatusNeutralToken = "Theme.Colors.Neutral";
+
+/// The face token of `state`; the neutral one for an index outside the declared tints.
+[[nodiscard]] constexpr std::string_view deviceStatusToken(const DeviceStatusSpec& spec, std::size_t state) noexcept {
+    return state < spec.colorTokens.size() ? spec.colorTokens[state] : deviceStatusNeutralToken;
+}
+
+/// Where a `DeviceStatus` draws its symbol and its word: an `IconButton`'s split with its label at the end.
+[[nodiscard]] constexpr NodeRect deviceStatusIconArea(NodeRect bounds) noexcept {
+    return iconButtonIconArea(bounds, LabelPlacement::End);
+}
+[[nodiscard]] constexpr NodeRect deviceStatusLabel(NodeRect bounds) noexcept {
+    return iconButtonLabel(bounds, LabelPlacement::End);
+}
+
+/// The rectangle a state's symbol is drawn in: its baked size, centred in the symbol area. Never scaled.
+[[nodiscard]] constexpr NodeRect deviceStatusSymbol(const DeviceStatusSymbol& symbol, NodeRect bounds) noexcept {
+    const NodeRect area = deviceStatusIconArea(bounds);
+    return NodeRect{.x      = area.x + (area.width - symbol.width) / 2,
+                    .y      = area.y + (area.height - symbol.height) / 2,
+                    .width  = symbol.width,
+                    .height = symbol.height};
+}
+
 /// The most keys one `ButtonGroup` may carry.
 inline constexpr std::size_t maxButtonGroupKeys = 32;
 /// The gap kept between a key's face and the edge of its cell, so neighbouring keys read as two.
@@ -5820,7 +5935,8 @@ using NodePayload = std::variant<PanelSpec,
                                  QuantitySpec,
                                  LimitSpec,
                                  SweepSpec,
-                                 DurationSpec>;
+                                 DurationSpec,
+                                 DeviceStatusSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -5899,7 +6015,7 @@ struct FaceLook {
            && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
            && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload)
            && !std::holds_alternative<LimitSpec>(payload) && !std::holds_alternative<SweepSpec>(payload)
-           && !std::holds_alternative<DurationSpec>(payload);
+           && !std::holds_alternative<DurationSpec>(payload) && !std::holds_alternative<DeviceStatusSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -6147,7 +6263,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
            || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
-           || std::holds_alternative<QuantitySpec>(payload);
+           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -6212,6 +6328,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<StatusIndicatorSpec>(node.payload)) {
         return "StatusIndicator";
+    }
+    if (std::holds_alternative<DeviceStatusSpec>(node.payload)) {
+        return "DeviceStatus";
     }
     if (std::holds_alternative<ParameterTileSpec>(node.payload)) {
         return "ParameterTile";
@@ -6318,7 +6437,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 41, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 42, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -6356,6 +6475,9 @@ static_assert(std::variant_size_v<NodePayload> == 41, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<StatusIndicatorSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<DeviceStatusSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<AlarmSpec>(&payload)) {
@@ -7265,6 +7387,56 @@ template <typename Member>
         }
         return {};
     }
+    if (const auto* spec = std::get_if<DeviceStatusSpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        if (spec->kind == DeviceStatusKind::Unspecified) {
+            return mdux::core::err(SchemaError::UnspecifiedNamedValue);
+        }
+        if (toWire(spec->kind).empty()) {
+            return mdux::core::err(SchemaError::NamedValueOutOfRange);
+        }
+        if (spec->stateKeys.empty()) {
+            return mdux::core::err(SchemaError::NoStates);
+        }
+        if (spec->stateKeys.size() > maxDeviceStates) {
+            return mdux::core::err(SchemaError::TooManyDeviceStates);
+        }
+        if (spec->symbols.size() != spec->stateKeys.size()) {
+            return mdux::core::err(SchemaError::StateIconCountMismatch);
+        }
+        if (!spec->colorTokens.empty() && spec->colorTokens.size() != spec->stateKeys.size()) {
+            return mdux::core::err(SchemaError::StateColorCountMismatch);
+        }
+        for (std::size_t state = 0; state < spec->stateKeys.size(); ++state) {
+            const DeviceStatusSymbol& symbol = spec->symbols[state];
+            for (const std::string_view name : {spec->stateKeys[state], symbol.iconId}) {
+                if (const auto named = require(name); !named.has_value()) {
+                    return named;
+                }
+            }
+            if (symbol.rects.empty()) {
+                return mdux::core::err(SchemaError::EmptyIcon);
+            }
+            for (std::size_t earlier = 0; earlier < state; ++earlier) {
+                const DeviceStatusSymbol& other = spec->symbols[earlier];
+                // The geometry, not the id: two ids of one picture tell the operator nothing apart.
+                if (spec->stateKeys[earlier] == spec->stateKeys[state]
+                    || (other.width == symbol.width && other.height == symbol.height && std::ranges::equal(other.rects, symbol.rects))) {
+                    return mdux::core::err(SchemaError::IndistinctDeviceStates);
+                }
+            }
+        }
+        for (const std::string_view token : spec->colorTokens) {
+            if (const auto colour = requireColor(token); !colour.has_value()) {
+                return colour;
+            }
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<ParagraphSpec>(&payload)) {
         if (const auto named = require(spec->textKey); !named.has_value()) {
             return named;
@@ -7541,7 +7713,7 @@ template <typename Member>
 [[nodiscard]] constexpr bool needsTextPackageApproval(NodePayload payload) noexcept {
     return std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ClockSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
-           || std::holds_alternative<DurationSpec>(payload)
+           || std::holds_alternative<DurationSpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)
@@ -7791,6 +7963,29 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             for (const IconRect& rect : icon->rects) {
                 if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > node.bounds.width || rect.y + rect.height > node.bounds.height) {
                     return err(SchemaError::IconGeometryOutsideNode);
+                }
+            }
+        }
+
+        if (const auto* status = std::get_if<DeviceStatusSpec>(&payload)) {
+            if (approvedIconPackages.empty()) {
+                return err(SchemaError::MissingIconPackageApproval);
+            }
+            // The symbol area of `deviceStatusIconArea()` and the word beside it, computed wide: the bounds
+            // come from a file and have not been shown to be on the surface here.
+            const std::int64_t side = static_cast<std::int64_t>(node.bounds.height) - 2 * choiceInset;
+            const std::int64_t word = static_cast<std::int64_t>(node.bounds.width) - node.bounds.height - choiceInset;
+            for (const DeviceStatusSymbol& symbol : status->symbols) {
+                if (symbol.width > maxIconExtent || symbol.height > maxIconExtent || symbol.rects.size() > maxIconRects) {
+                    return err(SchemaError::IconTooLarge);
+                }
+                if (symbol.width == 0 || symbol.height == 0 || symbol.width > side || symbol.height > side || word <= 0) {
+                    return err(SchemaError::DeviceSymbolDoesNotFit);
+                }
+                for (const IconRect& rect : symbol.rects) {
+                    if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > symbol.width || rect.y + rect.height > symbol.height) {
+                        return err(SchemaError::IconGeometryOutsideNode);
+                    }
                 }
             }
         }

@@ -904,6 +904,12 @@ mdux::core::Result<StatusBinding, ScreenError> StatusBinding::create(const Scree
         }
         const NodePayload payload   = node->payload;
         const auto*       indicator = std::get_if<StatusIndicatorSpec>(&payload);
+        if (const auto* device = std::get_if<DeviceStatusSpec>(&payload); device != nullptr) {
+            if (slot.state >= device->stateKeys.size() || slot.state >= device->symbols.size()) {
+                return mdux::core::err(ScreenError::StateOutOfRange);
+            }
+            continue;
+        }
         if (indicator == nullptr) {
             // A node that exists and is something else. `ReadingBinding::create()`'s rule: from the
             // caller's side this and a missing node are both "this slot will never be drawn", and
@@ -2051,7 +2057,7 @@ std::string_view describe(ScreenError error) noexcept {
         case ScreenError::ReadingUnitMismatch:
             return "a reading's rendering does not write the unit its node declares";
         case ScreenError::UnknownStatusNode:
-            return "a status slot names no StatusIndicator on this screen";
+            return "a status slot names no StatusIndicator or DeviceStatus on this screen";
         case ScreenError::DuplicateStatus:
             return "two status slots name the same node";
         case ScreenError::StateOutOfRange:
@@ -4304,6 +4310,19 @@ stateColour(const ThemeBinding& theme, std::string_view token, std::uint8_t alph
     return quantised;
 }
 
+/// The state a node's content shows this frame, or null: no slot is bound, or the node is a `DeviceStatus`
+/// whose data quality is not `Valid`, whose state is then withheld rather than shown under a mark (ADR-081).
+[[nodiscard]] const StatusSlot* shownStatus(const CompiledNode& node, const StatusBinding& status, const StateBinding& states) noexcept {
+    const StatusSlot* const slot = status.find(node.id);
+    if (std::holds_alternative<DeviceStatusSpec>(node.payload)) {
+        const StateSlot* const stated = states.find(node.id);
+        if (stated != nullptr && stated->quality != static_cast<std::uint8_t>(DataQuality::Valid)) {
+            return nullptr;
+        }
+    }
+    return slot;
+}
+
 /// Records the mark a state is drawn with, over a node's own content. Every mark is inside `bounds`.
 class StateMarks {
 public:
@@ -4596,6 +4615,9 @@ private:
             // A symbol is partly its own colour and partly whatever is beneath it.
             visit(symbol->colorToken);
             faced = false;
+        } else if (const auto* device = std::get_if<DeviceStatusSpec>(&payload_)) {
+            // An opaque face always: the shown state's, or the neutral one when none is shown.
+            visit(shownState_ != nullptr ? deviceStatusToken(*device, shownState_->state) : deviceStatusNeutralToken);
         } else if (const auto* status = std::get_if<StatusIndicatorSpec>(&payload_)) {
             // The face of the state being shown, which is the only one on the display. Judging the
             // mark against every colour the indicator could take left no token clear of all of them
@@ -5788,7 +5810,14 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             area = controlPart(drawnNode, slot->option);
         }
-        StateMarks marks{list, screen, drawnNode, area, theme, inputIsDrawn(inputs.find(drawnNode.id), text), status.find(drawnNode.id), live};
+        StateMarks marks{list,
+                         screen,
+                         drawnNode,
+                         area,
+                         theme,
+                         inputIsDrawn(inputs.find(drawnNode.id), text),
+                         shownStatus(drawnNode, status, states),
+                         live};
         if (!marks.fits()) {
             return ScreenError::StateNodeTooSmall;
         }
@@ -6525,6 +6554,63 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
 
             ++stats.states;
+            ++stats.steps;
+            continue;
+        }
+
+        // A `DeviceStatus` (#546, ADR-081): one face over the node and, only for a bound state whose quality is
+        // `Valid`, that state's symbol and word. Anything else draws the empty neutral face, so a status that is
+        // unknown or no longer vouched for never reads as one of the states.
+        if (const auto* device = std::get_if<DeviceStatusSpec>(&node.payload); device != nullptr) {
+            const StatusSlot* bound = status.find(node.id);
+            // Proved by `StatusBinding::create()` and checked again, because the lines below index these spans -
+            // also for a state about to be withheld, which is still a caller's mistake.
+            if (bound != nullptr && (bound->state >= device->stateKeys.size() || bound->state >= device->symbols.size())) {
+                return refuse(ScreenError::StateOutOfRange);
+            }
+            if (!device->colorTokens.empty() && device->colorTokens.size() != device->stateKeys.size()) {
+                return refuse(ScreenError::StatusHasNoTint);
+            }
+            const StatusSlot* slot   = shownStatus(node, status, states);
+            const auto        colour = theme.resolve(slot != nullptr ? deviceStatusToken(*device, slot->state) : deviceStatusNeutralToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::core::ColorRgba8 face = quantise(*colour);
+            if (const auto recorded = list.addSolidRect(toRect(node.bounds), face); !recorded.has_value()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            if (slot != nullptr) {
+                const auto ink = theme.inkOnFace(face);
+                if (!ink.has_value()) {
+                    return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+                }
+                if (const auto captioned = recordCaptionedField(
+                        list, text, facing(node, deviceStatusLabel(node.bounds)), device->stateKeys[slot->state], *colour, theme, stats, node.mirrored);
+                    !captioned.has_value()) {
+                    return refuse(captioned.error());
+                }
+                const DeviceStatusSymbol& symbol = device->symbols[slot->state];
+                const NodeRect            placed = facing(node, deviceStatusSymbol(symbol, node.bounds));
+                for (const IconRect& rect : symbol.rects) {
+                    // The symbol itself is reflected only when it is marked directional.
+                    const NodeRect part = facing(node.mirrored && symbol.directional,
+                                                 NodeRect{.x = placed.x + rect.x, .y = placed.y + rect.y, .width = rect.width, .height = rect.height},
+                                                 placed);
+                    if (const auto recorded = list.addSolidRect(toRect(part), *ink); !recorded.has_value()) {
+                        return refuse(ScreenError::BudgetExhausted);
+                    }
+                    ++stats.rects;
+                    ++stats.steps;
+                }
+                ++stats.states;
+            } else {
+                ++stats.deferred;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
             ++stats.steps;
             continue;
         }

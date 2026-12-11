@@ -37,7 +37,7 @@ namespace {
         return kind == "Button" || kind == "CriticalButton" || kind == "ConfirmAction" || kind == "QuantityInput" || kind == "TextInput" || kind == "TextArea" || kind == "Keyboard"
                || kind == "NumericKeypad";
     }
-    return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "SignalTrace" || kind == "SweepWaveform" || kind == "VulkanViewport" || kind == "ParameterTile"
+    return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "DeviceStatus" || kind == "SignalTrace" || kind == "SweepWaveform" || kind == "VulkanViewport" || kind == "ParameterTile"
            || kind == "QuantityInput";
 }
 

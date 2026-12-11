@@ -123,7 +123,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | Member | Keys | Value |
 |---|---|---|
 | `readings` | NumericDisplay node ID | signed fixed-point integer; template comes from recipe |
-| `statuses` | StatusIndicator node ID | nonnegative state index |
+| `statuses` | StatusIndicator or DeviceStatus node ID | nonnegative state index; `null` leaves a DeviceStatus unbound |
 | `messages` | Message node ID | one integer per slot of the message, in the order the text package declares them |
 | `dates` | DatePicker, TimePicker or Calendar node ID | a date as `YYYYMMDD`, a time as `HHMM`, or null for no value |
 | `choices` | Checkbox, Switch, RadioGroup, SegmentedControl, ToggleButton or Checklist node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl; for a Checklist one `true`, `false` or `null` per item, or `null` for no binding |

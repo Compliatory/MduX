@@ -877,6 +877,76 @@
     },
     {
       "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "DeviceStatusName",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "states",
+          "required": true
+        },
+        {
+          "domain": "IconRefList",
+          "name": "icons",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "ColorTokenList",
+          "name": "colors",
+          "required": false
+        }
+      ],
+      "name": "DeviceStatus",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X057 and MDUX-X002: no two states draw the same word or the same symbol (ADR-081)",
+          "states": "its states: list"
+        },
+        {
+          "carrier": "shape",
+          "check": "ADR-081: a status that is not Valid shows no state, under the ADR-031 mark",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "dataQuality": {
         "applicability": "excluded",
         "reason": "shows no bound value: its content is fixed when the screen is compiled"
       },
@@ -5212,6 +5282,13 @@
       "fixHint": "give each marker its own words: one event must not be read as another, and the symbol only says which row is which. A local extension of this compiler (ADR-079), not part of the shared contract",
       "severity": "error",
       "summary": "two of a TrendChart's event markers draw the same text in a bound locale"
+    },
+    {
+      "code": "MDUX-X057",
+      "contract": "local-extension",
+      "fixHint": "give each state its own symbol and its own words: the symbol and the word each have to tell every state apart. A local extension of this compiler (ADR-081), not part of the shared contract",
+      "severity": "error",
+      "summary": "two states of a DeviceStatus draw the same symbol, or the same words, in the source or in a bound locale"
     }
   ],
   "fieldDomains": [
@@ -5262,6 +5339,14 @@
     {
       "form": "a member of namedValues.on_press",
       "name": "SystemEventName"
+    },
+    {
+      "form": "a member of namedValues.device_status",
+      "name": "DeviceStatusName"
+    },
+    {
+      "form": "a non-empty list of icon(\"ID\") values, one per state",
+      "name": "IconRefList"
     },
     {
       "form": "a member of namedValues.duration_format",
@@ -5440,6 +5525,13 @@
     ],
     "confirm": [
       "ReadBack"
+    ],
+    "device_status": [
+      "Battery",
+      "Mains",
+      "Connectivity",
+      "SignalQuality",
+      "Storage"
     ],
     "distribute": [
       "Start",
@@ -5790,7 +5882,7 @@
         "Screen Listed {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    StatusIndicator {\n        id: state;\n        width: 100px;\n        height: 20px;\n        requirement: \"REQ-1\";\n        source: \"STATE\";\n        states: [t(\"STR-OK\"), t(\"STR-ALARM\")];\n        colors: [Theme.Colors.Nominal, Theme.Colors.Fault];\n    }\n}\n"
       ],
       "name": "list",
-      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:` on a Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
+      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:`, `icons:` and `colors:` on a DeviceStatus, by `states:` on a Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       "rejects": [],
       "rule": "list = \"[\" [ value { \",\" value } ] \"]\" ;"
     },

@@ -482,6 +482,10 @@ private:
             checkIconButton(node);
             return;
         }
+        if (node.source.component == "DeviceStatus") {
+            checkDeviceStatus(node);
+            return;
+        }
         if (node.source.component == "ConfirmAction") {
             checkConfirm(node);
             return;
@@ -621,6 +625,29 @@ private:
         for (const ast::Field& field : node.source.fields) {
             if (field.name == "label" && field.value != nullptr) {
                 keyed(boxedIn(node, label), field, *field.value);
+            }
+        }
+    }
+
+    /// A `DeviceStatus` writes each state's word beside its symbol (#546), so each is budgeted against that
+    /// rectangle. A node with no room for either is `MEDUI-E051`.
+    void checkDeviceStatus(const ResolvedNode& node) {
+        const mdux::medui::NodeRect area  = mdux::medui::deviceStatusIconArea(rectOf(node));
+        const mdux::medui::NodeRect label = mdux::medui::deviceStatusLabel(rectOf(node));
+        if (area.width <= 0 || area.height <= 0 || label.width <= 0 || label.height <= 0) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which leaves no room for a symbol and its word", node.id, node.bounds.width, node.bounds.height));
+            return;
+        }
+        for (const ast::Field& field : node.source.fields) {
+            if (field.name != "states" || field.value == nullptr) {
+                continue;
+            }
+            for (const std::shared_ptr<ast::Value>& element : field.value->list) {
+                if (element != nullptr) {
+                    keyed(boxedIn(node, label), field, *element);
+                }
             }
         }
     }

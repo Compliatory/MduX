@@ -280,6 +280,8 @@ public:
 
     /// Interns a symbol's rectangles and returns a stable span of them, for an `Icon`.
     [[nodiscard]] std::span<const mdux::medui::IconRect> internIconRects(std::span<const mdux::medui::IconRect> rects);
+    /// Interns a `DeviceStatus`'s per-state symbols; their ids and rectangles are interned by the caller.
+    [[nodiscard]] std::span<const mdux::medui::DeviceStatusSymbol> internDeviceSymbols(std::span<const mdux::medui::DeviceStatusSymbol> symbols);
     [[nodiscard]] std::span<const mdux::medui::ScaleZone> internZones(std::span<const mdux::medui::ScaleZone> zones);
     [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::ChartTick> internChartTicks(std::span<const mdux::medui::ChartTick> ticks);
@@ -299,6 +301,7 @@ private:
     std::vector<mdux::medui::ThemeApproval>           storedThemes;
     std::vector<mdux::medui::IconPackageApproval>     storedIconPackages;
     std::deque<std::vector<mdux::medui::IconRect>>    storedIconRects;
+    std::deque<std::vector<mdux::medui::DeviceStatusSymbol>> storedDeviceSymbols;
     std::deque<std::vector<mdux::medui::ScaleZone>>   storedZones;
     std::deque<std::vector<mdux::medui::ScaleTick>>   storedTicks;
     std::deque<std::vector<mdux::medui::ChartTick>>   storedChartTicks;
