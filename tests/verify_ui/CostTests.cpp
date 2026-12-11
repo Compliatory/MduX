@@ -145,7 +145,7 @@ struct Fullest {
                 for (std::size_t index = 0; index < trend->maxPoints; ++index) {
                     const float value = static_cast<float>(index % 2 == 0 ? trend->yMaximum : trend->yMinimum)
                                         / static_cast<float>(std::pow(10.0, trend->yFractionDigits));
-                    held.push_back({.atS   = endS - span + span * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(trend->maxPoints - 1),
+                    held.push_back({.atS   = endS - span + span * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(std::max<std::size_t>(trend->maxPoints, 2) - 1),
                                     .value = value,
                                     .state = ms::TrendState::Measured});
                 }
