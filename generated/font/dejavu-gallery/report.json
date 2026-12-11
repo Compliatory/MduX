@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "df849d37047ab517fe1e742742755351635ade48ee6f7c8ece8ac56a0af77c1b"
+      "sha256": "a2747b6b248c5411fe199eebb131cca61ee435414286d7bc0a99bcaa1199fed2"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "38cfbd06e326198c9e01de6ec8816ea39a1bb4867fad3b614739a57326af54ca"
+      "sha256": "f0fa8236216ea9840313a13fcc5d9a368e3a228b216629aefc781edde01acedf"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "404e030273a887233c7fe57c39a890be941db6bf0b23b2ee13ce518c094c1904"
+      "sha256": "8185e10fdd47ef8376db6fc4b2f18a4dc4cad35c772a04275e3a64553f888cfa"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "1a7fb80f00e030420f02e948ddfa25f156d3a34381913d6003a161006ec69862"
+      "sha256": "2ef13ecaff567ae842a4dceecc3433b335135a633e378d58b63c92fa9fd04efa"
     }
   ],
   "options": {
@@ -836,6 +836,13 @@
         ]
       },
       {
+        "codePoint": 195,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-SWEEP-FROZEN"
+        ]
+      },
+      {
         "codePoint": 201,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -843,7 +850,8 @@
           "text:gallery-fr-fr/STR-GA-STATE-HEAD",
           "text:gallery-fr-fr/STR-ALARM-HIGH",
           "text:gallery-fr-fr/STR-GA-TAB-DISPLAY",
-          "text:gallery-fr-fr/STR-GA-PAGE-FLOWS"
+          "text:gallery-fr-fr/STR-GA-PAGE-FLOWS",
+          "text:gallery-fr-fr/STR-SWEEP-FROZEN"
         ]
       },
       {
@@ -1026,7 +1034,8 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
           "text:gallery-vi-vn/STR-DIALOG-NO",
-          "text:gallery-vi-vn/STR-GA-PAGE-TOASTS"
+          "text:gallery-vi-vn/STR-GA-PAGE-TOASTS",
+          "text:gallery-vi-vn/STR-GA-RESP"
         ]
       },
       {
@@ -1079,6 +1088,7 @@
           "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT",
           "text:gallery-vi-vn/STR-GA-PAGE-QUANTITIES",
+          "text:gallery-vi-vn/STR-SWEEP-FROZEN",
           "text:gallery-vi-vn/MSG-GA-PENDING"
         ]
       },
@@ -1117,6 +1127,13 @@
         ]
       },
       {
+        "codePoint": 1040,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
+        ]
+      },
+      {
         "codePoint": 1041,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -1144,6 +1161,8 @@
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-PAGE-CHARTS",
           "text:gallery-ru-ru/STR-GA-VERDICT-READY",
+          "text:gallery-ru-ru/STR-GA-ECG-II",
+          "text:gallery-ru-ru/STR-GA-ECG-V1",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/calendar.field"
         ]
@@ -1160,6 +1179,8 @@
           "text:gallery-ru-ru/STR-DIALOG-YES",
           "text:gallery-ru-ru/STR-ALARM-MEDIUM",
           "text:gallery-ru-ru/STR-GA-ALARM-1",
+          "text:gallery-ru-ru/STR-GA-RESP",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN",
           "text:gallery-ru-ru/calendar.field"
         ]
       },
@@ -1210,7 +1231,10 @@
           "text:gallery-ru-ru/STR-GA-PAGE-MARKS",
           "text:gallery-ru-ru/STR-DIALOG-OK",
           "text:gallery-ru-ru/STR-ALARM-HIGH",
-          "text:gallery-ru-ru/STR-ALARM-LOW"
+          "text:gallery-ru-ru/STR-ALARM-LOW",
+          "text:gallery-ru-ru/STR-GA-ECG-II",
+          "text:gallery-ru-ru/STR-GA-ECG-V1",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
         ]
       },
       {
@@ -1260,6 +1284,7 @@
           "text:gallery-ru-ru/STR-ALARM-HIGH",
           "text:gallery-ru-ru/STR-GA-OPEN-DRAWER",
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1289,14 +1314,16 @@
           "text:gallery-ru-ru/STR-GA-PAGE-CONFIRMS",
           "text:gallery-ru-ru/STR-LIMIT-CROSSED",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
-          "text:gallery-ru-ru/STR-GA-PAGE-LIMITS"
+          "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
         ]
       },
       {
         "codePoint": 1056,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-ru-ru/STR-ALARM-MEDIUM"
+          "text:gallery-ru-ru/STR-ALARM-MEDIUM",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
         ]
       },
       {
@@ -1316,7 +1343,8 @@
           "text:gallery-ru-ru/STR-ALARM-HIGH",
           "text:gallery-ru-ru/STR-ALARM-MEDIUM",
           "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
-          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS"
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
         ]
       },
       {
@@ -1329,7 +1357,8 @@
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
-          "text:gallery-ru-ru/STR-GA-CHECK-ALARM"
+          "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
         ]
       },
       {
@@ -1381,7 +1410,9 @@
           "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
           "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
           "text:gallery-ru-ru/STR-GA-TAB-DISPLAY",
-          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT"
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-ECG-II",
+          "text:gallery-ru-ru/STR-GA-ECG-V1"
         ]
       },
       {
@@ -1453,6 +1484,7 @@
           "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
           "text:gallery-ru-ru/STR-GA-PRESSURE",
+          "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1619,6 +1651,7 @@
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
           "text:gallery-ru-ru/STR-GA-PRESSURE",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
+          "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1719,6 +1752,7 @@
           "text:gallery-ru-ru/STR-LIMIT-CROSSED",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
           "text:gallery-ru-ru/STR-GA-PRESSURE",
+          "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1918,6 +1952,7 @@
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
           "text:gallery-ru-ru/STR-GA-PRESSURE",
+          "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -2211,7 +2246,8 @@
           "text:gallery-ru-ru/STR-GA-CHECK-AIR",
           "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
           "text:gallery-ru-ru/STR-LIMIT-HIGH",
-          "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH"
+          "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:gallery-ru-ru/STR-GA-RESP"
         ]
       },
       {
@@ -2282,7 +2318,8 @@
           "text:gallery-ru-ru/STR-GA-PAGE-QUANTITIES",
           "text:gallery-ru-ru/STR-LIMIT-NEW-LOW",
           "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
-          "text:gallery-ru-ru/STR-GA-PAGE-LIMITS"
+          "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
+          "text:gallery-ru-ru/STR-GA-RESP"
         ]
       },
       {
@@ -2399,7 +2436,8 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-QUALITY",
           "text:gallery-vi-vn/STR-GA-ALARM-1",
-          "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT"
+          "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT",
+          "text:gallery-vi-vn/STR-GA-RESP"
         ]
       },
       {
@@ -2665,6 +2703,13 @@
         ]
       },
       {
+        "codePoint": 7914,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-SWEEP-FROZEN"
+        ]
+      },
+      {
         "codePoint": 7915,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -2756,11 +2801,11 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
+      "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
     },
     {
       "path": "atlas.bin",
-      "sha256": "69417fb8c2bd1c9c2458694bc2b50c9239e8dfc3c6fbfbfc3f3c206603ae145c"
+      "sha256": "00949d3ff47d80ded20a60148f9b462a6466910c7b83be75c7b4ebd44917fe54"
     }
   ],
   "recipe": {

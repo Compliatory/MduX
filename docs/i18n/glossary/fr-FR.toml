@@ -13,6 +13,8 @@ ids = [
     "calendar:dayPeriods.1",
     "calendar:monthTitle",
     "strings:STR-GA-C-*",
+    "strings:STR-GA-ECG-*",
+    "strings:STR-GA-RESP",
     "strings:STR-CH-A",
     "strings:STR-CH-B",
     "strings:STR-CH-C",

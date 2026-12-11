@@ -1,0 +1,146 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "637684173733bb4e250e58d1a52bd8db51bccdc0b5a7525afbf024627425364b"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "58f78e65b9e8776166ff11b1f3d6c9c30a8ddbfd1cd23b9075672d47dd842cd2"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "8d500e11ee7c080423bdbefb259c2e6e84d059d91025188c7bcb6891bbfbada6"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "f7e4e8472451c2f344e021f52d1b6917d3425c6bd04a87e31955c7653cd362bc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 49152,
+    "maxVertices": 32768
+  },
+  "id": "waveform-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 8
+      },
+      "glyphBound": 13,
+      "id": "caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 392,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-SWEEPWAVEFORM"
+      }
+    },
+    {
+      "bounds": {
+        "height": 304,
+        "width": 784,
+        "x": 8,
+        "y": 40
+      },
+      "glyphBound": 30,
+      "id": "ecg",
+      "kind": "SweepWaveform",
+      "mirroredBounds": {
+        "height": 304,
+        "width": 784,
+        "x": 8,
+        "y": 40
+      },
+      "spec": {
+        "amplitudeMin": -10,
+        "colorTokens": [
+          "Theme.Colors.Title",
+          "Theme.Colors.Title"
+        ],
+        "eraseBar": 16,
+        "fractionDigits": 1,
+        "grid": "Calibrated",
+        "gridAmplitude": 5,
+        "gridTimeMs": 200,
+        "labelKeys": [
+          "STR-GA-ECG-II",
+          "STR-GA-ECG-V1"
+        ],
+        "pixelPitchUm": 420,
+        "requirement": "SRS-WP-ECG",
+        "squareMm": 5,
+        "streamSources": [
+          "ecg.lead-ii",
+          "ecg.lead-v1"
+        ],
+        "sweepMs": 10000,
+        "unit": "mV",
+        "unitId": "mV"
+      }
+    },
+    {
+      "bounds": {
+        "height": 120,
+        "width": 784,
+        "x": 8,
+        "y": 352
+      },
+      "glyphBound": 17,
+      "id": "respiration",
+      "kind": "SweepWaveform",
+      "mirroredBounds": {
+        "height": 120,
+        "width": 784,
+        "x": 8,
+        "y": 352
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Title"
+        ],
+        "eraseBar": 16,
+        "grid": "None",
+        "labelKeys": [
+          "STR-GA-RESP"
+        ],
+        "streamSources": [
+          "resp.impedance"
+        ],
+        "sweepMs": 30000
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}

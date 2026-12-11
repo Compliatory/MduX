@@ -1,0 +1,14 @@
+[
+  {
+    "bounds": {
+      "height": 304,
+      "width": 784,
+      "x": 8,
+      "y": 40
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "ecg"
+  }
+]
