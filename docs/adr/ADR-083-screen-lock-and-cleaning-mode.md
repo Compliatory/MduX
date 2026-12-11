@@ -86,7 +86,8 @@ the locked state, whether a critical control stays operable, what stays visible,
 11. **Every doubt cancels** (as ADR-075): a second contact, `Cancel`, any other key, held down however long (no gesture
     starts until it is released, or `focusLost()` forgets it), text, encoder, wheel or focus
     event, `focusLost()`, another screen, layer, frame or locale, a transition, a clock gone back, a changed
-    declaration, and the host opening the lock. A press within 300 ms of a release is taken for bounce.
+    lock (package, node or any member of its declaration, compared by SHA-256 over all of them), and the host opening
+    the lock. A press within 300 ms of a release is taken for bounce.
 
 ## Admission (ADR-026)
 Contract, schema, cost, no-allocation, input, refusals, verification, locales, lifecycle record and tooling are

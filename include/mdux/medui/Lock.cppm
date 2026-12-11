@@ -17,6 +17,7 @@ export module mdux.medui.lock;
 
 import std;
 import mdux.core.units;
+import mdux.evidence.digest;
 import mdux.medui.input;
 import mdux.medui.schema;
 export import mdux.medui.screen;
@@ -117,12 +118,12 @@ public:
             return;
         }
         const std::uint64_t held = nowMs - sinceMs_;
-        if (held > std::uint64_t{declared_.holdMs} + unlockReleaseWindowMs) {
+        if (held > std::uint64_t{holdMs_} + unlockReleaseWindowMs) {
             abandon(nowMs);
             return;
         }
-        progress_ = static_cast<std::uint32_t>(std::min<std::uint64_t>(held, declared_.holdMs) * unlockProgressFull / declared_.holdMs);
-        if (held >= declared_.holdMs) {
+        progress_ = static_cast<std::uint32_t>(std::min<std::uint64_t>(held, holdMs_) * unlockProgressFull / holdMs_);
+        if (held >= holdMs_) {
             phase_ = LockPhase::Ready;
         }
     }
@@ -153,20 +154,59 @@ public:
 private:
     enum class Source : std::uint8_t { Pointer, Key };
 
-    struct Conditions {
-        std::size_t screen{0};
-        std::size_t layer{0};
-        std::size_t frame{0};
-        std::size_t locale{0};
+    /// What an attempt began under, as one digest: no view into the host's storage is kept, and two different
+    /// identities are never taken for one another, as two equal `std::hash` values could be.
+    class Identity {
+    public:
+        void add(std::uint64_t value) noexcept {
+            const auto bytes = std::bit_cast<std::array<std::byte, sizeof value>>(value);
+            hash_.update(bytes);
+        }
+        void add(std::string_view text) noexcept {
+            add(std::uint64_t{text.size()});  // so that no two lists of texts run together alike
+            hash_.update(std::as_bytes(std::span{text.data(), text.size()}));
+        }
+        [[nodiscard]] mdux::evidence::Digest digest() const noexcept {
+            return hash_.finish();
+        }
 
-        [[nodiscard]] constexpr bool operator==(const Conditions&) const noexcept = default;
+    private:
+        mdux::evidence::Sha256 hash_{};
     };
 
-    [[nodiscard]] static Conditions conditionsOf(const LockContext& context) noexcept {
-        return {.screen = lockScreenKey(context.screen),
-                .layer  = lockScreenKey(context.layer),
-                .frame  = lockScreenKey(context.frame),
-                .locale = lockScreenKey(context.locale)};
+    [[nodiscard]] static mdux::evidence::Digest conditionsOf(const LockContext& context) noexcept {
+        Identity identity;
+        identity.add(context.screen);
+        identity.add(context.layer);
+        identity.add(context.frame);
+        identity.add(context.locale);
+        return identity.digest();
+    }
+
+    /// The lock an attempt is made on: its package, its node and every member of its declaration.
+    [[nodiscard]] static mdux::evidence::Digest lockOf(const ScreenPackage& owner, const CompiledNode& node, const ScreenLockSpec& spec) noexcept {
+        Identity identity;
+        identity.add(owner.id);
+        identity.add(owner.schemaVersion);
+        identity.add(static_cast<std::uint64_t>(owner.surfaceWidth));
+        identity.add(static_cast<std::uint64_t>(owner.surfaceHeight));
+        identity.add(static_cast<std::uint64_t>(owner.direction));
+        identity.add(node.id);
+        identity.add(static_cast<std::uint64_t>(node.bounds.x));
+        identity.add(static_cast<std::uint64_t>(node.bounds.y));
+        identity.add(static_cast<std::uint64_t>(node.bounds.width));
+        identity.add(static_cast<std::uint64_t>(node.bounds.height));
+        identity.add(std::uint64_t{node.mirrored});
+        identity.add(std::uint64_t{node.glyphBound});
+        identity.add(static_cast<std::uint64_t>(node.page.owner));
+        identity.add(static_cast<std::uint64_t>(node.page.child));
+        identity.add(spec.requirement);
+        identity.add(spec.source);
+        identity.add(spec.labelKey);
+        identity.add(static_cast<std::uint64_t>(spec.mode));
+        identity.add(static_cast<std::uint64_t>(spec.unlock));
+        identity.add(std::uint64_t{spec.holdMs});
+        return identity.digest();
     }
 
     [[nodiscard]] static bool covers(const NodeRect& rect, std::int32_t x, std::int32_t y) noexcept {
@@ -175,27 +215,6 @@ private:
 
     [[nodiscard]] static NodeRect facing(const NodeRect& node, bool mirrored, const NodeRect& part) noexcept {
         return mirrored ? NodeRect{.x = node.x + node.x + node.width - part.x - part.width, .y = part.y, .width = part.width, .height = part.height} : part;
-    }
-
-    /// The declaration an attempt was started under, with no view into the host's storage: texts are held as hashes.
-    struct Declared {
-        std::size_t   requirement{0};
-        std::size_t   source{0};
-        std::size_t   label{0};
-        LockMode      mode{LockMode::Unspecified};
-        UnlockGesture gesture{UnlockGesture::Unspecified};
-        std::uint32_t holdMs{0};
-
-        [[nodiscard]] constexpr bool operator==(const Declared&) const noexcept = default;
-    };
-
-    [[nodiscard]] static Declared declaredBy(const ScreenLockSpec& spec) noexcept {
-        return {.requirement = lockScreenKey(spec.requirement),
-                .source      = lockScreenKey(spec.source),
-                .label       = lockScreenKey(spec.labelKey),
-                .mode        = spec.mode,
-                .gesture     = spec.unlock,
-                .holdMs      = spec.holdMs};
     }
 
     [[nodiscard]] static const ScreenLockSpec* specOf(const CompiledNode* node) noexcept {
@@ -218,8 +237,8 @@ private:
         if (phase_ != LockPhase::Idle) {
             const CompiledNode* const   node = lockNode(owner);
             const ScreenLockSpec* const spec = specOf(node);
-            if (!locked || context.moving || nowMs < lastMs_ || conditionsOf(context) != conditions_ || lockScreenKey(owner.id) != screen_
-                || spec == nullptr || declaredBy(*spec) != declared_ || !(node->bounds == bounds_) || node->mirrored != mirrored_) {
+            if (!locked || context.moving || nowMs < lastMs_ || conditionsOf(context) != conditions_ || spec == nullptr
+                || lockOf(owner, *node, *spec) != lock_) {
                 abandon(nowMs);
             }
         }
@@ -263,7 +282,8 @@ private:
         } else {
             return;
         }
-        declared_   = declaredBy(*spec);
+        lock_       = lockOf(owner, *node, *spec);
+        holdMs_     = spec->holdMs;
         bounds_     = node->bounds;
         mirrored_   = node->mirrored;
         screen_     = lockScreenKey(owner.id);
@@ -312,7 +332,7 @@ private:
         std::optional<UnlockRequest> request;
         if (phase_ != LockPhase::Idle && source == source_ && onTarget) {
             const std::uint64_t held = nowMs - sinceMs_;
-            const bool          done = phase_ == LockPhase::Ready ? held <= std::uint64_t{declared_.holdMs} + unlockReleaseWindowMs
+            const bool          done = phase_ == LockPhase::Ready ? held <= std::uint64_t{holdMs_} + unlockReleaseWindowMs
                                        : phase_ == LockPhase::Sliding
                                            ? progress_ == unlockProgressFull && dragged_ && held >= minUnlockSlideMs
                                            : false;
@@ -465,8 +485,9 @@ private:
     std::uint32_t contacts_{0};
     std::array<std::uint32_t, 32> keysDown_{};  ///< keys down, by `KeyCode`
     std::uint32_t staleKeys_{0};                ///< one bit per `KeyCode` that was down under the lock
-    Declared      declared_{};
-    Conditions    conditions_{};
+    std::uint32_t holdMs_{0};
+    mdux::evidence::Digest lock_{};
+    mdux::evidence::Digest conditions_{};
     NodeRect      bounds_{};
     std::size_t   screen_{0};
     std::int32_t  grabX_{0};

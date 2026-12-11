@@ -622,4 +622,59 @@ const mdux::spec::Register lockExhaustive{
             .Execute();
     }};
 
+const mdux::spec::Register lockRebuilt{
+    "A gesture begun on one lock does not unlock a rebuilt one that differs in anything",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-rebuilt")
+            .Given("a hold begun on a lock", [] {})
+            .When("the package is rebuilt before the release, the same or changed in one property", [] {})
+            .Then("only the identical rebuild unlocks",
+                  [] {
+                      mdux::spec::Checks checks;
+                      struct Rebuild {
+                          std::array<ms::CompiledNode, 3> nodes{holdNodes};
+                          ms::ScreenPackage               package{holding};
+                          ms::ScreenLockSpec              spec{lockSpec(ms::UnlockGesture::HoldToUnlock)};
+                      };
+                      const auto unlocks = [](const std::function<void(Rebuild&)>& change) {
+                          Rebuild rebuild;
+                          change(rebuild);
+                          rebuild.nodes[2].payload = rebuild.spec;
+                          rebuild.package.nodes    = rebuild.nodes;
+                          Host host;
+                          host.down(onHandle, 100);
+                          host.screen          = &rebuild.package;
+                          host.slots[0].nodeId = rebuild.nodes[2].id;
+                          host.context.screen  = "locked";
+                          host.advance(2100);
+                          return host.up(onHandle, 2200).unlock.has_value();
+                      };
+                      checks.expect(unlocks([](Rebuild&) {}), "the same lock in other storage");
+                      const auto not_ = [&](std::string_view what, const std::function<void(Rebuild&)>& change) {
+                          checks.expect(!unlocks(change), std::format("another {} does not unlock", what));
+                      };
+                      not_("node id", [](Rebuild& r) { r.nodes[2].id = "other"; });
+                      not_("package id", [](Rebuild& r) { r.package.id = "rebuilt"; });
+                      not_("schema version", [](Rebuild& r) { ++r.package.schemaVersion; });
+                      not_("surface", [](Rebuild& r) { ++r.package.surfaceHeight; });
+                      not_("direction", [](Rebuild& r) { r.package.direction = ms::LayoutDirection::RightToLeft; });
+                      not_("x", [](Rebuild& r) { ++r.nodes[2].bounds.x; });
+                      not_("y", [](Rebuild& r) { ++r.nodes[2].bounds.y; });
+                      not_("width", [](Rebuild& r) { ++r.nodes[2].bounds.width; });
+                      not_("height", [](Rebuild& r) { ++r.nodes[2].bounds.height; });
+                      not_("mirroring", [](Rebuild& r) { r.nodes[2].mirrored = true; });
+                      not_("glyph bound", [](Rebuild& r) { ++r.nodes[2].glyphBound; });
+                      not_("page", [](Rebuild& r) { r.nodes[2].page = {.owner = 1}; });
+                      not_("requirement", [](Rebuild& r) { r.spec.requirement = "SRS-OTHER"; });
+                      not_("source", [](Rebuild& r) { r.spec.source = "ui.other"; });
+                      not_("label", [](Rebuild& r) { r.spec.labelKey = "STR-OTHER"; });
+                      not_("mode", [](Rebuild& r) { r.spec.mode = ms::LockMode::Cleaning; });
+                      not_("gesture", [](Rebuild& r) { r.spec.unlock = ms::UnlockGesture::SlideToUnlock; });
+                      not_("hold time", [](Rebuild& r) { r.spec.holdMs += 20; });
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
