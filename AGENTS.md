@@ -175,6 +175,10 @@ refused unless the recipe's `[kerning] source` decides), `GDEF` mark filtering s
 and a `Cursive` reader for `curs`; the report states where every pair came from. Read
 [ADR-086](docs/adr/ADR-086-kerning-mark-filtering-and-cursive-attachment-in-the-baker.md) before touching `mdux.tools.gpos` or a
 font recipe's `[kerning]` table; a re-bake of a font package changes its text packages.
+`#553` has since let the baker read CFF and CFF2 outlines (`mdux.tools.cff`): Type 2 charstrings flattened in integers, every
+bound declared, a CFF2 font baked at its default instance only, and anything outside the closed operator set refused
+(`TXT058`-`TXT060`); no real CFF face is committed. Read [ADR-087](docs/adr/ADR-087-cff-and-cff2-outlines-in-the-baker.md)
+before touching `mdux.tools.cff`.
 `#550` has added role-gated controls: `@roles(...)` on a leaf control, compiled once per role of a closed set so a gated node is
 absent from the other roles' packages and its slot stays empty. The host states the role through `LockBinding::operatingAs()`;
 a role variant takes nothing while none, or another, is stated, and no role is ever assumed. Read

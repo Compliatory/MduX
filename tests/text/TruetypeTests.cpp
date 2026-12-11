@@ -1085,8 +1085,7 @@ const mdux::spec::Register trueAndTyp1Acceptances{"parse() accepts 'true' and 't
                                                       // The directory walk can pass on either 'true' or 'typ1' if they actually describe a
                                                       // TrueType outline table set; the check at the version word is the first gate, not the
                                                       // only one, and these two are alternative container spellings for the same glyf-based
-                                                      // format. 'OTTO' also passes this gate, but for the opposite reason - it is admitted so
-                                                      // that its 'CFF ' table can produce CffOutlinesRejected, which the rejection corpus pins.
+                                                      // format. 'OTTO' also passes this gate, for CFF outlines (#553, CffTests.cpp).
                                                       return speclab::Test<TrueAndTyp1AcceptancesState>("text-truetype-container-variants")
                                                           .Given("a 'true' container and a 'typ1' container",
                                                                  [](TrueAndTyp1AcceptancesState& state) {
@@ -1705,13 +1704,13 @@ const mdux::spec::Register parseRejections{
              [] {
              return Builder().headDeclaredOffset(0xFFFFFFFFu).serialize().bytes;
              }},
-            {                             "a 'CFF ' table present",
-             ParseError::CffOutlinesRejected,
+            {                             "a 'CFF ' table beside 'glyf'",
+             ParseError::OutlineTablesConflict,
              [] {
              return Builder().extraTable("CFF ", dummyExtra()).serialize().bytes;
              }},
-            {                             "a 'CFF2' table present",
-             ParseError::CffOutlinesRejected,
+            {                             "a 'CFF2' table beside 'glyf'",
+             ParseError::OutlineTablesConflict,
              [] {
              return Builder().extraTable("CFF2", dummyExtra()).serialize().bytes;
              }},
@@ -1752,12 +1751,12 @@ const mdux::spec::Register parseRejections{
              [] {
              return Builder().numGlyphs(2).numberOfHMetrics(9).serialize().bytes;
              }},
-            {  "an 'OTTO' container, which carries CFF outlines",
-             ParseError::CffOutlinesRejected,
+            {  "an 'OTTO' container beside 'glyf' and a CFF table",
+             ParseError::OutlineTablesConflict,
              [] {
-             // 'OTTO' passes the version-word gate on purpose, so that the CFF table it
-             // always carries produces the code that names the actual problem rather than
-             // the generic "unfamiliar container word".
+             // 'OTTO' passes the version-word gate: its CFF outlines are read since #553, and
+             // a font that also carries 'glyf' has two outlines for one glyph, which is refused
+             // rather than read as one of them.
              return Builder().sfnt(0x4F54544Fu).extraTable("CFF ", dummyExtra()).serialize().bytes;
              }},
             {               "a 'head' table shorter than 54 bytes",

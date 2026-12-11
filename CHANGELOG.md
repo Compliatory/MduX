@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### CFF and CFF2 outlines in the font baker (#553, ADR-087)
+
+- `mdux-textbake` reads `CFF ` and `CFF2` outlines (Type 2 charstrings, subroutines, hints, flex, CID-keyed fonts, CFF2
+  `blend` at the default instance) through the new `mdux.tools.cff`, flattening cubics in integers. `CffOutlinesRejected`
+  is retired; a CFF2 instance other than the default is refused, as is an `OTTO`/`glyf` conflict (`OutlineTablesConflict`).
+- Refusals map to `TXT058` (malformed table), `TXT059` (form not read) and `TXT060` (bound exceeded). No committed
+  package changed and no real CFF face is committed.
+
 ### Pair kerning, mark filtering sets, mark-to-ligature and cursive attachment (#552, ADR-086)
 
 - `mdux-textbake` bakes kerning pairs into every font package from the font's `GPOS` `kern` feature or its legacy `kern`

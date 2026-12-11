@@ -14,8 +14,8 @@ true of every committed run today.
 
 How that bound is enforced today, precisely, because the amendment below changes it:
 
-- **CFF and CFF2 outlines** are refused by the TrueType parser (`tools/text/Truetype.cpp`,
-  `CffOutlinesRejected`).
+- **CFF and CFF2 outlines** are read since #553 ([ADR-087](ADR-087-cff-and-cff2-outlines-in-the-baker.md));
+  `CffOutlinesRejected` is retired.
 - **`GSUB`, `GPOS` and `GDEF` are skipped, not refused.** The parser never reads them
   (`tools/text/Truetype.cppm` explains why a presence rule would refuse every real font), so a
   baked run is one code point to one glyph through `cmap`, advanced by `hmtx`. The font package's
@@ -272,8 +272,9 @@ way:
 - **Code points: the declared repertoire refuses them.** `mdux-textbake` refuses a code point outside
   `v1Repertoire` with `TXT026`. The repertoire widens by a range only in the change that lands the D2
   features that range's script needs, so a script whose shaping has not landed stays refused.
-- **Outlines: the parser refuses them.** `tools/text/Truetype.cpp` refuses CFF and CFF2 with
-  `CffOutlinesRejected` until F2 (#401) adds a CFF outline reader.
+- **Outlines: the parser reads them (amended by #553).** `tools/text/Truetype.cpp` no longer refuses CFF and CFF2;
+  `mdux.tools.cff` reads them under [ADR-087](ADR-087-cff-and-cff2-outlines-in-the-baker.md), and `CffOutlinesRejected`
+  is retired. A CFF2 font bakes at its default instance; what the reader does not read is refused with `TXT058` to `TXT060`.
 - **Layout tables: the parser skips them.** `GSUB`, `GPOS` and `GDEF` are never read, so no
   substitution, ligature, kerning or mark attachment is applied and every run is identity-shaped.
   That is not a refusal, and it is safe only because the repertoire admits no text that needs those
