@@ -416,6 +416,52 @@ const mdux::spec::Register menuEdges{
     return codes;
 }
 
+/// The critical button of `layerCodes()` is replaced here by a `ConfirmAction` on the frame, over which a layer opens.
+[[nodiscard]] std::vector<std::string> confirmFrameCodes(std::int32_t layerTop) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const std::array        close{Link{ms::NavigationAction::Back, ""}};
+    const std::array        open{Link{ms::NavigationAction::Show, "sheet"}};
+    const std::array<ms::CompiledNode, 1> shell{ms::CompiledNode{
+        .id      = "halt",
+        .bounds  = {.x = 0, .y = 0, .width = 300, .height = 80},
+        .payload = ms::ConfirmSpec{.requirement = "REQ-1", .labelKey = "STR-GO", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::TriggerHalt, .mode = ms::ConfirmMode::HoldToConfirm, .holdMs = 2000}}};
+    const std::map<std::string, std::string> files{
+        {"home.json", screenBytes("home", open, 200)},
+        {"sheet.json", screenBytes("sheet", close, layerTop)},
+        {"shell.json", tools::writePackage(ms::ScreenPackage{.id = "shell", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = shell, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}})}};
+    const std::string recipe = "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nlayers = [\"sheet.json\"]\nframe = \"shell.json\"\nterminal = []\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto content = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{content.begin(), content.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        codes.emplace_back("compiled");
+    }
+    return codes;
+}
+
+const mdux::spec::Register confirmsAndLayers{
+    "A frame's ConfirmAction is never covered by a modal layer",
+    "unit",
+    [] {
+        return scenario("medui-product-confirm-frame", [](mdux::spec::Checks& checks) {
+            checks.expect(confirmFrameCodes(200) == std::vector<std::string>{"compiled"}, "a layer clear of it compiles");
+            const auto covered = confirmFrameCodes(40);
+            checks.expect(std::ranges::find(covered, std::string{"MDUX-X025"}) != covered.end() && std::ranges::find(covered, std::string{"compiled"}) == covered.end(),
+                          "a layer over it is refused");
+        });
+    }};
+
 const mdux::spec::Register dialogLayers{
     "A dialog is a layer that closes on an answer, and is refused as a screen or over a reserved region",
     "unit",

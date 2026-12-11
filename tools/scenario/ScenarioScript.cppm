@@ -115,6 +115,7 @@ struct ScriptExpect {
     std::string         nodeId{};
     ms::SystemEvent     event{ms::SystemEvent::Unspecified};
     std::string         requirement{};
+    std::optional<ms::ConfirmMode> mode{};  ///< Action: how a `ConfirmAction` was confirmed (#540)
     std::string         source{};
     std::int64_t        value{0};
     ms::FrameStatField  statField{ms::FrameStatField::Unspecified};

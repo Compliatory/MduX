@@ -62,6 +62,8 @@ _STATIC = (
     "Row", "Column", "Grid", "Overlay", "Button", "CriticalButton", "IconButton", "ButtonGroup",
     "Label", "Paragraph", "Divider", "Icon", "Image", "Keyboard", "NumericKeypad", "Scale",
     "ActivityIndicator", "QrCode", "Barcode", "Dialog", "MessageBox", "Card",
+    # What a ConfirmAction shows is the operator's gesture, not a value a host supplies.
+    "ConfirmAction",
 )
 FIXTURES: dict[str, str | None] = {name: table for table, names in _BOUND.items() for name in names}
 FIXTURES.update({name: None for name in _STATIC})

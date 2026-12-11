@@ -443,6 +443,20 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                       .colorToken  = name("color"),
                                       .onPress     = systemEvent("on_press")};
     }
+    if (resolved.component == "ConfirmAction") {
+        const auto length = [&](std::string_view field) {
+            const ast::Field* found = fieldFor(source, field);
+            return found != nullptr && found->value != nullptr ? static_cast<std::uint32_t>(ast::durationMs(*found->value).value_or(0)) : 0U;
+        };
+        return ms::ConfirmSpec{.requirement     = name("requirement"),
+                               .labelKey        = name("label"),
+                               .confirmLabelKey = name("confirm_label"),
+                               .colorToken      = name("color"),
+                               .onPress         = systemEvent("on_press"),
+                               .mode            = ms::confirmModeFromWire(textOf(source, "mode")).value_or(ms::ConfirmMode::Unspecified),
+                               .holdMs          = length("hold"),
+                               .timeoutMs       = length("timeout")};
+    }
     if (resolved.component == "ParameterTile") {
         const std::string_view templateId = name("template");
         std::string_view       symbol;
@@ -1191,6 +1205,19 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "labelKey", critical->labelKey);
         putName(spec, "onPress", ms::toWire(critical->onPress));
         putName(spec, "requirement", critical->requirement);
+    } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&payload)) {
+        putName(spec, "colorToken", confirm->colorToken);
+        putName(spec, "confirmLabelKey", confirm->confirmLabelKey);
+        if (confirm->holdMs != 0) {
+            put(spec, "holdMs", json::Value::unsignedInteger(confirm->holdMs));
+        }
+        putName(spec, "labelKey", confirm->labelKey);
+        putName(spec, "mode", ms::toWire(confirm->mode));
+        putName(spec, "onPress", ms::toWire(confirm->onPress));
+        putName(spec, "requirement", confirm->requirement);
+        if (confirm->timeoutMs != 0) {
+            put(spec, "timeoutMs", json::Value::unsignedInteger(confirm->timeoutMs));
+        }
     } else if (const auto* numeric = std::get_if<ms::NumericDisplaySpec>(&payload)) {
         putName(spec, "colorToken", numeric->colorToken);
         putName(spec, "requirement", numeric->requirement);
@@ -2769,6 +2796,47 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return sink.fail(memberWrong, std::format("{} member 'onPress' names unknown SystemEvent '{}'", where, *onPress));
         }
         payload = ms::CriticalButtonSpec{.requirement = *requirement, .labelKey = *labelKey, .colorToken = *colorToken, .onPress = *event};
+        return true;
+    }
+    if (kind == "ConfirmAction") {
+        static constexpr std::array<std::string_view, 8> confirmMembers{
+            "colorToken", "confirmLabelKey", "holdMs", "labelKey", "mode", "onPress", "requirement", "timeoutMs"};
+        if (!expectObject(*spec, where, confirmMembers, sink)) {
+            return false;
+        }
+        const auto requirement = name("requirement");
+        const auto labelKey    = name("labelKey");
+        const auto colorToken  = name("colorToken");
+        const auto onPress     = name("onPress");
+        const auto mode        = name("mode");
+        if (!requirement.has_value() || !labelKey.has_value() || !colorToken.has_value() || !onPress.has_value() || !mode.has_value()) {
+            return false;
+        }
+        const auto event  = ms::systemEventFromWire(*onPress);
+        const auto chosen = ms::confirmModeFromWire(*mode);
+        if (!event.has_value() || !chosen.has_value()) {
+            return sink.fail(memberWrong, std::format("{} names an event or a mode outside its closed set", where));
+        }
+        // The three members one mode each has. `validate()` refuses a combination the mode does not admit.
+        ms::ConfirmSpec confirm{.requirement = *requirement, .labelKey = *labelKey, .colorToken = *colorToken, .onPress = *event, .mode = *chosen};
+        if (spec->find("confirmLabelKey") != nullptr) {
+            const auto armed = name("confirmLabelKey");
+            if (!armed.has_value()) {
+                return false;
+            }
+            confirm.confirmLabelKey = *armed;
+        }
+        for (const auto& [member, into] : {std::pair{std::string_view{"holdMs"}, &confirm.holdMs}, std::pair{std::string_view{"timeoutMs"}, &confirm.timeoutMs}}) {
+            if (spec->find(member) == nullptr) {
+                continue;
+            }
+            const auto number = readUInt32(*spec, member, where, sink);
+            if (!number.has_value()) {
+                return false;
+            }
+            *into = *number;
+        }
+        payload = confirm;
         return true;
     }
     if (kind == "NumericDisplay") {

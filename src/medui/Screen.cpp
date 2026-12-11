@@ -1776,6 +1776,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a value carries a character the node's own charset does not admit";
         case ScreenError::FieldOverflowsNode:
             return "a drawn field's ink is larger than the node that holds it";
+        case ScreenError::ConfirmViewMismatch:
+            return "a confirmation view names no ConfirmAction of this screen that can show it";
         case ScreenError::UnimplementedEvent:
             return "a pressed CriticalButton names no member of the closed system-event set";
         case ScreenError::UntracedCriticalControl:
@@ -3005,7 +3007,7 @@ namespace {
 /// Whether an open drawer takes `node`'s input: everything outside it, except a critical control (ADR-072).
 [[nodiscard]] bool beneathDrawer(const ScreenPackage& screen, const CompiledNode& node, const PageBinding& pages) noexcept {
     const NodePayload payload = node.payload;
-    return !node.page.inDrawer() && !std::holds_alternative<CriticalButtonSpec>(payload) && openDrawer(screen, pages) != nullptr;
+    return !node.page.inDrawer() && !isCriticalControl(payload) && openDrawer(screen, pages) != nullptr;
 }
 
 /// What closing an open drawer asks of the host: a press outside it, or `Cancel` from the keyboard.
@@ -3053,6 +3055,83 @@ namespace {
     }
     stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
     return {};
+}
+
+/// A `ConfirmAction` (#540): its face, the bar or track its mode has, the outline of an engaged one, and the one
+/// word the phase calls for. `phase` is `Idle` for a control nobody is working.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordConfirm(mdux::draw::DrawList& list,
+                                                                const TextBinding&    text,
+                                                                const CompiledNode&   node,
+                                                                const ConfirmSpec&    spec,
+                                                                ConfirmPhase          phase,
+                                                                std::uint32_t         progress,
+                                                                const ThemeBinding&   theme,
+                                                                FrameStats&           stats) noexcept {
+    const auto refusal = [](ThemeError error) noexcept {
+        return mdux::core::err(error == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    };
+    const auto colour = theme.resolve(spec.colorToken);
+    if (!colour.has_value()) {
+        return refusal(colour.error());
+    }
+    const mdux::core::ColorRgba8 face = quantise(*colour);
+    const auto                   ink  = theme.inkOnFace(face);
+    if (!ink.has_value()) {
+        return refusal(ink.error());
+    }
+    const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
+    if (const auto recorded = recordFace(list, node.bounds, face, faceLookOf(payload), theme, stats); !recorded.has_value()) {
+        return recorded;
+    }
+    const auto outline = [&](const NodeRect& rect, mdux::core::Px radius, mdux::core::Px stroke) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (const auto drawn = list.addBorder(toRect(rect), radius, stroke, *ink); !drawn.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+    const auto solid = [&](const NodeRect& rect) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (const auto drawn = list.addSolidRect(toRect(rect), *ink); !drawn.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+    // An engaged control differs from an idle one by a shape, at any progress, and not by colour (ADR-034).
+    if (phase != ConfirmPhase::Idle) {
+        // Inside the band the state marks are drawn in, which it would otherwise paint over, and clear of the word.
+        constexpr std::int32_t at = confirmInset - 3;
+        const NodeRect inner{.x = node.bounds.x + at, .y = node.bounds.y + at, .width = node.bounds.width - 2 * at, .height = node.bounds.height - 2 * at};
+        if (const auto drawn = outline(inner, 4, 2); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (const NodeRect track = confirmTrack(spec.mode, node.bounds); track != NodeRect{}) {
+        if (const auto drawn = outline(facing(node, track), 0, 1); !drawn.has_value()) {
+            return drawn;
+        }
+        if (spec.mode == ConfirmMode::SlideToConfirm) {
+            if (const auto drawn = solid(facing(node, confirmThumb(node.bounds, progress))); !drawn.has_value()) {
+                return drawn;
+            }
+        } else {
+            NodeRect fill = track;
+            fill.width    = static_cast<std::int32_t>(static_cast<std::int64_t>(track.width) * progress / confirmProgressFull);
+            if (fill.width > 0) {
+                if (const auto drawn = solid(facing(node, fill)); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+        }
+    }
+    return recordWord(list,
+                      text,
+                      facing(node, confirmLabelArea(spec.mode, node.bounds)),
+                      phase == ConfirmPhase::Armed ? spec.confirmLabelKey : spec.labelKey,
+                      *ink,
+                      stats,
+                      node.mirrored,
+                      true);
 }
 
 /// A `Card` (#532): the ground its content lies on, its border, and its title in the ink paired with the ground.
@@ -3606,6 +3685,8 @@ private:
             visit(selection->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
             visit(critical->colorToken);
+        } else if (const auto* confirmed = std::get_if<ConfirmSpec>(&payload_)) {
+            visit(confirmed->colorToken);
         } else if (std::holds_alternative<KeyboardSpec>(payload_)) {
             visit(keyFaceToken);
         } else if (const auto* input = std::get_if<TextInputSpec>(&payload_)) {
@@ -4247,7 +4328,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const AlarmBinding&     alarms,
                                                    const ParameterBinding& parameters,
                                                    const PageBinding&      pages,
-                                                   const NoticeQueue&      notices) noexcept {
+                                                   const NoticeQueue&      notices,
+                                                   const ConfirmView&      confirm) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -4342,6 +4424,22 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     // The keys a press will be resolved against are the keys of the locale being drawn (#488).
     if (!keyboards.locale.empty() && keyboards.locale != text.locale()) {
         return refuse(ScreenError::KeyboardLocaleMismatch);
+    }
+    // A view of this screen names a `ConfirmAction` in a phase its mode has, or the frame is refused: an armed
+    // face on a control that cannot be armed would show a state nothing is in (#540).
+    if (confirm.screenId == screen.id && !confirm.nodeId.empty()) {
+        const CompiledNode* named   = screen.find(confirm.nodeId);
+        const NodePayload   payload = named == nullptr ? NodePayload{} : NodePayload{named->payload};
+        const auto*         spec    = std::get_if<ConfirmSpec>(&payload);
+        const bool          fits    = spec != nullptr && confirm.progress <= confirmProgressFull
+                          && (confirm.phase == ConfirmPhase::Idle       ? confirm.progress == 0
+                              : confirm.phase == ConfirmPhase::Armed    ? spec->mode == ConfirmMode::TwoStep && confirm.progress == 0
+                              : confirm.phase == ConfirmPhase::Holding  ? spec->mode == ConfirmMode::HoldToConfirm
+                              : confirm.phase == ConfirmPhase::Sliding  ? spec->mode == ConfirmMode::SlideToConfirm
+                                                                        : false);
+        if (!fits) {
+            return refuse(ScreenError::ConfirmViewMismatch);
+        }
     }
     if (!keyboards.shifted.empty()) {
         const CompiledNode* named = screen.find(keyboards.shifted);
@@ -5458,6 +5556,27 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         // What a press *does* is not asked here. `resolvePress()` owns that, and it is a separate
         // question from what a frame shows: a screen is drawn many times between presses, and the
         // press path reads no binding and records nothing.
+        // A `ConfirmAction` (#540). Unbound it falls through to the field path and is its face alone.
+        if (const auto* confirmSpec = std::get_if<ConfirmSpec>(&node.payload); confirmSpec != nullptr && text.bound()) {
+            const bool worked = confirm.screenId == screen.id && confirm.nodeId == node.id;
+            if (const auto drawn = recordConfirm(list,
+                                                 text,
+                                                 node,
+                                                 *confirmSpec,
+                                                 worked ? confirm.phase : ConfirmPhase::Idle,
+                                                 worked ? confirm.progress : 0U,
+                                                 theme,
+                                                 stats);
+                !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
         if (const std::optional<ButtonFace> face = buttonFace(node.payload); face.has_value() && text.bound()) {
             const auto colour = theme.resolve(face->colorToken);
             if (!colour.has_value()) {
@@ -5982,6 +6101,15 @@ template <typename Visible>
     return slot != nullptr ? *slot : SelectionSlot{.nodeId = nodeId};
 }
 
+/// Whether a control is worked by a pointer alone: on-screen keys (ADR-054: a device with keys to move a focus
+/// has keys to type), a date control's buttons and days (ADR-055), and a `SlideToConfirm`, whose drag has no key
+/// that means the same (ADR-075).
+[[nodiscard]] bool pointerOnly(const NodePayload& payload) noexcept {
+    const auto* confirm = std::get_if<ConfirmSpec>(&payload);
+    return std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
+           || (confirm != nullptr && confirm->mode == ConfirmMode::SlideToConfirm);
+}
+
 [[nodiscard]] bool isFocusable(const ScreenPackage&         screen,
                                std::size_t                  index,
                                std::size_t                  option,
@@ -5991,10 +6119,7 @@ template <typename Visible>
                                const PageBinding&           pages) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
-    // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
-    // So are a date control's buttons and days (ADR-055), whose columns are the locale's.
-    const bool          control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload)
-                         && !std::holds_alternative<DateTimeSpec>(payload);
+    const bool          control = hasInteraction(payload) && !pointerOnly(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible) || !nodeShown(screen, node, pages) || beneathDrawer(screen, node, pages)) {
         return false;
     }
@@ -6019,7 +6144,7 @@ template <typename Visible>
     }
     // While a list is open the keyboard stays in it, or on a critical control, as the pointer does.
     const SelectionSlot* open = shownList(screen, selections, pages);
-    if (open != nullptr && open->nodeId != node.id && !std::holds_alternative<CriticalButtonSpec>(payload)) {
+    if (open != nullptr && open->nodeId != node.id && !isCriticalControl(payload)) {
         return false;
     }
     const auto visible = [&](const CompiledNode& other) noexcept { return nodeShown(screen, other, pages); };
@@ -6124,6 +6249,18 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
             return mdux::core::err(ScreenError::UntracedCriticalControl);
         }
         return PressAction{.nodeId = node.id, .requirement = critical->requirement, .source = {}, .event = critical->onPress};
+    }
+
+    // A `ConfirmAction` (#540) resolves to the start of its gesture and to **no event**: a host that took this for a
+    // press and acted on it would have nothing to act on. `mdux.medui.confirm` mints the event.
+    if (const auto* confirm = std::get_if<ConfirmSpec>(&payload); confirm != nullptr) {
+        if (confirm->onPress == SystemEvent::Unspecified || toWire(confirm->onPress).empty() || toWire(confirm->mode).empty()) {
+            return mdux::core::err(ScreenError::UnimplementedEvent);
+        }
+        if (confirm->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedCriticalControl);
+        }
+        return PressAction{.nodeId = node.id, .requirement = confirm->requirement, .confirm = confirm->mode};
     }
 
     if (const auto* choice = std::get_if<ChoiceSpec>(&payload); choice != nullptr) {
@@ -6285,6 +6422,17 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
     return std::optional<PressAction>{};
 }
 
+/// The press a critical control takes at a point inside it: a `SlideToConfirm` only on its thumb (#540).
+[[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
+criticalPress(const CompiledNode& node, std::int32_t x, std::int32_t y, const SelectionBinding& selections) noexcept {
+    const NodePayload payload = node.payload;
+    if (const auto* confirm = std::get_if<ConfirmSpec>(&payload);
+        confirm != nullptr && confirm->mode == ConfirmMode::SlideToConfirm && !covers(facing(node, confirmThumb(node.bounds, 0)), x, y)) {
+        return std::optional<PressAction>{};
+    }
+    return actionOf(node, 0, std::nullopt, selections);
+}
+
 /// What a part of a `Menu` asks for on the page shown (#534): a row asks for its item's screen, which the
 /// navigator follows only along a compiled edge; a paging button asks for the page `menuPage()` computes.
 /// Nothing for a row with no item.
@@ -6324,9 +6472,7 @@ const CompiledNode* openDrawer(const ScreenPackage& screen, const PageBinding& p
 
 std::size_t focusStopCount(const CompiledNode& node) noexcept {
     const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
-    // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
-    // So are a date control's buttons and days (ADR-055), whose columns are the locale's.
-    const bool control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload) && !std::holds_alternative<DateTimeSpec>(payload);
+    const bool control = hasInteraction(payload) && !pointerOnly(payload);
     return control ? stopsOf(node) : 0U;
 }
 
@@ -6397,9 +6543,8 @@ resolvePress(const ScreenPackage&    screen,
         }
         const std::size_t under = topmostAt(screen, x, y, visible);
         if (under < screen.nodes.size()) {
-            const NodePayload beneath = screen.nodes[under].payload;
-            if (std::holds_alternative<CriticalButtonSpec>(beneath)) {
-                return actionOf(screen.nodes[under], 0, std::nullopt, selections);
+            if (isCriticalControl(screen.nodes[under].payload)) {
+                return criticalPress(screen.nodes[under], x, y, selections);
             }
         }
         if (x < 0 || y < 0 || x >= screen.surfaceWidth || y >= screen.surfaceHeight) {
@@ -6412,9 +6557,8 @@ resolvePress(const ScreenPackage&    screen,
     if (const CompiledNode* drawer = openDrawer(screen, pages); drawer != nullptr && !covers(drawer->bounds, x, y)) {
         const std::size_t under = topmostAt(screen, x, y, visible);
         if (under < screen.nodes.size()) {
-            const NodePayload beneath = screen.nodes[under].payload;
-            if (std::holds_alternative<CriticalButtonSpec>(beneath)) {
-                return actionOf(screen.nodes[under], 0, std::nullopt, selections);
+            if (isCriticalControl(screen.nodes[under].payload)) {
+                return criticalPress(screen.nodes[under], x, y, selections);
             }
         }
         if (x < 0 || y < 0 || x >= screen.surfaceWidth || y >= screen.surfaceHeight) {
@@ -6560,6 +6704,9 @@ resolvePress(const ScreenPackage&    screen,
             }
             return std::optional<PressAction>{};
         }
+        if (isCriticalControl(payload)) {
+            return criticalPress(node, x, y, selections);
+        }
         return actionOf(node, 0, std::nullopt, selections);
     }
 
@@ -6607,7 +6754,7 @@ void forEachStop(const ScreenPackage& screen, const std::optional<ScreenPackage>
     if (beneath.has_value()) {
         for (std::size_t index = 0; index < beneath->nodes.size(); ++index) {
             const NodePayload payload = beneath->nodes[index].payload;
-            if (std::holds_alternative<CriticalButtonSpec>(payload) && parts(*beneath, index, 0, true)) {
+            if (isCriticalControl(payload) && parts(*beneath, index, 0, true)) {
                 return;
             }
         }

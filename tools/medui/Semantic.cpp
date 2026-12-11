@@ -70,6 +70,19 @@ constexpr std::array criticalButtonFields{field("id", true, Identifier),
                                           field("color", true, ColorToken),
                                           field("on_press", true, SystemEventName),
                                           field("position", false, Point)};
+// A confirmed action (#540, A2-DRAFT-E4). `hold`, `confirm_label` and `timeout` each belong to one mode.
+constexpr std::array confirmFields{field("id", true, Identifier),
+                                   field("requirement", true, String),
+                                   field("width", true, Size),
+                                   field("height", true, Size),
+                                   field("label", true, TextKey),
+                                   field("mode", true, ConfirmModeName),
+                                   field("color", true, ColorToken),
+                                   field("on_press", true, SystemEventName),
+                                   field("hold", false, FieldDomain::Duration),
+                                   field("confirm_label", false, TextKey),
+                                   field("timeout", false, FieldDomain::Duration),
+                                   field("position", false, Point)};
 constexpr std::array buttonFields{field("id", true, Identifier),
                                   field("width", true, Size),
                                   field("height", true, Size),
@@ -595,13 +608,14 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 62> componentRules{
+constexpr std::array<ComponentRule, 63> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
      {"Grid", gridFields},
      {"Overlay", overlayFields},
      {"CriticalButton", criticalButtonFields},
+     {"ConfirmAction", confirmFields},
      {"Button", buttonFields},
      {"VulkanViewport", viewportFields},
      {"SignalTrace", signalTraceFields},
@@ -761,6 +775,7 @@ constexpr std::int64_t maxWritten = 65535;
         case MaskName:
         case DialogButtonsName:
         case DrawerEdgeName:
+        case ConfirmModeName:
         case StrokeToken:
             return value.kind == ast::ValueKind::Identifier;
         case NavigationName:
@@ -810,6 +825,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::dialogButtonsFromWire(text).has_value();
         case DrawerEdgeName:
             return mdux::medui::drawerEdgeFromWire(text).has_value();
+        case ConfirmModeName:
+            return mdux::medui::confirmModeFromWire(text).has_value();
         case RepeatName:
             return text == "None" || text == "Repeat";
         case ScaleShapeName:
@@ -879,6 +896,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Ok, OkCancel, YesNo, ConfirmCancel";
         case DrawerEdgeName:
             return "Start, End";
+        case ConfirmModeName:
+            return "TwoStep, HoldToConfirm, SlideToConfirm";
         case RepeatName:
             return "None, Repeat";
         case ScaleShapeName:
@@ -966,6 +985,7 @@ constexpr std::int64_t maxWritten = 65535;
         case MaskName:
         case DialogButtonsName:
         case DrawerEdgeName:
+        case ConfirmModeName:
         case TransitionName:
         case EasingName:
             return "a named value";
@@ -1048,7 +1068,58 @@ private:
     }
 
     [[nodiscard]] static bool holdsCriticalButton(const ast::Node& node) {
-        return node.component == "CriticalButton" || std::ranges::any_of(node.children, [](const ast::Node& child) { return holdsCriticalButton(child); });
+        return node.component == "CriticalButton" || node.component == "ConfirmAction"
+               || std::ranges::any_of(node.children, [](const ast::Node& child) { return holdsCriticalButton(child); });
+    }
+
+    /// The members a `ConfirmAction`'s mode requires and refuses (#540, ADR-075). Each member belongs to one mode,
+    /// so none is ever read and ignored.
+    void analyzeConfirm(const ast::Node& node) {
+        if (node.component != "ConfirmAction") {
+            return;
+        }
+        const ast::Field* mode  = fieldFor(node, "mode");
+        const auto        known = mode != nullptr && mode->value != nullptr ? mdux::medui::confirmModeFromWire(mode->value->text) : std::nullopt;
+        if (!known.has_value()) {
+            return;  // said of the field itself
+        }
+        const auto member = [&](std::string_view name, mdux::medui::ConfirmMode of) {
+            const ast::Field* found = fieldFor(node, name);
+            if (*known == of && found == nullptr) {
+                report(Code::ConditionalFieldMissing,
+                       mode->value->position,
+                       std::format("'{}' is required when 'mode' is {}", name, mdux::medui::toWire(of)));
+            } else if (*known != of && found != nullptr && found->value != nullptr) {
+                report(Code::RangeInconsistent,
+                       found->value->position,
+                       std::format("'{}' applies only to 'mode: {}'", name, mdux::medui::toWire(of)));
+            }
+        };
+        member("hold", mdux::medui::ConfirmMode::HoldToConfirm);
+        member("confirm_label", mdux::medui::ConfirmMode::TwoStep);
+        member("timeout", mdux::medui::ConfirmMode::TwoStep);
+        const auto timed = [this, &node](std::string_view name, std::uint32_t least, std::uint32_t most, const auto& admitted) {
+            const ast::Field* found = fieldFor(node, name);
+            if (found == nullptr || found->value == nullptr) {
+                return;
+            }
+            const auto length = ast::durationMs(*found->value);
+            if (length.has_value() && (*length < 0 || *length > most || !admitted(static_cast<std::uint32_t>(*length)))) {
+                report(Code::MotionTimingOutOfRange,
+                       found->value->position,
+                       std::format("'{}' is {} ms; it is {} to {} ms, a multiple of {} ms", name, *length, least, most, mdux::medui::animationStepMs));
+            }
+        };
+        timed("hold", mdux::medui::minConfirmHoldMs, mdux::medui::maxConfirmHoldMs, mdux::medui::isConfirmHold);
+        timed("timeout", mdux::medui::minConfirmTimeoutMs, mdux::medui::maxConfirmTimeoutMs, mdux::medui::isConfirmTimeout);
+        const ast::Field* label = fieldFor(node, "label");
+        const ast::Field* armed = fieldFor(node, "confirm_label");
+        if (*known == mdux::medui::ConfirmMode::TwoStep && label != nullptr && label->value != nullptr && armed != nullptr && armed->value != nullptr
+            && armed->value->kind == ast::ValueKind::TextKey && label->value->text == armed->value->text) {
+            report(Code::ConfirmWordsNotDistinct,
+                   armed->value->position,
+                   std::format("'confirm_label' is the key of 'label', '{}': an armed control would look unarmed", armed->value->text));
+        }
     }
 
     /// Nothing is activatable while a transition runs, so a screen with a CriticalButton declares none (MDUX-X037).
@@ -1056,7 +1127,8 @@ private:
         if (const ast::Field* transition = fieldFor(node, "transition"); transition != nullptr && transition->value != nullptr) {
             report(Code::CriticalActionMoves,
                    transition->value->position,
-                   std::format("'transition' on '{}' of a screen with a CriticalButton: the button would take no press while it runs", node.component));
+                   std::format("'transition' on '{}' of a screen with a CriticalButton or ConfirmAction: it would take no press while the transition runs",
+                               node.component));
         }
         for (const ast::Node& child : node.children) {
             analyzeCriticalMotion(child);
@@ -1186,11 +1258,12 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 28> visibleAlways{
+        static constexpr std::array<std::string_view, 29> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
-            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast"};
+            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
+            "ConfirmAction"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -2192,6 +2265,7 @@ private:
 
             analyzeStateColors(node);
             analyzeChoiceList(node);
+            analyzeConfirm(node);
             analyzeDialogAnswers(node);
             analyzeAlarm(node);
             analyzeSelection(node);
@@ -2235,11 +2309,11 @@ private:
             for (const ast::Field& fieldValue : node.fields) {
                 const FieldRule* fieldRule = ruleFor(*component, fieldValue.name);
                 // Hold-to-repeat on a CriticalButton is refused for what it is, not as an unknown field.
-                if (fieldRule == nullptr && node.component == "CriticalButton"
+                if (fieldRule == nullptr && (node.component == "CriticalButton" || node.component == "ConfirmAction")
                     && (fieldValue.name == "repeat" || fieldValue.name == "repeat_delay" || fieldValue.name == "repeat_interval")) {
                     report(Code::RepeatOnCriticalControl,
                            fieldValue.namePosition,
-                           std::format("'{}' on a CriticalButton: a critical action is one press, one activation", fieldValue.name));
+                           std::format("'{}' on a {}: a critical action is one activation for one deliberate gesture", fieldValue.name, node.component));
                     continue;
                 }
                 if (fieldRule == nullptr && node.component == "Toast" && fieldValue.name == "requirement") {

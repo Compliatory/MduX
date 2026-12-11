@@ -26,7 +26,8 @@
 //
 // Include this header **after** `import std;`, `import mdux.core.result;`, `import mdux.core.units;`,
 // `import mdux.draw;`, `import mdux.font.schema;`, `import mdux.medui.field;`, `import mdux.medui.input;`,
-// `import mdux.medui.schema;`, `import mdux.medui.screen;`, `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
+// `import mdux.medui.schema;`, `import mdux.medui.confirm;`, `import mdux.medui.screen;`,
+// `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
 // `FrameStorage`).
 
 #pragma once
@@ -325,6 +326,14 @@ public:
             }
         } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node->payload)) {
             area = datePart(*node, *date, part);
+        } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node->payload); confirm != nullptr) {
+            // The control itself, which for a slide is its thumb; along a slide's track, `middle` and `end`.
+            if (part.empty()) {
+                area = ms::controlPressArea(*node, 0);
+            } else if (confirm->mode == ms::ConfirmMode::SlideToConfirm && (part == "middle" || part == "end")) {
+                const std::uint32_t progress = part == "end" ? ms::confirmProgressFull : ms::confirmProgressFull / 2;
+                area                         = ms::facing(*node, ms::confirmThumb(node->bounds, progress));
+            }
         } else if (std::holds_alternative<ms::TableSpec>(node->payload)) {
             if (part != "back" && part != "forward") {
                 return std::nullopt;
@@ -428,6 +437,7 @@ public:
             latch_.cancel();
             held_.cancel();
             keyboard_.cancel();
+            confirm_.cancel();  // the release that was lost must not be assumed
             // Events were lost, perhaps between a letter and its mark.
             for (Field& field : fields_) {
                 field.editor->interrupt();
@@ -440,6 +450,7 @@ public:
         if (!partOfBatch_) {
             keyboard_.beginBatch();
         }
+        const bool quiet = queue.empty();   // a call that brings no input is where a batch's time passes
         while (const auto event = queue.pop()) {
             followKeyboardFocus();  // as the event before this one left it
             if (const auto* pointer = std::get_if<ms::PointerEvent>(&*event)) {
@@ -447,6 +458,7 @@ public:
                     latch_.cancel();
                     held_.cancel();
                     keyboard_.cancel();
+                    confirm_.cancel();
                     continue;
                 }
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
@@ -457,6 +469,10 @@ public:
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
                 if (pointer->kind == ms::PointerKind::Down) {
+                    confirm_.pointerDown(*screen_, hit ? *press : std::nullopt, pointer->x, pointer->y, confirmContext(), nowMs, disabled_);
+                    if (hit && (*press)->confirm.has_value() && disabled(node)) {
+                        outcome.withheld = node;
+                    }
                     keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView(), pageBinding());
                     // A repeating control activates at the press and is never also activated on release.
                     if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
@@ -466,8 +482,10 @@ public:
                         latch_.arm(node, option);
                     }
                 } else if (pointer->kind == ms::PointerKind::Move) {
+                    perform(confirm_.pointerMove(pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
                     held_.moved(hit ? *press : std::nullopt);
                 } else if (pointer->kind == ms::PointerKind::Up) {
+                    perform(confirm_.pointerUp(hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
                     keyboard_.pointerReleased();
                     held_.release();
                     if (latch_.release(node, option) && hit) {
@@ -515,12 +533,22 @@ public:
                 if (key->repeat && !ms::mayRepeat(key->key)) {
                     continue;
                 }
+                // Leaving, by either key, abandons a confirmation before it can do anything else.
+                if (key->key == ms::KeyCode::Back || key->key == ms::KeyCode::Cancel) {
+                    confirm_.cancel();
+                }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
                         static_cast<void>(keyboard_.enterDown(*screen_, *key, disabled_, views, tableBinding(), motion(), pageBinding()));
+                        // The system's repeat of a held key neither restarts a hold nor presses again.
+                        if (!key->repeat) {
+                            confirm_.keyDown(*screen_, key->modified ? std::string_view{} : keyboard_.armed(), confirmContext(), nowMs, disabled_);
+                        }
                     } else {
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
                         const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{}, pageBinding());
+                        const bool committed = action && action->has_value() && !key->modified;
+                        perform(confirm_.keyUp(committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
@@ -573,9 +601,12 @@ public:
                 } else {
                     latch_.cancel();
                     held_.cancel();
+                    confirm_.cancel();
                     keyboard_.blur();
                 }
             }
+            // A pointer press takes the keyboard focus to no control, which ends nothing; a move to another does.
+            confirm_.focusChanged(keyboard_.focused());
         }
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
@@ -585,6 +616,10 @@ public:
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
             activate(*due, outcome);
+        }
+        // After the input, so that a release seen in this frame cancels a hold rather than losing the race.
+        if (!partOfBatch_ || quiet) {
+            perform(confirm_.advance(confirmContext(), nowMs, disabled_), outcome);
         }
         return outcome;
     }
@@ -686,6 +721,7 @@ public:
         latch_.cancel();
         held_.cancel();
         keyboard_.cancel();
+        confirm_.cancel();
     }
 
     [[nodiscard]] std::string_view latchArmed() const noexcept {
@@ -768,7 +804,8 @@ public:
                        extras.alarms,
                        extras.parameters,
                        pageBinding(),
-                       notices_);
+                       notices_,
+                       confirm_.view());
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -796,6 +833,7 @@ private:
             }
         }
         held_.cancel();
+        confirm_.cancel();  // a page change ends whatever was being confirmed
         keyboard_.revalidate(*screen_, disabled_, selectionBinding(), tableBinding(), pageBinding());
     }
 
@@ -1039,9 +1077,31 @@ private:
         }
     }
 
+    [[nodiscard]] mdux::medui::ConfirmContext confirmContext() const noexcept {
+        return {.screen = screen_->id, .layer = {}, .moving = mdux::medui::motionRunning(*screen_, motion())};
+    }
+
+    /// Performs a completed confirmation (#540): the one place a `ConfirmAction` does anything.
+    void perform(std::optional<mdux::medui::ActionTrace> trace, Outcome& outcome) {
+        if (!trace.has_value()) {
+            return;
+        }
+        for (mdux::medui::NamedControl& control : controls_) {
+            if (control.nodeId == trace->nodeId) {
+                ++control.activations;
+            }
+        }
+        trace->sequence        = ++sequence_;
+        outcome.criticalAction = *trace;
+    }
+
     /// Applies what a press asks. A request the governed functions refuse changes nothing.
     void activate(const mdux::medui::PressAction& action, Outcome& outcome) {
         namespace ms = mdux::medui;
+        // A press on a `ConfirmAction` is the start of its gesture, which `confirm_` follows, and no activation.
+        if (action.confirm.has_value()) {
+            return;
+        }
         if (disabled(action.nodeId)) {
             outcome.withheld = action.nodeId;
             return;  // not an activation, so not counted as one
@@ -1250,6 +1310,7 @@ private:
     mdux::medui::PressLatch                 latch_{};
     bool                                    partOfBatch_{false};
     mdux::medui::HeldRepeat                 held_{};
+    mdux::medui::ConfirmGate                confirm_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     std::vector<mdux::medui::ActiveTransition> transitions_{};
     std::uint64_t                              nowMs_{0};

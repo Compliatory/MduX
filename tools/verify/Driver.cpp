@@ -692,6 +692,24 @@ std::vector<mdux::medui::SelectionSlot> selectionSlots(const mdux::medui::Screen
     return slots;
 }
 
+std::vector<mdux::medui::ConfirmView> confirmStateViews(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
+    std::vector<mdux::medui::ConfirmView> views;
+    const auto*                           spec = std::get_if<mdux::medui::ConfirmSpec>(&node.payload);
+    if (spec == nullptr) {
+        return views;
+    }
+    using Phase = mdux::medui::ConfirmPhase;
+    if (spec->mode == mdux::medui::ConfirmMode::TwoStep) {
+        views.push_back({.screenId = screen.id, .nodeId = node.id, .phase = Phase::Armed});
+        return views;
+    }
+    const Phase phase = spec->mode == mdux::medui::ConfirmMode::HoldToConfirm ? Phase::Holding : Phase::Sliding;
+    for (const std::uint32_t progress : {0U, mdux::medui::confirmProgressFull / 2, mdux::medui::confirmProgressFull}) {
+        views.push_back({.screenId = screen.id, .nodeId = node.id, .phase = phase, .progress = progress});
+    }
+    return views;
+}
+
 std::vector<mdux::medui::SelectionSlot> selectionStateViews(const mdux::medui::CompiledNode& node) {
     std::vector<mdux::medui::SelectionSlot> views;
     const auto*                             spec = std::get_if<mdux::medui::SelectionSpec>(&node.payload);
@@ -821,7 +839,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::MotionView&       motion     = {},
             const mdux::medui::AlarmBinding&     alarms     = {},
             const mdux::medui::ParameterBinding& parameters = {},
-            const mdux::medui::NoticeQueue&      notices    = {}) noexcept {
+            const mdux::medui::NoticeQueue&      notices    = {},
+            const mdux::medui::ConfirmView&      confirm    = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -833,7 +852,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
     const auto pages = mdux::medui::PageBinding::create(screen, shown);
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
-                               pages.value_or(mdux::medui::PageBinding{}), notices);
+                               pages.value_or(mdux::medui::PageBinding{}), notices,
+                               screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{});
 }
 
 }  // namespace
@@ -864,6 +884,9 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
         }
         if (std::holds_alternative<mdux::medui::ToastSpec>(node.payload)) {
             continue;  // below: each notice needs its own frame, numbered after the tables'
+        }
+        if (std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)) {
+            continue;  // below: each state needs its own frame, numbered after the notices'
         }
         // A menu's words (#534): every item, or those of the page this run shows.
         if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr) {
@@ -943,6 +966,27 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                                           .id    = std::format("{}/{}", node.id, message),
                                           .value = 0,
                                           .frame = result.views.size() + result.tableViews.size() + result.noticeViews.size()});
+            }
+        }
+    }
+    // A `ConfirmAction` (#540): its idle word in the static frame, then the word of every other state it can show.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        if (!std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)) {
+            continue;
+        }
+        if (const auto word = mv::choiceWord(node, 0); word.has_value()) {
+            result.targets.push_back({.node = *word, .owner = node.id, .id = std::format("{}/0", node.id), .value = 0});
+        }
+        std::size_t state = 1;
+        for (const mdux::medui::ConfirmView& view : confirmStateViews(screen, node)) {
+            if (const auto word = mv::choiceWord(node, view.phase == mdux::medui::ConfirmPhase::Armed ? 1 : 0); word.has_value()) {
+                result.confirmViews.push_back(view);
+                result.targets.push_back(
+                    {.node  = *word,
+                     .owner = node.id,
+                     .id    = std::format("{}/{}", node.id, state++),
+                     .value = 0,
+                     .frame = result.views.size() + result.tableViews.size() + result.noticeViews.size() + result.confirmViews.size()});
             }
         }
     }
@@ -1632,6 +1676,8 @@ struct Shown {
     std::vector<mdux::medui::ScalarSlot>    scalars;
     /// The tables are drawn only when bound, so every one is: this is the first page or the last.
     bool lastPage{false};
+    /// One confirmed action is worked at a time (#540).
+    mdux::medui::ConfirmView confirm{};
 };
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
@@ -1652,6 +1698,8 @@ struct Shown {
         values.scalars.push_back(*scalar);
     } else if (std::holds_alternative<mdux::medui::TableSpec>(node->payload)) {
         values.lastPage = *value != 0;
+    } else if (const auto held = confirmStateViews(screen, *node); *value < held.size()) {
+        values.confirm = held[*value];
     } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
         values.selections.push_back(views[*value]);
     }
@@ -1733,6 +1781,10 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             }
         }
         for (std::uint32_t view = 0; view < selectionStateViews(node).size(); ++view) {
+            values.emplace_back(view);
+        }
+        // Every state a confirmed action can be marked over (#540).
+        for (std::uint32_t view = 0; view < confirmStateViews(screen, node).size(); ++view) {
             values.emplace_back(view);
         }
         // A table's pager marks, on its first page and on its last.
@@ -1848,17 +1900,20 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto  gauged = mdux::medui::ScalarBinding::create(screen, values.scalars).value_or(mdux::medui::ScalarBinding{});
             const TableData rows  = tableData(screen, {.last = values.lastPage});
             const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
-            const auto      font  = values.ranges.empty() && rows.slots.empty() ? mdux::medui::TextBinding{} : words;
+            const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() ? mdux::medui::TextBinding{} : words;
             base->reset();
             const bool unmarkedDrawn =
-                renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged).has_value();
+                renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
+                            {}, values.confirm)
+                    .has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
                 mdux::medui::StateSlot{.nodeId = item.nodeId, .interaction = item.interaction, .quality = item.quality, .option = item.option}
             };
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
-            const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen, ranged, listed, gauged);
+            const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
+                                           ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -2688,8 +2743,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             stateThemes.push_back(StateTheme{.id = std::string{screen.approvedThemes[index].id}, .binding = std::move(*made)});
         }
     }
+    // A range's value and a confirmed action's face (#540) are drawn only with a font bound.
     const bool hasRange = std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
-        return std::holds_alternative<mdux::medui::RangeSpec>(node.payload);
+        return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload);
     });
     mdux::medui::TextBinding rangeFont;
     if (hasRange && !locales.empty()) {
@@ -2884,7 +2940,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::ScalarBinding*    gauge,
                                          const mdux::medui::ChartBinding*     plot,
                                          const mdux::medui::TableBinding*     table,
-                                         const mdux::medui::NoticeQueue*      notices = nullptr) {
+                                         const mdux::medui::NoticeQueue*      notices = nullptr,
+                                         const mdux::medui::ConfirmView&      confirm = {}) {
             drawList->reset();
             return renderShown(arrangement,
                                        *drawList,
@@ -2908,7 +2965,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        notices != nullptr ? mdux::medui::MotionView{.reducedMotion = true} : mdux::medui::MotionView{},
                                        *alarmed,
                                        *parametered,
-                                       notices != nullptr ? *notices : mdux::medui::NoticeQueue{});
+                                       notices != nullptr ? *notices : mdux::medui::NoticeQueue{},
+                                       confirm);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3044,6 +3102,21 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
             if (another.error.has_value() || !read.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a notice failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
+        }
+        // Then one per gesture state of each `ConfirmAction`: armed, and held or dragged to each point (#540).
+        for (std::size_t index = 0; hasText && index < words.confirmViews.size(); ++index) {
+            const mdux::medui::ConfirmView& view = words.confirmViews[index];
+            if (!drawArrangement(frameScreen, *off, nullptr, nullptr, nullptr, nullptr, nullptr, view).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused a confirmation state of '" + std::string{view.nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a confirmation state failed");
                 return result;
             }
             viewPixels.emplace_back(read->begin(), read->end());
@@ -4263,7 +4336,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    {},
                                                    {},
                                                    {},
-                                                   *parametered);
+                                                   *parametered,
+                                                   {},
+                                                   values.confirm);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -4282,6 +4357,70 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                           .cost   = {drawList->vertices().size(), drawList->indices().size(), drawList->commands().size()}};
         };
 
+        // Every state of every confirmed action (#540, ADR-075), against this scope's unmarked frame: each is drawn,
+        // is told apart from the unarmed face and from every other, changes nothing outside its node and keeps the
+        // node's golden. Its words are checked as mandatory text in the same states, above.
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const std::vector<mdux::medui::ConfirmView> states = confirmStateViews(screen, node);
+            if (states.empty() || !hasText) {
+                continue;
+            }
+            const auto failed = [&](std::string_view what) {
+                report(result.diagnostics, packagePath, "VUI023", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+            };
+            std::vector<std::vector<mdux::core::ColorRgba8>> drawn;
+            for (const mdux::medui::ConfirmView& state : states) {
+                Shown values;
+                values.confirm = state;
+                const auto frameOf = renderStates({}, {}, values);
+                if (!frameOf.has_value()) {
+                    return result;
+                }
+                if (frameOf->pixels.size() != unmarked.size()) {
+                    failed("the screen runtime refused a state of the control");
+                    continue;
+                }
+                std::size_t inside = 0;
+                std::size_t outside = 0;
+                for (std::size_t index = 0; index < unmarked.size(); ++index) {
+                    if (frameOf->pixels[index] == unmarked[index]) {
+                        continue;
+                    }
+                    const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                    const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                    const bool within = x >= node.bounds.x && x < node.bounds.x + node.bounds.width && y >= node.bounds.y && y < node.bounds.y + node.bounds.height;
+                    ++(within ? inside : outside);
+                }
+                if (inside == 0) {
+                    failed("an armed, held or dragged control is drawn as the unarmed one");
+                }
+                if (outside != 0) {
+                    failed("a state of the control changed the frame outside its node");
+                }
+                if (std::ranges::contains(drawn, frameOf->pixels)) {
+                    failed("two states of the control are drawn the same");
+                }
+                const auto view = mv::FramebufferView::createPacked(frameOf->pixels, screen.surfaceWidth, screen.surfaceHeight);
+                for (const mv::GoldenEntry& golden : goldens) {
+                    if (golden.nodeId != node.id) {
+                        continue;
+                    }
+                    const auto expectation =
+                        mv::GoldenExpectation::create(golden, screen, scope, groundFor(screen, node, theme), goldenCompositesFor(isLayered(node, layeredNodes)), theme);
+                    if (!view.has_value() || !expectation.has_value()) {
+                        failed("a state of the control cannot be checked against its golden");
+                        continue;
+                    }
+                    for (const mv::CvCheck check : golden.cvChecks) {
+                        const auto checked = check == mv::CvCheck::Bounds ? mv::goldenBounds(*view, *expectation) : mv::colorHash(*view, *expectation);
+                        if (!checked.held()) {
+                            failed(std::format("a state of the control fails its golden {} check", checked.check));
+                        }
+                    }
+                }
+                drawn.push_back(frameOf->pixels);
+            }
+        }
         const std::string scopeName{scope.name()};
         // The worst selection per budgeted resource, since the mark with the most vertices need not
         // have the most indices or commands. A node's cost is face and mark together: the other nodes
@@ -4368,6 +4507,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                         });
                     }
                     std::ranges::copy(chosen.selections, std::back_inserter(selection.chosen.selections));
+                    if (!chosen.confirm.nodeId.empty()) {
+                        selection.chosen.confirm = chosen.confirm;
+                    }
                 }
                 frames.push_back(std::move(*rendered));
             }
@@ -4427,6 +4569,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                              [](const mdux::medui::StatusSlot& a, const mdux::medui::StatusSlot& b) {
                                                  return a.nodeId == b.nodeId && a.state == b.state;
                                              })
+                       && earlier.chosen.confirm == worst[resource].chosen.confirm
                        && std::ranges::equal(earlier.chosen.choices,
                                              worst[resource].chosen.choices,
                                              [](const mdux::medui::ChoiceSlot& a, const mdux::medui::ChoiceSlot& b) {

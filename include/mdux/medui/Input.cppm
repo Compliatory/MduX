@@ -1152,6 +1152,9 @@ struct ActionTrace {
     std::string_view requirement{};
     SystemEvent      event{SystemEvent::Unspecified};
     std::uint64_t    sequence{};
+    /// How a `ConfirmAction` was confirmed (#540); absent for a single press of a `CriticalButton`. An audit reader
+    /// can tell a hold from a press. Only `mdux.medui.confirm` sets it.
+    std::optional<ConfirmMode> mode{};
 
     [[nodiscard]] constexpr bool operator==(const ActionTrace&) const noexcept = default;
 };

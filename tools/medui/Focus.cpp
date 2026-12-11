@@ -61,7 +61,7 @@ void measureView(const ms::ScreenPackage&           package,
         }
         const ms::PageRef page = package.nodes[index].page;
         // View 1 of a drawer's screen is it open: its own stops and the critical ones.
-        const bool underDrawer = view != 0 && !page.inDrawer() && !std::holds_alternative<ms::CriticalButtonSpec>(package.nodes[index].payload)
+        const bool underDrawer = view != 0 && !page.inDrawer() && !ms::isCriticalControl(package.nodes[index].payload)
                                  && std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return node.page.inDrawer(); });
         if (underDrawer || (page.owner != 0 && (page.inDrawer() ? view != 1U : page.child + 1U != view))) {
             continue;
@@ -130,6 +130,21 @@ FocusPlan planFocus(const ast::Screen& screen, const ms::ScreenPackage& package,
         const auto found = std::ranges::find(screen.focus, name, &ast::Field::name);
         return found == screen.focus.end() ? nullptr : &*found;
     };
+
+    // A screen that declares keyboard operation may hold no control only a pointer can work (#540, ADR-075): a
+    // `SlideToConfirm` there is an action an operator without a pointer cannot take.
+    if (member("focus_order") != nullptr || member("initial_focus") != nullptr) {
+        for (const ms::CompiledNode& node : package.nodes) {
+            const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload);
+            const auto  written = std::ranges::find(screen.focus, "focus_order", &ast::Field::name);
+            const auto* at      = written != screen.focus.end() ? &*written : member("initial_focus");
+            if (confirm != nullptr && confirm->mode == ms::ConfirmMode::SlideToConfirm) {
+                refuse(Code::SlideWithoutKeyboardPath,
+                       at->namePosition,
+                       std::format("'{}' is a SlideToConfirm and this screen declares keyboard operation", node.id));
+            }
+        }
+    }
 
     // The listed names, each with the group it was written in.
     struct Listed {

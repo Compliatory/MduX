@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 76> table{
+constexpr std::array<CodeInfo, 78> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -251,13 +251,13 @@ constexpr std::array<CodeInfo, 76> table{
          Severity::Error,
          "a Dropdown's open list, an open Drawer or a Toast would cover something that must stay visible",
          "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not "
-         "cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this "
+         "cover a CriticalButton or ConfirmAction, a node with a golden reference, a live value or a live picture. A local extension of this "
          "compiler (ADR-043), not part of the shared contract"},
      {Code::RepeatOnCriticalControl,
          "MDUX-X011",
          Severity::Error,
          "hold-to-repeat on a critical control",
-         "remove repeat and its durations: a CriticalButton and a @safety_critical control act once per press. A local "
+         "remove repeat and its durations: a CriticalButton, a ConfirmAction and a @safety_critical control act once per deliberate gesture. A local "
          "extension of this compiler (ADR-044), not part of the shared contract"},
      {Code::OverlappingZones,
          "MDUX-X012",
@@ -398,8 +398,8 @@ constexpr std::array<CodeInfo, 76> table{
      {Code::CriticalActionMoves,
          "MDUX-X037",
          Severity::Error,
-         "a transition is declared where a CriticalButton can be on screen, and nothing is activatable while it runs",
-         "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract"},
+         "a transition is declared where a CriticalButton or ConfirmAction can be on screen, and nothing is activatable while it runs",
+         "remove the transition, or move the critical control to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract"},
      {Code::BudgetBelowWorstCase,
          "MDUX-X038",
          Severity::Error,
@@ -442,7 +442,17 @@ constexpr std::array<CodeInfo, 76> table{
          Severity::Error,
          "a Toast is not the one unpositioned child of an Overlay a screen may hold, is painted over, or is where no notice may be",
          "keep one Toast a screen, a child of an Overlay placed by the Overlay's align and valign, and written after what it overlaps; keep it off a product's "
-         "frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-074), not part of the shared contract"}
+         "frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-074), not part of the shared contract"},
+     {Code::ConfirmWordsNotDistinct,
+         "MDUX-X046",
+         Severity::Error,
+         "a TwoStep ConfirmAction's armed word cannot be told from its unarmed one, in the source or in a bound locale",
+         "give confirm_label its own key, whose text differs from label's in every locale. A local extension of this compiler (ADR-075), not part of the shared contract"},
+     {Code::SlideWithoutKeyboardPath,
+         "MDUX-X047",
+         Severity::Error,
+         "a SlideToConfirm is on a screen that declares focus_order or initial_focus, and a keyboard cannot slide it",
+         "use TwoStep or HoldToConfirm on a screen operated without a pointer. A local extension of this compiler (ADR-075), not part of the shared contract"}
      }
 };
 

@@ -212,7 +212,7 @@ resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, cons
                              && std::holds_alternative<DrawerSpec>(screen.find(hit->press.nodeId)->payload);
         if ((!hit.has_value() || closing) && frame != nullptr) {
             const std::optional<RoutedPress> framed = at(*frame, true);
-            if (!closing || (framed.has_value() && framed->press.event.has_value())) {
+            if (!closing || (framed.has_value() && reachesBeneathLayer(framed->press))) {
                 hit = framed;
             }
         }

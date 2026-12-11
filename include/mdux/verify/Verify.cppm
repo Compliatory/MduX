@@ -841,6 +841,9 @@ struct GoldenEntry {
     if (const auto* critical = std::get_if<mdux::medui::CriticalButtonSpec>(&node.payload); critical != nullptr) {
         return critical->colorToken;
     }
+    if (const auto* confirm = std::get_if<mdux::medui::ConfirmSpec>(&node.payload); confirm != nullptr) {
+        return confirm->colorToken;
+    }
     if (const auto* numeric = std::get_if<mdux::medui::NumericDisplaySpec>(&node.payload); numeric != nullptr) {
         return numeric->colorToken;
     }
@@ -1256,6 +1259,19 @@ struct PlacedGlyph {
             .mirrored = node.mirrored
         };
     }
+    // A confirmed action's words (#540): the idle one, and a `TwoStep`'s armed one, over the bar or track.
+    if (const auto* confirm = std::get_if<mdux::medui::ConfirmSpec>(&node.payload); confirm != nullptr) {
+        const std::string_view key = index == 0 ? confirm->labelKey : index == 1 ? confirm->confirmLabelKey : std::string_view{};
+        if (key.empty()) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::facing(node, mdux::medui::confirmLabelArea(confirm->mode, node.bounds)),
+            .payload  = mdux::medui::ButtonSpec{.labelKey = key, .colorToken = confirm->colorToken, .requirement = confirm->requirement},
+            .mirrored = node.mirrored
+        };
+    }
     // A card's title (#532), a caption on the card's own ground.
     if (const auto* card = std::get_if<mdux::medui::CardSpec>(&node.payload); card != nullptr) {
         if (index != 0 || card->titleKey.empty()) {
@@ -1652,7 +1668,8 @@ private:
                                                                                 mdux::core::ColorRgba8           ground,
                                                                                 std::size_t                      groundComposites,
                                                                                 const mdux::medui::ThemeBinding& theme,
-                                                                                bool                             centred) noexcept;
+                                                                                bool                             centred,
+                                                                                bool                             onFace) noexcept;
 
     TextExpectation(const mdux::medui::CompiledNode* node,
                     RenderScope                      scope,

@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-11
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the runtime of `ConfirmAction` (#540): each gesture, and every way an attempt ends untraced.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-075 Confirmed actions
+// LLM: the negative cases are the safety ones; each must end with no trace and an unarmed view.
+
+import std;
+import speclab;
+import mdux.evidence.report;
+import mdux.medui.confirm;
+import mdux.medui.input;
+import mdux.medui.schema;
+import mdux.medui.screen;
+
+#include "../framework/SpecLabBridge.hpp"
+
+namespace {
+
+namespace ms = mdux::medui;
+
+constexpr ms::NodeRect armArea{.x = 0, .y = 0, .width = 300, .height = 64};
+constexpr ms::NodeRect holdArea{.x = 0, .y = 80, .width = 300, .height = 64};
+constexpr ms::NodeRect slideArea{.x = 0, .y = 160, .width = 300, .height = 64};
+
+[[nodiscard]] constexpr ms::ConfirmSpec spec(ms::ConfirmMode mode) {
+    return {.requirement     = "SRS-1",
+            .labelKey        = "STR-A",
+            .confirmLabelKey = mode == ms::ConfirmMode::TwoStep ? std::string_view{"STR-B"} : std::string_view{},
+            .colorToken      = "Theme.Colors.PrimaryAction",
+            .onPress         = ms::SystemEvent::TriggerHalt,
+            .mode            = mode,
+            .holdMs          = mode == ms::ConfirmMode::HoldToConfirm ? 2000U : 0U,
+            .timeoutMs       = mode == ms::ConfirmMode::TwoStep ? 4000U : 0U};
+}
+
+constexpr std::array<ms::CompiledNode, 3> nodes{
+    ms::CompiledNode{.id = "arm", .bounds = armArea, .payload = spec(ms::ConfirmMode::TwoStep)},
+    ms::CompiledNode{.id = "hold", .bounds = holdArea, .payload = spec(ms::ConfirmMode::HoldToConfirm)},
+    ms::CompiledNode{.id = "slide", .bounds = slideArea, .payload = spec(ms::ConfirmMode::SlideToConfirm)}};
+
+const ms::ScreenPackage screen{
+    .id = "confirm", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 320, .surfaceHeight = 240, .nodes = nodes};
+
+struct Point {
+    std::int32_t x{};
+    std::int32_t y{};
+};
+constexpr Point onArm{150, 32};
+constexpr Point onHold{150, 112};
+constexpr ms::NodeRect thumb = ms::confirmThumb(slideArea, 0);
+constexpr Point onThumb{thumb.x + thumb.width / 2, thumb.y + thumb.height / 2};
+constexpr std::int32_t travel = ms::confirmTravel(slideArea);
+
+const ms::ConfirmContext here{.screen = "confirm"};
+
+[[nodiscard]] std::optional<ms::PressAction> under(Point at) {
+    const auto resolved = ms::resolvePress(screen, at.x, at.y);
+    return resolved.has_value() ? *resolved : std::nullopt;
+}
+
+void down(ms::ConfirmGate& gate, Point at, std::uint64_t nowMs) {
+    gate.pointerDown(screen, under(at), at.x, at.y, here, nowMs);
+}
+
+[[nodiscard]] std::optional<ms::ActionTrace> up(ms::ConfirmGate& gate, Point at, std::uint64_t nowMs) {
+    return gate.pointerUp(under(at), here, nowMs);
+}
+
+[[nodiscard]] bool tracedAs(const std::optional<ms::ActionTrace>& trace, std::string_view node, ms::ConfirmMode mode) {
+    return trace.has_value() && trace->nodeId == node && trace->requirement == "SRS-1" && trace->event == ms::SystemEvent::TriggerHalt
+           && trace->mode == mode;
+}
+
+const mdux::spec::Register confirmPress{
+    "A press on a ConfirmAction carries no event",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-press")
+            .Given("a screen of the three modes", [] {})
+            .When("a press is resolved on each", [] {})
+            .Then("it names the mode and no event, and a slide answers on its thumb only",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (const Point at : {onArm, onHold, onThumb}) {
+                          const auto press = under(at);
+                          checks.expect(press.has_value() && press->confirm.has_value() && !press->event.has_value(), "a mode and no event");
+                      }
+                      checks.expect(!under({slideArea.width - 20, onThumb.y}).has_value(), "the track away from the thumb takes no press");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register confirmTwoStep{
+    "Two presses activate once, and anything else disarms",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-two-step")
+            .Given("a TwoStep control", [] {})
+            .When("it is pressed, armed and pressed again, or disarmed", [] {})
+            .Then("only the second press of an armed control is traced",
+                  [] {
+                      mdux::spec::Checks checks;
+                      ms::ConfirmGate    gate;
+                      down(gate, onArm, 0);
+                      checks.expect(!up(gate, onArm, 20).has_value(), "the first press activates nothing");
+                      checks.expect(gate.view().phase == ms::ConfirmPhase::Armed && gate.view().nodeId == "arm", "it arms");
+                      down(gate, onArm, 100);
+                      checks.expect(tracedAs(up(gate, onArm, 120), "arm", ms::ConfirmMode::TwoStep), "the second press activates");
+                      checks.expect(gate.view().phase == ms::ConfirmPhase::Idle, "and disarms");
+                      down(gate, onArm, 200);
+                      checks.expect(!up(gate, onArm, 220).has_value(), "a third press arms again");
+
+                      const auto disarmed = [&](std::string_view what, const std::function<void(ms::ConfirmGate&)>& end) {
+                          ms::ConfirmGate armed;
+                          down(armed, onArm, 0);
+                          checks.expect(!up(armed, onArm, 20).has_value(), "armed");
+                          end(armed);
+                          checks.expect(armed.view().phase == ms::ConfirmPhase::Idle, std::format("{} disarms", what));
+                          down(armed, onArm, 5000);
+                          checks.expect(!up(armed, onArm, 5020).has_value(), std::format("so the next press after {} activates nothing", what));
+                      };
+                      disarmed("the timeout", [&](ms::ConfirmGate& g) { checks.expect(!g.advance(here, 4020).has_value(), "no trace"); });
+                      disarmed("a press elsewhere", [](ms::ConfirmGate& g) { g.pointerDown(screen, std::nullopt, 310, 230, here, 100); });
+                      disarmed("focus moving", [](ms::ConfirmGate& g) { g.focusChanged("hold"); });
+                      disarmed("cancel", [](ms::ConfirmGate& g) { g.cancel(); });
+                      disarmed("another screen", [&](ms::ConfirmGate& g) { checks.expect(!g.advance({.screen = "other"}, 100).has_value(), "no trace"); });
+                      disarmed("a layer", [&](ms::ConfirmGate& g) {
+                          checks.expect(!g.advance({.screen = "confirm", .layer = "dialog"}, 100).has_value(), "no trace");
+                      });
+                      disarmed("a transition", [&](ms::ConfirmGate& g) {
+                          checks.expect(!g.advance({.screen = "confirm", .moving = true}, 100).has_value(), "no trace");
+                      });
+                      disarmed("time going back", [&](ms::ConfirmGate& g) { checks.expect(!g.advance(here, 0).has_value(), "no trace"); });
+                      disarmed("a disabled control", [&](ms::ConfirmGate& g) {
+                          constexpr std::array<std::string_view, 1> off{"arm"};
+                          checks.expect(!g.advance(here, 100, off).has_value(), "no trace");
+                      });
+
+                      ms::ConfirmGate mixed;
+                      down(mixed, onArm, 0);
+                      checks.expect(!up(mixed, onArm, 20).has_value(), "armed by the pointer");
+                      mixed.keyDown(screen, "arm", here, 100);
+                      checks.expect(!mixed.keyUp("arm", here, 120).has_value(), "a key press from another input re-arms and does not confirm");
+                      mixed.keyDown(screen, "arm", here, 200);
+                      checks.expect(tracedAs(mixed.keyUp("arm", here, 220), "arm", ms::ConfirmMode::TwoStep), "two key presses confirm");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register confirmHold{
+    "A hold activates after its time and cancels on anything short of it",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-hold")
+            .Given("a HoldToConfirm control of 2 s", [] {})
+            .When("it is held, released early or interrupted", [] {})
+            .Then("only a full hold is traced, once",
+                  [] {
+                      mdux::spec::Checks checks;
+                      ms::ConfirmGate    gate;
+                      down(gate, onHold, 1000);
+                      checks.expect(!gate.advance(here, 2000).has_value() && gate.view().progress == 500, "half way");
+                      checks.expect(!gate.advance(here, 2999).has_value(), "not before its time");
+                      checks.expect(tracedAs(gate.advance(here, 3000), "hold", ms::ConfirmMode::HoldToConfirm), "at its time");
+                      checks.expect(!gate.advance(here, 9000).has_value() && gate.view().progress == 1000, "once, and shown full while held");
+                      checks.expect(!up(gate, onHold, 9020).has_value() && gate.view().phase == ms::ConfirmPhase::Idle, "the release traces nothing");
+
+                      const auto cancelled = [&](std::string_view what, const std::function<void(ms::ConfirmGate&)>& end) {
+                          ms::ConfirmGate held;
+                          down(held, onHold, 0);
+                          end(held);
+                          checks.expect(!held.advance(here, 5000).has_value() && held.view().phase == ms::ConfirmPhase::Idle,
+                                        std::format("{} cancels the hold", what));
+                      };
+                      cancelled("an early release", [&](ms::ConfirmGate& g) { checks.expect(!up(g, onHold, 1999).has_value(), "no trace"); });
+                      cancelled("the pointer leaving", [&](ms::ConfirmGate& g) {
+                          checks.expect(!g.pointerMove(onArm.x, onArm.y, here, 100).has_value(), "no trace");
+                      });
+                      cancelled("cancel", [](ms::ConfirmGate& g) { g.cancel(); });
+                      cancelled("focus moving", [](ms::ConfirmGate& g) { g.focusChanged("arm"); });
+                      cancelled("a layer", [&](ms::ConfirmGate& g) {
+                          checks.expect(!g.advance({.screen = "confirm", .layer = "dialog"}, 100).has_value(), "no trace");
+                      });
+
+                      ms::ConfirmGate key;
+                      key.keyDown(screen, "hold", here, 0);
+                      checks.expect(tracedAs(key.advance(here, 2000), "hold", ms::ConfirmMode::HoldToConfirm), "a held key");
+                      key.cancel();
+                      key.keyDown(screen, "hold", here, 3000);
+                      key.focusChanged("");
+                      checks.expect(!key.advance(here, 9000).has_value(), "losing the focus cancels a key hold");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register confirmSlide{
+    "A slide activates at the end of its track and returns short of it",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-slide")
+            .Given("a SlideToConfirm control", [] {})
+            .When("it is dragged", [] {})
+            .Then("only a drag from the thumb to the end is traced",
+                  [] {
+                      mdux::spec::Checks checks;
+                      ms::ConfirmGate    gate;
+                      down(gate, onThumb, 0);
+                      checks.expect(!gate.pointerMove(onThumb.x + travel - 1, onThumb.y, here, 20).has_value(), "one pixel short");
+                      checks.expect(!up(gate, onThumb, 40).has_value() && gate.view().phase == ms::ConfirmPhase::Idle, "it returns");
+                      down(gate, onThumb, 100);
+                      checks.expect(tracedAs(gate.pointerMove(onThumb.x + travel, onThumb.y, here, 120), "slide", ms::ConfirmMode::SlideToConfirm),
+                                    "the end");
+                      checks.expect(!gate.pointerMove(onThumb.x + travel, onThumb.y, here, 140).has_value(), "once");
+                      checks.expect(!up(gate, onThumb, 160).has_value(), "the release traces nothing");
+
+                      down(gate, {slideArea.width / 2, onThumb.y}, 200);
+                      checks.expect(!gate.pointerMove(slideArea.width - 1, onThumb.y, here, 220).has_value(), "a drag from the track is none");
+                      down(gate, onThumb, 300);
+                      checks.expect(!gate.pointerMove(onThumb.x + 20, 0, here, 320).has_value(), "leaving the control");
+                      checks.expect(!gate.pointerMove(onThumb.x + travel, onThumb.y, here, 340).has_value(), "does not resume on return");
+                      gate.keyDown(screen, "slide", here, 400);
+                      checks.expect(!gate.keyUp("slide", here, 420).has_value() && gate.view().phase == ms::ConfirmPhase::Idle,
+                                    "no keyboard path");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+}  // namespace

@@ -111,6 +111,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
             static_cast<void>(o.set("event", json::Value::string(std::string{ms::toWire(e.event)})));
             static_cast<void>(o.set("requirement", json::Value::string(e.requirement)));
+            if (e.mode) {
+                static_cast<void>(o.set("mode", json::Value::string(std::string{ms::toWire(*e.mode)})));
+            }
             break;
         case ms::ExpectKind::Answer:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
@@ -395,6 +398,17 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             if (const json::Value* messages = spec->find("messageKeys");
                 read.kind == "Toast" && messages != nullptr && messages->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(messages->elements().size());
+            }
+            // A slide (#540) is pressed on its thumb, which is not at its node's centre.
+            if (const json::Value* mode = spec->find("mode"); read.kind == "ConfirmAction" && mode != nullptr && mode->asString() == "SlideToConfirm") {
+                const ms::NodeRect thumb = ms::confirmThumb({.x      = static_cast<std::int32_t>(*xi),
+                                                             .y      = static_cast<std::int32_t>(*yi),
+                                                             .width  = static_cast<std::int32_t>(*wi),
+                                                             .height = static_cast<std::int32_t>(*hi)},
+                                                            0);
+                read.centreX = static_cast<mdux::core::Px>(thumb.x + thumb.width / 2);
+                read.centreY = static_cast<mdux::core::Px>(thumb.y + thumb.height / 2);
+                read.entries = 1;  // it has the parts `middle` and `end`
             }
             // A dialog's parts are its answers (#533).
             if (const json::Value* buttons = spec->find("buttons"); buttons != nullptr) {
@@ -787,6 +801,13 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.nodeId      = *node;
                         step.expect.event       = *sysEvent;
                         step.expect.requirement = *req;
+                        if (ex->find("mode") != nullptr) {
+                            const auto mode  = reqStr("mode");
+                            step.expect.mode = mode ? ms::confirmModeFromWire(*mode) : std::nullopt;
+                            if (!step.expect.mode) {
+                                return badShape("an action expectation names an unknown confirm mode");
+                            }
+                        }
                         break;
                     }
                     case ms::ExpectKind::Answer: {

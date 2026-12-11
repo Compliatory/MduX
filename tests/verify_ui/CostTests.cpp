@@ -254,13 +254,23 @@ struct Drawn {
         Assertions::require(notices.post(state % static_cast<std::uint32_t>(toast->messageKeys.size()), 0).has_value(), "'{}' takes a notice", node.id);
     }
 
+    // A confirmation is drawn most fully mid-gesture (#540): idle, armed, held or dragged, in turn.
+    ms::ConfirmView confirm;
+    if (const auto* action = std::get_if<ms::ConfirmSpec>(&node.payload); action != nullptr && state % 4 != 0) {
+        const ms::ConfirmPhase phase = action->mode == ms::ConfirmMode::TwoStep ? ms::ConfirmPhase::Armed
+                                       : action->mode == ms::ConfirmMode::HoldToConfirm ? ms::ConfirmPhase::Holding
+                                                                                        : ms::ConfirmPhase::Sliding;
+        confirm = {.screenId = only.id, .nodeId = node.id, .phase = phase,
+                   .progress = phase == ms::ConfirmPhase::Armed ? 0U : (state % 4 - 1) * 500};
+    }
+
     std::vector<mdux::draw::UiVertex>    vertices(only.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(only.budget.maxIndices);
     std::vector<mdux::draw::DrawCommand> commands(only.budget.maxCommands);
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

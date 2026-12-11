@@ -280,6 +280,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                     case ms::ExpectKind::Action:
                         out += std::format(", .nodeId = {}, .event = {}, .requirement = {}", quotedLiteral(e.nodeId),
                                            systemEventEnum(e.event), quotedLiteral(e.requirement));
+                        if (e.mode) {
+                            out += std::format(", .mode = mdux::medui::ConfirmMode::{}", ms::toWire(*e.mode));
+                        }
                         break;
                     case ms::ExpectKind::Answer:
                         out += std::format(", .nodeId = {}, .source = {}", quotedLiteral(e.nodeId), quotedLiteral(e.source));

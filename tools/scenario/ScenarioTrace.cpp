@@ -49,7 +49,8 @@ namespace {
         case ms::ExpectKind::Field:        return std::format("field {}{}", fieldValue(e.fieldValue),
                                                               e.fieldHasCaret ? std::format(" caret {}", e.caret) : "");
         case ms::ExpectKind::RefusedEdits: return std::format("refused {}", e.count);
-        case ms::ExpectKind::Action:       return std::format("action {} {} {}", e.nodeId, ms::toWire(e.event), e.requirement);
+        case ms::ExpectKind::Action:       return e.mode ? std::format("action {} {} {} {}", e.nodeId, ms::toWire(e.event), e.requirement, ms::toWire(*e.mode))
+                          : std::format("action {} {} {}", e.nodeId, ms::toWire(e.event), e.requirement);
         case ms::ExpectKind::ButtonSource: return std::format("button {} {}", e.nodeId, e.source);
         case ms::ExpectKind::Answer:       return e.source.empty() ? std::string{"answer -"} : std::format("answer {} {}", e.nodeId, e.source);
         case ms::ExpectKind::Reading:      return std::format("reading {} {}", e.nodeId, e.value);

@@ -206,6 +206,9 @@ struct TextTargets {
         std::uint32_t    message{0};
     };
     std::vector<NoticeView> noticeViews;
+    /// The states of the screen's confirmed actions (#540): armed, or a hold or slide at its start, middle and end.
+    /// Their frames follow `noticeViews`'.
+    std::vector<mdux::medui::ConfirmView> confirmViews;
 };
 
 /**
@@ -355,6 +358,11 @@ struct StateCase {
 
 /// Every stateful node of `screen`, in screen order, times every non-default state it can carry; a
 /// `StatusIndicator` is taken once deferred and once per state it can show.
+/// The states a `ConfirmAction` is drawn in besides the unarmed one (#540): armed, or its hold or slide at the
+/// start, the middle and the end. Empty for any other node.
+[[nodiscard]] std::vector<mdux::medui::ConfirmView> confirmStateViews(const mdux::medui::ScreenPackage& screen,
+                                                                    const mdux::medui::CompiledNode&   node);
+
 [[nodiscard]] std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen);
 
 /**

@@ -243,6 +243,82 @@
           "required": true
         },
         {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "label",
+          "required": true
+        },
+        {
+          "domain": "ConfirmModeName",
+          "name": "mode",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "SystemEventName",
+          "name": "on_press",
+          "required": true
+        },
+        {
+          "domain": "Duration",
+          "name": "hold",
+          "required": false
+        },
+        {
+          "domain": "TextKey",
+          "name": "confirm_label",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "timeout",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "ConfirmAction",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
           "domain": "Size",
           "name": "width",
           "required": true
@@ -4258,14 +4334,14 @@
     {
       "code": "MDUX-X010",
       "contract": "local-extension",
-      "fixHint": "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
+      "fixHint": "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton or ConfirmAction, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
       "severity": "error",
       "summary": "a Dropdown's open list, an open Drawer or a Toast would cover something that must stay visible"
     },
     {
       "code": "MDUX-X011",
       "contract": "local-extension",
-      "fixHint": "remove repeat and its durations: a CriticalButton and a @safety_critical control act once per press. A local extension of this compiler (ADR-044), not part of the shared contract",
+      "fixHint": "remove repeat and its durations: a CriticalButton, a ConfirmAction and a @safety_critical control act once per deliberate gesture. A local extension of this compiler (ADR-044), not part of the shared contract",
       "severity": "error",
       "summary": "hold-to-repeat on a critical control"
     },
@@ -4447,9 +4523,9 @@
     {
       "code": "MDUX-X037",
       "contract": "local-extension",
-      "fixHint": "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract",
+      "fixHint": "remove the transition, or move the critical control to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract",
       "severity": "error",
-      "summary": "a transition is declared where a CriticalButton can be on screen, and nothing is activatable while it runs"
+      "summary": "a transition is declared where a CriticalButton or ConfirmAction can be on screen, and nothing is activatable while it runs"
     },
     {
       "code": "MDUX-X038",
@@ -4506,6 +4582,20 @@
       "fixHint": "keep one Toast a screen, a child of an Overlay placed by the Overlay's align and valign, and written after what it overlaps; keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-074), not part of the shared contract",
       "severity": "error",
       "summary": "a Toast is not the one unpositioned child of an Overlay a screen may hold, is painted over, or is where no notice may be"
+    },
+    {
+      "code": "MDUX-X046",
+      "contract": "local-extension",
+      "fixHint": "give confirm_label its own key, whose text differs from label's in every locale. A local extension of this compiler (ADR-075), not part of the shared contract",
+      "severity": "error",
+      "summary": "a TwoStep ConfirmAction's armed word cannot be told from its unarmed one, in the source or in a bound locale"
+    },
+    {
+      "code": "MDUX-X047",
+      "contract": "local-extension",
+      "fixHint": "use TwoStep or HoldToConfirm on a screen operated without a pointer. A local extension of this compiler (ADR-075), not part of the shared contract",
+      "severity": "error",
+      "summary": "a SlideToConfirm is on a screen that declares focus_order or initial_focus, and a keyboard cannot slide it"
     }
   ],
   "fieldDomains": [
@@ -4690,6 +4780,10 @@
       "name": "DrawerEdgeName"
     },
     {
+      "form": "a member of namedValues.mode",
+      "name": "ConfirmModeName"
+    },
+    {
       "form": "Theme.Stroke.<Token>, a token of themeFamilies.stroke",
       "name": "StrokeToken"
     },
@@ -4767,6 +4861,11 @@
     "mask": [
       "Plain",
       "Masked"
+    ],
+    "mode": [
+      "TwoStep",
+      "HoldToConfirm",
+      "SlideToConfirm"
     ],
     "navigate": [
       "Next",

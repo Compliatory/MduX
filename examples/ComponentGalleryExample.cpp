@@ -35,6 +35,7 @@ import mdux.medui.input;
 import mdux.medui.navigation;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.medui.confirm;
 import mdux.medui.screen;
 import mdux.medui.scenario;
 import mdux.medui.trace;
