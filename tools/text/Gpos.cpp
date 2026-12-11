@@ -610,7 +610,14 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
 KernValue Kerning::evaluate(const std::vector<std::size_t>& indices, std::uint16_t first, std::uint16_t second) const {
     KernValue result;
     for (const std::size_t index : indices) {
-        for (const PairSubtable& table : lookupTable_[index].subtables) {
+        const Lookup& lookup = lookupTable_[index];
+        // A lookup that skips either glyph of the pair (by IgnoreBaseGlyphs, IgnoreLigatures, IgnoreMarks, a mark
+        // filtering set or an attachment class) never pairs them: it starts on neither a skipped first glyph nor,
+        // adjacent, a skipped second one. Parse refused a font that needs GDEF classes and has none (ADR-086 D5).
+        if (definitions_.skips(lookup.flags, lookup.markSet, first) || definitions_.skips(lookup.flags, lookup.markSet, second)) {
+            continue;
+        }
+        for (const PairSubtable& table : lookup.subtables) {
             if (!table.covered.contains(first)) {
                 continue;
             }

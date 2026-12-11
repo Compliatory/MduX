@@ -60,6 +60,10 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
    bake applies a pair only between two characters of one script run, as `substituteRuns()` assigns them. What
    remains unmodelled: a character with no script joins the run before it, so `1A` after a Greek letter is two runs
    in a shaper and is looked up here as Latin; none of the committed fonts kern across scripts.
+   **A kern lookup that skips an endpoint of the pair never applies.** By the same `GDEF` rule (`IgnoreBaseGlyphs`,
+   `IgnoreLigatures`, `IgnoreMarks`, a filtering set, an attachment class), a lookup that skips the first or the second
+   glyph itself contributes nothing to that pair, and a font whose lookup needs those classes with no `GDEF` is refused
+   (`TXT055`), so absence of classes is never read as "skips nothing".
 4. **A mark between a kerned pair.** The package's pair says nothing about a mark between its letters. The text bake
    reads the font's kern lookups (it already loads the face for any string with a mark) and asks whether **every**
    lookup skips the marks (`IgnoreMarks`, a filtering set or attachment class that excludes them): then the pair kerns as if

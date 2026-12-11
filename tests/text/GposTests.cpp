@@ -774,6 +774,56 @@ const mdux::spec::Register kernSources{
             .Execute();
     }};
 
+const mdux::spec::Register kernEndpoints{
+    "A kern lookup that skips either glyph of the pair by class, flag or set never applies, and a font with no GDEF to class them is refused", "evidence-unit", [] {
+        return speclab::Test("gpos-kern-endpoints")
+            .Given("a pair A V kerned by -100 under lookups with each skipping flag, and GDEF classes for the endpoints", [] {})
+            .When("an endpoint of the pair is of the class the flag skips", [] {})
+            .Then("the lookup does not kern the pair, and one that skips neither does",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Bytes        f1 = pairFormat1({{2, {{3, xAdvance(-100)}}}});
+                      // Glyph 2 (A) and 3 (V) take the classes given; glyph 7 is a mark in attachment class 1 and set 0.
+                      const auto kerned = [&](std::uint16_t flags, std::uint16_t classA, std::uint16_t classV, std::uint16_t markSet = 0) {
+                          std::string why;
+                          const auto  kerning = gpos::Kerning::parse(
+                              asBytes(kernFont({{2, {f1}, flags, markSet}}, oneScript("latn", {0}), std::nullopt,
+                                               gdefTable({{2, classA}, {3, classV}, {7, 3}, {8, 3}}, {{2, 1}, {3, 2}, {7, 1}, {8, 2}}, {{7}, {2, 3}}))),
+                              why);
+                          Assertions::require(kerning.has_value(), "parses: {}", why);
+                          return kerning->gpos(gpos::Script::Latin, 2, 3).value == -100;
+                      };
+                      // 1 base, 2 ligature, 3 mark; each flag skips one class, at either endpoint.
+                      for (const auto& [flag, skipped, name] : {std::tuple{0x0002, 1, "IgnoreBaseGlyphs"}, std::tuple{0x0004, 2, "IgnoreLigatures"},
+                                                                std::tuple{0x0008, 3, "IgnoreMarks"}}) {
+                          const std::uint16_t other = skipped == 1 ? 2 : 1;
+                          checks.expect(kerned(static_cast<std::uint16_t>(flag), static_cast<std::uint16_t>(other), static_cast<std::uint16_t>(other)),
+                                        std::string{name} + ": neither endpoint of the skipped class kerns");
+                          checks.expect(!kerned(static_cast<std::uint16_t>(flag), static_cast<std::uint16_t>(skipped), static_cast<std::uint16_t>(other)),
+                                        std::string{name} + ": a skipped first glyph is not kerned");
+                          checks.expect(!kerned(static_cast<std::uint16_t>(flag), static_cast<std::uint16_t>(other), static_cast<std::uint16_t>(skipped)),
+                                        std::string{name} + ": a skipped second glyph is not kerned");
+                      }
+                      checks.expect(kerned(0, 3, 3), "no flag: marks kern");
+                      // A mark filtering set holds glyphs 2 and 3 in set 1 and glyph 7 in set 0; a glyph of class mark outside it is skipped.
+                      checks.expect(kerned(0x0010, 3, 3, 1), "a set that holds both mark endpoints kerns");
+                      checks.expect(!kerned(0x0010, 3, 3, 0), "a set that holds neither mark endpoint does not");
+                      checks.expect(kerned(0x0010, 1, 1, 0), "a filtering set skips marks only: base endpoints kern");
+                      // An attachment class: glyph 2 is in class 1 and glyph 3 in class 2.
+                      checks.expect(!kerned(0x0100, 3, 3), "an attachment class holding only the first mark");
+                      checks.expect(!kerned(0x0200, 3, 3), "an attachment class holding only the second mark");
+                      checks.expect(kerned(0x0100, 1, 1), "an attachment class filters marks only: base endpoints kern");
+                      // Without GDEF nothing can be classed, so a lookup that needs the classes refuses the font.
+                      for (const std::uint16_t flags : {0x0002, 0x0004, 0x0008, 0x0010, 0x0100}) {
+                          std::string why;
+                          const auto  kerning = gpos::Kerning::parse(asBytes(kernFont({{2, {f1}, flags, 0}}, oneScript("latn", {0}), std::nullopt, {}, {{"kern", {0}}})), why);
+                          checks.expect(!kerning.has_value() && why.find("no GDEF") != std::string::npos, std::format("flags {:#06x} without GDEF are refused ({})", flags, why));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register kernCrossing{
     "A mark between two kerned letters is crossed only by lookups that skip it", "evidence-unit", [] {
         return speclab::Test("gpos-kern-crossing")
