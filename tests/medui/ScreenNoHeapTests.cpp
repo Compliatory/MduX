@@ -22,6 +22,7 @@ import speclab;
 import mdux.core.units;
 import mdux.evidence.digest;
 import mdux.evidence.report;
+import mdux.image.schema;
 import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
@@ -754,6 +755,83 @@ const mdux::spec::Register confirmationsAllocateNothing{
                       const std::size_t after = allocations();
                       checks.expect(traced == 12, std::format("each mode was confirmed each pass ({})", traced));
                       checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionSelectorAllocatesNothing{
+    "Pressing, walking and drawing a RegionSelector allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-region")
+            .Given("a screen carrying a RegionSelector", [] {})
+            .When("each region is selected, drawn, pressed and focused", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static constexpr std::array<ms::RegionHit, 2> regions{
+                          ms::RegionHit{.textKey = "STR-A", .x = 0, .y = 0, .width = 40, .height = 40, .requirement = "SRS-A"},
+                          ms::RegionHit{.textKey = "STR-B", .x = 48, .y = 0, .width = 40, .height = 40, .requirement = "SRS-B"}};
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                          .id      = "site",
+                          .bounds  = {0, 0, 96, 48 + ms::regionCaptionHeight},
+                          .payload = ms::RegionSelectorSpec{.image = "noheap-picture", .source = "ui.site", .requirement = "SRS-1", .regions = regions}}};
+                      static constexpr std::array<std::byte, 96 * 48 * 4> pixels{};
+                      mdux::image::ImagePackage                           image;
+                      image.header.id         = "noheap-picture";
+                      image.width             = 96;
+                      image.height            = 48;
+                      image.sidecarByteLength = pixels.size();
+                      image.sidecarSha256     = mdux::evidence::sha256(pixels);
+                      const auto json         = image.write();
+                      checks.expect(json.has_value(), "the picture serializes");
+                      if (!json.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      const std::array<ms::ImagePackageApproval, 1> approvals{ms::ImagePackageApproval{
+                          .packageId = "noheap-picture", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{*json})), .width = 96, .height = 48}};
+                      static constexpr mdux::draw::DrawBudget regionBudget{.maxVertices = 4096, .maxIndices = 8192, .maxCommands = 64};
+                      const ms::ScreenPackage                 regionScreen{.id                    = "noheap-region",
+                                                                           .schemaVersion         = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth          = 96,
+                                                                           .surfaceHeight         = 80,
+                                                                           .approvedImagePackages = approvals,
+                                                                           .nodes                 = nodes,
+                                                                           .budget                = regionBudget};
+                      static std::array<mdux::draw::UiVertex, 4096>  vertices{};
+                      static std::array<mdux::draw::Index, 8192>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 64> commands{};
+                      auto       list  = mdux::draw::DrawList::create(vertices, indices, commands, regionBudget);
+                      const auto bound = ms::ImageBinding::create(regionScreen, image, std::as_bytes(std::span{*json}), pixels);
+                      checks.expect(list.has_value() && bound.has_value(), "the fixture binds");
+                      if (!list.has_value() || !bound.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::KeyboardOperator keys;
+                      std::size_t          wrong  = 0;
+                      const std::size_t    before = allocations();
+                      for (std::uint32_t pass = 0; pass < 4; ++pass) {
+                          const std::array<ms::ChoiceSlot, 1> slots{{{.nodeId = "site", .value = pass % 2}}};
+                          const auto                          chosen = ms::ChoiceBinding::create(regionScreen, slots);
+                          list->reset();
+                          wrong += chosen.has_value()
+                                           && ms::render(regionScreen, *list, {}, *bound, {}, {}, {}, {}, {}, {}, {}, *chosen).has_value()
+                                       ? 0U
+                                       : 1U;
+                          const auto pressed = ms::resolvePress(regionScreen, 50, 10, ms::LockBinding::unbound(regionScreen), {}, {}, {}, {}, {}, {}, *bound);
+                          wrong += pressed.has_value() && pressed->has_value() && (*pressed)->region == "STR-B" ? 0U : 1U;
+                          keys.showImage(*bound);
+                          keys.focusNext(regionScreen, ms::LockBinding::unbound(regionScreen));
+                          static_cast<void>(keys.enterDown(regionScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(regionScreen)));
+                          const auto asked = keys.enterUp(regionScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(regionScreen));
+                          wrong += asked.has_value() && asked->has_value() ? 0U : 1U;
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(wrong == 0, std::format("every step answered ({} did not)", wrong));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();
                   })

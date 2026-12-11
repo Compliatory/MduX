@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-11
+//
+// MduX — tests/medui
+// Role: BDD scenarios for the runtime of `RegionSelector` (#549): which region a press or a key names, what refuses
+//       a package or a binding, and what is drawn.
+// Zone: test | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-084 RegionSelector, named hit regions over a baked image
+// LLM: the negative cases are the safety ones. A press must never resolve to a region other than the one that holds
+//      its point, in either layout direction, nor to any region while the approved picture is not bound.
+
+import std;
+import speclab;
+import mdux.draw;
+import mdux.evidence.digest;
+import mdux.evidence.report;
+import mdux.image.schema;
+import mdux.medui.input;
+import mdux.medui.lock;
+import mdux.medui.schema;
+import mdux.medui.screen;
+
+#include "../framework/SpecLabBridge.hpp"
+
+namespace {
+
+using speclab::core::Assertions;
+namespace ms = mdux::medui;
+
+constexpr std::int32_t imageWidth  = 200;
+constexpr std::int32_t imageHeight = 100;
+constexpr ms::NodeRect nodeArea{.x = 20, .y = 10, .width = imageWidth, .height = imageHeight + ms::regionCaptionHeight};
+
+// Two regions that share an edge, and a third with a gap before it.
+constexpr std::array<ms::RegionHit, 3> regions{
+    ms::RegionHit{.textKey = "STR-RIGHT", .x = 0, .y = 0, .width = 60, .height = 100, .requirement = "SRS-RIGHT"},
+    ms::RegionHit{.textKey = "STR-MIDDLE", .x = 60, .y = 20, .width = 60, .height = 40, .requirement = "SRS-MIDDLE"},
+    ms::RegionHit{.textKey = "STR-LEFT", .x = 140, .y = 0, .width = 60, .height = 100, .requirement = "SRS-LEFT"}};
+
+constexpr ms::RegionSelectorSpec selector{.image = "body", .source = "ui.site", .requirement = "SRS-SITE", .regions = regions};
+
+constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id = "site", .bounds = nodeArea, .payload = selector}};
+
+constexpr mdux::draw::DrawBudget budget{.maxVertices = 4096, .maxIndices = 8192, .maxCommands = 64};
+
+// A selector writes names, so its screen approves a text package; no test here binds one.
+constexpr std::array textApprovals{ms::TextPackageApproval{.locale = "en-US", .packageId = "region-text", .packageSha256 = {1}}};
+
+/// A baked picture, the screen that approves it and the binding of the two.
+struct Fixture {
+    std::vector<std::byte>                      pixels = std::vector<std::byte>(static_cast<std::size_t>(imageWidth * imageHeight) * 4U, std::byte{200});
+    mdux::image::ImagePackage                   image{};
+    std::string                                 json;
+    std::array<ms::ImagePackageApproval, 1>     approvals{};
+    ms::ScreenPackage                           screen{};
+    ms::ImageBinding                            binding{};
+
+    explicit Fixture(std::string_view id = "body") {
+        image.header.id         = std::string{id};
+        image.width             = imageWidth;
+        image.height            = imageHeight;
+        image.sidecarByteLength = pixels.size();
+        image.sidecarSha256     = mdux::evidence::sha256(pixels);
+        const auto written      = image.write();
+        Assertions::require(written.has_value(), "the fixture image package did not serialize");
+        json         = *written;
+        approvals[0] = {.packageId     = id,
+                        .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{json})),
+                        .width         = imageWidth,
+                        .height        = imageHeight};
+        screen       = {.id                    = "regions",
+                        .schemaVersion         = mdux::evidence::kSchemaVersion,
+                        .surfaceWidth          = 400,
+                        .surfaceHeight         = 200,
+                        .approvedTextPackages  = textApprovals,
+                        .approvedImagePackages = approvals,
+                        .nodes                 = nodes,
+                        .budget                = budget};
+        const auto made = ms::ImageBinding::create(screen, image, std::as_bytes(std::span{json}), pixels);
+        Assertions::require(made.has_value(), "the fixture image did not bind");
+        binding = *made;
+    }
+    Fixture(const Fixture&) = delete;
+
+    [[nodiscard]] std::optional<ms::PressAction>
+    press(const ms::ScreenPackage& shown, std::int32_t x, std::int32_t y, const ms::ImageBinding& bound) const {
+        const auto resolved = ms::resolvePress(shown, x, y, ms::LockBinding::unbound(shown), {}, {}, {}, {}, {}, {}, bound);
+        Assertions::require(resolved.has_value(), "the press was refused outright");
+        return *resolved;
+    }
+    [[nodiscard]] std::string_view region(std::int32_t x, std::int32_t y) const {
+        const auto action = press(screen, x, y, binding);
+        return action.has_value() ? action->region : std::string_view{};
+    }
+};
+
+struct Recorded {
+    std::vector<mdux::draw::UiVertex>   vertices = std::vector<mdux::draw::UiVertex>(budget.maxVertices);
+    std::vector<mdux::draw::Index>      indices  = std::vector<mdux::draw::Index>(budget.maxIndices);
+    std::vector<mdux::draw::DrawCommand> commands = std::vector<mdux::draw::DrawCommand>(budget.maxCommands);
+
+    [[nodiscard]] mdux::draw::DrawList list() {
+        auto created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+        Assertions::require(created.has_value(), "the scratch does not satisfy the budget");
+        return std::move(*created);
+    }
+};
+
+const mdux::spec::Register regionPresses{
+    "A press on a RegionSelector names the region that holds it, with its requirement, or nothing",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-press")
+            .Given("three regions over a bound picture, two sharing an edge", [] {})
+            .When("every pixel of the node is pressed", [] {})
+            .Then("each resolves to the one region holding it, and the rest to nothing",
+                  [] {
+                      const Fixture      fixture;
+                      mdux::spec::Checks checks;
+                      std::size_t        wrong = 0;
+                      for (std::int32_t y = 0; y < 200; ++y) {
+                          for (std::int32_t x = 0; x < 400; ++x) {
+                              const std::int32_t inX = x - nodeArea.x;
+                              const std::int32_t inY = y - nodeArea.y;
+                              std::size_t        expected = regions.size();
+                              for (std::size_t index = 0; index < regions.size(); ++index) {
+                                  const ms::RegionHit& hit = regions[index];
+                                  if (inX >= hit.x && inX < hit.x + hit.width && inY >= hit.y && inY < hit.y + hit.height) {
+                                      expected = index;
+                                  }
+                              }
+                              const auto action = fixture.press(fixture.screen, x, y, fixture.binding);
+                              if (expected == regions.size()) {
+                                  wrong += action.has_value() ? 1U : 0U;
+                                  continue;
+                              }
+                              const ms::RegionHit& hit = regions[expected];
+                              wrong += action.has_value() && action->region == hit.textKey && action->requirement == hit.requirement
+                                               && action->option == expected && action->source == "ui.site" && action->nodeId == "site"
+                                           ? 0U
+                                           : 1U;
+                          }
+                      }
+                      checks.expect(wrong == 0, std::format("{} pixels resolve wrongly", wrong));
+                      checks.expect(fixture.region(nodeArea.x + 59, nodeArea.y + 30) == "STR-RIGHT"
+                                        && fixture.region(nodeArea.x + 60, nodeArea.y + 30) == "STR-MIDDLE",
+                                    "a shared edge belongs to one side");
+                      checks.expect(fixture.region(nodeArea.x + 130, nodeArea.y + 30).empty(), "a gap is no region");
+                      checks.expect(fixture.region(nodeArea.x + 10, nodeArea.y + imageHeight + 4).empty(), "the name band is no region");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionDirections{
+    "A right-to-left arrangement moves a RegionSelector and never its regions within it",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-direction")
+            .Given("a screen that carries its mirrored slots", [] {})
+            .When("the same place of the picture is pressed in both directions", [] {})
+            .Then("the same region answers, and the other side stays on the other side",
+                  [] {
+                      const Fixture fixture;
+                      // The compiled form of the other arrangement: the slot reflected, the node otherwise unchanged.
+                      const std::array<ms::CompiledNode, 1> reflected{ms::CompiledNode{
+                          .id      = "site",
+                          .bounds  = {400 - nodeArea.x - nodeArea.width, nodeArea.y, nodeArea.width, nodeArea.height},
+                          .payload = selector}};
+                      ms::ScreenPackage declared = fixture.screen;
+                      declared.mirroredNodes     = reflected;
+                      const auto mirrored        = declared.variant(ms::LayoutDirection::RightToLeft);
+                      Assertions::require(mirrored.has_value(), "the fixture has no right-to-left arrangement");
+                      mdux::spec::Checks checks;
+                      const ms::NodeRect slot = mirrored->nodes[0].bounds;
+                      checks.expect(!ms::mirrorsContent(mirrored->nodes[0].payload), "nothing inside it mirrors");
+                      for (std::size_t index = 0; index < regions.size(); ++index) {
+                          const ms::NodeRect there = ms::regionArea(selector, slot, index);
+                          const auto         action = fixture.press(*mirrored, there.x + 5, there.y + 5, fixture.binding);
+                          checks.expect(action.has_value() && action->region == regions[index].textKey,
+                                        std::format("region {} answers where it is in the moved slot", index));
+                          checks.expect(there.x - slot.x == regions[index].x, "its place within the picture is unchanged");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionNeedsItsPicture{
+    "Nothing of a RegionSelector is drawn or pressed while its approved picture is not bound",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-picture")
+            .Given("a selector, with no picture bound or another screen's", [] {})
+            .When("it is pressed, focused and rendered", [] {})
+            .Then("no region answers and nothing is drawn",
+                  [] {
+                      const Fixture      fixture;
+                      const Fixture      other{"other"};
+                      mdux::spec::Checks checks;
+                      const std::int32_t x = nodeArea.x + 5;
+                      const std::int32_t y = nodeArea.y + 5;
+                      checks.expect(!fixture.press(fixture.screen, x, y, {}).has_value(), "unbound");
+                      checks.expect(!fixture.press(fixture.screen, x, y, other.binding).has_value(), "another picture");
+
+                      ms::KeyboardOperator keys;
+                      keys.focusNext(fixture.screen, ms::LockBinding::unbound(fixture.screen));
+                      checks.expect(keys.focused().empty(), "no stop without the picture");
+                      keys.showImage(fixture.binding);
+                      keys.focusNext(fixture.screen, ms::LockBinding::unbound(fixture.screen));
+                      checks.expect(keys.focused() == "site", "a stop with it");
+
+                      Recorded   scratch;
+                      auto       list  = scratch.list();
+                      const auto frame = ms::render(fixture.screen, list);
+                      checks.expect(frame.has_value() && frame->deferred == 1 && list.vertices().empty(), "unbound is deferred, not drawn");
+                      auto       again = scratch.list();
+                      const auto wrong = ms::render(fixture.screen, again, {}, other.binding);
+                      checks.expect(!wrong.has_value() && wrong.error() == ms::ScreenError::ImageNotApproved, "another picture refuses the frame");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionKeys{
+    "Each region is one focus stop in declaration order and activates as a press on it does",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-keys")
+            .Given("a keyboard operator shown the picture", [] {})
+            .When("the focus walks the regions and commits each", [] {})
+            .Then("each commit names its region, and a change of picture drops what was armed",
+                  [] {
+                      const Fixture        fixture;
+                      mdux::spec::Checks   checks;
+                      ms::KeyboardOperator keys;
+                      keys.showImage(fixture.binding);
+                      const ms::KeyEvent down{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit};
+                      const ms::KeyEvent up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
+                      for (std::size_t index = 0; index < regions.size(); ++index) {
+                          keys.focusNext(fixture.screen, ms::LockBinding::unbound(fixture.screen));
+                          checks.expect(keys.focused() == "site" && keys.focusedOption() == index, std::format("stop {}", index));
+                          static_cast<void>(keys.enterDown(fixture.screen, down, ms::LockBinding::unbound(fixture.screen)));
+                          const auto asked = keys.enterUp(fixture.screen, up, ms::LockBinding::unbound(fixture.screen));
+                          checks.expect(asked.has_value() && asked->has_value() && (*asked)->region == regions[index].textKey
+                                            && (*asked)->requirement == regions[index].requirement,
+                                        std::format("stop {} activates its region", index));
+                      }
+                      static_cast<void>(keys.enterDown(fixture.screen, down, ms::LockBinding::unbound(fixture.screen)));
+                      keys.showImage({});
+                      const auto asked = keys.enterUp(fixture.screen, up, ms::LockBinding::unbound(fixture.screen));
+                      checks.expect(asked.has_value() && !asked->has_value(), "the picture gone, nothing activates");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionPackageRefusals{
+    "A package with unusable regions is refused by validate()",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-validate")
+            .Given("region lists that overlap, leave the picture or cannot be named", [] {})
+            .When("each is validated", [] {})
+            .Then("each is refused for what is wrong with it",
+                  [] {
+                      const Fixture      fixture;
+                      mdux::spec::Checks checks;
+                      const auto         refused = [&](std::string_view what, std::span<const ms::RegionHit> list, ms::SchemaError expected,
+                                              ms::NodeRect bounds = nodeArea) {
+                          ms::RegionSelectorSpec spec = selector;
+                          spec.regions                = list;
+                          const std::array<ms::CompiledNode, 1> held{ms::CompiledNode{.id = "site", .bounds = bounds, .payload = spec}};
+                          ms::ScreenPackage                     screen = fixture.screen;
+                          screen.nodes                                 = held;
+                          const auto result                            = screen.validate();
+                          checks.expect(!result.has_value() && result.error() == expected, std::format("{} is refused", what));
+                      };
+                      const auto changed = [](std::size_t index, auto&& edit) {
+                          auto copy = regions;
+                          edit(copy[index]);
+                          return copy;
+                      };
+                      constexpr std::int32_t huge = std::numeric_limits<std::int32_t>::max();
+                      checks.expect(fixture.screen.validate().has_value(), std::format("the fixture is a valid package: {}", fixture.screen.validate().has_value() ? "" : ms::describe(fixture.screen.validate().error())));
+                      refused("no region", {}, ms::SchemaError::RegionListMalformed);
+                      std::array<ms::RegionHit, ms::maxRegions + 1> many{};
+                      many.fill(regions[0]);
+                      refused("too many regions", many, ms::SchemaError::RegionListMalformed);
+                      const auto repeated = changed(2, [](ms::RegionHit& hit) { hit.textKey = "STR-RIGHT"; });
+                      refused("a repeated ID", repeated, ms::SchemaError::RegionListMalformed);
+                      const auto overlapping = changed(1, [](ms::RegionHit& hit) { hit.x = 59; });
+                      refused("one shared column", overlapping, ms::SchemaError::RegionsOverlap);
+                      const auto same = changed(1, [](ms::RegionHit& hit) { hit = {"STR-MIDDLE", 0, 0, 60, 100, "SRS-MIDDLE"}; });
+                      refused("the same rectangle twice", same, ms::SchemaError::RegionsOverlap);
+                      const auto outside = changed(2, [](ms::RegionHit& hit) { hit.x = 141; });
+                      refused("a region over the right edge", outside, ms::SchemaError::RegionOutsideImage);
+                      const auto below = changed(1, [](ms::RegionHit& hit) { hit.y = 61; });
+                      refused("a region into the name band", below, ms::SchemaError::RegionOutsideImage);
+                      const auto thin = changed(1, [](ms::RegionHit& hit) { hit.width = 31; });
+                      refused("a region too thin", thin, ms::SchemaError::RegionTooSmall);
+                      const auto negative = changed(0, [](ms::RegionHit& hit) { hit.x = -1; });
+                      refused("a negative position", negative, ms::SchemaError::RegionTooSmall);
+                      const auto overflowing = changed(2, [](ms::RegionHit& hit) { hit = {"STR-LEFT", huge, huge, huge, huge, "SRS-LEFT"}; });
+                      refused("coordinates that would overflow", overflowing, ms::SchemaError::RegionTooSmall);
+                      refused("a node narrower than its picture", regions, ms::SchemaError::ImageExtentMismatch,
+                              {nodeArea.x, nodeArea.y, nodeArea.width - 1, nodeArea.height});
+                      const auto unnamed = changed(0, [](ms::RegionHit& hit) { hit.requirement = ""; });
+                      ms::RegionSelectorSpec spec = selector;
+                      spec.regions                = unnamed;
+                      const std::array<ms::CompiledNode, 1> held{ms::CompiledNode{.id = "site", .bounds = nodeArea, .payload = spec}};
+                      ms::ScreenPackage                     screen = fixture.screen;
+                      screen.nodes                                 = held;
+                      checks.expect(!screen.validate().has_value(), "a region with no requirement is refused");
+                      ms::ScreenPackage unapproved     = fixture.screen;
+                      unapproved.approvedImagePackages = {};
+                      checks.expect(!unapproved.validate().has_value(), "a selector over an unapproved picture is refused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionSelection{
+    "A selection is a region of the list, shown by shape inside that region only",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-selection")
+            .Given("a bound picture and choice slots", [] {})
+            .When("each region is selected and drawn", [] {})
+            .Then("an index outside the list is refused and the marks lie in the selected region",
+                  [] {
+                      const Fixture      fixture;
+                      mdux::spec::Checks checks;
+                      const auto         bound = [&](std::span<const ms::ChoiceSlot> slots) {
+                          return ms::ChoiceBinding::create(fixture.screen, slots);
+                      };
+                      const std::array<ms::ChoiceSlot, 1> past{{{.nodeId = "site", .value = 3}}};
+                      const auto                          refused = bound(past);
+                      checks.expect(!refused.has_value() && refused.error() == ms::ScreenError::ChoiceOutOfRange, "no fourth region");
+                      static constexpr std::array<std::optional<bool>, 1> items{true};
+                      const std::array<ms::ChoiceSlot, 1>                 listed{{{.nodeId = "site", .checked = items}}};
+                      checks.expect(!bound(listed).has_value(), "it is not a checklist");
+
+                      Recorded   scratch;
+                      auto       idle  = scratch.list();
+                      const auto first = ms::render(fixture.screen, idle, {}, fixture.binding);
+                      Assertions::require(first.has_value(), "the idle frame was refused");
+                      const std::size_t resting = idle.vertices().size();
+                      for (std::uint32_t index = 0; index < regions.size(); ++index) {
+                          const std::array<ms::ChoiceSlot, 1> slots{{{.nodeId = "site", .value = index}}};
+                          const auto                          choice = bound(slots);
+                          Assertions::require(choice.has_value(), "a region of the list did not bind");
+                          Recorded   own;
+                          auto       list  = own.list();
+                          const auto frame = ms::render(fixture.screen, list, {}, fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice);
+                          Assertions::require(frame.has_value(), "the selected frame was refused: {}", frame.has_value() ? "" : ms::describe(frame.error()));
+                          const ms::NodeRect area = ms::regionArea(selector, nodeArea, index);
+                          checks.expect(list.vertices().size() > resting, "a selection draws more than none");
+                          for (std::size_t vertex = resting; vertex < list.vertices().size(); ++vertex) {
+                              const auto& point = list.vertices()[vertex];
+                              checks.expect(point.x >= static_cast<float>(area.x) && point.x <= static_cast<float>(area.x + area.width)
+                                                && point.y >= static_cast<float>(area.y) && point.y <= static_cast<float>(area.y + area.height),
+                                            std::format("a mark of region {} lies outside it", index));
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register regionLocked{
+    "A locked screen takes no press on a RegionSelector",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-locked")
+            .Given("a selector beside a screen lock", [] {})
+            .When("a region is pressed with the lock engaged and open", [] {})
+            .Then("only the open lock lets a press or a key reach it",
+                  [] {
+                      const Fixture                         fixture;
+                      const std::array<ms::CompiledNode, 2> held{
+                          nodes[0],
+                          ms::CompiledNode{.id      = "guard",
+                                           .bounds  = {20, 150, 320, 48},
+                                           .payload = ms::ScreenLockSpec{.requirement = "SRS-LK",
+                                                                         .source      = "ui.lock",
+                                                                         .labelKey    = "STR-A",
+                                                                         .mode        = ms::LockMode::Lock,
+                                                                         .unlock      = ms::UnlockGesture::HoldToUnlock,
+                                                                         .holdMs      = 2000}}};
+                      ms::ScreenPackage screen = fixture.screen;
+                      screen.nodes             = held;
+                      const std::array<ms::LockSlot, 1> open{{{.nodeId = "guard", .locked = false}}};
+                      const auto                        unlocked = ms::LockBinding::create(screen, open);
+                      Assertions::require(unlocked.has_value(), "the lock did not bind");
+                      mdux::spec::Checks checks;
+                      const ms::KeyEvent down{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit};
+                      const ms::KeyEvent up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
+                      const std::int32_t x       = nodeArea.x + 5;
+                      const std::int32_t y       = nodeArea.y + 5;
+                      const auto         silent  = ms::LockBinding::unbound(screen);
+                      const std::array<ms::LockSlot, 1> shut{{{.nodeId = "guard", .locked = true}}};
+                      const auto                        closed = ms::LockBinding::create(screen, shut);
+                      Assertions::require(closed.has_value(), "the lock did not bind");
+                      const auto press = [&](const ms::LockBinding& locks) {
+                          return ms::resolvePress(screen, x, y, locks, {}, {}, {}, {}, {}, {}, fixture.binding);
+                      };
+                      for (const ms::LockBinding& engaged : {ms::LockBinding{}, silent, *closed}) {
+                          const auto locked = press(engaged);
+                          checks.expect(locked.has_value() && !locked->has_value(), "locked, nothing resolves");
+
+                          ms::KeyboardOperator keys;
+                          keys.showImage(fixture.binding);
+                          keys.enter(screen, engaged);
+                          keys.focusNext(screen, engaged);
+                          checks.expect(keys.focused().empty(), "locked, no region is a stop");
+                          static_cast<void>(keys.enterDown(screen, down, engaged));
+                          const auto asked = keys.enterUp(screen, up, engaged);
+                          checks.expect(!asked.has_value() || !asked->has_value(), "locked, no key activates");
+                      }
+                      const auto taken = press(*unlocked);
+                      checks.expect(taken.has_value() && taken->has_value() && (*taken)->region == "STR-RIGHT", "open");
+
+                      ms::KeyboardOperator keys;
+                      keys.showImage(fixture.binding);
+                      keys.focusNext(screen, *unlocked);
+                      checks.expect(keys.focused() == "site", "open, a region is a stop");
+                      static_cast<void>(keys.enterDown(screen, down, *unlocked));
+                      const auto after = keys.enterUp(screen, up, *closed);
+                      checks.expect(!after.has_value() || !after->has_value(), "locked between down and up, nothing activates");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+}  // namespace

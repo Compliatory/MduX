@@ -29,7 +29,10 @@ import mdux.medui.screen;
 import mdux.medui.trace;
 import mdux.text.schema;
 import mdux.medui.viewport;
+import mdux.image.schema;
 import mdux.medui.generated.screen_button_panel;
+import mdux.medui.generated.screen_region_panel;
+import mdux.medui.generated.scenario_region_panel_gestures;
 import mdux.medui.generated.screen_selection_panel;
 import mdux.medui.generated.scenario_button_panel_repeat;
 import mdux.medui.generated.scenario_selection_panel_interaction;
@@ -53,7 +56,13 @@ namespace mx = mdux::examples;
     return std::move(*parsed);
 }
 
-void replayBothWays(mdux::spec::Checks& checks, const ms::CompiledScenario& scenario, const ms::ScreenPackage& screen) {
+[[nodiscard]] std::string committed(const std::filesystem::path& relative) {
+    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / "generated" / relative, std::ios::binary};
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+void replayBothWays(mdux::spec::Checks& checks, const ms::CompiledScenario& scenario, const ms::ScreenPackage& screen,
+                    const ms::ImageBinding& images = {}) {
     const mdux::font::FontPackage font = committedUiFont();
     const auto                    rtl  = screen.variant(ms::LayoutDirection::RightToLeft);
     checks.expect(rtl.has_value(), "the screen has a right-to-left arrangement");
@@ -62,7 +71,7 @@ void replayBothWays(mdux::spec::Checks& checks, const ms::CompiledScenario& scen
     }
     for (const ms::ScreenPackage* arranged : std::initializer_list<const ms::ScreenPackage*>{&screen, &*rtl}) {
         std::array<ms::StepOutcome, ms::maxScenarioExpectations> storage{};
-        const ms::ReplayReport report = mx::replayPanelScenario(scenario, *arranged, font, "en-US", storage, [](const mx::PanelCaptureContext&) {});
+        const ms::ReplayReport report = mx::replayPanelScenario(scenario, *arranged, font, "en-US", storage, [](const mx::PanelCaptureContext&) {}, {}, {}, images);
         const std::string_view way    = arranged == &screen ? "left-to-right" : "right-to-left";
         checks.expect(report.fault == ms::ReplayFault::None,
                       std::format("{} passes {}: fault {} at step {}", scenario.id, way, ms::describe(report.fault), report.faultStep));
@@ -87,6 +96,16 @@ const mdux::spec::Register theCommittedPressScenariosPassBothWays{
                       replayBothWays(checks,
                                      ms::generated::scenario_selection_panel_interaction::package(),
                                      ms::generated::screen_selection_panel::package());
+                      // A region is pressed only over its picture, which neither arrangement mirrors (#549).
+                      const std::string json    = committed("image/body-map/package.json");
+                      const std::string pixels  = committed("image/body-map/pixels.rgba");
+                      const auto        picture = mdux::image::ImagePackage::parse(json);
+                      speclab::core::Assertions::require(picture.has_value(), "the committed picture parses");
+                      const ms::ScreenPackage regions = ms::generated::screen_region_panel::package();
+                      const auto              bound   = ms::ImageBinding::create(
+                          regions, *picture, std::as_bytes(std::span{json}), std::as_bytes(std::span{pixels}));
+                      speclab::core::Assertions::require(bound.has_value(), "the committed picture binds");
+                      replayBothWays(checks, ms::generated::scenario_region_panel_gestures::package(), regions, *bound);
                       checks.raise();
                   })
             .Execute();
