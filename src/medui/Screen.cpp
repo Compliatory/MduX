@@ -702,6 +702,55 @@ mdux::core::Result<QuantityBinding, ScreenError> QuantityBinding::create(const S
                            })};
 }
 
+mdux::core::ResultVoid<ScreenError> checkLimitPair(const LimitSpec& spec, std::int64_t low, std::int64_t high) noexcept {
+    for (const std::int64_t offered : {low, high}) {
+        if (offered < spec.minimum || offered > spec.maximum) {
+            return mdux::core::err(ScreenError::LimitOutOfRange);
+        }
+        if (!onRangeGrid(limitRange(spec), offered)) {
+            return mdux::core::err(ScreenError::LimitOffGrid);
+        }
+    }
+    if (low >= high) {
+        return mdux::core::err(ScreenError::LimitsNotOrdered);
+    }
+    return {};
+}
+
+mdux::core::Result<std::int64_t, ScreenError> proposeLimit(const LimitSpec& spec, LimitSide side, std::int64_t partner, std::int64_t value) noexcept {
+    const auto accepted = side == LimitSide::Low ? checkLimitPair(spec, value, partner) : checkLimitPair(spec, partner, value);
+    if (!accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    return value;
+}
+
+mdux::core::Result<LimitBinding, ScreenError> LimitBinding::create(const ScreenPackage& screen, std::span<const LimitSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const LimitSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateLimitSlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownLimitNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       spec    = std::get_if<LimitSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownLimitNode);
+        }
+        if (const auto accepted = checkLimitPair(*spec, slot.low, slot.high); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+    }
+    return LimitBinding{screen.id, slots, slotTargets(slots, [](const LimitSlot& slot) noexcept {
+                            return slot.nodeId;
+                        })};
+}
+
 mdux::core::Result<ParameterBinding, ScreenError> ParameterBinding::create(const ScreenPackage& screen, std::span<const ParameterSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const ParameterSlot& slot = slots[index];
@@ -1803,6 +1852,18 @@ std::string_view describe(ScreenError error) noexcept {
             return "a value carries a character the node's own charset does not admit";
         case ScreenError::FieldOverflowsNode:
             return "a drawn field's ink is larger than the node that holds it";
+        case ScreenError::UnknownLimitNode:
+            return "a limit slot names no LimitEditor on this screen";
+        case ScreenError::DuplicateLimitSlot:
+            return "two limit slots name the same node";
+        case ScreenError::LimitOutOfRange:
+            return "a limit lies outside the range of its editor";
+        case ScreenError::LimitOffGrid:
+            return "a limit is off the step grid of its editor";
+        case ScreenError::LimitsNotOrdered:
+            return "a low limit is not strictly below its high limit";
+        case ScreenError::LimitViewMismatch:
+            return "an edit view names no LimitEditor of this screen, or shows what it cannot";
         case ScreenError::UnknownQuantityNode:
             return "a quantity slot names no QuantityInput on this screen";
         case ScreenError::DuplicateQuantitySlot:
@@ -3331,6 +3392,128 @@ namespace {
     return word(QuantityWord::Confirm, quantityAnswerLabel(confirm), *ink, true);
 }
 
+/// A `LimitEditor` (#542): its face, per limit its word, track and, where a pair is bound, the value in force with
+/// its unit and its thumb; then, while one limit is edited, the proposed value or the refusal, and the answers.
+/// `view` is `nullptr` for a node nobody is editing. Without a bound font there are tracks and no number.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordLimits(mdux::draw::DrawList& list,
+                                                               const TextBinding&    text,
+                                                               const CompiledNode&   node,
+                                                               const LimitSpec&      spec,
+                                                               const LimitView*      view,
+                                                               const LimitSlot*      slot,
+                                                               const ThemeBinding&   theme,
+                                                               FrameStats&           stats) noexcept {
+    constexpr mdux::core::Px thin    = 2;  // Theme.Stroke.Thin
+    constexpr mdux::core::Px rounded = 4;  // Theme.Radius.Medium
+    constexpr std::int32_t   rail    = 4;
+    const auto token = theme.resolve(spec.colorToken);
+    if (!token.has_value()) {
+        return mdux::core::err(token.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face = quantise(*token);
+    const auto                   ink  = theme.inkOnFace(face);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const auto lift = [&](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        ++stats.steps;
+        return {};
+    };
+    if (const auto drawn = lift(list.addSolidRect(toRect(node.bounds), face)); !drawn.has_value()) {
+        return drawn;
+    }
+    const bool words  = text.bound();
+    const auto word   = [&](LimitWord which, const NodeRect& area, bool centred) noexcept {
+        return recordWord(list, text, area, limitWordKey(which), *ink, stats, false, centred);
+    };
+    const auto value = [&](const NodeRect& box, std::int64_t held) noexcept {
+        return recordRangeValue(list, limitRange(spec), *text.font(), box, held, *ink, text.windowAt(0), numberFormatOf(text), stats);
+    };
+    for (const LimitSide side : {LimitSide::Low, LimitSide::High}) {
+        const NodeRect track = limitTrack(spec, node.bounds, side);
+        if (const auto drawn = lift(list.addSolidRect({track.x, track.y + (track.height - rail) / 2, track.width, rail}, *ink)); !drawn.has_value()) {
+            return drawn;
+        }
+        if (!words) {
+            continue;
+        }
+        // The two limits are told apart by where they are and by their words, never by colour (ADR-034).
+        if (const auto drawn = word(side == LimitSide::Low ? LimitWord::Low : LimitWord::High, limitLabel(spec, node.bounds, side), false);
+            !drawn.has_value()) {
+            return drawn;
+        }
+        if (slot == nullptr) {
+            continue;
+        }
+        const std::int64_t held = side == LimitSide::Low ? slot->low : slot->high;
+        if (const auto drawn = value(limitValue(spec, node.bounds, side), held); !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto drawn = lift(list.addRoundedRect(toRect(limitThumb(spec, node.bounds, side, held)), rounded, *ink)); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (view == nullptr || !words || slot == nullptr) {
+        return {};
+    }
+    const std::int64_t held = view->side == LimitSide::Low ? slot->low : slot->high;
+    // Which limit is being edited is shown by an outline round its band, whatever the status row says.
+    // It stops short of the node's edge: the ink can match the ground, and the face must still reach its bounds.
+    const NodeRect band = limitBand(node.bounds, view->side);
+    if (const auto drawn = lift(list.addBorder(toRect({band.x + thin, band.y + thin, band.width - 2 * thin, band.height - 2 * thin}), 0, thin, *ink));
+        !drawn.has_value()) {
+        return drawn;
+    }
+    // The proposed position is an outline beside the filled thumb of the value in force, which stays.
+    if (view->proposed != held) {
+        if (const auto drawn = lift(list.addBorder(toRect(limitThumb(spec, node.bounds, view->side, view->proposed)), rounded, thin, *ink));
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (view->crossed) {
+        // A refusal is a word and an outlined mark, never a colour alone.
+        if (const auto drawn = lift(list.addBorder(toRect(limitMark(node.bounds)), 0, 3, *ink)); !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto drawn = word(LimitWord::Crossed, limitRefusalWord(node.bounds), false); !drawn.has_value()) {
+            return drawn;
+        }
+    } else {
+        if (const auto drawn = word(view->side == LimitSide::Low ? LimitWord::NewLow : LimitWord::NewHigh, limitProposalWord(node.bounds), false);
+            !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto drawn = value(limitProposalValue(node.bounds), view->proposed); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    // The answers of `QuantityInput`: cancel outlined thin and confirm heavy. Confirm exists only for a proposal
+    // that differs from the value in force and was not refused.
+    const auto inside = [](const NodeRect& area) noexcept {
+        return NodeRect{.x = area.x + 3, .y = area.y + 3, .width = area.width - 6, .height = area.height - 6};
+    };
+    const NodeRect cancel = quantityCancelFace(node.bounds);
+    if (const auto drawn = lift(list.addBorder(toRect(inside(cancel)), 0, 1, *ink)); !drawn.has_value()) {
+        return drawn;
+    }
+    if (const auto drawn = word(LimitWord::Cancel, quantityAnswerLabel(cancel), true); !drawn.has_value()) {
+        return drawn;
+    }
+    if (view->crossed || view->proposed == held) {
+        return {};
+    }
+    const NodeRect confirm = quantityConfirmFace(node.bounds);
+    if (const auto drawn = lift(list.addBorder(toRect(inside(confirm)), 0, 3, *ink)); !drawn.has_value()) {
+        return drawn;
+    }
+    return word(LimitWord::Confirm, quantityAnswerLabel(confirm), true);
+}
+
 /// A `Card` (#532): the ground its content lies on, its border, and its title in the ink paired with the ground.
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> recordCard(mdux::draw::DrawList& list,
                                                              const CompiledNode&   node,
@@ -3878,6 +4061,8 @@ private:
             visit(choice->colorToken);
         } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
             visit(range->colorToken);
+        } else if (const auto* limit = std::get_if<LimitSpec>(&payload_)) {
+            visit(limit->colorToken);
         } else if (const auto* selection = std::get_if<SelectionSpec>(&payload_)) {
             visit(selection->colorToken);
         } else if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload_)) {
@@ -4528,7 +4713,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const NoticeQueue&      notices,
                                                    const ConfirmView&      confirm,
                                                    const QuantityBinding&  quantities,
-                                                   const QuantityView&     quantityEntry) noexcept {
+                                                   const QuantityView&     quantityEntry,
+                                                   const LimitBinding&     limits,
+                                                   const LimitView&        limitEdit) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -4661,6 +4848,26 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                   : false);
         if (!fits) {
             return refuse(ScreenError::QuantityViewMismatch);
+        }
+    }
+    const auto limitsAgain = LimitBinding::create(screen, limits.slots());
+    if (!limitsAgain.has_value()) {
+        return refuse(limitsAgain.error());
+    }
+    if (!limits.approvedBy(screen) || !limitsAgain->sameTargetsAs(limits)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
+    // An edit view of this screen names a bound `LimitEditor` and proposes only what the pair admits (#542).
+    if (limitEdit.screenId == screen.id && !limitEdit.nodeId.empty()) {
+        const CompiledNode* named   = screen.find(limitEdit.nodeId);
+        const NodePayload   payload = named == nullptr ? NodePayload{} : NodePayload{named->payload};
+        const auto*         spec    = std::get_if<LimitSpec>(&payload);
+        const LimitSlot*    slot    = spec == nullptr ? nullptr : limits.find(limitEdit.nodeId);
+        const bool          fits    = slot != nullptr && limitEdit.editing
+                          && proposeLimit(*spec, limitEdit.side, limitEdit.side == LimitSide::Low ? slot->high : slot->low, limitEdit.proposed)
+                                 .has_value();
+        if (!fits) {
+            return refuse(ScreenError::LimitViewMismatch);
         }
     }
     if (!keyboards.shifted.empty()) {
@@ -5792,6 +5999,25 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A `LimitEditor` (#542): tracks always, numbers and thumbs only for a bound pair in a bound font.
+        if (const auto* limit = std::get_if<LimitSpec>(&node.payload); limit != nullptr) {
+            const LimitSlot* slot = limits.find(node.id);
+            if (slot != nullptr) {
+                if (const auto accepted = checkLimitPair(*limit, slot->low, slot->high); !accepted.has_value()) {
+                    return refuse(accepted.error());
+                }
+            }
+            const bool editing = limitEdit.screenId == screen.id && limitEdit.nodeId == node.id && limitEdit.editing;
+            if (const auto drawn = recordLimits(list, text, node, *limit, editing ? &limitEdit : nullptr, slot, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
         // A `ConfirmAction` (#540). Unbound it falls through to the field path and is its face alone.
         if (const auto* confirmSpec = std::get_if<ConfirmSpec>(&node.payload); confirmSpec != nullptr && text.bound()) {
             const bool worked = confirm.screenId == screen.id && confirm.nodeId == node.id;
@@ -6328,7 +6554,10 @@ template <typename Visible>
 /// How many focus stops a node has if it is a control: one per separately operated part.
 [[nodiscard]] std::size_t stopsOf(const CompiledNode& node) noexcept {
     const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
-    // A `QuantityInput` is one stop: its answers are the commit and cancel keys (#541).
+    // A `LimitEditor` is one stop per limit (#542). Its answers, and a `QuantityInput`'s, are the commit and cancel keys.
+    if (std::holds_alternative<LimitSpec>(payload)) {
+        return 2U;
+    }
     return std::holds_alternative<QuantitySpec>(payload) ? 1U : controlParts(payload);
 }
 
@@ -6498,6 +6727,19 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .source      = quantity->source,
                            .option      = static_cast<std::uint32_t>(option),
                            .quantity    = option == 1 ? QuantityPart::Cancel : option == 2 ? QuantityPart::Confirm : QuantityPart::Field};
+    }
+
+    // A `LimitEditor` (#542): what was pressed, with no `value` and no `source` to write. `mdux.medui.limits` acts on it.
+    if (const auto* limit = std::get_if<LimitSpec>(&payload); limit != nullptr) {
+        if (limit->requirement.empty()) {
+            return mdux::core::err(ScreenError::UntracedControl);
+        }
+        PressAction action{.nodeId = node.id, .requirement = limit->requirement, .option = static_cast<std::uint32_t>(option)};
+        const auto  part = static_cast<LimitPart>(option);
+        if (value.has_value() || part == LimitPart::Cancel || part == LimitPart::Confirm) {
+            action.limit = LimitPress{.part = part, .at = value.value_or(0)};
+        }
+        return action;
     }
 
     // A `ConfirmAction` (#540) resolves to the start of its gesture and to **no event**: a host that took this for a
@@ -6897,6 +7139,20 @@ resolvePress(const ScreenPackage&    screen,
                 if (covers(facing(node, controlPressArea(payload, node.bounds, part)), x, y)) {
                     return menuAction(node, *menu, part, pages);
                 }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (const auto* limit = std::get_if<LimitSpec>(&payload); limit != nullptr) {
+            // A track or an answer. Whether the answers are shown is the editor's to know. Anywhere else is not a press.
+            for (std::size_t part = 0; part < limitParts; ++part) {
+                if (!covers(controlPressArea(payload, node.bounds, part), x, y)) {
+                    continue;
+                }
+                if (part >= 2) {
+                    return actionOf(node, part, std::nullopt, selections);
+                }
+                const LimitSide side = part == 1 ? LimitSide::High : LimitSide::Low;
+                return actionOf(node, part, rangeValueAt(limitRange(*limit), limitBand(node.bounds, side), 0, x, y), selections);
             }
             return std::optional<PressAction>{};
         }

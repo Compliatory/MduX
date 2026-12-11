@@ -34,6 +34,7 @@ import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.confirm;
+import mdux.medui.limits;
 import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
@@ -138,6 +139,7 @@ struct OwnedScenario {
                     step.stateNode = s.stateNode;
                     step.hasBound  = s.hasBound;
                     step.bound     = s.bound;
+                    step.boundUpper = s.boundUpper;
                     break;
                 case ms::StepKind::Wait:
                     step.waitMs = s.waitMs;
@@ -178,6 +180,7 @@ struct OwnedScenario {
                         .mode          = s.expect.mode,
                         .source        = s.expect.source,
                         .value         = s.expect.value,
+                        .upper         = s.expect.upper,
                         .statField     = s.expect.statField,
                         .flag          = s.expect.flag
                     };
@@ -286,6 +289,10 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         // A quantity's entry is typed by input that names no part of it (#541): what it shows on a capture is the
         // entry's. The static gate checks every state of it.
         if (std::holds_alternative<ms::QuantitySpec>(node.payload)) {
+            return true;
+        }
+        // A limit's edit is worked from the keys too (#542), and shows a proposal rather than a bound value.
+        if (std::holds_alternative<ms::LimitSpec>(node.payload)) {
             return true;
         }
         // A date control (#489) shows only what the scenario bound: its words and digits are the scene's.

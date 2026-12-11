@@ -343,6 +343,13 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                      file,
                      std::format("the {} '{}' holds the QuantityInput '{}'", as == As::Frame ? "frame" : "modal layer", screen, node.id));
             }
+            // An edit of an alarm limit must not survive a navigation either (ADR-077).
+            if (std::holds_alternative<ms::LimitSpec>(node.payload) && as != As::Screen) {
+                fail(diagnostics,
+                     Code::LimitMisplaced,
+                     file,
+                     std::format("the {} '{}' holds the LimitEditor '{}'", as == As::Frame ? "frame" : "modal layer", screen, node.id));
+            }
             // A frame is shown with every screen, so nothing binds a drawer on it; a modal layer already takes every
             // press, and a drawer's own rule for a press outside it would contradict that (ADR-072).
             if (drawer != nullptr && as != As::Screen) {

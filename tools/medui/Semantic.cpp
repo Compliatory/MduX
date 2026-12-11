@@ -348,6 +348,20 @@ constexpr std::array rangeSliderFields{field("id", true, Identifier),
                                        field("position", false, Point),
                                        field("orientation", false, OrientationName)};
 
+// Paired alarm limits (#542, A2-DRAFT-E6). It writes two limits, so `requirement` is required.
+constexpr std::array limitEditorFields{field("id", true, Identifier),
+                                       field("width", true, Size),
+                                       field("height", true, Size),
+                                       field("low_source", true, String),
+                                       field("high_source", true, String),
+                                       field("requirement", true, String),
+                                       field("min", true, Quantity),
+                                       field("max", true, Quantity),
+                                       field("step", true, Quantity),
+                                       field("unit", true, UnitRef),
+                                       field("color", true, ColorToken),
+                                       field("position", false, Point)};
+
 // The selection controls (#486, A2-DRAFT-B3). Each writes device state, so `requirement` is required.
 constexpr std::array dropdownFields{field("id", true, Identifier),
                                     field("width", true, Size),
@@ -622,7 +636,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 64> componentRules{
+constexpr std::array<ComponentRule, 65> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -631,6 +645,7 @@ constexpr std::array<ComponentRule, 64> componentRules{
      {"CriticalButton", criticalButtonFields},
      {"ConfirmAction", confirmFields},
      {"QuantityInput", quantityInputFields},
+     {"LimitEditor", limitEditorFields},
      {"Button", buttonFields},
      {"VulkanViewport", viewportFields},
      {"SignalTrace", signalTraceFields},
@@ -1076,6 +1091,7 @@ public:
             analyzeNoticePlace(node, {}, notices);
         }
         analyzeQuantityKeypads(screen.nodes);
+        analyzeLimitPlacement(screen.nodes);
         if (std::ranges::any_of(screen.nodes, [](const ast::Node& node) { return holdsCriticalButton(node); })) {
             for (const ast::Node& node : screen.nodes) {
                 analyzeCriticalMotion(node);
@@ -1280,12 +1296,12 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 30> visibleAlways{
+        static constexpr std::array<std::string_view, 31> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
-            "ConfirmAction",  "QuantityInput"};
+            "ConfirmAction",  "QuantityInput", "LimitEditor"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -1652,8 +1668,14 @@ private:
     /// A range's bounds and step make a grid, all written with one number of fraction digits (#450,
     /// MDUX-X007). A missing or wrong-kind field is its own diagnostic.
     void analyzeRangeGrid(const ast::Node& node) {
-        if (!mdux::medui::rangeKindFromWire(node.component).has_value()) {
+        const bool limits = node.component == "LimitEditor";
+        if (!limits && !mdux::medui::rangeKindFromWire(node.component).has_value()) {
             return;
+        }
+        // A limit editor (#542) writes two limits, each to its own place.
+        if (const ast::Field* low = fieldFor(node, "low_source"), *high = fieldFor(node, "high_source");
+            limits && low != nullptr && high != nullptr && low->value != nullptr && high->value != nullptr && low->value->text == high->value->text) {
+            report(Code::RangeInconsistent, high->value->position, "'low_source' and 'high_source' name the same value; each limit has its own");
         }
         std::array<const ast::Value*, 3>        written{};
         std::array<std::optional<ast::Quantity>, 3> read{};
@@ -1742,6 +1764,22 @@ private:
             if (softMin.value.has_value() && softMax.value.has_value() && softMin.value->value > softMax.value->value) {
                 report(Code::RangeInconsistent, softMin.at, "'soft_min' is above 'soft_max'");
             }
+        }
+    }
+
+    /// A `LimitEditor` is on no dialog (MDUX-X053).
+    template <typename Nodes>
+    void analyzeLimitPlacement(const Nodes& roots) {
+        const auto visit = [&](const auto& self, const ast::Node& node, bool dialog) -> void {
+            if (node.component == "LimitEditor" && dialog) {
+                report(Code::LimitMisplaced, node.position, "'LimitEditor' is inside a Dialog, whose answer would close over an edit");
+            }
+            for (const ast::Node& child : node.children) {
+                self(self, child, dialog || node.component == "Dialog");
+            }
+        };
+        for (const auto& root : roots) {
+            visit(visit, root, false);
         }
     }
 

@@ -202,6 +202,8 @@ enum class SchemaError : std::uint8_t {
     QuantityInconsistent,   ///< a QuantityInput whose limits, template, unit and confirmation do not agree (#541)
     QuantityTooSmall,       ///< a QuantityInput's rectangle holds no word, value and answer row (#541)
     QuantityKeypad,         ///< a QuantityInput without exactly one fitting NumericKeypad (#541)
+    LimitInconsistent,      ///< a LimitEditor whose grid, rendering and unit do not agree (#542)
+    LimitTooSmall,          ///< a LimitEditor's rectangle holds no two tracks, status and answer row (#542)
     ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
@@ -413,6 +415,10 @@ enum class SchemaError : std::uint8_t {
             return "a QuantityInput is too small for its word, value and answers";
         case SchemaError::QuantityKeypad:
             return "a QuantityInput needs exactly one NumericKeypad offering the keys its template takes";
+        case SchemaError::LimitInconsistent:
+            return "a LimitEditor's grid, rendering and unit do not agree";
+        case SchemaError::LimitTooSmall:
+            return "a LimitEditor is too small for its two tracks, status row and answers";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -2470,6 +2476,159 @@ inline constexpr std::int32_t rangeStepWidth     = 32;  ///< a `Stepper`'s decre
         }
     }
     return true;
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+// Paired alarm limits (#542, ADR-077): a low and a high limit over one grid, edited one at a time and confirmed.
+// The grid, the track, the thumb and the keys are a horizontal `Slider`'s, taken through `limitRange()`; what is
+// this component's own is that the pair is ordered and that an edit is applied only by `mdux.medui.limits`.
+// ----------------------------------------------------------------------------------------------------------------
+
+/// One of the two limits. The order is the part order of the control: low is part 0.
+enum class LimitSide : std::uint8_t { Low, High };
+
+[[nodiscard]] constexpr std::string_view toWire(LimitSide side) noexcept {
+    return side == LimitSide::Low ? std::string_view{"low"} : std::string_view{"high"};
+}
+
+/**
+ * @brief A paired low and high alarm limit (#542, ADR-077).
+ *
+ * `minimum`, `maximum`, `step`, `fractionDigits` and `pattern` are a `RangeSpec`'s. Low is strictly below high, and
+ * the editor never moves one limit because of an edit to the other.
+ */
+struct LimitSpec {
+    std::string_view requirement{};  ///< required: the control writes an alarm limit
+    std::string_view lowSource{};
+    std::string_view highSource{};
+    std::string_view colorToken{};
+    std::int64_t     minimum{0};
+    std::int64_t     maximum{0};
+    std::int64_t     step{0};
+    std::uint8_t     fractionDigits{0};
+    std::string_view unitId{};
+    std::string_view pattern{};
+
+    [[nodiscard]] constexpr bool operator==(const LimitSpec&) const noexcept = default;
+};
+
+/// The grid and track of one limit, as the horizontal `Slider` it shares them with.
+[[nodiscard]] constexpr RangeSpec limitRange(const LimitSpec& spec) noexcept {
+    return RangeSpec{.kind           = RangeKind::Slider,
+                     .requirement    = spec.requirement,
+                     .source         = spec.lowSource,
+                     .colorToken     = spec.colorToken,
+                     .orientation    = Orientation::Horizontal,
+                     .minimum        = spec.minimum,
+                     .maximum        = spec.maximum,
+                     .step           = spec.step,
+                     .fractionDigits = spec.fractionDigits,
+                     .unitId         = spec.unitId,
+                     .pattern        = spec.pattern};
+}
+
+/// The parts of the control, in part order: the two limits, then the two answers of an edit.
+enum class LimitPart : std::uint8_t { Low, High, Cancel, Confirm };
+inline constexpr std::size_t limitParts = 4;
+
+/// The fixed words a `LimitEditor` shows. Every approved text package of a screen holding one carries them all.
+enum class LimitWord : std::uint8_t { Low, High, NewLow, NewHigh, Crossed, Cancel, Confirm };
+inline constexpr std::array<LimitWord, 7> limitWords{LimitWord::Low,     LimitWord::High,   LimitWord::NewLow,  LimitWord::NewHigh,
+                                                     LimitWord::Crossed, LimitWord::Cancel, LimitWord::Confirm};
+
+[[nodiscard]] constexpr std::string_view limitWordKey(LimitWord word) noexcept {
+    switch (word) {
+        case LimitWord::Low:     return "STR-LIMIT-LOW";
+        case LimitWord::High:    return "STR-LIMIT-HIGH";
+        case LimitWord::NewLow:  return "STR-LIMIT-NEW-LOW";
+        case LimitWord::NewHigh: return "STR-LIMIT-NEW-HIGH";
+        case LimitWord::Crossed: return "STR-LIMIT-CROSSED";
+        case LimitWord::Cancel:  return "STR-LIMIT-CANCEL";
+        case LimitWord::Confirm: return "STR-LIMIT-CONFIRM";
+    }
+    return {};
+}
+
+// The one internal arrangement: the high limit's band on top and the low one's below it (higher is up), a status row
+// for the value proposed or the refusal, and the answers of `QuantityInput` at the bottom.
+inline constexpr std::int32_t limitStatusHeight = 24;
+inline constexpr std::int32_t limitLeastBand    = 56;  ///< readout, gap, a 24px track and the two insets
+
+[[nodiscard]] constexpr std::int32_t limitBandHeight(NodeRect bounds) noexcept {
+    return (bounds.height - limitStatusHeight - quantityButtonHeight - 2 * quantityInset) / 2;
+}
+
+/// The whole area of one limit: its word, its value in force and its track.
+[[nodiscard]] constexpr NodeRect limitBand(NodeRect bounds, LimitSide side) noexcept {
+    const std::int32_t height = limitBandHeight(bounds);
+    return {.x = bounds.x, .y = bounds.y + (side == LimitSide::High ? 0 : height), .width = bounds.width, .height = height};
+}
+
+/// Where the limit's own word is, at the start of its readout row.
+[[nodiscard]] constexpr NodeRect limitLabel(const LimitSpec& spec, NodeRect bounds, LimitSide side) noexcept {
+    const NodeRect readout = rangeReadout(limitRange(spec), limitBand(bounds, side), 0);
+    return {.x = readout.x, .y = readout.y, .width = readout.width / 2, .height = readout.height};
+}
+
+/// Where the value in force is written, after the word.
+[[nodiscard]] constexpr NodeRect limitValue(const LimitSpec& spec, NodeRect bounds, LimitSide side) noexcept {
+    const NodeRect     readout = rangeReadout(limitRange(spec), limitBand(bounds, side), 0);
+    const std::int32_t from    = readout.width / 2 + rangeGap;
+    return {.x = readout.x + from, .y = readout.y, .width = readout.width - from, .height = readout.height};
+}
+
+[[nodiscard]] constexpr NodeRect limitTrack(const LimitSpec& spec, NodeRect bounds, LimitSide side) noexcept {
+    return rangeTrack(limitRange(spec), limitBand(bounds, side), 0);
+}
+
+[[nodiscard]] constexpr NodeRect limitThumb(const LimitSpec& spec, NodeRect bounds, LimitSide side, std::int64_t value) noexcept {
+    return rangeThumb(limitRange(spec), limitBand(bounds, side), 0, spec.step > 0 ? (value - spec.minimum) / spec.step : 0);
+}
+
+/// The status row below the two bands.
+[[nodiscard]] constexpr NodeRect limitStatus(NodeRect bounds) noexcept {
+    return {.x = bounds.x + quantityInset, .y = bounds.y + 2 * limitBandHeight(bounds), .width = bounds.width - 2 * quantityInset,
+            .height = limitStatusHeight};
+}
+
+/// The mark of a refusal, at the start of the status row.
+[[nodiscard]] constexpr NodeRect limitMark(NodeRect bounds) noexcept {
+    const NodeRect row = limitStatus(bounds);
+    return {.x = row.x, .y = row.y + (row.height - quantityMarkSide) / 2, .width = quantityMarkSide, .height = quantityMarkSide};
+}
+
+/// The refusal's words, after its mark.
+[[nodiscard]] constexpr NodeRect limitRefusalWord(NodeRect bounds) noexcept {
+    const NodeRect     row  = limitStatus(bounds);
+    const std::int32_t from = quantityMarkSide + quantityGap;
+    return {.x = row.x + from, .y = row.y, .width = row.width - from, .height = row.height};
+}
+
+/// The word naming what is proposed (`New high limit`).
+[[nodiscard]] constexpr NodeRect limitProposalWord(NodeRect bounds) noexcept {
+    const NodeRect row = limitStatus(bounds);
+    return {.x = row.x, .y = row.y, .width = row.width / 2, .height = row.height};
+}
+
+/// The proposed value with its unit, after that word.
+[[nodiscard]] constexpr NodeRect limitProposalValue(NodeRect bounds) noexcept {
+    const NodeRect     row  = limitStatus(bounds);
+    const std::int32_t from = row.width / 2 + rangeGap;
+    return {.x = row.x + from, .y = row.y, .width = row.width - from, .height = row.height};
+}
+
+/// Part `part` as the control draws it: a limit's band, or the face of an answer.
+[[nodiscard]] constexpr NodeRect limitPartArea(NodeRect bounds, std::size_t part) noexcept {
+    if (part < 2) {
+        return limitBand(bounds, part == 1 ? LimitSide::High : LimitSide::Low);
+    }
+    return part == 2 ? quantityCancelFace(bounds) : quantityConfirmFace(bounds);
+}
+
+/// Whether the node holds both tracks, with a pixel of travel per grid step, the status row and the answers.
+[[nodiscard]] constexpr bool limitFits(const LimitSpec& spec, NodeRect bounds) noexcept {
+    return limitBandHeight(bounds) >= limitLeastBand && quantityAnswerWidth(bounds) >= quantityLeastButton
+           && rangeFits(limitRange(spec), limitBand(bounds, LimitSide::Low));
 }
 
 /// Which of the three selection controls a `SelectionSpec` is (#486). `Unspecified` leads for
@@ -4999,7 +5158,8 @@ using NodePayload = std::variant<PanelSpec,
                                  DrawerSpec,
                                  ToastSpec,
                                  ConfirmSpec,
-                                 QuantitySpec>;
+                                 QuantitySpec,
+                                 LimitSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -5076,7 +5236,8 @@ struct FaceLook {
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
            && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
            && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
-           && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload);
+           && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload)
+           && !std::holds_alternative<LimitSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -5099,6 +5260,10 @@ struct FaceLook {
     // The value, then the two answers of its read-back (#541).
     if (std::holds_alternative<QuantitySpec>(payload)) {
         return 3U;
+    }
+    // The two limits, then the two answers of an edit (#542).
+    if (std::holds_alternative<LimitSpec>(payload)) {
+        return limitParts;
     }
     // Its options, two buttons and a face; which of them is shown depends on the view (#486).
     if (const auto* selection = std::get_if<SelectionSpec>(&payload)) {
@@ -5141,6 +5306,9 @@ struct FaceLook {
     }
     if (const auto* dialog = std::get_if<DialogSpec>(&payload)) {
         return dialogButton(*dialog, bounds, part);
+    }
+    if (std::holds_alternative<LimitSpec>(payload)) {
+        return limitPartArea(bounds, part);
     }
     // The value (a press only focuses the control), then cancel and confirm (#541).
     if (std::holds_alternative<QuantitySpec>(payload)) {
@@ -5222,6 +5390,10 @@ struct FaceLook {
     }
     if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr && range->kind != RangeKind::Stepper) {
         return rangeTrack(*range, bounds, part);
+    }
+    // A limit is pressed on its track only: a touch on the number changes nothing (#542).
+    if (const auto* limit = std::get_if<LimitSpec>(&payload); limit != nullptr && part < 2) {
+        return limitTrack(*limit, bounds, part == 1 ? LimitSide::High : LimitSide::Low);
     }
     return controlPart(payload, bounds, part);
 }
@@ -5397,6 +5569,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     if (std::holds_alternative<QuantitySpec>(node.payload)) {
         return "QuantityInput";
     }
+    if (std::holds_alternative<LimitSpec>(node.payload)) {
+        return "LimitEditor";
+    }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
     }
@@ -5475,7 +5650,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 38, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 39, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -5498,6 +5673,9 @@ static_assert(std::variant_size_v<NodePayload> == 38, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<QuantitySpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<LimitSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
@@ -6305,6 +6483,21 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<LimitSpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->lowSource, spec->highSource, spec->unitId}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        // Two limits that cannot differ are no pair, and a source written twice would make one limit.
+        if (!rangeGridConsistent(spec->minimum, spec->maximum, spec->step) || spec->lowSource == spec->highSource) {
+            return mdux::core::err(SchemaError::LimitInconsistent);
+        }
+        if (!rangePatternFits(limitRange(*spec))) {
+            return mdux::core::err(SchemaError::RangePatternMalformed);
+        }
+        return requireColor(spec->colorToken);
+    }
     if (const auto* spec = std::get_if<QuantitySpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->templateId, spec->source, spec->unitId}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -6637,7 +6830,7 @@ template <typename Member>
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
            || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
-           || std::holds_alternative<QuantitySpec>(payload);
+           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<LimitSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -6956,6 +7149,9 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
         if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr && !dialogFits(*dialog, node.bounds)) {
             return err(SchemaError::DialogTooSmall);
+        }
+        if (const auto* limit = std::get_if<LimitSpec>(&payload); limit != nullptr && !limitFits(*limit, node.bounds)) {
+            return err(SchemaError::LimitTooSmall);
         }
         if (const auto* quantity = std::get_if<QuantitySpec>(&payload); quantity != nullptr) {
             if (!quantityFits(node.bounds)) {

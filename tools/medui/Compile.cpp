@@ -207,6 +207,16 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
                 }
             }
             here = header + run(ms::quantityWordKey(ms::QuantityWord::Cancel)) + run(ms::quantityWordKey(ms::QuantityWord::Confirm));
+        } else if (std::holds_alternative<ms::LimitSpec>(node.payload)) {
+            // The two limits' words, one word in the status row, and the two answers of an edit.
+            std::size_t status = 0;
+            for (const ms::LimitWord which : {ms::LimitWord::NewLow, ms::LimitWord::NewHigh, ms::LimitWord::Crossed}) {
+                status = std::max(status, run(ms::limitWordKey(which)));
+            }
+            here = status;
+            for (const ms::LimitWord which : {ms::LimitWord::Low, ms::LimitWord::High, ms::LimitWord::Cancel, ms::LimitWord::Confirm}) {
+                here += run(ms::limitWordKey(which));
+            }
         } else if (const auto* icon = std::get_if<ms::IconButtonSpec>(&node.payload)) {
             here = run(icon->labelKey);
         } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
@@ -2174,7 +2184,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     const bool hasRange = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return ms::rangeKindFromWire(node.component).has_value();
+        return ms::rangeKindFromWire(node.component).has_value() || node.component == "LimitEditor";
     });
     const bool templateHasUnit = std::ranges::any_of(recipe.numericTemplates, [](const NumericTemplate& rule) {
         return !rule.unit.empty();
@@ -2580,7 +2590,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         std::vector<std::string> strict = safetyCriticalNodes(layout);
         for (const ms::CompiledNode& node : package.nodes) {
             // A therapy quantity is read back and answered at the safety-critical minimum (ADR-076).
-            if (ms::isCriticalControl(node.payload) || std::holds_alternative<ms::QuantitySpec>(node.payload)) {
+            if (ms::isCriticalControl(node.payload) || std::holds_alternative<ms::QuantitySpec>(node.payload)
+                || std::holds_alternative<ms::LimitSpec>(node.payload)) {
                 strict.emplace_back(node.id);
             }
         }

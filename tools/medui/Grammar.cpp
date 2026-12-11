@@ -918,7 +918,11 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 81> stateCarriers{
+constexpr std::string_view limitMarkText = "each limit has its own word, place and thumb; a proposal is an outlined thumb beside the filled one "
+                                          "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
+                                          "(ADR-077)";
+
+constexpr std::array<StateCarrier, 83> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -980,6 +984,8 @@ constexpr std::array<StateCarrier, 81> stateCarriers{
      {"Stepper", interaction, "shape", markCheck},
      {"RangeSlider", ownValue, "shape", rangeMark},
      {"RangeSlider", interaction, "shape", markCheck},
+     {"LimitEditor", ownValue, "shape", limitMarkText},
+     {"LimitEditor", interaction, "shape", markCheck},
      {"CriticalButton", interaction, "shape", markCheck},
      {"ConfirmAction", interaction, "shape", markCheck},
      {"QuantityInput", ownValue, "keyed-text", "MDUX-X050: no two of its fixed words draw the same text in any approved locale (ADR-076)"},
@@ -1020,7 +1026,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 64> qualityApplicability{
+constexpr std::array<QualityApplicability, 65> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1081,6 +1087,7 @@ constexpr std::array<QualityApplicability, 64> qualityApplicability{
     {"Slider", "excluded", rangeControl},
     {"Stepper", "excluded", rangeControl},
     {"RangeSlider", "excluded", rangeControl},
+    {"LimitEditor", "excluded", rangeControl},
     {"TextInput", "excluded", entryControl},
     {"TextArea", "excluded", entryControl},
     {"DatePicker", "excluded", entryControl},

@@ -400,6 +400,87 @@
     {
       "dataQuality": {
         "applicability": "excluded",
+        "reason": "a value in doubt is left unbound (ADR-038 decision 9)"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "low_source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "high_source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "max",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "step",
+          "required": true
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "LimitEditor",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "each limit has its own word, place and thumb; a proposal is an outlined thumb beside the filled one and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 (ADR-077)",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "dataQuality": {
+        "applicability": "excluded",
         "reason": "shows no bound value: it is operated, and its states are InteractionState"
       },
       "fields": [
@@ -4714,6 +4795,20 @@
       "fixHint": "put it on a screen of its own: an entry must not survive a navigation or be taken beneath a layer. A local extension of this compiler (ADR-076), not part of the shared contract",
       "severity": "error",
       "summary": "a QuantityInput is on a product's frame screen, a modal layer or a Dialog"
+    },
+    {
+      "code": "MDUX-X052",
+      "contract": "local-extension",
+      "fixHint": "give STR-LIMIT-LOW, -HIGH, -NEW-LOW, -NEW-HIGH, -CROSSED, -CANCEL and -CONFIRM each their own text: the two limits are told apart by their words and positions, never by colour (ADR-034). A local extension of this compiler (ADR-077), not part of the shared contract",
+      "severity": "error",
+      "summary": "two of the words a LimitEditor shows draw the same text in a bound locale"
+    },
+    {
+      "code": "MDUX-X053",
+      "contract": "local-extension",
+      "fixHint": "put it on a screen of its own: an edit of an alarm limit must not survive a navigation or be taken beneath a layer. A local extension of this compiler (ADR-077), not part of the shared contract",
+      "severity": "error",
+      "summary": "a LimitEditor is on a product's frame screen, a modal layer or a Dialog"
     }
   ],
   "fieldDomains": [

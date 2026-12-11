@@ -443,6 +443,33 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                       .colorToken  = name("color"),
                                       .onPress     = systemEvent("on_press")};
     }
+    if (resolved.component == "LimitEditor") {
+        const auto quantity = [&](std::string_view field) {
+            const ast::Field* found = fieldFor(source, field);
+            const auto        read  = found != nullptr && found->value != nullptr ? ast::quantityOf(*found->value) : std::nullopt;
+            if (!read.has_value()) {
+                throw std::logic_error(std::format("field '{}' on {} does not hold a quantity: semantic analysis is a required gate", field, source.component));
+            }
+            return *read;
+        };
+        const std::string_view unitId = textOf(source, "unit");
+        const auto             unit   = std::ranges::find(units, unitId, &mdux::tools::unitbake::Unit::id);
+        if (unit == units.end()) {
+            throw std::logic_error(std::format("unit '{}' of '{}' is not in the table: resolution is a required gate", unitId, resolved.id));
+        }
+        const ast::Quantity minimum = quantity("min");
+        const ast::Quantity maximum = quantity("max");
+        return ms::LimitSpec{.requirement    = name("requirement"),
+                             .lowSource      = name("low_source"),
+                             .highSource     = name("high_source"),
+                             .colorToken     = name("color"),
+                             .minimum        = minimum.value,
+                             .maximum        = maximum.value,
+                             .step           = quantity("step").value,
+                             .fractionDigits = minimum.fractionDigits,
+                             .unitId         = document.intern(unit->id),
+                             .pattern        = document.intern(ast::rangePattern(minimum.value, maximum.value, minimum.fractionDigits, unit->symbol))};
+    }
     if (resolved.component == "QuantityInput") {
         const std::string_view templateId = name("template");
         const auto             rule       = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name);
@@ -1397,6 +1424,17 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "step", json::Value::integer(range->step));
         putName(spec, "unitId", range->unitId);
         putName(spec, "wrap", ms::toWire(range->wrap));
+    } else if (const auto* limit = std::get_if<ms::LimitSpec>(&payload)) {
+        putName(spec, "colorToken", limit->colorToken);
+        put(spec, "fractionDigits", json::Value::unsignedInteger(limit->fractionDigits));
+        putName(spec, "highSource", limit->highSource);
+        putName(spec, "lowSource", limit->lowSource);
+        put(spec, "maximum", json::Value::integer(limit->maximum));
+        put(spec, "minimum", json::Value::integer(limit->minimum));
+        putName(spec, "pattern", limit->pattern);
+        putName(spec, "requirement", limit->requirement);
+        put(spec, "step", json::Value::integer(limit->step));
+        putName(spec, "unitId", limit->unitId);
     } else if (const auto* table = std::get_if<ms::TableSpec>(&payload)) {
         putName(spec, "colorToken", table->colorToken);
         put(spec, "columnKeys", writeNames(table->columnKeys));
@@ -2710,6 +2748,40 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .source      = *source,
                                 .messageKeys = document.internList(*messageKeys),
                                 .maxRows     = static_cast<std::uint8_t>(*maxRows)};
+        return true;
+    }
+    if (kind == "LimitEditor") {
+        static constexpr std::array<std::string_view, 10> limitMembers{
+            "colorToken", "fractionDigits", "highSource", "lowSource", "maximum", "minimum", "pattern", "requirement", "step", "unitId"};
+        if (!expectObject(*spec, where, limitMembers, sink)) {
+            return false;
+        }
+        const auto colorToken  = name("colorToken");
+        const auto highSource  = name("highSource");
+        const auto lowSource   = name("lowSource");
+        const auto pattern     = name("pattern");
+        const auto requirement = name("requirement");
+        const auto unitId      = name("unitId");
+        const auto fraction    = readInteger(*spec, "fractionDigits", where, sink);
+        const auto maximum     = readInteger(*spec, "maximum", where, sink);
+        const auto minimum     = readInteger(*spec, "minimum", where, sink);
+        const auto step        = readInteger(*spec, "step", where, sink);
+        if (!colorToken || !highSource || !lowSource || !pattern || !requirement || !unitId || !fraction || !maximum || !minimum || !step) {
+            return false;
+        }
+        if (*fraction < 0 || *fraction > 9) {
+            return sink.fail(memberWrong, std::format("{} member 'fractionDigits' is not 0 to 9", where));
+        }
+        payload = ms::LimitSpec{.requirement    = *requirement,
+                                .lowSource      = *lowSource,
+                                .highSource     = *highSource,
+                                .colorToken     = *colorToken,
+                                .minimum        = *minimum,
+                                .maximum        = *maximum,
+                                .step           = *step,
+                                .fractionDigits = static_cast<std::uint8_t>(*fraction),
+                                .unitId         = *unitId,
+                                .pattern        = *pattern};
         return true;
     }
     if (kind == "QuantityInput") {

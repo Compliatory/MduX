@@ -1,0 +1,476 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-11
+//
+// MduX — mdux.medui.limits
+// Role: Editing one of a pair of alarm limits: a proposed grid value, refused where it would meet or cross the other,
+//       and the one commit a confirmed proposal yields (#542).
+// Zone: governed | Alloc: none | Throws: never
+// Compliance: ADR-004 Trust zones in C++ (governed zone: std only)
+// Compliance: ADR-018 Bounded input and update order (time is injected, never read)
+// Compliance: ADR-058 Deterministic animation
+// Compliance: ADR-077 Paired alarm limits
+// LLM: Read ADR-077 first. Only `LimitEntry` turns a gesture into a `LimitCommit`, only for a proposal that was
+//      confirmed by a separate action, and every doubt cancels. The partner limit is never moved and nothing is
+//      clamped: a request that would meet or cross it is refused. No view into host storage is kept between calls.
+
+export module mdux.medui.limits;
+
+import std;
+import mdux.core.result;
+import mdux.core.units;
+import mdux.medui.input;
+import mdux.medui.quantity;
+import mdux.medui.schema;
+export import mdux.medui.screen;
+
+export namespace mdux::medui {
+
+/// The least injected time between the proposal last changing and the press that confirms it: a press sooner is
+/// taken for a bouncing contact or a double press. The figure of `QuantityInput`, and provisional.
+inline constexpr std::uint64_t minLimitConfirmGapMs = minQuantityConfirmGapMs;
+/// An edit nobody touches for this long is abandoned. Provisional.
+inline constexpr std::uint64_t limitIdleTimeoutMs = quantityIdleTimeoutMs;
+
+/**
+ * @brief What an edit was started under. Any difference at a later call cancels it.
+ *
+ * `screen` is the screen shown and `layer` the modal layer over it, empty for none. `moving` is `motionRunning()`.
+ * `values` are the pairs in force, as bound for the frame: a limit that changes under an edit, either one, cancels
+ * it. `locale` is the bound text package's.
+ */
+struct LimitContext {
+    std::string_view           screen{};
+    std::string_view           layer{};
+    bool                       moving{false};
+    std::uint64_t              nowMs{0};
+    std::string_view           locale{};
+    std::span<const LimitSlot> values{};
+};
+
+/// A confirmed limit, and the only way one leaves the library. It changes one limit; `partner` is the other, which
+/// stays as it is. `sequence` is the host's to set.
+struct LimitCommit {
+    std::string_view nodeId{};
+    std::string_view source{};       ///< the changed limit's own source
+    std::string_view requirement{};
+    std::string_view unitId{};
+    LimitSide        side{LimitSide::Low};
+    std::int64_t     value{0};       ///< fixed point, with `fractionDigits` decimals
+    std::int64_t     previous{0};    ///< the value this replaces
+    std::int64_t     partner{0};
+    std::uint8_t     fractionDigits{0};
+    std::uint64_t    sequence{0};
+
+    [[nodiscard]] constexpr bool operator==(const LimitCommit&) const noexcept = default;
+};
+
+/**
+ * @brief Works one edit of one limit at a time (ADR-077).
+ *
+ * A press on a `LimitEditor` carries no value to apply (`resolvePress()`). The host hands presses, keys and encoder
+ * turns here with injected time, and applies a limit only from the `LimitCommit` returned. `view()` is what
+ * `render()` draws. `ineligible` is the host's list of disabled node ids; `part` is the focused limit, 0 low and
+ * 1 high, as `KeyboardOperator::focusedOption()` gives it.
+ */
+class LimitEntry {
+public:
+    using Ineligible = std::span<const std::string_view>;
+
+    /// A primary pointer press that resolved to `under` on `owner`. On a track it starts, or moves, the edit of that
+    /// limit; an edit of the other limit is abandoned. A press on anything else abandons the edit.
+    void pointerDown(const ScreenPackage&              owner,
+                     const std::optional<PressAction>& under,
+                     const LimitContext&               context,
+                     Ineligible                        ineligible = {}) noexcept {
+        guard(context, ineligible);
+        press_ = Press::None;
+        if (under.has_value() && under->limit.has_value() && (under->limit->part == LimitPart::Low || under->limit->part == LimitPart::High)) {
+            const LimitSide side = under->limit->part == LimitPart::High ? LimitSide::High : LimitSide::Low;
+            if (!open(owner, under->nodeId, side, context, ineligible)) {
+                cancel();
+                return;
+            }
+            press_ = Press::Drag;
+            propose(under->limit->at, context.nowMs, true);
+            return;
+        }
+        if (!editing_) {
+            return;
+        }
+        if (owner.id != screenId_ || !under.has_value() || under->nodeId != nodeId_ || !under->limit.has_value()) {
+            cancel();
+            return;
+        }
+        arm(under->limit->part == LimitPart::Cancel    ? Press::PointerCancel
+            : under->limit->part == LimitPart::Confirm ? Press::PointerConfirm
+                                                       : Press::None,
+            context.nowMs);
+    }
+
+    /// The pointer moved over what `under` resolves to. A drag follows its own track only; leaving an answer
+    /// abandons that press, not the edit.
+    void pointerMove(const std::optional<PressAction>& under, const LimitContext& context, Ineligible ineligible = {}) noexcept {
+        guard(context, ineligible);
+        if (press_ == Press::Drag && onTrack(under)) {
+            propose(under->limit->at, context.nowMs, true);
+        } else if ((press_ == Press::PointerCancel || press_ == Press::PointerConfirm) && !over(under, press_)) {
+            press_ = Press::None;
+        }
+    }
+
+    /// The primary pointer was released over what `under` resolves to. A drag released off its track is abandoned.
+    [[nodiscard]] std::optional<LimitCommit>
+    pointerUp(const std::optional<PressAction>& under, const LimitContext& context, Ineligible ineligible = {}) noexcept {
+        guard(context, ineligible);
+        const Press pressed = std::exchange(press_, Press::None);
+        if (pressed == Press::Drag) {
+            if (onTrack(under)) {
+                propose(under->limit->at, context.nowMs, true);
+            } else {
+                cancel();
+            }
+            return std::nullopt;
+        }
+        if ((pressed != Press::PointerCancel && pressed != Press::PointerConfirm) || !over(under, pressed)) {
+            return std::nullopt;
+        }
+        if (pressed == Press::PointerCancel) {
+            cancel();
+            return std::nullopt;
+        }
+        return commit();
+    }
+
+    /// The commit key went down with the keyboard focus on part `part` of `focused` (empty for none). It starts the
+    /// press that opens an edit of that limit, or, in an edit, the confirming press. Auto-repeat is the host's to drop.
+    void keyDown(const ScreenPackage& owner,
+                 std::string_view     focused,
+                 std::uint32_t        part,
+                 const LimitContext&  context,
+                 Ineligible           ineligible = {}) noexcept {
+        guard(context, ineligible);
+        press_ = Press::None;
+        if (specOf(owner, focused) == nullptr || part > 1) {
+            return;
+        }
+        const LimitSide side = part == 1 ? LimitSide::High : LimitSide::Low;
+        if (editing_ && focused == nodeId_ && owner.id == screenId_ && side == side_) {
+            arm(Press::KeyConfirm, context.nowMs);
+            return;
+        }
+        cancel();
+        press_   = Press::KeyOpen;
+        pending_ = owner.find(focused)->id;
+        side_    = side;
+    }
+
+    /// The commit key came up and the keyboard confirms part `part` of `confirmedNode`: empty where it confirms
+    /// nothing. Confirming an unchanged proposal closes the edit and commits nothing.
+    [[nodiscard]] std::optional<LimitCommit> keyUp(const ScreenPackage& owner,
+                                                   std::string_view     confirmedNode,
+                                                   std::uint32_t        part,
+                                                   const LimitContext&  context,
+                                                   Ineligible           ineligible = {}) noexcept {
+        guard(context, ineligible);
+        const Press pressed = std::exchange(press_, Press::None);
+        const LimitSide side = part == 1 ? LimitSide::High : LimitSide::Low;
+        if (part > 1 || side != side_) {
+            return std::nullopt;
+        }
+        if (pressed == Press::KeyOpen && confirmedNode == pending_) {
+            static_cast<void>(open(owner, confirmedNode, side, context, ineligible));
+            return std::nullopt;
+        }
+        if (pressed != Press::KeyConfirm || confirmedNode != nodeId_) {
+            return std::nullopt;
+        }
+        if (!crossed_ && proposed_ == held()) {
+            cancel();
+            return std::nullopt;
+        }
+        return commit();
+    }
+
+    /// A caret, direction, `Back` or `Cancel` key while the focus is on part `part` of `focused`. True when the edit
+    /// consumed it, so that the host does not also move the focus. Left and down step down, right and up step up,
+    /// `CaretHome` and `CaretEnd` go to an end of the range; each is refused where it would meet or cross the partner.
+    [[nodiscard]] bool step(const ScreenPackage&   owner,
+                            std::string_view       focused,
+                            std::uint32_t          part,
+                            const KeyEvent&        event,
+                            const LimitContext&    context,
+                            Ineligible             ineligible = {}) noexcept {
+        guard(context, ineligible);
+        if (!worked(owner, focused, part)) {
+            return false;
+        }
+        KeyEvent mapped = event;
+        switch (event.key) {
+            case KeyCode::Back:
+            case KeyCode::Cancel:
+                if (event.kind == KeyKind::Down) {
+                    cancel();
+                }
+                return true;
+            case KeyCode::DirectionUp:
+            case KeyCode::DirectionRight: mapped.key = KeyCode::CaretRight; break;
+            case KeyCode::DirectionDown:
+            case KeyCode::DirectionLeft:  mapped.key = KeyCode::CaretLeft; break;
+            case KeyCode::CaretLeft:
+            case KeyCode::CaretRight:
+            case KeyCode::CaretHome:
+            case KeyCode::CaretEnd:       break;
+            default:                      return false;
+        }
+        press_ = Press::None;
+        // From the proposal. A step past an end of the range changes nothing, as on a slider.
+        if (const auto asked = rangeKey(limitRange(spec_), proposed_, mapped); asked.has_value() && asked->has_value()) {
+            propose(**asked, context.nowMs, false);
+        }
+        return true;
+    }
+
+    /// An encoder turn while the focus is on part `part` of `focused`. True when the edit consumed it.
+    [[nodiscard]] bool rotate(const ScreenPackage& owner,
+                              std::string_view     focused,
+                              std::uint32_t        part,
+                              const RotaryEvent&   event,
+                              const LimitContext&  context,
+                              Ineligible           ineligible = {}) noexcept {
+        guard(context, ineligible);
+        if (!worked(owner, focused, part)) {
+            return false;
+        }
+        press_ = Press::None;
+        if (event.kind == RotaryKind::Turn) {
+            const std::int64_t asked = event.detents;
+            const std::int64_t count = std::min<std::int64_t>(asked < 0 ? -asked : asked, maxDetentsPerBatch);
+            const KeyEvent     key{.kind = KeyKind::Down, .key = asked < 0 ? KeyCode::CaretLeft : KeyCode::CaretRight};
+            for (std::int64_t detent = 0; detent < count; ++detent) {
+                const auto next = rangeKey(limitRange(spec_), proposed_, key);
+                if (!next.has_value() || !next->has_value()) {
+                    break;
+                }
+                propose(**next, context.nowMs, false);
+                if (crossed_) {
+                    break;
+                }
+            }
+        }
+        return true;
+    }
+
+    /// Call once a frame with the current context, so that a stale edit is not shown.
+    void observe(const LimitContext& context, Ineligible ineligible = {}) noexcept {
+        guard(context, ineligible);
+    }
+
+    /// Keyboard focus is now on part `part` of `focused`, empty for none. Focus moving elsewhere, the other limit
+    /// included, abandons the edit; losing it abandons a key press.
+    void focusChanged(std::string_view focused, std::uint32_t part) noexcept {
+        if (focused.empty()) {
+            if (press_ == Press::KeyOpen || press_ == Press::KeyConfirm) {
+                press_ = Press::None;
+            }
+        } else if (editing_ && (focused != nodeId_ || part != static_cast<std::uint32_t>(side_))) {
+            cancel();
+        }
+    }
+
+    /// Abandons the edit: `Cancel`, `Back`, a cancelled pointer, a dropped batch, focus lost by the host, a storage
+    /// rebuild. Always safe to call; nothing is committed and neither limit changes.
+    void cancel() noexcept {
+        editing_  = false;
+        crossed_  = false;
+        press_    = Press::None;
+        proposed_ = 0;
+        low_      = 0;
+        high_     = 0;
+        spec_     = {};
+        nodeId_   = {};
+        screenId_ = {};
+        pending_  = {};
+        locale_.fill('\0');
+        localeLength_ = 0;
+    }
+
+    /// The node being edited, empty for none.
+    [[nodiscard]] std::string_view node() const noexcept {
+        return nodeId_;
+    }
+
+    /// What the next frame draws.
+    [[nodiscard]] LimitView view() const noexcept {
+        if (!editing_) {
+            return {};
+        }
+        return {.screenId = screenId_, .nodeId = nodeId_, .side = side_, .editing = true, .crossed = crossed_, .proposed = proposed_};
+    }
+
+private:
+    enum class Press : std::uint8_t { None, Drag, PointerCancel, PointerConfirm, KeyOpen, KeyConfirm };
+
+    [[nodiscard]] static const LimitSpec* specOf(const ScreenPackage& owner, std::string_view nodeId) noexcept {
+        const CompiledNode* const node = nodeId.empty() ? nullptr : owner.find(nodeId);
+        return node == nullptr ? nullptr : std::get_if<LimitSpec>(&node->payload);
+    }
+
+    [[nodiscard]] static const LimitSlot* pairOf(const LimitContext& context, std::string_view nodeId) noexcept {
+        for (const LimitSlot& slot : context.values) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] std::string_view locale() const noexcept {
+        return {locale_.data(), localeLength_};
+    }
+
+    [[nodiscard]] std::int64_t held() const noexcept {
+        return side_ == LimitSide::Low ? low_ : high_;
+    }
+
+    [[nodiscard]] bool worked(const ScreenPackage& owner, std::string_view nodeId, std::uint32_t part) const noexcept {
+        return editing_ && !nodeId.empty() && nodeId == nodeId_ && owner.id == screenId_ && part == static_cast<std::uint32_t>(side_);
+    }
+
+    [[nodiscard]] bool onTrack(const std::optional<PressAction>& under) const noexcept {
+        return editing_ && under.has_value() && under->nodeId == nodeId_ && under->limit.has_value()
+               && under->limit->part == (side_ == LimitSide::High ? LimitPart::High : LimitPart::Low);
+    }
+
+    [[nodiscard]] bool over(const std::optional<PressAction>& under, Press pressed) const noexcept {
+        const LimitPart part = pressed == Press::PointerCancel ? LimitPart::Cancel : LimitPart::Confirm;
+        return under.has_value() && under->nodeId == nodeId_ && under->limit.has_value() && under->limit->part == part;
+    }
+
+    /// An edit of `side` of `nodeId`: the one under way, or a new one. An edit starts only on an editor on display,
+    /// holding a pair it can show: its screen is the one shown, with no modal layer over it (it is never on a layer
+    /// or a frame, `MDUX-X053`, and only critical controls answer beneath a layer).
+    [[nodiscard]] bool open(const ScreenPackage& owner,
+                            std::string_view     nodeId,
+                            LimitSide            side,
+                            const LimitContext&  context,
+                            Ineligible           ineligible) noexcept {
+        if (editing_ && nodeId == nodeId_ && owner.id == screenId_ && side == side_) {
+            lastInputMs_ = context.nowMs;
+            return true;
+        }
+        const LimitSpec* const spec = specOf(owner, nodeId);
+        const LimitSlot* const slot = pairOf(context, nodeId);
+        if (spec == nullptr || slot == nullptr || context.screen != owner.id || !context.layer.empty() || context.moving
+            || std::ranges::contains(ineligible, nodeId) || context.locale.size() > locale_.size()
+            || !checkLimitPair(*spec, slot->low, slot->high).has_value()) {
+            return false;
+        }
+        cancel();
+        editing_  = true;
+        spec_     = *spec;
+        screenId_ = owner.id;
+        nodeId_   = owner.find(nodeId)->id;
+        side_     = side;
+        low_      = slot->low;
+        high_     = slot->high;
+        proposed_ = held();
+        std::ranges::copy(context.locale, locale_.begin());
+        localeLength_ = context.locale.size();
+        stagedMs_     = context.nowMs;
+        lastInputMs_  = context.nowMs;
+        return true;
+    }
+
+    /// Takes `value` as the proposal, or refuses it where it would meet or cross the partner. A refused drag proposes
+    /// nothing; a refused step leaves the proposal where it was. Nothing can be confirmed while refused.
+    void propose(std::int64_t value, std::uint64_t nowMs, bool dragged) noexcept {
+        const std::int64_t partner  = side_ == LimitSide::Low ? high_ : low_;
+        const auto         accepted = proposeLimit(spec_, side_, partner, value);
+        lastInputMs_ = nowMs;
+        if (accepted.has_value()) {
+            if (crossed_ || *accepted != proposed_) {
+                stagedMs_ = nowMs;
+            }
+            proposed_ = *accepted;
+            crossed_  = false;
+            return;
+        }
+        if (accepted.error() != ScreenError::LimitsNotOrdered) {
+            cancel();  // a value no track or key gives: refuse the edit rather than guess
+            return;
+        }
+        crossed_  = true;
+        stagedMs_ = nowMs;
+        if (dragged) {
+            proposed_ = held();
+        }
+    }
+
+    /// Cancels what no longer stands: another screen or locale, a layer, a transition, a clock gone back, a disabled
+    /// control, an edit left alone too long, or either limit moved under it.
+    void guard(const LimitContext& context, Ineligible ineligible) noexcept {
+        bool stale = false;
+        if (editing_) {
+            const LimitSlot* const slot = pairOf(context, nodeId_);
+            stale = context.screen != screenId_ || !context.layer.empty() || context.moving || context.nowMs < lastMs_
+                    || context.locale != locale() || std::ranges::contains(ineligible, nodeId_)
+                    || context.nowMs - lastInputMs_ >= limitIdleTimeoutMs || slot == nullptr || slot->low != low_ || slot->high != high_;
+        }
+        if (stale) {
+            cancel();
+        }
+        lastMs_ = context.nowMs;
+    }
+
+    /// Starts the press of an answer. A confirming press too soon after the proposal changed is a bounce or a double
+    /// press: it starts nothing and restarts the gap, so that chatter never confirms.
+    void arm(Press press, std::uint64_t nowMs) noexcept {
+        lastInputMs_ = nowMs;
+        if (press != Press::PointerCancel && press != Press::None && nowMs < stagedMs_ + minLimitConfirmGapMs) {
+            stagedMs_ = nowMs;
+            return;
+        }
+        press_ = press;
+    }
+
+    [[nodiscard]] std::optional<LimitCommit> commit() noexcept {
+        if (!editing_ || crossed_ || proposed_ == held()) {
+            return std::nullopt;
+        }
+        const std::int64_t partner = side_ == LimitSide::Low ? high_ : low_;
+        if (!proposeLimit(spec_, side_, partner, proposed_).has_value()) {
+            return std::nullopt;
+        }
+        const LimitCommit result{.nodeId         = nodeId_,
+                                 .source         = side_ == LimitSide::Low ? spec_.lowSource : spec_.highSource,
+                                 .requirement    = spec_.requirement,
+                                 .unitId         = spec_.unitId,
+                                 .side           = side_,
+                                 .value          = proposed_,
+                                 .previous       = held(),
+                                 .partner        = partner,
+                                 .fractionDigits = spec_.fractionDigits};
+        cancel();
+        return result;
+    }
+
+    bool                      editing_{false};
+    bool                      crossed_{false};
+    Press                     press_{Press::None};
+    LimitSide                 side_{LimitSide::Low};
+    LimitSpec                 spec_{};
+    std::string_view          screenId_{};
+    std::string_view          nodeId_{};
+    std::string_view          pending_{};  ///< the editor a key press is opening, in the package's storage
+    std::int64_t              proposed_{0};
+    std::int64_t              low_{0};     ///< the pair in force when the edit began
+    std::int64_t              high_{0};
+    std::array<char, 35>      locale_{};
+    std::size_t               localeLength_{0};
+    std::uint64_t             lastMs_{0};
+    std::uint64_t             lastInputMs_{0};
+    std::uint64_t             stagedMs_{0};
+};
+
+}  // namespace mdux::medui

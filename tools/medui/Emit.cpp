@@ -729,6 +729,18 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             out  += std::format("{}.timeoutMs = {}", first ? "" : ", ", confirm->timeoutMs);
             first = false;
         }
+    } else if (const auto* limit = std::get_if<ms::LimitSpec>(&node.payload)) {
+        out = "mdux::medui::LimitSpec{";
+        appendName(out, first, "requirement", limit->requirement);
+        appendName(out, first, "lowSource", limit->lowSource);
+        appendName(out, first, "highSource", limit->highSource);
+        appendName(out, first, "colorToken", limit->colorToken);
+        appendNumber(out, first, "minimum", limit->minimum);
+        appendNumber(out, first, "maximum", limit->maximum);
+        appendNumber(out, first, "step", limit->step);
+        appendNumber(out, first, "fractionDigits", limit->fractionDigits);
+        appendName(out, first, "unitId", limit->unitId);
+        appendName(out, first, "pattern", limit->pattern);
     } else if (const auto* quantity = std::get_if<ms::QuantitySpec>(&node.payload)) {
         out = "mdux::medui::QuantitySpec{";
         appendName(out, first, "requirement", quantity->requirement);

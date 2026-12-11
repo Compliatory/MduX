@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 82> table{
+constexpr std::array<CodeInfo, 84> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -477,7 +477,19 @@ constexpr std::array<CodeInfo, 82> table{
          Severity::Error,
          "a QuantityInput is on a product's frame screen, a modal layer or a Dialog",
          "put it on a screen of its own: an entry must not survive a navigation or be taken beneath a layer. A local extension of this compiler "
-         "(ADR-076), not part of the shared contract"}
+         "(ADR-076), not part of the shared contract"},
+     {Code::LimitWordsNotDistinct,
+         "MDUX-X052",
+         Severity::Error,
+         "two of the words a LimitEditor shows draw the same text in a bound locale",
+         "give STR-LIMIT-LOW, -HIGH, -NEW-LOW, -NEW-HIGH, -CROSSED, -CANCEL and -CONFIRM each their own text: the two limits are told apart by "
+         "their words and positions, never by colour (ADR-034). A local extension of this compiler (ADR-077), not part of the shared contract"},
+     {Code::LimitMisplaced,
+         "MDUX-X053",
+         Severity::Error,
+         "a LimitEditor is on a product's frame screen, a modal layer or a Dialog",
+         "put it on a screen of its own: an edit of an alarm limit must not survive a navigation or be taken beneath a layer. A local extension "
+         "of this compiler (ADR-077), not part of the shared contract"}
      }
 };
 

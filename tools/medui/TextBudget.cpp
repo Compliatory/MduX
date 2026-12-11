@@ -470,6 +470,10 @@ private:
             return;
         }
 
+        if (node.source.component == "LimitEditor") {
+            checkLimit(node);
+            return;
+        }
         if (node.source.component == "IconButton") {
             checkIconButton(node);
             return;
@@ -1351,6 +1355,79 @@ private:
             boxed.bounds.width                = face.width;
             boxed.bounds.height               = face.height;
             keyed(boxed, *categories, *categories->value->list[index]);
+        }
+    }
+
+    /// A `LimitEditor` (#542): the node holds its two limits, its status row and its answers (`MEDUI-E051`), each
+    /// word fits its box, and the widest value with its unit fits each place a limit or a proposal is written.
+    void checkLimit(const ResolvedNode& node) {
+        const ast::Value* minimum = fieldValue(node, "min");
+        const ast::Value* maximum = fieldValue(node, "max");
+        const ast::Value* step    = fieldValue(node, "step");
+        const ast::Value* unit    = fieldValue(node, "unit");
+        const auto        found   = std::ranges::find(node.source.fields, "unit", &ast::Field::name);
+        if (minimum == nullptr || maximum == nullptr || step == nullptr || unit == nullptr || found == node.source.fields.end()) {
+            return;  // MEDUI-E012, already reported
+        }
+        const auto low  = ast::quantityOf(*minimum);
+        const auto high = ast::quantityOf(*maximum);
+        const auto grid = ast::quantityOf(*step);
+        const auto rule = std::ranges::find(inputs_.units, unit->text, &mdux::tools::unitbake::Unit::id);
+        if (!low || !high || !grid || rule == inputs_.units.end()) {
+            return;  // MEDUI-E033 or MEDUI-E035, already reported
+        }
+        const std::string          pattern = ast::rangePattern(low->value, high->value, low->fractionDigits, rule->symbol);
+        const mdux::medui::LimitSpec spec{.minimum = low->value, .maximum = high->value, .step = grid->value};
+        const mdux::medui::NodeRect  bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                            .y      = static_cast<std::int32_t>(node.bounds.y),
+                                            .width  = static_cast<std::int32_t>(node.bounds.width),
+                                            .height = static_cast<std::int32_t>(node.bounds.height)};
+        if (pattern.empty() || !mdux::medui::rangeGridConsistent(spec.minimum, spec.maximum, spec.step)) {
+            return;  // MDUX-X007, already reported
+        }
+        if (pattern.size() > mdux::medui::maxRangePattern) {
+            report(Code::CharsetEscape, unit->position, std::format("'{}' renders '{}', past the longest pattern the runtime draws", node.id, pattern));
+            return;
+        }
+        if (!mdux::medui::limitFits(spec, bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which cannot hold a LimitEditor with {} grid steps: each limit needs {}px of height and one pixel of "
+                               "travel per step",
+                               node.id,
+                               bounds.width,
+                               bounds.height,
+                               mdux::medui::rangeIntervals(mdux::medui::limitRange(spec)),
+                               mdux::medui::limitLeastBand));
+            return;
+        }
+        const auto word = [&](mdux::medui::LimitWord which, const mdux::medui::NodeRect& area) {
+            ast::Value key = *unit;
+            key.kind       = ast::ValueKind::TextKey;
+            key.list.clear();
+            key.text = std::string{mdux::medui::limitWordKey(which)};
+            keyed(boxedIn(node, area), *found, key);
+        };
+        using mdux::medui::LimitSide;
+        using mdux::medui::LimitWord;
+        word(LimitWord::Low, mdux::medui::limitLabel(spec, bounds, LimitSide::Low));
+        word(LimitWord::High, mdux::medui::limitLabel(spec, bounds, LimitSide::High));
+        word(LimitWord::NewLow, mdux::medui::limitProposalWord(bounds));
+        word(LimitWord::NewHigh, mdux::medui::limitProposalWord(bounds));
+        word(LimitWord::Crossed, mdux::medui::limitRefusalWord(bounds));
+        word(LimitWord::Cancel, mdux::medui::quantityAnswerLabel(mdux::medui::quantityCancelFace(bounds)));
+        word(LimitWord::Confirm, mdux::medui::quantityAnswerLabel(mdux::medui::quantityConfirmFace(bounds)));
+        // A negative value writes its sign where a positive one leaves a space, so both are measured.
+        std::vector<std::string> renderings{pattern};
+        if (spec.minimum < 0) {
+            renderings.push_back('-' + pattern.substr(1));
+        }
+        for (const mdux::medui::NodeRect& box : {mdux::medui::limitValue(spec, bounds, LimitSide::Low),
+                                                 mdux::medui::limitValue(spec, bounds, LimitSide::High),
+                                                 mdux::medui::limitProposalValue(bounds)}) {
+            for (const std::string& rendering : renderings) {
+                measureAgainstNode(boxedIn(node, box), *maximum, rendering, mdux::medui::PatternKind::Numeric, std::format("limit rendering '{}'", rendering));
+            }
         }
     }
 

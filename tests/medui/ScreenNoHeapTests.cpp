@@ -26,6 +26,7 @@ import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.input;
+import mdux.medui.limits;
 import mdux.medui.schema;
 import mdux.medui.reading;
 import mdux.medui.confirm;
@@ -807,6 +808,126 @@ const mdux::spec::Register quantitiesAllocateNothing{
                       }
                       const std::size_t after = allocations();
                       checks.expect(committed == 4, std::format("a value was committed each pass ({})", committed));
+                      checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register limitsAllocateNothing{
+    "Editing, refusing, committing and drawing alarm limits allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-limits")
+            .Given("a screen carrying a LimitEditor", [] {})
+            .When("a limit is dragged, refused, stepped and confirmed, and each state drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                     checks;
+                      static const mdux::font::FontPackage   font = printableFont();
+                      static const std::array<std::byte, 42> records = [] {
+                          std::array<std::byte, 42> built{};
+                          for (std::size_t run = 0; run < 7; ++run) {
+                              built[run * 6] = std::byte{2};
+                          }
+                          return built;
+                      }();
+                      static const mdux::text::TextPackage text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-limit-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          std::array<std::string_view, 7> keys{};
+                          std::ranges::transform(ms::limitWords, keys.begin(), [](ms::LimitWord word) { return ms::limitWordKey(word); });
+                          std::ranges::sort(keys);
+                          for (std::size_t run = 0; run < keys.size(); ++run) {
+                              built.runs.push_back(mdux::text::TextRun{.id         = std::string{keys[run]},
+                                                                       .byteOffset = static_cast<std::uint32_t>(run * 6),
+                                                                       .byteLength = 6,
+                                                                       .sha256     = mdux::evidence::sha256(std::span{records}.subspan(run * 6, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr ms::LimitSpec spec{.requirement = "SRS-1",
+                                                          .lowSource   = "alarm.low",
+                                                          .highSource  = "alarm.high",
+                                                          .colorToken  = "Theme.Colors.Title",
+                                                          .minimum     = 40,
+                                                          .maximum     = 240,
+                                                          .step        = 5,
+                                                          .unitId      = "mmHg",
+                                                          .pattern     = "### mmHg"};
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id = "limits", .bounds = {0, 0, 392, 232}, .payload = spec}};
+                      static constexpr mdux::draw::DrawBudget limitBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 32};
+                      const ms::ScreenPackage limitScreen{.id                   = "noheap-limits",
+                                                          .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                          .surfaceWidth         = 400,
+                                                          .surfaceHeight        = 240,
+                                                          .approvedTextPackages = approvals,
+                                                          .nodes                = nodes,
+                                                          .budget               = limitBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(limitScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 4096>  vertices{};
+                      static std::array<mdux::draw::Index, 6144>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, limitBudget);
+                      static constexpr std::array<ms::LimitSlot, 1> slots{ms::LimitSlot{.nodeId = "limits", .low = 80, .high = 160}};
+                      const auto bound = ms::LimitBinding::create(limitScreen, slots);
+                      checks.expect(textBound.has_value() && list.has_value() && bound.has_value(), "the fixture binds");
+                      if (!textBound.has_value() || !list.has_value() || !bound.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::LimitEntry entry;
+                      std::size_t    committed = 0;
+                      std::size_t    refused   = 0;
+                      const auto     draw      = [&] {
+                          list->reset();
+                          const auto drawn = ms::render(limitScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {}, {}, {}, {}, {}, {}, *bound, entry.view());
+                          refused += drawn.has_value() ? 0U : 1U;
+                      };
+                      const auto press = [](ms::LimitPart part, std::int64_t value) {
+                          return ms::PressAction{.nodeId = "limits", .requirement = "SRS-1", .limit = ms::LimitPress{.part = part, .at = value}};
+                      };
+                      const std::size_t before = allocations();
+                      for (std::uint64_t pass = 0; pass < 4; ++pass) {
+                          const std::uint64_t now = pass * 10'000;
+                          const auto          at  = [&](std::uint64_t later) {
+                              return ms::LimitContext{.screen = limitScreen.id, .nowMs = now + later, .locale = "en-US", .values = slots};
+                          };
+                          draw();
+                          entry.pointerDown(limitScreen, press(ms::LimitPart::High, 60), at(0));
+                          static_cast<void>(entry.pointerUp(press(ms::LimitPart::High, 60), at(0)));
+                          draw();  // refused: below the low limit
+                          entry.pointerDown(limitScreen, press(ms::LimitPart::High, 200), at(10));
+                          static_cast<void>(entry.pointerUp(press(ms::LimitPart::High, 200), at(10)));
+                          draw();
+                          static_cast<void>(entry.rotate(limitScreen, "limits", 1, {.kind = ms::RotaryKind::Turn, .detents = 2}, at(20)));
+                          static_cast<void>(entry.step(limitScreen, "limits", 1, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionDown}, at(20)));
+                          draw();
+                          entry.keyDown(limitScreen, "limits", 1, at(500));
+                          committed += entry.keyUp(limitScreen, "limits", 1, at(520)).has_value() ? 1U : 0U;
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(committed == 4, std::format("a limit was committed each pass ({})", committed));
                       checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();

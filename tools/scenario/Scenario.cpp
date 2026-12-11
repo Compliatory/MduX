@@ -155,6 +155,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             if (e.flag) {
                 static_cast<void>(o.set("value", json::Value::integer(e.value)));  // absent = unbound
             }
+            if (e.upper.has_value()) {
+                static_cast<void>(o.set("upper", json::Value::integer(*e.upper)));
+            }
             break;
         case ms::ExpectKind::View:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
@@ -247,6 +250,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             static_cast<void>(o.set("node", json::Value::string(s.stateNode)));
             if (s.hasBound) {
                 static_cast<void>(o.set("value", json::Value::integer(s.bound)));  // absent = unbound
+            }
+            if (s.boundUpper.has_value()) {
+                static_cast<void>(o.set("upper", json::Value::integer(*s.boundUpper)));
             }
             break;
         case ms::StepKind::Wait:
@@ -917,6 +923,13 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                             step.expect.flag  = true;
                             step.expect.value = *value;
                         }
+                        if (ex->find("upper") != nullptr) {
+                            const auto upper = reqInt("upper");
+                            if (!upper || !step.expect.flag) {
+                                return badShape("a value expectation's upper value is an integer beside a value");
+                            }
+                            step.expect.upper = *upper;
+                        }
                         break;
                     }
                     case ms::ExpectKind::View: {
@@ -1019,6 +1032,12 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                     }
                     step.hasBound = true;
                     step.bound    = *value->asInt();
+                }
+                if (const auto* upper = stepValue.find("upper"); upper != nullptr) {
+                    if (!upper->asInt() || !step.hasBound) {
+                        return badShape("a bind step's upper value is an integer beside a value");
+                    }
+                    step.boundUpper = *upper->asInt();
                 }
                 break;
             }

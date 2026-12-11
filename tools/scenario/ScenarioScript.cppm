@@ -118,6 +118,7 @@ struct ScriptExpect {
     std::optional<ms::ConfirmMode> mode{};  ///< Action: how a `ConfirmAction` was confirmed (#540)
     std::string         source{};
     std::int64_t        value{0};
+    std::optional<std::int64_t> upper{};  ///< Value: a `LimitEditor`'s high limit (#542)
     ms::FrameStatField  statField{ms::FrameStatField::Unspecified};
     bool                flag{false};
 };
@@ -139,6 +140,7 @@ struct ScriptStep {
     std::string           part{};
     bool                  hasBound{false};
     std::int64_t          bound{0};
+    std::optional<std::int64_t> boundUpper{};  ///< Bind: a `LimitEditor`'s high limit (#542)
     std::uint32_t         waitMs{0};
     std::size_t           line{0};
 };

@@ -30,7 +30,7 @@ export namespace mdux::medui {
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || (table != nullptr && tablePaged(*table))
            || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
            || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
-           || std::holds_alternative<QuantitySpec>(payload);
+           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<LimitSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -276,6 +276,12 @@ using mdux::draw::PrimitiveCost;
         // The ground and its outline, the mark, the two answers; then either the value in its pattern or the entry's
         // cells (the typed characters, a space, the unit and the caret), whichever is the longer.
         return quads(1) + borders(3) + quads(2) + quads(2) + quads(std::max(quantityCapacity(*quantity) + quantity->unit.size() + 2, quantity->pattern.size()));
+    }
+    if (const auto* limit = std::get_if<LimitSpec>(&payload)) {
+        // The face; per limit its rail, thumb, proposed thumb outline and value in force; then the status row's mark
+        // and proposed value, and the outlines of the two answers.
+        const PrimitiveCost band = quads(1) + mdux::draw::roundedRectCost + borders(1) + quads(limit->pattern.size());
+        return quads(1) + times(band, 2) + borders(1) + quads(limit->pattern.size()) + borders(3);
     }
     if (std::holds_alternative<ConfirmSpec>(payload)) {
         // The face, the inner outline of an engaged control, and the bar or track: an outline and one solid.

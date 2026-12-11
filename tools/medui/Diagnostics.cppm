@@ -164,6 +164,8 @@ enum class Code : std::uint8_t {
     QuantityKeypadMismatch,          ///< MDUX-X049 (#541)
     QuantityWordsNotDistinct,        ///< MDUX-X050 (#541)
     QuantityMisplaced,               ///< MDUX-X051 (#541)
+    LimitWordsNotDistinct,           ///< MDUX-X052 (#542)
+    LimitMisplaced,                  ///< MDUX-X053 (#542)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

@@ -509,7 +509,7 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
                                    || std::holds_alternative<mdux::medui::ButtonGroupSpec>(node->payload)
                                    || std::holds_alternative<mdux::medui::DialogSpec>(node->payload));
         if (captioned || std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload) || std::holds_alternative<mdux::medui::RangeSpec>(node->payload)
-            || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload)
+            || std::holds_alternative<mdux::medui::SelectionSpec>(node->payload) || std::holds_alternative<mdux::medui::LimitSpec>(node->payload)
             // A date control (#489) is the same composition, drawn only with a locale bound.
             || (!scope.isLocaleFree() && std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload))) {
             const auto paired = theme.inkOnFace(tint);
@@ -650,17 +650,22 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     // Only a node of the screen is a face: the word of a choice, a row or a cell is a `ButtonSpec` stand-in
     // that keeps its start corner, as the runtime places it (#523).
     // A confirmed action's words are centred over its bar or track (#540), though each is a word of its node.
-    // So are the two answers of a quantity's read-back (#541), but not the heading above them.
+    // So are the two answers of a quantity's read-back (#541), but not the heading above them, and those of a
+    // limit's edit (#542).
     const auto answers = [&node] {
         const auto* word = std::get_if<mdux::medui::ButtonSpec>(&node.payload);
         return word != nullptr
-               && (word->labelKey == mdux::medui::quantityWordKey(mdux::medui::QuantityWord::Cancel)
+               && (word->labelKey == mdux::medui::limitWordKey(mdux::medui::LimitWord::Cancel)
+                   || word->labelKey == mdux::medui::limitWordKey(mdux::medui::LimitWord::Confirm)
+                   || word->labelKey == mdux::medui::quantityWordKey(mdux::medui::QuantityWord::Cancel)
                    || word->labelKey == mdux::medui::quantityWordKey(mdux::medui::QuantityWord::Confirm));
     };
     const bool centred = owner == &node ? mdux::medui::centresWord(node.payload)
                                         : owner != nullptr
                                               && (std::holds_alternative<mdux::medui::ConfirmSpec>(owner->payload)
-                                                  || (std::holds_alternative<mdux::medui::QuantitySpec>(owner->payload) && answers()));
+                                                  || ((std::holds_alternative<mdux::medui::QuantitySpec>(owner->payload)
+                                                       || std::holds_alternative<mdux::medui::LimitSpec>(owner->payload))
+                                                      && answers()));
     // A confirmed action's word area lies inside the face already, so it is scanned whole.
     return build(node, scope, records, *font, atlas, ground, groundComposites, theme, centred, centred && owner == &node);
 }

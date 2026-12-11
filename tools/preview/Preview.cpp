@@ -207,7 +207,7 @@ V requirements(const ms::ScreenPackage& screen) {
                  && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
                  && !std::holds_alternative<ms::PagedSpec>(n.payload) && !std::holds_alternative<ms::MenuSpec>(n.payload)
                  && !std::holds_alternative<ms::DrawerSpec>(n.payload) && !std::holds_alternative<ms::ToastSpec>(n.payload)
-                 && !std::holds_alternative<ms::QuantitySpec>(n.payload))
+                 && !std::holds_alternative<ms::QuantitySpec>(n.payload) && !std::holds_alternative<ms::LimitSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -239,6 +239,7 @@ struct Fixtures {
     std::vector<ms::ReadingSlot>   readings;
     std::vector<ms::ParameterSlot> parameters;
     std::vector<ms::QuantitySlot>  quantities;
+    std::vector<ms::LimitSlot>     limits;
     std::vector<ms::AlarmSlot>                alarms;
     std::deque<std::vector<ms::AlarmEntry>>   alarmEntries;
     std::vector<ms::StatusSlot>    statuses;
@@ -264,7 +265,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits"});
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -345,6 +346,16 @@ struct Fixtures {
                 const auto& v = lookup("quantities", n.id);
                 if (v.kind() != V::Kind::Null)
                     quantities.push_back({.nodeId = n.id, .value = integer(v)});
+            } else if (std::holds_alternative<ms::LimitSpec>(n.payload)) {
+                // The limits in force, `[low, high]` as fixed-point integers, or null for none. A pair that is
+                // out of order or off the grid is refused by the runtime; an edit under way is not previewed.
+                const auto& v = lookup("limits", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                const auto pair = array(v);
+                if (pair.size() != 2)
+                    fail("limits are a low and a high");
+                limits.push_back({.nodeId = n.id, .low = integer(pair[0]), .high = integer(pair[1])});
             } else if (auto numeric = std::get_if<ms::NumericDisplaySpec>(&n.payload)) {
                 const auto& v = lookup("readings", n.id);
                 auto        t = std::ranges::find(recipe.numericTemplates, numeric->templateId, &md::NumericTemplate::name);
@@ -724,6 +735,7 @@ void render(V&                            out,
     auto                                 alarmed   = checked(ms::AlarmBinding::create(screen, f.alarms));
     auto                                 turned    = checked(ms::PageBinding::create(screen, f.pages));
     auto                                 entered   = checked(ms::QuantityBinding::create(screen, f.quantities));
+    auto                                 limited   = checked(ms::LimitBinding::create(screen, f.limits));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -732,7 +744,7 @@ void render(V&                            out,
     if (!list)
         fail("invalid draw storage");
     auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
-                            {.reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered);
+                            {.reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -992,7 +1004,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",
