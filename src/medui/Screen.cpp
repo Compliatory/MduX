@@ -1159,6 +1159,131 @@ mdux::core::ResultVoid<ScreenError> checkChartSeries(const ChartSpec& spec, cons
     return {};
 }
 
+namespace {
+
+/// The latest instant a time axis may end at: far past any epoch, and low enough that no difference overflows.
+constexpr std::int64_t trendLatestInstant = std::int64_t{1} << 62;
+
+/// The civil time `secondsBefore` (0 to a day) before `end`, in the proleptic Gregorian calendar and `end`'s own
+/// UTC offset. False before the year 1, which nothing can label.
+[[nodiscard]] constexpr bool civilBefore(const CivilTime& end, std::int64_t secondsBefore, CivilTime& out) noexcept {
+    constexpr std::int64_t day = 24 * 60 * 60;
+    std::int64_t           at  = std::int64_t{end.hour} * 3600 + std::int64_t{end.minute} * 60 + end.second - secondsBefore;
+    out                        = end;
+    while (at < 0) {
+        at += day;
+        if (out.day > 1) {
+            --out.day;
+            continue;
+        }
+        if (out.month > 1) {
+            --out.month;
+        } else {
+            out.month = 12;
+            --out.year;
+        }
+        const bool leap = (out.year % 4 == 0 && out.year % 100 != 0) || out.year % 400 == 0;
+        out.day         = out.month == 2 ? static_cast<std::uint8_t>(leap ? 29 : 28)
+                          : (out.month == 4 || out.month == 6 || out.month == 9 || out.month == 11) ? std::uint8_t{30}
+                                                                                                   : std::uint8_t{31};
+    }
+    out.hour   = static_cast<std::uint8_t>(at / 3600);
+    out.minute = static_cast<std::uint8_t>((at / 60) % 60);
+    out.second = static_cast<std::uint8_t>(at % 60);
+    return out.year >= 1;
+}
+
+}  // namespace
+
+mdux::core::ResultVoid<ScreenError> checkTrendSlot(const ChartSpec& spec, const TrendSlot& slot) noexcept {
+    if (spec.kind != ChartKind::TrendChart) {
+        return mdux::core::err(ScreenError::UnknownTrendNode);
+    }
+    const std::int64_t span = spec.xMaximum - spec.xMinimum;
+    CivilTime          start{};
+    if (slot.window.endS < 0 || slot.window.endS > trendLatestInstant || !civilTimeValid(slot.window.end, true, true) || slot.window.end.year < 1
+        || slot.window.end.year > 9999 || span <= 0 || span > maxTrendSpanS || !civilBefore(slot.window.end, span, start)) {
+        return mdux::core::err(ScreenError::InvalidTrendWindow);
+    }
+    const std::int64_t endS   = slot.window.endS;
+    const std::int64_t startS = endS - span;
+    for (std::size_t series = 0; series < slot.series.size(); ++series) {
+        const std::span<const TrendSample> samples = slot.series[series];
+        if (series >= spec.series) {
+            if (!samples.empty()) {
+                return mdux::core::err(ScreenError::TrendSeriesOutOfRange);
+            }
+            continue;
+        }
+        if (samples.size() > spec.maxPoints) {
+            return mdux::core::err(ScreenError::TrendTooManyPoints);
+        }
+        for (std::size_t index = 0; index < samples.size(); ++index) {
+            const TrendSample& sample = samples[index];
+            if (sample.state != TrendState::Measured && sample.state != TrendState::Missing) {
+                return mdux::core::err(ScreenError::UnstatedTrendSample);
+            }
+            if (sample.state == TrendState::Measured && !std::isfinite(sample.value)) {
+                return mdux::core::err(ScreenError::NonFiniteTrendSample);
+            }
+            // Missing instants are held to the order too: a series that goes back is not one history.
+            if (index > 0 && sample.atS <= samples[index - 1].atS) {
+                return mdux::core::err(ScreenError::UnorderedTrendSamples);
+            }
+            if (sample.atS < startS || sample.atS > endS) {
+                return mdux::core::err(ScreenError::TrendSampleOutsideSpan);
+            }
+        }
+    }
+    if (slot.events.size() > maxTrendEvents) {
+        return mdux::core::err(ScreenError::TrendTooManyEvents);
+    }
+    for (std::size_t index = 0; index < slot.events.size(); ++index) {
+        const TrendEvent& event = slot.events[index];
+        if (event.marker >= spec.markerKeys.size()) {
+            return mdux::core::err(ScreenError::UnknownTrendMarker);
+        }
+        if (event.atS < startS || event.atS > endS) {
+            return mdux::core::err(ScreenError::TrendEventOutsideSpan);
+        }
+        if (index > 0 && event.atS < slot.events[index - 1].atS) {
+            return mdux::core::err(ScreenError::UnorderedTrendEvents);
+        }
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slot.events[earlier].atS == event.atS && slot.events[earlier].marker == event.marker) {
+                return mdux::core::err(ScreenError::DuplicateTrendEvent);
+            }
+        }
+    }
+    return {};
+}
+
+mdux::core::Result<TrendBinding, ScreenError> TrendBinding::create(const ScreenPackage& screen, std::span<const TrendSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const TrendSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateTrendSlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownTrendNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       chart   = std::get_if<ChartSpec>(&payload);
+        if (chart == nullptr) {
+            return mdux::core::err(ScreenError::UnknownTrendNode);
+        }
+        if (const auto accepted = checkTrendSlot(*chart, slot); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+    }
+    return TrendBinding{screen.id, slots, slots.empty() ? mdux::evidence::Digest{} : slotTargets(slots, [](const TrendSlot& slot) noexcept {
+                            return slot.nodeId;
+                        })};
+}
+
 mdux::core::Result<ChartBinding, ScreenError> ChartBinding::create(const ScreenPackage& screen, std::span<const ChartSlot> slots) noexcept {
     // The slot's series is part of what it is joined to, so it is hashed with the node's name.
     mdux::evidence::Sha256 hash;
@@ -1184,7 +1309,8 @@ mdux::core::Result<ChartBinding, ScreenError> ChartBinding::create(const ScreenP
         }
         const NodePayload payload = node->payload;
         const auto*       chart   = std::get_if<ChartSpec>(&payload);
-        if (chart == nullptr) {
+        // A `TrendChart` is bound by a `TrendBinding`: its x is a time, which a `ChartPoint` does not carry.
+        if (chart == nullptr || chart->kind == ChartKind::TrendChart) {
             return mdux::core::err(ScreenError::UnknownChartNode);
         }
         if (const auto accepted = checkChartSeries(*chart, slot); !accepted.has_value()) {
@@ -1956,6 +2082,34 @@ std::string_view describe(ScreenError error) noexcept {
             return "two scalar slots name the same node";
         case ScreenError::ScalarOutOfRange:
             return "a scalar value is outside the indicator's range";
+        case ScreenError::UnknownTrendNode:
+            return "a trend slot names no TrendChart on this screen";
+        case ScreenError::DuplicateTrendSlot:
+            return "two trend slots name one node";
+        case ScreenError::InvalidTrendWindow:
+            return "the right edge of a time axis is not an instant and a civil time that can be labelled";
+        case ScreenError::TrendSeriesOutOfRange:
+            return "samples are offered for a series the trend does not declare";
+        case ScreenError::TrendTooManyPoints:
+            return "a series holds more samples than the trend declares";
+        case ScreenError::UnstatedTrendSample:
+            return "a trend sample says neither measured nor missing";
+        case ScreenError::NonFiniteTrendSample:
+            return "a measured trend sample is not finite";
+        case ScreenError::UnorderedTrendSamples:
+            return "a trend sample is not later than the one before it";
+        case ScreenError::TrendSampleOutsideSpan:
+            return "a trend sample is outside the time span";
+        case ScreenError::TrendTooManyEvents:
+            return "a trend is offered more events than it shows";
+        case ScreenError::UnknownTrendMarker:
+            return "a trend event names a marker the chart does not declare";
+        case ScreenError::UnorderedTrendEvents:
+            return "a trend event is earlier than the one before it";
+        case ScreenError::DuplicateTrendEvent:
+            return "one trend event is given twice";
+        case ScreenError::TrendEventOutsideSpan:
+            return "a trend event is outside the time span";
         case ScreenError::UnknownChartNode:
             return "a chart slot names no chart on this screen";
         case ScreenError::DuplicateChartSeries:
@@ -2822,6 +2976,10 @@ namespace {
         if (const auto drawn = solid({.x = tick.position, .y = baseRow + 1, .width = 1, .height = 4}, colour); !drawn.has_value()) {
             return drawn;
         }
+        // A `TrendChart`'s x ticks are times, written by `recordTrend()` from the bound window.
+        if (spec.kind == ChartKind::TrendChart) {
+            continue;
+        }
         if (const auto written = number(tick); !written.has_value()) {
             return written;
         }
@@ -2832,7 +2990,7 @@ namespace {
             return drawn;
         }
     }
-    if (!text.bound()) {
+    if (!text.bound() || spec.kind == ChartKind::TrendChart) {
         return {};
     }
 
@@ -4710,6 +4868,190 @@ private:
     return true;
 }
 
+/**
+ * @brief What a bound `TrendChart` adds to the frame `recordChart()` drew (#544, ADR-079): the time labels and
+ *        dates of its window, its events and its series.
+ *
+ * Unbound it adds nothing, so no history is shown against no time. Everything is placed by the sample's own
+ * instant. Two samples are joined only where both are measured and no more than `max_interval` apart: nothing is
+ * interpolated, held or extended to an edge.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordTrend(mdux::draw::DrawList&       list,
+                                                              const ChartSpec&            spec,
+                                                              const CompiledNode&         node,
+                                                              const TrendSlot&            slot,
+                                                              const TextBinding&          text,
+                                                              const ThemeBinding&         theme,
+                                                              const std::array<float, 4>& axis,
+                                                              FrameStats&                 stats) noexcept {
+    const mdux::core::ColorRgba8 colour = quantise(axis);
+    const NodeRect               plot   = spec.plot;
+    const std::int64_t           span   = spec.xMaximum - spec.xMinimum;
+    const std::int64_t           startS = slot.window.endS - span;
+
+    // The instant `before` seconds back from the right edge, written in `format` with its left at `left(width)`
+    // on the box's row: the widths are the glyphs' own, so a centred or right-aligned time stands where asked.
+    const auto written = [&](ClockFormat format, std::int64_t before, NodeRect box, auto&& left) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        CivilTime at{};
+        if (!civilBefore(slot.window.end, before, at)) {
+            return mdux::core::err(ScreenError::InvalidTrendWindow);
+        }
+        if (localeResolved(format)) {
+            const mdux::text::TextMessage* message = text.text()->findMessage(clockMessageId(format));
+            if (message == nullptr || message->slots.size() > mdux::text::maxMessageSlots) {
+                return mdux::core::err(ScreenError::UnknownTextKey);
+            }
+            std::array<std::int64_t, mdux::text::maxMessageSlots> values{};
+            if (!clockValues(*message, at, values)) {
+                return mdux::core::err(ScreenError::ReadingRefused);
+            }
+            if (std::cmp_greater(message->width, box.width)) {
+                return mdux::core::err(ScreenError::TextOverflowsNode);
+            }
+            box.x     = left(static_cast<std::int32_t>(message->width));
+            box.width = static_cast<std::int32_t>(message->width);
+            return recordMessage(list, text, *message, std::span{values}.first(message->slots.size()), box, colour, stats);
+        }
+        const auto extent = measurePattern(*text.font(), rendering(format), PatternKind::Clock, numberFormatOf(text));
+        if (!extent.has_value()) {
+            return mdux::core::err(asScreenError(extent.error()));
+        }
+        if (std::cmp_greater(extent->width, box.width)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        box.x     = left(static_cast<std::int32_t>(extent->width));
+        box.width = static_cast<std::int32_t>(extent->width);
+        const std::size_t vertices = list.vertices().size();
+        if (const auto recorded = recordClock(list, *text.font(), toRect(box), format, at, colour, text.windowAt(0), numberFormatOf(text));
+            !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        if (!readingFitsNode(list, vertices, box)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - vertices) / 4);
+        stats.steps += static_cast<std::uint32_t>(rendering(format).size());
+        return {};
+    };
+
+    for (const ChartTick& tick : spec.xTicks) {
+        const auto drawn = written(spec.timeFormat, -tick.value, tick.label, [&tick](std::int32_t width) noexcept {
+            return tick.position - width / 2;
+        });
+        if (!drawn.has_value()) {
+            return drawn;
+        }
+    }
+    // The date at the right edge always, and at the left edge where the span crosses a day: no time on the axis
+    // is then of an unnamed day.
+    CivilTime start{};
+    if (!civilBefore(slot.window.end, span, start)) {
+        return mdux::core::err(ScreenError::InvalidTrendWindow);
+    }
+    if (start.day != slot.window.end.day || start.month != slot.window.end.month || start.year != slot.window.end.year) {
+        const NodeRect box = trendDateBox(spec, node.bounds, false);
+        if (const auto drawn = written(ClockFormat::DateAbbreviated, span, box, [&box](std::int32_t) noexcept { return box.x; }); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    {
+        const NodeRect box = trendDateBox(spec, node.bounds, true);
+        if (const auto drawn = written(ClockFormat::DateAbbreviated, 0, box,
+                                       [&box](std::int32_t width) noexcept { return box.x + box.width - width; });
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+
+    const auto shapeOf = [&list, &stats](const ChartShape& shape, mdux::core::ColorRgba8 tint) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        for (std::size_t part = 0; part < shape.count; ++part) {
+            if (const auto drawn = recordSolid(list, shape.parts[part], tint, stats); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        return {};
+    };
+
+    // Events under the series, so that no event line hides a value.
+    for (std::size_t index = 0; index < slot.events.size(); ++index) {
+        const TrendEvent&  event  = slot.events[index];
+        const std::int32_t column = trendColumn(spec, event.atS - startS);
+        const std::int32_t top    = trendSymbolTop(spec, index);
+        if (const auto drawn = shapeOf(trendSymbol(index, column, top), colour); !drawn.has_value()) {
+            return drawn;
+        }
+        for (std::int32_t y = top + trendSymbolSize; y < plot.y + plot.height; y += 2 * chartDash) {
+            const std::int32_t height = std::min(chartDash, plot.y + plot.height - y);
+            if (const auto drawn = recordSolid(list, {.x = column, .y = y, .width = 1, .height = height}, colour, stats); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        const NodeRect row = trendEventLabel(spec, node.bounds, index);
+        if (const auto drawn = shapeOf(trendSymbol(index, node.bounds.x + trendEventText / 2, row.y + (row.height - trendSymbolSize) / 2), colour);
+            !drawn.has_value()) {
+            return drawn;
+        }
+        if (const auto drawn = recordWord(list, text, row, spec.markerKeys[event.marker], colour, stats, false, false); !drawn.has_value()) {
+            return drawn;
+        }
+        const NodeRect time = trendEventTime(spec, node.bounds, index);
+        if (const auto drawn = written(spec.timeFormat, slot.window.endS - event.atS, time,
+                                       [&time](std::int32_t width) noexcept { return time.x + time.width - width; });
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+
+    const auto columnOf = [&spec, startS](const TrendSample& sample) noexcept {
+        return trendColumn(spec, sample.atS - startS);
+    };
+    const auto rowOf = [&spec](const TrendSample& sample) noexcept {
+        return chartRow(spec, static_cast<double>(sample.value));
+    };
+    // The lines of every series first, so that no line crosses a marker.
+    for (std::size_t series = 0; series < spec.series; ++series) {
+        const auto tint = theme.resolve(spec.colorTokens[series]);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        const std::span<const TrendSample> samples = slot.series[series];
+        for (std::size_t index = 1; index < samples.size(); ++index) {
+            const TrendSample& from = samples[index - 1];
+            const TrendSample& to   = samples[index];
+            if (from.state != TrendState::Measured || to.state != TrendState::Measured
+                || std::cmp_greater(to.atS - from.atS, spec.maxIntervalS)) {
+                continue;
+            }
+            const mdux::draw::Point2F first{static_cast<float>(columnOf(from)) + 0.5F, static_cast<float>(rowOf(from)) + 0.5F};
+            const mdux::draw::Point2F second{static_cast<float>(columnOf(to)) + 0.5F, static_cast<float>(rowOf(to)) + 0.5F};
+            if (first.x == second.x && first.y == second.y) {
+                continue;
+            }
+            if (const auto recorded = list.addLine(first, second, 1.0F, quantise(*tint)); !recorded.has_value()) {
+                return mdux::core::err(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            ++stats.steps;
+        }
+    }
+    for (std::size_t series = 0; series < spec.series; ++series) {
+        const auto tint = theme.resolve(spec.colorTokens[series]);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        for (const TrendSample& sample : slot.series[series]) {
+            if (sample.state != TrendState::Measured) {
+                continue;
+            }
+            if (const auto drawn = shapeOf(chartMarker(series, columnOf(sample), rowOf(sample)), quantise(*tint)); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        ++stats.charts;
+    }
+    return {};
+}
+
 /// The pixels kept free at the left of a date control's cell.
 constexpr std::int32_t dateInset = 4;
 
@@ -4967,7 +5309,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const QuantityView&     quantityEntry,
                                                    const LimitBinding&     limits,
                                                    const LimitView&        limitEdit,
-                                                   const SweepBinding&     sweeps) noexcept {
+                                                   const SweepBinding&     sweeps,
+                                                   const TrendBinding&     trends) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -5052,7 +5395,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(ScreenError::ScreenNotApproved);
     }
     if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)
-        || !tables.approvedBy(screen) || !dates.approvedBy(screen) || !pages.approvedBy(screen)) {
+        || !tables.approvedBy(screen) || !dates.approvedBy(screen) || !pages.approvedBy(screen) || !trends.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
     // The columns a press resolves against are those of the locale being drawn (#489).
@@ -5213,6 +5556,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     const auto chartsAgain = ChartBinding::create(screen, charts.slots());
     if (!chartsAgain.has_value()) {
         return refuse(chartsAgain.error());
+    }
+    const auto trendsAgain = TrendBinding::create(screen, trends.slots());
+    if (!trendsAgain.has_value()) {
+        return refuse(trendsAgain.error());
+    }
+    if (!trendsAgain->sameTargetsAs(trends)) {
+        return refuse(ScreenError::SlotRetargeted);
     }
     const auto tablesAgain = TableBinding::create(screen, tables.slots());
     if (!tablesAgain.has_value()) {
@@ -6130,6 +6480,14 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             if (const auto drawn = recordChart(list, *chart, node, charts, text, theme, *colour, stats); !drawn.has_value()) {
                 return refuse(drawn.error());
+            }
+            if (chart->kind == ChartKind::TrendChart) {
+                const TrendSlot* slot = trends.find(node.id);
+                if (slot != nullptr && text.bound()) {
+                    if (const auto drawn = recordTrend(list, *chart, node, *slot, text, theme, *colour, stats); !drawn.has_value()) {
+                        return refuse(drawn.error());
+                    }
+                }
             }
             if (!withinScreenBudget()) {
                 return refuse(ScreenError::BudgetExhausted);

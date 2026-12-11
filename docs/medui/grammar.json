@@ -3301,6 +3301,107 @@
     {
       "contract": "local-extension",
       "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "series",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "max_points",
+          "required": true
+        },
+        {
+          "domain": "Duration",
+          "name": "time_span",
+          "required": true
+        },
+        {
+          "domain": "ClockFormatName",
+          "name": "time_format",
+          "required": true
+        },
+        {
+          "domain": "Duration",
+          "name": "max_interval",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "y_max",
+          "required": true
+        },
+        {
+          "domain": "ColorTokenList",
+          "name": "colors",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "axis_color",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "markers",
+          "required": false
+        },
+        {
+          "domain": "ChartGridName",
+          "name": "grid",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        }
+      ],
+      "name": "TrendChart",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
         "applicability": "cell"
       },
       "fields": [
@@ -4924,6 +5025,13 @@
       "fixHint": "give each channel its own name and STR-SWEEP-FROZEN its own word: one channel must not be read as another, nor a name as the frozen state. A local extension of this compiler (ADR-078), not part of the shared contract",
       "severity": "error",
       "summary": "two of a SweepWaveform's channel names, or a name and the frozen word, draw the same text in a bound locale"
+    },
+    {
+      "code": "MDUX-X056",
+      "contract": "local-extension",
+      "fixHint": "give each marker its own words: one event must not be read as another, and the symbol only says which row is which. A local extension of this compiler (ADR-079), not part of the shared contract",
+      "severity": "error",
+      "summary": "two of a TrendChart's event markers draw the same text in a bound locale"
     }
   ],
   "fieldDomains": [

@@ -250,6 +250,12 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here                     = (closed + selection->visibleRows) * widest(selection->keys);
         } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
             here = sum(chart->categoryKeys);
+            if (chart->kind == ms::ChartKind::TrendChart) {
+                // Every event row at the longest label, and the words of every time label and of both dates.
+                const std::uint32_t events = chart->markerKeys.empty() ? 0U : static_cast<std::uint32_t>(ms::maxTrendEvents);
+                here += events * widest(chart->markerKeys) + (static_cast<std::uint32_t>(chart->xTicks.size()) + events) * message(ms::clockMessageId(chart->timeFormat))
+                        + 2U * message(ms::clockMessageId(ms::ClockFormat::DateAbbreviated));
+            }
         } else if (const auto* table = std::get_if<ms::TableSpec>(&node.payload)) {
             here = sum(table->columnKeys);
             for (std::size_t column = 0; column < ms::tableColumns(*table); ++column) {
@@ -1492,7 +1498,8 @@ struct LoadedRole {
 /// property of geometry alone, so checked whether or not the screen has any text to measure.
 void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source, std::vector<cli::Diagnostic>& diagnostics) {
     for (const ResolvedNode& node : layout.nodes) {
-        // A chart (#491): its plot, its numbers' spacing and its bars.
+        // A chart (#491): its plot, its numbers' spacing and its bars. A `TrendChart` is checked here with the
+        // narrowest label, and by the text budget with its measured one.
         if (const auto chart = chartGeometry(node); chart.has_value() && !ms::chartFits(*chart)) {
             diagnostics.push_back(diagnose(Code::LayoutOverflow,
                                            std::string{source},
@@ -2551,7 +2558,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .dates                 = dates,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,
-                                                     .labelFont             = font.has_value() ? &*font : nullptr});
+                                                     .labelFont             = font.has_value() ? &*font : nullptr,
+                                                     .texts                 = textPackages});
     // The focus order and its directional tables, measured from the compiled rectangles (ADR-060).
     {
         std::vector<cli::Diagnostic> unordered;

@@ -439,6 +439,57 @@ public:
             }
         }
 
+        // Trends (#544): a synthetic history with a stretch nothing was written for, one stated missing and, where
+        // the chart declares markers, two events. The right edge is a fixed instant; the storage lives as long as
+        // the recording.
+        std::deque<std::vector<ms::TrendSample>> trendSamples;
+        std::deque<std::vector<ms::TrendEvent>>  trendEvents;
+        std::vector<ms::TrendSlot>               trends;
+        for (const ms::CompiledNode& node : page.screen.nodes) {
+            const auto*      chart = std::get_if<ms::ChartSpec>(&node.payload);
+            const TrendMode* mode  = nullptr;
+            if (const auto found = page.trends.find(node.id); found != page.trends.end()) {
+                mode = &found->second;
+            }
+            if (chart == nullptr || chart->kind != ms::ChartKind::TrendChart || (mode != nullptr && mode->unbound)) {
+                continue;
+            }
+            const std::int64_t span = chart->xMaximum - chart->xMinimum;
+            const std::int64_t endS = ms::maxTrendSpanS;
+            float              scale = 1.0F;
+            for (std::uint8_t digit = 0; digit < chart->yFractionDigits; ++digit) {
+                scale *= 10.0F;
+            }
+            const float       low   = static_cast<float>(chart->yMinimum) / scale;
+            const float       range = static_cast<float>(chart->yMaximum) / scale - low;
+            const std::size_t count = std::min<std::size_t>(chart->maxPoints, 25);
+            ms::TrendSlot     slot{.nodeId = node.id, .window = {.endS = endS, .end = clock_}};
+            for (std::size_t series = 0; series < chart->series; ++series) {
+                std::vector<ms::TrendSample>& samples = trendSamples.emplace_back();
+                for (std::size_t index = 0; index < count; ++index) {
+                    if (index >= 5 && index < 8) {
+                        continue;
+                    }
+                    const float step = static_cast<float>((index * 5 + series * 3 + (mode != nullptr ? mode->shift : 0)) % 7) / 20.0F;
+                    samples.push_back({.atS   = endS - span + span * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(count > 1 ? count - 1 : 1),
+                                       .value = low + range * (0.25F * static_cast<float>(series + 1) + step),
+                                       .state = index >= 15 && index < 18 ? ms::TrendState::Missing : ms::TrendState::Measured});
+                }
+                if (mode != nullptr && mode->fault && !samples.empty()) {
+                    samples.front().value = std::numeric_limits<float>::quiet_NaN();  // the refused value
+                    samples.front().state = ms::TrendState::Measured;
+                }
+                slot.series[series] = samples;
+            }
+            if (!chart->markerKeys.empty()) {
+                std::vector<ms::TrendEvent>& events = trendEvents.emplace_back();
+                events.push_back({.atS = endS - span + span / 6, .marker = 0});
+                events.push_back({.atS = endS - span / 4, .marker = static_cast<std::uint8_t>(chart->markerKeys.size() > 1 ? 1 : 0)});
+                slot.events = events;
+            }
+            trends.push_back(slot);
+        }
+
         PanelExtras extras{};
         extras.theme    = pageTheme_;
         extras.opacity  = opacity;
@@ -463,6 +514,7 @@ public:
                                  made(ms::StatusBinding::create(page.screen, page.statuses), extras.status),
                                  made(ms::ScalarBinding::create(page.screen, page.scalars), extras.scalars),
                                  made(ms::ChartBinding::create(page.screen, charts), extras.charts),
+                                 made(ms::TrendBinding::create(page.screen, trends), extras.trends),
                                  made(ms::AlarmBinding::create(page.screen, alarms), extras.alarms),
                                  made(ms::ParameterBinding::create(page.screen, parameters), extras.parameters)}) {
             if (error) {
@@ -505,6 +557,13 @@ private:
         std::uint8_t triedQuality{0};
     };
 
+    /// What the parameter row did to one trend: its data is synthesised for each recording.
+    struct TrendMode {
+        bool          unbound{false};
+        bool          fault{false};  ///< a sample that is not a number is offered
+        std::uint32_t shift{0};
+    };
+
     /// One page: its screen in the arrangement shown, its controls and the values it reads.
     struct Page {
         explicit Page(const GalleryScreen& screenInfo) : info{screenInfo}, screen{screenInfo.screen} {}
@@ -517,6 +576,7 @@ private:
         std::vector<mdux::medui::StatusSlot>  statuses;
         std::vector<mdux::medui::ScalarSlot>  scalars;
         std::vector<Series>                   charts;
+        std::map<std::string_view, TrendMode> trends;
         std::vector<std::string_view>         alarms;  ///< the alarm regions
         std::vector<std::string_view>         tiles;   ///< the parameter tiles
         std::map<std::string_view, Chosen>    chosen;
@@ -667,6 +727,9 @@ private:
         const float xSpan = unit(spec.xMaximum, spec.xFractionDigits) - xLow;
         const float yLow  = unit(spec.yMinimum, spec.yFractionDigits);
         const float ySpan = unit(spec.yMaximum, spec.yFractionDigits) - yLow;
+        if (spec.kind == mdux::medui::ChartKind::TrendChart) {
+            return;  // its history is synthesised for each recording
+        }
         const bool  bars  = !spec.categoryKeys.empty();
         for (std::uint8_t series = 0; series < spec.series; ++series) {
             Series            data{.nodeId = nodeId, .series = series, .points = {}};
@@ -1030,6 +1093,7 @@ private:
         std::vector<mdux::medui::StatusSlot>  statuses;
         std::vector<mdux::medui::ScalarSlot>  scalars;
         std::vector<Series>                   charts;
+        std::map<std::string_view, TrendMode> trends;
         std::map<std::string_view, Chosen>    chosen;
         std::array<float, 200>                trace;
         float                                 gain;
@@ -1046,6 +1110,7 @@ private:
                 page.statuses,
                 page.scalars,
                 page.charts,
+                page.trends,
                 page.chosen,
                 trace_,
                 sweepGain_,
@@ -1066,6 +1131,7 @@ private:
         page.statuses = kept.statuses;
         page.scalars  = kept.scalars;
         page.charts   = kept.charts;
+        page.trends   = kept.trends;
         page.chosen   = kept.chosen;
         trace_        = kept.trace;
         sweepGain_    = kept.gain;
@@ -1419,6 +1485,20 @@ private:
                     slot->value = value;
                 }
                 what += std::format("={}", value);
+            }
+        } else if (const auto* trend = std::get_if<ms::ChartSpec>(&node->payload); trend != nullptr && trend->kind == ms::ChartKind::TrendChart) {
+            TrendMode& mode = page.trends[node->id];
+            if (how == Change::Unbind) {
+                mode.unbound = true;
+                what        += " unbound";
+            } else if (how == Change::Refused) {
+                mode.unbound = false;
+                mode.fault   = true;
+                what        += " y=NaN";
+            } else {
+                mode.unbound = false;
+                mode.shift  += how == Change::Up ? 1U : 6U;
+                what        += " history";
             }
         } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node->payload)) {
             if (how == Change::Unbind) {

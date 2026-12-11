@@ -285,6 +285,25 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert status == 200, drawn
             status, unbound = call("frame", {**shown, "fixture": {"scalars": {**values, "gauge": None}}})
             assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
+        # The trends (#544): each needs its history or null, and anything outside the span refuses the frame.
+        trends = {"schemaVersion": 1, "recipe": "recipes/screen/trend-panel.toml"}
+        status, trend_screen = call("compile", trends)
+        assert status == 200 and [b["key"] for b in trend_screen["requiredBindings"]] == ["vitals", "temperature"], trend_screen
+        window = {"endS": 100000, "end": {"year": 2026, "month": 3, "day": 5, "hour": 1, "minute": 30, "second": 0}}
+        history = {**window, "series": [[[99000, bits(80.0)], [99300, None], [99600, bits(90.0)]]], "events": [[99600, 1]]}
+        shown = {**trends, "locale": "en-US", "fixture": {"trends": {"vitals": history, "temperature": None}},
+                 "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255}}
+        for refused in ({**history, "events": [[100001, 0]]},
+                        {**history, "events": [[99600, 3]]},
+                        {**history, "series": [[[99600, bits(90.0)], [99000, bits(80.0)]]]},
+                        {**history, "series": [[[1, bits(80.0)]]]},
+                        {**history, "series": [[[99000, {"bits": 0x7fc00000}]]]}):
+            assert call("frame", {**shown, "fixture": {"trends": {"vitals": refused, "temperature": None}}})[0] == 422, refused
+        if mode == "pixel":
+            status, drawn = call("frame", shown)
+            assert status == 200, drawn
+            status, unbound = call("frame", {**shown, "fixture": {"trends": {"vitals": None, "temperature": None}}})
+            assert status == 200 and unbound["pngBase64"] != drawn["pngBase64"], unbound
         # The charts (#491): each needs its series or null, and a series beyond the declared ones is refused.
         charts = {"schemaVersion": 1, "recipe": "recipes/screen/chart-panel.toml"}
         status, chart_screen = call("compile", charts)

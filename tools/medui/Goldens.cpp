@@ -428,9 +428,9 @@ namespace {
 
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
-    static constexpr std::array<std::string_view, 25> live{
+    static constexpr std::array<std::string_view, 26> live{
         "CriticalButton", "ConfirmAction", "SignalTrace",       "VulkanViewport", "NumericDisplay", "Clock",    "StatusIndicator", "ProgressBar",
-        "Bar",            "ArcGauge",          "ActivityIndicator", "LineChart",   "BarChart", "ScatterChart",    "Table",
+        "Bar",            "ArcGauge",          "ActivityIndicator", "LineChart",   "BarChart", "ScatterChart",    "TrendChart", "Table",
         "List",           "QrCode",            "Barcode",        "Message",        "AlarmBanner", "AlarmList",    "ParameterTile",
         "QuantityInput", "LimitEditor", "SweepWaveform"};
     return std::ranges::find(live, component) != live.end();

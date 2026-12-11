@@ -142,6 +142,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | `alarms` | AlarmBanner or AlarmList node ID | `[{priority, message, acknowledged}, ...]` in the order shown (`[]` for no alarm), or `null` for no binding; `priority` an alarm priority name, `message` a position in the node's `messages`, `acknowledged` a boolean |
 | `signals` | stream source | `{samples: [FLOAT32_BITS], minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, strokeWidth: INTEGER}` |
 | `sweeps` | stream source of a `SweepWaveform` channel | `{samples: [[TIME_US, FLOAT32_BITS]], periodUs: INTEGER, minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, unit: STRING, frozenAtUs: INTEGER}` - `minimum`/`maximum` for `grid: None` only, `unit` for `grid: Calibrated` only, `frozenAtUs` optional; `null` for a channel with no line. A bound channel needs the fixture's top-level `timeMs` |
+| `trends` | node id of a `TrendChart` | `{endS: SECONDS, end: {year, month, day, hour, minute, second}, series: [[[SECONDS, FLOAT32_BITS]]], events: [[SECONDS, MARKER]]}` - `end` is the civil time of `endS`, a sample's value is `null` when it is missing, `events` is optional; `null` binds nothing |
 | `viewports` | stream source | `{rows: [[FLOAT32_BITS]], bins: INTEGER, minimum: FLOAT32_BITS, maximum: FLOAT32_BITS, lowColor: RGBA, highColor: RGBA}` |
 | `clock` | one screen-wide object | `{year, month, day, hour, minute, second, colorToken}`; all fields required |
 

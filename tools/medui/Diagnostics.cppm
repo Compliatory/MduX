@@ -168,6 +168,7 @@ enum class Code : std::uint8_t {
     LimitMisplaced,                  ///< MDUX-X053 (#542)
     SweepCalibrationUnfit,           ///< MDUX-X054 (#543)
     SweepWordsNotDistinct,           ///< MDUX-X055 (#543)
+    TrendMarkersNotDistinct,         ///< MDUX-X056 (#544)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

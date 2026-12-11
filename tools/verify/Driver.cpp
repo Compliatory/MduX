@@ -948,7 +948,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::QuantityView&     entry      = {},
             const mdux::medui::LimitBinding&     limits     = {},
             const mdux::medui::LimitView&        limitEdit  = {},
-            const mdux::medui::SweepBinding&     sweeps     = {}) noexcept {
+            const mdux::medui::SweepBinding&     sweeps     = {},
+            const mdux::medui::TrendBinding&     trends     = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -958,12 +959,20 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
         }
     }
     const auto pages = mdux::medui::PageBinding::create(screen, shown);
+    std::vector<mdux::medui::TrendSlot> held;
+    for (const mdux::medui::TrendSlot& slot : trends.slots()) {
+        if (screen.find(slot.nodeId) != nullptr) {
+            held.push_back(slot);
+        }
+    }
+    const auto trendsHeld = mdux::medui::TrendBinding::create(screen, held).value_or(mdux::medui::TrendBinding{});
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
                                pages.value_or(mdux::medui::PageBinding{}), notices,
                                screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{}, quantities,
                                screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{}, limits,
-                               screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps);
+                               screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps,
+                               trends.slots().empty() ? mdux::medui::TrendBinding{} : trendsHeld);
 }
 
 }  // namespace
@@ -1661,7 +1670,8 @@ ChartData chartData(const mdux::medui::ScreenPackage& screen) {
     ChartData data;
     for (const mm::CompiledNode& node : screen.nodes) {
         const auto* chart = std::get_if<mm::ChartSpec>(&node.payload);
-        if (chart == nullptr) {
+        // A `TrendChart` is bound by `trendData()`.
+        if (chart == nullptr || chart->kind == mm::ChartKind::TrendChart) {
             continue;
         }
         const auto scaled = [](std::int64_t value, std::uint8_t digits) {
@@ -1709,6 +1719,219 @@ ChartData chartData(const mdux::medui::ScreenPackage& screen) {
         }
     }
     return data;
+}
+
+TrendData trendData(const mdux::medui::ScreenPackage& screen) {
+    namespace mm = mdux::medui;
+    TrendData data;
+    for (const mm::CompiledNode& node : screen.nodes) {
+        const auto* chart = std::get_if<mm::ChartSpec>(&node.payload);
+        if (chart == nullptr || chart->kind != mm::ChartKind::TrendChart) {
+            continue;
+        }
+        const std::int64_t span   = chart->xMaximum - chart->xMinimum;
+        const std::int64_t endS   = 10 * mm::maxTrendSpanS;
+        const std::int64_t startS = endS - span;
+        double             scale  = 1.0;
+        for (std::uint8_t digit = 0; digit < chart->yFractionDigits; ++digit) {
+            scale *= 10.0;
+        }
+        const double      low   = static_cast<double>(chart->yMinimum) / scale;
+        const double      high  = static_cast<double>(chart->yMaximum) / scale;
+        const std::size_t count = std::min<std::size_t>(chart->maxPoints, 25);
+        mm::TrendSlot     slot{.nodeId = node.id,
+                               .window = {.endS = endS, .end = {.year = 2026, .month = 3, .day = 5, .hour = 1, .minute = 30, .second = 0}}};
+        for (std::size_t series = 0; series < chart->series; ++series) {
+            const double                 level = low + (high - low) * static_cast<double>(series + 1) / static_cast<double>(chart->series + 1);
+            std::vector<mm::TrendSample> samples;
+            for (std::size_t index = 0; index < count; ++index) {
+                const std::int64_t at = count == 1 ? endS : startS + span * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(count - 1);
+                // Two stretches with no data, each bounded by measured samples so that each rule alone keeps one
+                // open: one where nothing was written at all, and one where the samples say they are missing.
+                const std::size_t fifth = count / 5;
+                if (index >= fifth && index < fifth + 3) {
+                    continue;
+                }
+                const bool missing = index >= 3 * fifth && index < 3 * fifth + 3;
+                double     value   = level + (high - low) * (index % 2 == 0 ? -0.05 : 0.05);
+                if (series + 1 == chart->series && index + 1 == count) {
+                    value = high + (high - low);  // beyond the range: drawn at the rail
+                }
+                samples.push_back({.atS = at, .value = static_cast<float>(value), .state = missing ? mm::TrendState::Missing : mm::TrendState::Measured});
+            }
+            data.samples.push_back(std::move(samples));
+            slot.series[series] = data.samples.back();
+        }
+        if (!chart->markerKeys.empty()) {
+            data.events.push_back({{.atS = startS + span / 6, .marker = 0},
+                                   {.atS = startS + span * 3 / 4, .marker = static_cast<std::uint8_t>(chart->markerKeys.size() > 1 ? 1 : 0)}});
+            slot.events = data.events.back();
+        }
+        data.slots.push_back(slot);
+    }
+    return data;
+}
+
+std::optional<std::string> trendMismatch(const mv::FramebufferView&       empty,
+                                         const mv::FramebufferView&       frame,
+                                         const mdux::medui::CompiledNode& node,
+                                         const TrendData&                 data,
+                                         const mdux::medui::ThemeBinding& theme) {
+    namespace mm      = mdux::medui;
+    const auto* chart = std::get_if<mm::ChartSpec>(&node.payload);
+    if (chart == nullptr || chart->kind != mm::ChartKind::TrendChart) {
+        return std::nullopt;
+    }
+    const auto slot = std::ranges::find(data.slots, node.id, &mm::TrendSlot::nodeId);
+    if (slot == data.slots.end()) {
+        return "has no data to be verified with";
+    }
+    const auto tint = [&theme](std::string_view token) -> std::optional<mdux::core::ColorRgba8> {
+        const auto resolved = theme.resolve(token);
+        return resolved.has_value() ? std::optional{mm::quantise(*resolved)} : std::nullopt;
+    };
+    const auto axis = tint(chart->axisColorToken);
+    if (!axis.has_value()) {
+        return "names a colour the theme does not resolve";
+    }
+    const mm::NodeRect plot   = chart->plot;
+    const std::int64_t startS = slot->window.endS - (chart->xMaximum - chart->xMinimum);
+    const auto         column = [&](std::int64_t atS) {
+        return mm::trendColumn(*chart, atS - startS);
+    };
+    const auto shapeIn = [&frame](const mm::ChartShape& shape, mdux::core::ColorRgba8 colour) {
+        return std::ranges::all_of(shape.parts | std::views::take(shape.count), [&](const mm::NodeRect& part) {
+            for (std::int32_t y = part.y; y < part.y + part.height; ++y) {
+                for (std::int32_t x = part.x; x < part.x + part.width; ++x) {
+                    if (frame.pixelAt(x, y) != colour) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        });
+    };
+    // Columns holding an event line, and each stretch between two markers that nothing joins.
+    std::vector<std::int32_t> eventColumns;
+    for (std::size_t index = 0; index < slot->events.size(); ++index) {
+        const std::int32_t at = column(slot->events[index].atS);
+        eventColumns.push_back(at);
+        const std::int32_t top = mm::trendSymbolTop(*chart, index);
+        if (!shapeIn(mm::trendSymbol(index, at, top), *axis)) {
+            return std::format("the symbol of event {} is not above the plot at its time", index);
+        }
+        if (frame.pixelAt(at, top + mm::trendSymbolSize) != *axis) {
+            return std::format("the line of event {} is not at its time", index);
+        }
+        const mm::NodeRect row = mm::trendEventLabel(*chart, node.bounds, index);
+        if (!shapeIn(mm::trendSymbol(index, node.bounds.x + mm::trendEventText / 2, row.y + (row.height - mm::trendSymbolSize) / 2), *axis)) {
+            return std::format("the symbol of event {} is not in its row", index);
+        }
+        for (const mm::NodeRect& words : {row, mm::trendEventTime(*chart, node.bounds, index)}) {
+            bool inked = false;
+            for (std::int32_t y = words.y; y < words.y + words.height; ++y) {
+                for (std::int32_t x = words.x; x < words.x + words.width; ++x) {
+                    inked = inked || frame.pixelAt(x, y) != empty.pixelAt(x, y);
+                }
+            }
+            if (!inked) {
+                return std::format("the label or the time of event {} is not written", index);
+            }
+        }
+    }
+    for (std::size_t series = 0; series < chart->series; ++series) {
+        const auto colour = tint(chart->colorTokens[series]);
+        if (!colour.has_value()) {
+            return "names a colour the theme does not resolve";
+        }
+        const std::span<const mm::TrendSample> samples = slot->series[series];
+        for (std::size_t index = 0; index < samples.size(); ++index) {
+            const mm::TrendSample& sample = samples[index];
+            if (sample.state != mm::TrendState::Measured) {
+                continue;
+            }
+            const std::int32_t x = column(sample.atS);
+            const std::int32_t y = mm::chartRow(*chart, static_cast<double>(sample.value));
+            if (!shapeIn(mm::chartMarker(series, x, y), *colour)) {
+                return std::format("the marker of sample {}, series {}, is not at its time and value", index, series);
+            }
+            if (index == 0 || samples[index - 1].state != mm::TrendState::Measured
+                || std::cmp_greater(sample.atS - samples[index - 1].atS, chart->maxIntervalS)) {
+                continue;
+            }
+            const std::int32_t fromX = column(samples[index - 1].atS);
+            const std::int32_t fromY = mm::chartRow(*chart, static_cast<double>(samples[index - 1].value));
+            if (std::max(std::abs(x - fromX), std::abs(y - fromY)) > mm::chartMarkerSize + 2) {
+                bool joined = false;
+                for (std::int32_t dy = -1; dy <= 1; ++dy) {
+                    for (std::int32_t dx = -1; dx <= 1; ++dx) {
+                        joined = joined || frame.pixelAt((fromX + x) / 2 + dx, (fromY + y) / 2 + dy) == *colour;
+                    }
+                }
+                if (!joined) {
+                    return std::format("the segment to sample {} of series {} is not in the frame", index, series);
+                }
+            }
+        }
+    }
+    // Where no series has data the plot is as it is with none: the gap holds no line, marker or filled value.
+    const std::int32_t reach = mm::chartMarkerSize / 2 + 1;
+    for (std::int32_t x = plot.x; x < plot.x + plot.width; ++x) {
+        if (std::ranges::any_of(eventColumns, [x](std::int32_t at) { return at == x; })) {
+            continue;
+        }
+        const bool covered = std::ranges::any_of(slot->series, [&](std::span<const mm::TrendSample> samples) {
+            for (std::size_t index = 0; index < samples.size(); ++index) {
+                if (samples[index].state != mm::TrendState::Measured) {
+                    continue;
+                }
+                const std::int32_t at = column(samples[index].atS);
+                if (std::abs(x - at) <= reach) {
+                    return true;
+                }
+                if (index > 0 && samples[index - 1].state == mm::TrendState::Measured
+                    && std::cmp_less_equal(samples[index].atS - samples[index - 1].atS, chart->maxIntervalS)
+                    && x >= column(samples[index - 1].atS) && x <= at) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        for (std::int32_t y = plot.y; !covered && y < plot.y + plot.height; ++y) {
+            if (frame.pixelAt(x, y) != empty.pixelAt(x, y)) {
+                return std::format("something is drawn where there is no data, at {},{}", x, y);
+            }
+        }
+    }
+    for (const mm::ChartTick& tick : chart->xTicks) {
+        std::int32_t first = tick.label.x + tick.label.width;
+        std::int32_t last  = tick.label.x - 1;
+        for (std::int32_t y = tick.label.y; y < tick.label.y + tick.label.height; ++y) {
+            for (std::int32_t x = tick.label.x; x < tick.label.x + tick.label.width; ++x) {
+                if (frame.pixelAt(x, y) != empty.pixelAt(x, y)) {
+                    first = std::min(first, x);
+                    last  = std::max(last, x);
+                }
+            }
+        }
+        if (last < first) {
+            return std::format("the time at the tick of column {} is not written", tick.position);
+        }
+        if (std::abs((first + last + 1) / 2 - tick.position) > 4) {
+            return std::format("the time at the tick of column {} is not centred on it", tick.position);
+        }
+    }
+    const mm::NodeRect date  = mm::trendDateBox(*chart, node.bounds, true);
+    bool               dated = false;
+    for (std::int32_t y = date.y; y < date.y + date.height; ++y) {
+        for (std::int32_t x = date.x; x < date.x + date.width; ++x) {
+            dated = dated || frame.pixelAt(x, y) != empty.pixelAt(x, y);
+        }
+    }
+    if (!dated) {
+        return "the date at the right edge of the time axis is not written";
+    }
+    return std::nullopt;
 }
 
 std::optional<std::string> chartMismatch(const mv::FramebufferView&       under,
@@ -3137,6 +3360,12 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         const auto                                    gauged    = mdux::medui::ScalarBinding::create(screen, midSlots);
         const ChartData                               series    = chartData(screen);
         const auto                                    plotted   = mdux::medui::ChartBinding::create(screen, series.slots);
+        const TrendData                               history   = trendData(screen);
+        const auto                                    trended   = mdux::medui::TrendBinding::create(screen, history.slots);
+        if (!trended.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's trends cannot be bound: " + std::string{mdux::medui::describe(trended.error())});
+            return result;
+        }
         const TableData                               rows      = tableData(screen);
         const auto                                    paged     = mdux::medui::TableBinding::create(screen, rows.slots);
         if (!off.has_value() || !on.has_value() || !set.has_value() || !listed.has_value() || !gauged.has_value() || !plotted.has_value()
@@ -3204,7 +3433,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::NoticeQueue*      notices = nullptr,
                                          const mdux::medui::ConfirmView&      confirm = {},
                                          const mdux::medui::QuantityView&     entry   = {},
-                                         const TextTargets::LimitCase&        limit   = {}) {
+                                         const TextTargets::LimitCase&        limit   = {},
+                                         const mdux::medui::TrendBinding*     trend   = nullptr) {
             const std::vector<mdux::medui::LimitSlot> pairs = limitSlots(screen, limit.slot);
             const auto                                shown = mdux::medui::LimitBinding::create(screen, pairs);
             drawList->reset();
@@ -3235,7 +3465,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        *quantified,
                                        entry,
                                        shown.value_or(mdux::medui::LimitBinding{}),
-                                       limit.view);
+                                       limit.view,
+                                       {},
+                                       trend != nullptr ? *trend : *trended);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3621,9 +3853,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         }
         // The screen with no chart data: what its gridlines and gaps are compared against (#491).
         std::vector<mdux::core::ColorRgba8> noData;
-        if (!series.slots.empty()) {
+        if (!series.slots.empty() || !history.slots.empty()) {
             const mdux::medui::ChartBinding unbound;
-            if (!renderStatic(*off, nullptr, nullptr, &unbound).has_value()) {
+            const mdux::medui::TrendBinding noTrend;
+            if (!drawArrangement(frameScreen, *off, nullptr, nullptr, &unbound, nullptr, nullptr, {}, {}, {}, &noTrend).has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused its charts without data");
                 return result;
             }
@@ -3946,8 +4179,15 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             const auto beneath = std::ranges::find(underCharts, node.id, [](const auto& entry) { return entry.first; });
             const auto under   = beneath != underCharts.end() ? std::optional{mv::FramebufferView::createPacked(beneath->second, screen.surfaceWidth, screen.surfaceHeight)}
                                                               : std::nullopt;
-            const auto wrong   = bare.has_value() && under.has_value() && under->has_value() ? chartMismatch(**under, *bare, *framebuffer, node, series, theme)
+            auto       wrong   = bare.has_value() && under.has_value() && under->has_value() ? chartMismatch(**under, *bare, *framebuffer, node, series, theme)
                                                                                              : std::optional<std::string>{"it cannot be measured"};
+            if (!wrong.has_value() && bare.has_value()) {
+                if (const auto trend = trendMismatch(*bare, *framebuffer, node, history, theme); trend.has_value()) {
+                    illegible.push_back(node.id);
+                    report(result.diagnostics, packagePath, "VUI025", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *trend));
+                    continue;
+                }
+            }
             if (wrong.has_value()) {
                 illegible.push_back(node.id);
                 report(result.diagnostics, packagePath, "VUI015", std::format("node '{}', scope '{}': {}", node.id, scope.name(), *wrong));

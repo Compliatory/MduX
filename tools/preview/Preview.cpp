@@ -270,6 +270,9 @@ struct Fixtures {
     std::vector<ms::ScalarSlot>    scalars;
     std::vector<ms::ChartSlot>     charts;
     std::deque<std::vector<ms::ChartPoint>> chartPoints;
+    std::vector<ms::TrendSlot>               trends;
+    std::deque<std::vector<ms::TrendSample>> trendSamples;
+    std::deque<std::vector<ms::TrendEvent>>  trendEvents;
     std::vector<ms::TableSlot>              tables;
     std::deque<std::vector<ms::TableCell>>  tableCells;
     std::deque<std::vector<std::int64_t>>   messageValues;
@@ -280,7 +283,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "timeMs"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "trends", "timeMs"});
         if (const auto* at = fixture.find("timeMs"); at != nullptr) {
             const auto read = at->asUInt();
             if (!read)
@@ -460,6 +463,67 @@ struct Fixtures {
                 if (!value)
                     fail("invalid indicator value");
                 scalars.push_back({n.id, static_cast<std::int64_t>(*value)});
+            } else if (const auto* trend = std::get_if<ms::ChartSpec>(&n.payload); trend != nullptr && trend->kind == ms::ChartKind::TrendChart) {
+                // `endS` and `end` are the right edge as the host's instant and civil time. A series is a list of
+                // `[atS, FLOAT32_BITS]`, or `[atS, null]` for a missing sample; `events` is `[atS, marker]`.
+                const auto& v = lookup("trends", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                keys(v, {"endS", "end", "series", "events"});
+                const auto instant = [](const V& value) {
+                    const auto read = value.asUInt();
+                    if (!read || *read > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+                        fail("a trend instant is an unsigned integer of seconds");
+                    return static_cast<std::int64_t>(*read);
+                };
+                const auto& civil = member(v, "end");
+                keys(civil, {"year", "month", "day", "hour", "minute", "second"});
+                ms::TrendSlot slot{.nodeId = n.id,
+                                   .window = {.endS = instant(member(v, "endS")),
+                                              .end  = {static_cast<std::int32_t>(number(civil, "year", 9999)),
+                                                       static_cast<std::uint8_t>(number(civil, "month", 12)),
+                                                       static_cast<std::uint8_t>(number(civil, "day", 31)),
+                                                       static_cast<std::uint8_t>(number(civil, "hour", 23)),
+                                                       static_cast<std::uint8_t>(number(civil, "minute", 59)),
+                                                       static_cast<std::uint8_t>(number(civil, "second", 59))}}};
+                const auto listed = array(member(v, "series"));
+                if (listed.size() > trend->series)
+                    fail("too many trend series");
+                for (std::size_t series = 0; series < listed.size(); ++series) {
+                    const auto entries = array(listed[series]);
+                    if (entries.size() > ms::maxChartPoints)
+                        fail("too many trend samples");
+                    auto& history = trendSamples.emplace_back();
+                    for (const auto& entry : entries) {
+                        const auto pair = array(entry);
+                        if (pair.size() != 2)
+                            fail("a trend sample is an instant and a value or null");
+                        ms::TrendSample sample{.atS = instant(pair[0]), .state = ms::TrendState::Missing};
+                        if (pair[1].kind() != V::Kind::Null) {
+                            sample.value = scalar(pair[1]);
+                            sample.state = ms::TrendState::Measured;
+                        }
+                        history.push_back(sample);
+                    }
+                    slot.series[series] = history;
+                }
+                if (const auto* given = v.find("events"); given != nullptr) {
+                    const auto entries = array(*given);
+                    if (entries.size() > ms::maxTrendEvents)
+                        fail("too many trend events");
+                    auto& events = trendEvents.emplace_back();
+                    for (const auto& entry : entries) {
+                        const auto pair = array(entry);
+                        if (pair.size() != 2)
+                            fail("a trend event is an instant and a marker");
+                        const auto marker = pair[1].asUInt();
+                        if (!marker || *marker >= ms::maxTrendMarkers)
+                            fail("a trend event is an instant and a marker");
+                        events.push_back({.atS = instant(pair[0]), .marker = static_cast<std::uint8_t>(*marker)});
+                    }
+                    slot.events = events;
+                }
+                trends.push_back(slot);
             } else if (const auto* chart = std::get_if<ms::ChartSpec>(&n.payload)) {
                 // `series` is one list per bound series, from the first; each entry is a point (float32 bits,
                 // `x` omitted on a BarChart) or null for a gap. The whole fixture null binds nothing.
@@ -792,6 +856,7 @@ void render(V&                            out,
     auto                                 entered   = checked(ms::QuantityBinding::create(screen, f.quantities));
     auto                                 limited   = checked(ms::LimitBinding::create(screen, f.limits));
     auto                                 swept     = checked(ms::SweepBinding::create(screen, f.sweeps));
+    auto                                 trended   = checked(ms::TrendBinding::create(screen, f.trends));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -800,7 +865,7 @@ void render(V&                            out,
     if (!list)
         fail("invalid draw storage");
     auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
-                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept);
+                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -1060,7 +1125,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\",\"trends\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

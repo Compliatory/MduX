@@ -68,6 +68,9 @@ struct Fullest {
     std::vector<ms::ScalarSlot>    scalars{};
     std::vector<ms::ChartSlot>     charts{};
     std::deque<std::vector<ms::ChartPoint>> points{};
+    std::vector<ms::TrendSlot>     trends{};
+    std::deque<std::vector<ms::TrendSample>> history{};
+    std::vector<ms::TrendEvent>    events{};
     std::vector<ms::TableSlot>     tables{};
     std::vector<ms::TableCell>     cells{};
     std::vector<std::int64_t>      values{};
@@ -131,6 +134,28 @@ struct Fullest {
                                   .open     = selection->kind == ms::SelectionKind::Dropdown});
         } else if (const auto* scalar = std::get_if<ms::ScalarSpec>(&node.payload)) {
             scalars.push_back({node.id, scalar->maximum});
+        } else if (const auto* trend = std::get_if<ms::ChartSpec>(&node.payload); trend != nullptr && trend->kind == ms::ChartKind::TrendChart) {
+            // Every sample measured and joined, every event row used, and a span that crosses a midnight, so
+            // that both dates are written.
+            const std::int64_t span = trend->xMaximum - trend->xMinimum;
+            const std::int64_t endS = ms::maxTrendSpanS;
+            ms::TrendSlot      slot{.nodeId = node.id, .window = {.endS = endS, .end = {.year = 2028, .month = 9, .day = 28, .hour = 0, .minute = 58, .second = 58}}};
+            for (std::uint8_t series = 0; series < trend->series; ++series) {
+                auto& held = history.emplace_back();
+                for (std::size_t index = 0; index < trend->maxPoints; ++index) {
+                    const float value = static_cast<float>(index % 2 == 0 ? trend->yMaximum : trend->yMinimum)
+                                        / static_cast<float>(std::pow(10.0, trend->yFractionDigits));
+                    held.push_back({.atS   = endS - span + span * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(trend->maxPoints - 1),
+                                    .value = value,
+                                    .state = ms::TrendState::Measured});
+                }
+                slot.series[series] = held;
+            }
+            for (std::size_t event = 0; !trend->markerKeys.empty() && event < ms::maxTrendEvents; ++event) {
+                events.push_back({.atS = endS - span + static_cast<std::int64_t>(event), .marker = static_cast<std::uint8_t>((state + event) % trend->markerKeys.size())});
+            }
+            slot.events = events;
+            trends.push_back(slot);
         } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
             const bool        bars  = chart->kind == ms::ChartKind::BarChart;
             const std::size_t count = bars ? chart->categoryKeys.size() : chart->maxPoints;
@@ -238,6 +263,7 @@ struct Drawn {
     const auto selections = bound(ms::SelectionBinding::create(only, full.selections));
     const auto scalars    = bound(ms::ScalarBinding::create(only, full.scalars));
     const auto charts     = bound(ms::ChartBinding::create(only, full.charts));
+    const auto trends     = bound(ms::TrendBinding::create(only, full.trends));
     const auto tables     = bound(ms::TableBinding::create(only, full.tables));
     const auto dates      = bound(ms::DateTimeBinding::create(only, full.dates, locale == nullptr ? std::string_view{} : std::string_view{locale->text.locale}));
     const auto parameters = bound(ms::ParameterBinding::create(only, full.parameters));
@@ -270,7 +296,7 @@ struct Drawn {
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

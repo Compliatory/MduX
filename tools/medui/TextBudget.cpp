@@ -1368,11 +1368,77 @@ private:
         }
     }
 
+    /// A `TrendChart` (#544): every approved locale writes its times and its dates within the widest box the
+    /// schema allows, and every event label fits its row. Fills `widths` with what those locales need.
+    [[nodiscard]] bool checkTrendWords(const ResolvedNode& node, TrendWidths& widths) {
+        const mdux::medui::ClockFormat format = trendTimeFormat(node);
+        const ast::Value*              anchor = fieldValue(node, "time_format");
+        if (anchor == nullptr || format == mdux::medui::ClockFormat::Unspecified || inputs_.lineMetrics.has_value()) {
+            return false;
+        }
+        const std::size_t before = diagnostics_.size();
+        const auto        boxed  = [&node](std::int32_t width) {
+            ResolvedNode box  = node;
+            box.bounds.width  = width;
+            box.bounds.height = mdux::medui::chartLabelHeight;
+            return box;
+        };
+        if (mdux::medui::localeResolved(format)) {
+            checkLine(boxed(mdux::medui::trendLabelLimit), *anchor, mdux::medui::clockMessageId(format), "a time label");
+        } else {
+            measureAgainstNode(boxed(mdux::medui::trendLabelLimit), *anchor, mdux::medui::rendering(format), mdux::medui::PatternKind::Clock, "a time label");
+        }
+        checkLine(boxed(mdux::medui::trendDateLimit), *anchor, mdux::medui::clockMessageId(mdux::medui::ClockFormat::DateAbbreviated), "a date");
+        if (diagnostics_.size() != before) {
+            return false;
+        }
+        for (const LocaleText& locale : inputs_.locales) {
+            if (!widenTrend(widths, *font_, format, *locale.package)) {
+                report(Code::TextBudgetExceeded,
+                       anchor->position,
+                       std::format("'{}' cannot write its times in locale '{}'", node.id, locale.package->locale));
+                return false;
+            }
+        }
+        const auto markers = std::ranges::find(node.source.fields, std::string_view{"markers"}, &ast::Field::name);
+        if (markers == node.source.fields.end() || markers->value == nullptr) {
+            return true;
+        }
+        const std::int32_t room = static_cast<std::int32_t>(node.bounds.width) - mdux::medui::trendEventText - widths.label - mdux::medui::trendLabelGap;
+        if (room < mdux::medui::trendLabelMinimum) {
+            report(Code::TextBudgetExceeded, markers->value->position, std::format("'{}' is too narrow for an event's label beside its time", node.id));
+            return false;
+        }
+        for (const std::shared_ptr<ast::Value>& key : markers->value->list) {
+            if (key != nullptr) {
+                ResolvedNode box  = node;
+                box.bounds.width  = room;
+                box.bounds.height = mdux::medui::trendEventRow;
+                keyed(box, *markers, *key);
+            }
+        }
+        return diagnostics_.size() == before;
+    }
+
     /// A chart (#491): every axis number fits its box in the font and stays inside the node, and every
     /// category word fits the face under its bars. The node's size is the compiler's `MEDUI-E051`.
     void checkChart(const ResolvedNode& node) {
-        const auto spec = chartGeometry(node);
+        TrendWidths widths;
+        if (mdux::medui::chartKindFromWire(node.source.component) == mdux::medui::ChartKind::TrendChart && !checkTrendWords(node, widths)) {
+            return;
+        }
+        const auto spec = chartGeometry(node, widths);
         if (!spec.has_value() || !mdux::medui::chartFits(*spec)) {
+            // A `TrendChart`'s plot depends on its measured labels, which only this stage has.
+            if (spec.has_value() && spec->kind == mdux::medui::ChartKind::TrendChart) {
+                report(Code::TextBudgetExceeded,
+                       node.source.position,
+                       std::format("'{}' is {}x{}px, which leaves no plot or no room for two time labels of {}px; use a larger node",
+                                   node.id,
+                                   node.bounds.width,
+                                   node.bounds.height,
+                                   widths.label));
+            }
             return;
         }
         const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
@@ -1414,6 +1480,9 @@ private:
         };
         if (const ast::Value* high = fieldValue(node, "y_max"); high != nullptr) {
             numbers(false, mdux::medui::chartYDivisions(*spec), spec->yFractionDigits, *high);
+        }
+        if (spec->kind == mdux::medui::ChartKind::TrendChart) {
+            return;
         }
         if (spec->kind != mdux::medui::ChartKind::BarChart) {
             if (const ast::Value* high = fieldValue(node, "x_max"); high != nullptr) {
@@ -2535,13 +2604,55 @@ sweepGeometry(const ResolvedNode& node, std::optional<std::uint32_t> pixelPitchM
     return spec;
 }
 
-std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node) {
+bool widenTrend(TrendWidths&                   widths,
+                const mdux::font::FontPackage& font,
+                mdux::medui::ClockFormat       format,
+                const mdux::text::TextPackage& text) noexcept {
+    namespace ms = mdux::medui;
+    // Even: half a label stands on either side of its tick, and the schema holds the width to it.
+    const auto widen = [](std::int32_t& into, std::int64_t width) noexcept {
+        const auto even = static_cast<std::int32_t>(width + (width % 2));
+        into            = std::max(into, even);
+    };
+    if (ms::localeResolved(format)) {
+        const mdux::text::TextMessage* message = text.findMessage(ms::clockMessageId(format));
+        if (message == nullptr || std::cmp_greater(message->width, ms::trendLabelLimit)) {
+            return false;
+        }
+        widen(widths.label, message->width);
+    } else {
+        const auto extent = ms::measurePattern(font, ms::rendering(format), ms::PatternKind::Clock, text.numberFormat.value_or(mdux::text::NumberFormat{}));
+        if (!extent.has_value() || extent->width > ms::trendLabelLimit) {
+            return false;
+        }
+        widen(widths.label, extent->width);
+    }
+    const mdux::text::TextMessage* date = text.findMessage(ms::clockMessageId(ms::ClockFormat::DateAbbreviated));
+    if (date == nullptr || std::cmp_greater(date->width, ms::trendDateLimit)) {
+        return false;
+    }
+    widen(widths.date, date->width);
+    return true;
+}
+
+mdux::medui::ClockFormat trendTimeFormat(const ResolvedNode& node) {
+    namespace ms     = mdux::medui;
+    const auto found = std::ranges::find(node.source.fields, std::string_view{"time_format"}, &ast::Field::name);
+    if (found == node.source.fields.end() || found->value == nullptr) {
+        return ms::ClockFormat::Unspecified;
+    }
+    const auto format = ms::clockFormatFromWire(found->value->text);
+    return format == ms::ClockFormat::TimeSeconds || format == ms::ClockFormat::Time12 ? *format : ms::ClockFormat::Unspecified;
+}
+
+std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node, TrendWidths widths) {
     namespace ms    = mdux::medui;
     const auto kind = ms::chartKindFromWire(node.component);
     if (!kind.has_value()) {
         return std::nullopt;
     }
     static constexpr std::array<std::string_view, ms::maxChartCategories> unnamed{};
+    static constexpr std::array<std::string_view, ms::maxTrendMarkers>    unnamedMarkers{};
     const auto value = [&node](std::string_view name) -> const ast::Value* {
         const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
         return found == node.source.fields.end() ? nullptr : found->value.get();
@@ -2576,6 +2687,34 @@ std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node) {
                            .yMinimum        = y->first.value,
                            .yMaximum        = y->second.value,
                            .yFractionDigits = y->first.fractionDigits};
+    if (*kind == ms::ChartKind::TrendChart) {
+        const auto        points   = count("max_points", ms::maxChartPoints);
+        const ast::Value* spanned  = value("time_span");
+        const ast::Value* joined   = value("max_interval");
+        const auto        span     = spanned == nullptr ? std::nullopt : ast::durationMs(*spanned);
+        const auto        interval = joined == nullptr ? std::nullopt : ast::durationMs(*joined);
+        const ast::Value* markers  = value("markers");
+        const std::size_t events   = markers == nullptr || markers->kind != ast::ValueKind::List ? 0 : markers->list.size();
+        const auto        format   = trendTimeFormat(node);
+        if (!points || !span || !interval || *span % 60'000 != 0 || *span < ms::minTrendSpanS * 1000 || *span > ms::maxTrendSpanS * 1000
+            || *interval % 1000 != 0 || *interval > *span || events > ms::maxTrendMarkers || format == ms::ClockFormat::Unspecified) {
+            return std::nullopt;
+        }
+        spec.maxPoints    = static_cast<std::uint16_t>(*points);
+        spec.xMinimum     = -(*span / 1000);
+        spec.maxIntervalS = static_cast<std::uint32_t>(*interval / 1000);
+        spec.timeFormat   = format;
+        spec.markerKeys   = std::span{unnamedMarkers}.first(events);
+        spec.labelWidth   = widths.label;
+        spec.dateWidth    = widths.date;
+        spec.plot         = ms::trendPlot(ms::NodeRect{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                                       .y      = static_cast<std::int32_t>(node.bounds.y),
+                                                       .width  = static_cast<std::int32_t>(node.bounds.width),
+                                                       .height = static_cast<std::int32_t>(node.bounds.height)},
+                                          events != 0,
+                                          widths.label);
+        return spec;
+    }
     if (bars) {
         const ast::Value* categories = value("categories");
         if (categories == nullptr || categories->kind != ast::ValueKind::List || categories->list.empty() || categories->list.size() > ms::maxChartCategories

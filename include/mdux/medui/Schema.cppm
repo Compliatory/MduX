@@ -4060,6 +4060,7 @@ enum class ChartKind : std::uint8_t {
     LineChart,
     BarChart,
     ScatterChart,
+    TrendChart,  ///< series over a time axis whose right edge the host supplies (#544)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ChartKind kind) noexcept {
@@ -4070,6 +4071,8 @@ enum class ChartKind : std::uint8_t {
             return "BarChart";
         case ChartKind::ScatterChart:
             return "ScatterChart";
+        case ChartKind::TrendChart:
+            return "TrendChart";
         case ChartKind::Unspecified:
             return {};
     }
@@ -4077,7 +4080,7 @@ enum class ChartKind : std::uint8_t {
 }
 
 [[nodiscard]] constexpr std::optional<ChartKind> chartKindFromWire(std::string_view wire) noexcept {
-    for (const ChartKind kind : {ChartKind::LineChart, ChartKind::BarChart, ChartKind::ScatterChart}) {
+    for (const ChartKind kind : {ChartKind::LineChart, ChartKind::BarChart, ChartKind::ScatterChart, ChartKind::TrendChart}) {
         if (toWire(kind) == wire) {
             return kind;
         }
@@ -4127,7 +4130,14 @@ struct ChartTick {
     [[nodiscard]] constexpr bool operator==(const ChartTick&) const noexcept = default;
 };
 
-/// A `LineChart`, `BarChart` or `ScatterChart`.
+/**
+ * @brief A `LineChart`, `BarChart`, `ScatterChart` or `TrendChart`.
+ *
+ * A `TrendChart` (#544, ADR-079) reuses the y axis, grid, series and plot of the others. Its x axis is time:
+ * `xMinimum` is minus the span in seconds, `xMaximum` is zero, the right edge, and each x tick carries the
+ * box its time label is centred in and no pattern. The members after `yTicks` are a `TrendChart`'s alone and
+ * are default on every other kind.
+ */
 struct ChartSpec {
     ChartKind        kind{ChartKind::Unspecified};
     std::string_view requirement{};
@@ -4147,6 +4157,11 @@ struct ChartSpec {
     std::span<const std::string_view> categoryKeys{};  ///< `BarChart` only
     std::span<const ChartTick>        xTicks{};        ///< empty on a `BarChart`
     std::span<const ChartTick>        yTicks{};
+    std::span<const std::string_view> markerKeys{};  ///< `TrendChart`: the closed list of event labels
+    ClockFormat                       timeFormat{ClockFormat::Unspecified};  ///< `TimeSeconds` or `Time12`
+    std::uint32_t                     maxIntervalS{0};  ///< samples further apart than this are never joined
+    std::int32_t                      labelWidth{0};    ///< the widest time label over the approved locales
+    std::int32_t                      dateWidth{0};     ///< the widest date over the approved locales
 
     // Written out: `std::span` has no `operator==` for a default to use.
     [[nodiscard]] constexpr bool operator==(const ChartSpec& other) const noexcept {
@@ -4154,7 +4169,8 @@ struct ChartSpec {
                && series == other.series && maxPoints == other.maxPoints && xMinimum == other.xMinimum && xMaximum == other.xMaximum && yMinimum == other.yMinimum
                && yMaximum == other.yMaximum && xFractionDigits == other.xFractionDigits && yFractionDigits == other.yFractionDigits && plot == other.plot
                && std::ranges::equal(colorTokens, other.colorTokens) && std::ranges::equal(categoryKeys, other.categoryKeys)
-               && std::ranges::equal(xTicks, other.xTicks) && std::ranges::equal(yTicks, other.yTicks);
+               && std::ranges::equal(xTicks, other.xTicks) && std::ranges::equal(yTicks, other.yTicks) && std::ranges::equal(markerKeys, other.markerKeys)
+               && timeFormat == other.timeFormat && maxIntervalS == other.maxIntervalS && labelWidth == other.labelWidth && dateWidth == other.dateWidth;
     }
 };
 
@@ -4182,6 +4198,57 @@ inline constexpr std::int64_t chartAxisLimit = std::int64_t{1} << 23;
 /// across a gap in one.
 inline constexpr std::uint8_t chartGridAlpha = 72;
 
+// ## The time axis and event rows of a `TrendChart` (#544, ADR-079)
+
+inline constexpr std::int64_t minTrendSpanS     = 5 * 60;        ///< the shortest `time_span`
+inline constexpr std::int64_t maxTrendSpanS     = 24 * 60 * 60;  ///< the longest `time_span`
+inline constexpr std::size_t  maxTrendMarkers   = 8;             ///< event labels one chart declares
+inline constexpr std::size_t  maxTrendEvents    = 4;             ///< events one frame shows; each has a row and a symbol
+inline constexpr std::int64_t maxTrendIntervals = 6;             ///< the most intervals the time ticks cut the span into
+inline constexpr std::int32_t trendLabelMinimum = 48;
+inline constexpr std::int32_t trendLabelLimit   = 200;  ///< the widest time label
+inline constexpr std::int32_t trendDateLimit    = 220;  ///< the widest date
+inline constexpr std::int32_t trendLabelGap     = 4;    ///< between two time labels, and between the two dates
+inline constexpr std::int32_t trendEventTop     = 4;    ///< from the node's top to the first event row
+inline constexpr std::int32_t trendEventRow     = 20;   ///< one event's row: its symbol, label and time
+inline constexpr std::int32_t trendSymbolRow    = 10;   ///< one event symbol's height in the strip above the plot
+inline constexpr std::int32_t trendSymbolSize   = 9;
+inline constexpr std::int32_t trendEventText    = 20;  ///< from the node's left edge to an event's label
+inline constexpr std::int32_t trendBottomMargin = 56;  ///< the time labels and the dates, under the plot
+/// The room above the plot of a chart with markers: every event row and the symbol strip.
+inline constexpr std::int32_t trendEventHeight =
+    trendEventTop + static_cast<std::int32_t>(maxTrendEvents) * (trendEventRow + trendSymbolRow);
+
+/// Where a `TrendChart` in `bounds` puts its data. Half a time label fits on either side of the plot.
+[[nodiscard]] constexpr NodeRect trendPlot(NodeRect bounds, bool markers, std::int32_t labelWidth) noexcept {
+    const std::int32_t half  = labelWidth / 2;
+    const std::int32_t left  = half > chartLeftMargin ? half : chartLeftMargin;
+    const std::int32_t right = half + 1 > chartRightMargin ? half + 1 : chartRightMargin;
+    const std::int32_t top   = markers ? trendEventHeight : chartTopMargin;
+    return {.x = bounds.x + left, .y = bounds.y + top, .width = bounds.width - left - right, .height = bounds.height - top - trendBottomMargin};
+}
+
+/**
+ * @brief How many equal intervals the time ticks cut a span into. Zero when none fits.
+ *
+ * The spacing is the shortest of a closed list of round durations that divides the span exactly, leaves at
+ * most `maxTrendIntervals` intervals and keeps a label's width between two ticks; failing all, the two ends.
+ */
+[[nodiscard]] constexpr std::int64_t trendDivisions(std::int64_t spanS, std::int32_t length, std::int32_t labelWidth) noexcept {
+    constexpr std::array<std::int64_t, 13> spacings{60, 120, 300, 600, 900, 1200, 1800, 3600, 7200, 10800, 14400, 21600, 43200};
+    const std::int64_t                     least = std::int64_t{labelWidth} + trendLabelGap;
+    if (spanS <= 0 || labelWidth <= 0) {
+        return 0;
+    }
+    for (const std::int64_t spacing : spacings) {
+        const std::int64_t count = spanS / spacing;
+        if (spanS % spacing == 0 && count >= 1 && count <= maxTrendIntervals && (length - 1) / count >= least) {
+            return count;
+        }
+    }
+    return length - 1 >= least ? 1 : 0;
+}
+
 /// Where a chart of `kind` in `bounds` puts its data. A `BarChart` needs no room for a last x number.
 [[nodiscard]] constexpr NodeRect chartPlot(ChartKind kind, NodeRect bounds) noexcept {
     const std::int32_t right = kind == ChartKind::BarChart ? chartMarkerSize : chartRightMargin;
@@ -4208,6 +4275,9 @@ inline constexpr std::uint8_t chartGridAlpha = 72;
 }
 
 [[nodiscard]] constexpr std::int64_t chartXDivisions(const ChartSpec& spec) noexcept {
+    if (spec.kind == ChartKind::TrendChart) {
+        return trendDivisions(spec.xMaximum - spec.xMinimum, spec.plot.width, spec.labelWidth);
+    }
     return chartDivisions(spec.xMinimum, spec.xMaximum, spec.plot.width, chartLabelWidth + 4);
 }
 
@@ -4297,6 +4367,45 @@ struct ChartTickPlace {
            && tick.label.width <= chartLabelWidth && tick.label.height == chartLabelHeight && tick.label.x == place.labelCentreX - tick.label.width / 2
            && tick.label.y == place.labelCentreY - chartLabelHeight / 2 && tick.label.x >= bounds.x && tick.label.y >= bounds.y
            && tick.label.x + tick.label.width <= bounds.x + bounds.width && tick.label.y + tick.label.height <= bounds.y + bounds.height;
+}
+
+/// Whether a committed time tick stands where `place` puts it, with the box its label is centred in.
+[[nodiscard]] constexpr bool trendTickAgrees(const ChartTick& tick, const ChartTickPlace& place, std::int32_t labelWidth, NodeRect bounds) noexcept {
+    return tick.value == place.value && tick.position == place.position && tick.pattern.empty() && tick.label.width == labelWidth
+           && tick.label.height == chartLabelHeight && tick.label.x == place.labelCentreX - labelWidth / 2
+           && tick.label.y == place.labelCentreY - chartLabelHeight / 2 && tick.label.x >= bounds.x && tick.label.y >= bounds.y
+           && tick.label.x + tick.label.width <= bounds.x + bounds.width && tick.label.y + tick.label.height <= bounds.y + bounds.height;
+}
+
+/// The pixel column of an instant `elapsedS` seconds after the left edge of the time axis. The caller has
+/// refused an instant outside `[0, span]`: nothing is moved onto an edge.
+[[nodiscard]] constexpr std::int32_t trendColumn(const ChartSpec& spec, std::int64_t elapsedS) noexcept {
+    const std::int64_t span = spec.xMaximum - spec.xMinimum;
+    return spec.plot.x + static_cast<std::int32_t>(span > 0 ? detail::roundDivide((spec.plot.width - 1) * elapsedS, span) : 0);
+}
+
+/// The date at one end of the time axis, under the time labels: the left end's from the node's left edge,
+/// the right end's to its right edge.
+[[nodiscard]] constexpr NodeRect trendDateBox(const ChartSpec& spec, NodeRect bounds, bool end) noexcept {
+    return {.x      = end ? bounds.x + bounds.width - spec.dateWidth : bounds.x,
+            .y      = spec.plot.y + spec.plot.height - 1 + chartLabelDrop + chartLabelHeight,
+            .width  = spec.dateWidth,
+            .height = chartLabelHeight};
+}
+
+/// The row of the `index`th event shown: where its label and its time are written.
+[[nodiscard]] constexpr NodeRect trendEventLabel(const ChartSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    return {.x      = bounds.x + trendEventText,
+            .y      = bounds.y + trendEventTop + static_cast<std::int32_t>(index) * trendEventRow,
+            .width  = bounds.width - trendEventText - spec.labelWidth - trendLabelGap,
+            .height = trendEventRow};
+}
+
+[[nodiscard]] constexpr NodeRect trendEventTime(const ChartSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    return {.x      = bounds.x + bounds.width - spec.labelWidth,
+            .y      = bounds.y + trendEventTop + static_cast<std::int32_t>(index) * trendEventRow,
+            .width  = spec.labelWidth,
+            .height = trendEventRow};
 }
 
 /// The width of one category's share of a `BarChart`'s plot.
@@ -4399,6 +4508,61 @@ struct ChartShape {
     return shape;
 }
 
+/**
+ * @brief The symbol of the `index`th event shown, centred on `cx` with its top at `top`.
+ *
+ * A triangle down, a triangle up, two upright bars and a diamond: none is a series marker of `chartMarker()`,
+ * and each stands in an event row and above the plot, never inside it.
+ */
+[[nodiscard]] constexpr ChartShape trendSymbol(std::size_t index, std::int32_t cx, std::int32_t top) noexcept {
+    ChartShape             shape;
+    constexpr std::int32_t half = trendSymbolSize / 2;
+    switch (index) {
+        case 0:
+            for (std::int32_t row = 0; row <= half; ++row) {
+                shape.add(cx - half + row, top + row + 2, trendSymbolSize - 2 * row, 1);
+            }
+            break;
+        case 1:
+            for (std::int32_t row = 0; row <= half; ++row) {
+                shape.add(cx - row, top + row + 2, 1 + 2 * row, 1);
+            }
+            break;
+        case 2:
+            shape.add(cx - half, top, 3, trendSymbolSize);
+            shape.add(cx + half - 2, top, 3, trendSymbolSize);
+            break;
+        default:
+            shape.add(cx, top + 2, 1, 1);
+            shape.add(cx - 2, top + 3, 5, 1);
+            shape.add(cx - half, top + 4, trendSymbolSize, 1);
+            shape.add(cx - 2, top + 5, 5, 1);
+            shape.add(cx, top + 6, 1, 1);
+            break;
+    }
+    return shape;
+}
+
+/// Where the `index`th event's symbol stands above the plot: at its own height, so that two events at one
+/// instant are still two symbols.
+[[nodiscard]] constexpr std::int32_t trendSymbolTop(const ChartSpec& spec, std::size_t index) noexcept {
+    return spec.plot.y - static_cast<std::int32_t>(maxTrendEvents - index) * trendSymbolRow;
+}
+
+/// Whether a `TrendChart`'s time ticks are every one its span and label width put there.
+[[nodiscard]] constexpr bool trendTicksAgree(const ChartSpec& spec, NodeRect bounds) noexcept {
+    const std::int64_t count = chartXDivisions(spec);
+    if (count <= 0 || spec.xTicks.size() != static_cast<std::size_t>(count) + 1) {
+        return false;
+    }
+    for (std::size_t tick = 0; tick < spec.xTicks.size(); ++tick) {
+        if (!trendTickAgrees(spec.xTicks[tick], chartXTickPlace(spec, static_cast<std::int64_t>(tick)), spec.labelWidth, bounds)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// Whether the node holds the chart: a plot large enough, numbers that fit, and bars wide enough.
 [[nodiscard]] constexpr bool chartFits(const ChartSpec& spec) noexcept {
     if (spec.plot.width < chartMinimumPlot || spec.plot.height < chartMinimumPlot || chartYDivisions(spec) == 0) {
@@ -4438,9 +4602,18 @@ struct ChartShape {
         quads += spec.categoryKeys.size() * spec.series * ChartShape{}.parts.size();
     } else {
         quads += std::size_t{spec.series} * spec.maxPoints * 4;  // a marker is at most four rectangles
-        if (spec.kind == ChartKind::LineChart && spec.maxPoints > 0) {
+        if (spec.kind != ChartKind::ScatterChart && spec.maxPoints > 0) {
             quads += std::size_t{spec.series} * (spec.maxPoints - 1U);
         }
+    }
+    if (spec.kind == ChartKind::TrendChart) {
+        // The digits and separators of every time label (`HH:MM:SS`) and of the two dates; the words of a
+        // locale's day period, weekday and month are the node's `glyphBound`.
+        const std::size_t events = spec.markerKeys.empty() ? 0 : maxTrendEvents;
+        quads += (spec.xTicks.size() + events) * 8 + 2 * 6;
+        // Per event: two symbols and a dashed line from the symbol strip to the foot of the plot.
+        const std::int32_t line = spec.plot.height + static_cast<std::int32_t>(maxTrendEvents) * trendSymbolRow;
+        quads += events * (2 * ChartShape{}.parts.size() + static_cast<std::size_t>(line > 0 ? (line + 2 * chartDash - 1) / (2 * chartDash) : 0));
     }
     return {.vertices = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.vertices),
             .indices  = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.indices),
@@ -6700,6 +6873,29 @@ template <typename Member>
         }
         const bool bars    = spec->kind == ChartKind::BarChart;
         const bool scatter = spec->kind == ChartKind::ScatterChart;
+        if (spec->kind == ChartKind::TrendChart) {
+            const std::int64_t span = -spec->xMinimum;
+            if (spec->xMaximum != 0 || spec->xFractionDigits != 0 || span < minTrendSpanS || span > maxTrendSpanS || span % 60 != 0
+                || (spec->timeFormat != ClockFormat::TimeSeconds && spec->timeFormat != ClockFormat::Time12) || spec->maxIntervalS == 0
+                || std::cmp_greater(spec->maxIntervalS, span) || spec->labelWidth < trendLabelMinimum || spec->labelWidth > trendLabelLimit
+                || spec->labelWidth % 2 != 0 || spec->dateWidth < trendLabelMinimum || spec->dateWidth > trendDateLimit
+                || spec->markerKeys.size() > maxTrendMarkers) {
+                return mdux::core::err(SchemaError::ChartInconsistent);
+            }
+            for (std::size_t index = 0; index < spec->markerKeys.size(); ++index) {
+                if (const auto named = require(spec->markerKeys[index]); !named.has_value()) {
+                    return named;
+                }
+                for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                    if (spec->markerKeys[earlier] == spec->markerKeys[index]) {
+                        return mdux::core::err(SchemaError::ChartInconsistent);
+                    }
+                }
+            }
+        } else if (!spec->markerKeys.empty() || spec->timeFormat != ClockFormat::Unspecified || spec->maxIntervalS != 0 || spec->labelWidth != 0
+                   || spec->dateWidth != 0) {
+            return mdux::core::err(SchemaError::ChartInconsistent);
+        }
         if (spec->series == 0 || spec->series > maxChartSeries || (scatter && spec->series != 1) || spec->colorTokens.size() != spec->series
             || spec->maxPoints == 0 || spec->maxPoints > maxChartPoints
             || (bars ? spec->categoryKeys.empty() || spec->categoryKeys.size() > maxChartCategories || spec->maxPoints != spec->categoryKeys.size()
@@ -7621,7 +7817,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
 
         if (const auto* chart = std::get_if<ChartSpec>(&payload); chart != nullptr && validatePayload(payload).has_value()) {
-            if (chart->plot != chartPlot(chart->kind, node.bounds) || !chartFits(*chart)) {
+            const bool trend = chart->kind == ChartKind::TrendChart;
+            const NodeRect placed = trend ? trendPlot(node.bounds, !chart->markerKeys.empty(), chart->labelWidth) : chartPlot(chart->kind, node.bounds);
+            if (chart->plot != placed || !chartFits(*chart)
+                || (trend && (node.bounds.width < 2 * chart->dateWidth + trendLabelGap || trendEventLabel(*chart, node.bounds, 0).width < trendLabelMinimum))) {
                 return err(SchemaError::ChartTooSmall);
             }
             const auto agree = [&node](std::span<const ChartTick> ticks, std::int64_t count, std::uint8_t digits, const auto& placeOf) noexcept {
@@ -7640,9 +7839,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             });
             const bool xAgree = chart->kind == ChartKind::BarChart
                                     ? chart->xTicks.empty()
-                                    : agree(chart->xTicks, chartXDivisions(*chart), chart->xFractionDigits, [chart](std::int64_t step) noexcept {
-                                          return chartXTickPlace(*chart, step);
-                                      });
+                                    : trend ? trendTicksAgree(*chart, node.bounds)
+                                            : agree(chart->xTicks, chartXDivisions(*chart), chart->xFractionDigits, [chart](std::int64_t step) noexcept {
+                                                  return chartXTickPlace(*chart, step);
+                                              });
             if (!yAgree || !xAgree) {
                 return err(SchemaError::ChartTicksInvalid);
             }
