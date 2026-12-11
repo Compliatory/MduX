@@ -70,6 +70,8 @@ _STATIC = (
     "ActivityIndicator", "QrCode", "Barcode", "Dialog", "MessageBox", "Card",
     # What a ConfirmAction shows is the operator's gesture, not a value a host supplies.
     "ConfirmAction",
+    # A ScreenLock's one bound state is closed or open; unbound it is drawn locked, which is what a preview shows.
+    "ScreenLock",
 )
 FIXTURES: dict[str, str | None] = {name: table for table, names in _BOUND.items() for name in names}
 FIXTURES.update({name: None for name in _STATIC})

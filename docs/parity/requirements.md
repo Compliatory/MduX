@@ -236,6 +236,11 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X060` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
 | `MDUX-X061` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
 | `MDUX-X062` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
+| `ScreenLock` | [A2-DRAFT-E12](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E12 #548 |
+| `MDUX-X063` | [A2-DRAFT-E12](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E12 #548 |
+| `MDUX-X064` | [A2-DRAFT-E12](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E12 #548 |
+| `MDUX-X065` | [A2-DRAFT-E12](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E12 #548 |
+| `MDUX-X066` | [A2-DRAFT-E12](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E12 #548 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

@@ -3,8 +3,9 @@
   "pattern": "screen-lock",
   "title": "A locked screen accepts only its unlock gesture",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-083-screen-lock-and-cleaning-mode.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -16,9 +17,33 @@
   "requirements": [
     {
       "id": "REQ-IP-LOCK-01",
-      "title": "While locked, input other than the unlock gesture shall activate nothing, and the locked state shall be drawn.",
+      "title": "While locked, input other than the unlock gesture shall activate nothing, a critical control included, and a screen with a lock that nothing says is open shall be locked.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: interaction cases of A2-DRAFT-E12."
+      "verification_intent": "Suppression cases, replayed scenarios."
+    },
+    {
+      "id": "REQ-IP-LOCK-02",
+      "title": "The locked state shall be drawn, distinct between Lock and Cleaning mode by text and symbol as well as colour.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "The screen verifier over both committed screens."
+    },
+    {
+      "id": "REQ-IP-LOCK-03",
+      "title": "A hold shall unlock only when it lasts the declared time and is released within the window; a slide only when dragged along the whole track and released there.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Gate cases, replayed scenarios."
+    },
+    {
+      "id": "REQ-IP-LOCK-04",
+      "title": "A second contact, a bouncing contact, a cancel, a contact leaving its area and any change of what is shown shall end the attempt.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Gate cases of each, replayed scenarios."
+    },
+    {
+      "id": "REQ-IP-LOCK-05",
+      "title": "A lock shall cover nothing, and shall be on display for as long as it is locked.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile and package refusals."
     }
   ],
   "hazards": [
@@ -26,25 +51,86 @@
       "id": "HAZ-IP-LOCK-01",
       "description": "Cleaning the screen changes a setting.",
       "controlled_by": [
-        "REQ-IP-LOCK-01"
+        "REQ-IP-LOCK-01",
+        "REQ-IP-LOCK-03",
+        "REQ-IP-LOCK-04"
       ]
     },
     {
       "id": "HAZ-IP-LOCK-02",
       "description": "A locked screen is taken to be unresponsive.",
       "controlled_by": [
-        "REQ-IP-LOCK-01"
+        "REQ-IP-LOCK-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-LOCK-03",
+      "description": "A lock hides an alarm or a reading, or is left on a screen the operator has left.",
+      "controlled_by": [
+        "REQ-IP-LOCK-05"
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-LOCK-04",
+      "description": "A halt or an alarm acknowledgement is delayed by the unlock gesture. Accepted by ADR-083 decision 4 pending clinical review."
+    },
+    {
+      "id": "HAZ-IP-LOCK-05",
+      "description": "A platform that reports several contacts as one pointer defeats the second-contact rule."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-LOCK-01",
       "requirement_id": "REQ-IP-LOCK-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/LockTests.cpp",
+        "recipes/scenario/lock-panel-gestures/gestures.scenario",
+        "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOCK-02",
+      "requirement_id": "REQ-IP-LOCK-02",
+      "method": "test",
+      "evidence_refs": [
+        "generated/screen/lock-panel/verification.json",
+        "generated/screen/lock-cleaning-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOCK-03",
+      "requirement_id": "REQ-IP-LOCK-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LockTests.cpp",
+        "recipes/scenario/lock-panel-gestures/gestures.scenario",
+        "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOCK-04",
+      "requirement_id": "REQ-IP-LOCK-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LockTests.cpp",
+        "recipes/scenario/lock-panel-gestures/gestures.scenario",
+        "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOCK-05",
+      "requirement_id": "REQ-IP-LOCK-05",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LockCompileTests.cpp"
       ],
       "passed": false
     }
