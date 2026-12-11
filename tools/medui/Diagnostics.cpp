@@ -463,9 +463,9 @@ constexpr std::array<CodeInfo, 82> table{
      {Code::QuantityKeypadMismatch,
          "MDUX-X049",
          Severity::Error,
-         "a QuantityInput does not have exactly one NumericKeypad offering the keys its limits take",
+         "a QuantityInput does not have exactly one NumericKeypad, always on display, offering the keys its limits take",
          "give it one NumericKeypad whose target is the input, with keys: DigitsDecimal where the limits have a fraction and Digits where they have "
-         "none. A local extension of this compiler (ADR-076), not part of the shared contract"},
+         "none, outside any page, drawer or dialog. A local extension of this compiler (ADR-076), not part of the shared contract"},
      {Code::QuantityWordsNotDistinct,
          "MDUX-X050",
          Severity::Error,

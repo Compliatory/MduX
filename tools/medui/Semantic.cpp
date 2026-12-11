@@ -1751,7 +1751,8 @@ private:
     void analyzeQuantityKeypads(const Nodes& roots) {
         std::vector<const ast::Node*> inputs;
         std::vector<const ast::Node*> keypads;
-        const auto collect = [&](const auto& self, const ast::Node& node, bool dialog) -> void {
+        std::vector<const ast::Node*> hideable;  // keypads a page, a drawer or a dialog can take off the display
+        const auto collect = [&](const auto& self, const ast::Node& node, bool dialog, bool hidden) -> void {
             if (node.component == "QuantityInput") {
                 inputs.push_back(&node);
                 if (dialog) {
@@ -1759,13 +1760,17 @@ private:
                 }
             } else if (node.component == "NumericKeypad") {
                 keypads.push_back(&node);
+                if (hidden) {
+                    hideable.push_back(&node);
+                }
             }
+            const bool hides = node.component == "Dialog" || node.component == "Drawer" || mdux::medui::pagedKindFromWire(node.component).has_value();
             for (const ast::Node& child : node.children) {
-                self(self, child, dialog || node.component == "Dialog");
+                self(self, child, dialog || node.component == "Dialog", hidden || hides);
             }
         };
         for (const auto& root : roots) {
-            collect(collect, root, false);
+            collect(collect, root, false, false);
         }
         const auto word = [](const ast::Node& node, std::string_view name) -> std::string_view {
             const ast::Field* found = fieldFor(node, name);
@@ -1777,14 +1782,21 @@ private:
             const auto             limit = least != nullptr && least->value != nullptr ? ast::quantityOf(*least->value) : std::nullopt;
             std::size_t            aimed = 0;
             std::string_view       keys;
+            bool                   hidden = false;
             for (const ast::Node* keypad : keypads) {
                 if (word(*keypad, "target") == id) {
                     ++aimed;
                     keys = word(*keypad, "keys");
+                    hidden = hidden || std::ranges::contains(hideable, keypad);
                 }
             }
             if (aimed != 1) {
                 report(Code::QuantityKeypadMismatch, input->position, std::format("'{}' needs exactly one NumericKeypad of this screen, and has {}", id, aimed));
+            } else if (hidden) {
+                // The input stays on the display, so its keys must too.
+                report(Code::QuantityKeypadMismatch,
+                       input->position,
+                       std::format("'{}' is typed on a keypad inside a page, drawer or dialog, which can hide it while the input stays", id));
             } else if (limit.has_value() && keys != (limit->fractionDigits == 0 ? "Digits" : "DigitsDecimal")) {
                 report(Code::QuantityKeypadMismatch,
                        input->position,

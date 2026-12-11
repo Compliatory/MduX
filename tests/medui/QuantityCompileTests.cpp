@@ -117,6 +117,16 @@ const mdux::spec::Register quantities{
 
                       refused(limited("hard_min: 500.0; hard_max: 0.1;"), "MDUX-X007", "a hard range out of order");
                       refused(limited("hard_min: 5.0; hard_max: 5.0;"), "MDUX-X007", "an empty hard range");
+                      // The keys may not be hidden while their input stays.
+                      refused(screen(input() + "    Drawer { id: side; width: 400px; height: 300px; edge: Start; source: \"view.drawer\";\n" + keypad()
+                                     + "    }\n"),
+                              "MDUX-X049",
+                              "a keypad in a drawer");
+                      refused(screen(input() + "    Tabs { id: tabs; width: 400px; height: 300px; source: \"view.tab\"; tabs: [t(\"STR-GA-APPLY\")]; "
+                                               "requirement: \"SRS-2\";\n    Column { id: first; width: Fill; height: Fill; spacing: 0px;\n" + keypad()
+                                     + "    }\n    }\n"),
+                              "MDUX-X049",
+                              "a keypad on a page");
                       refused(limited("hard_min: 0.1; hard_max: 500.0; soft_max: 600.0;"), "MDUX-X007", "a soft limit above the hard range");
                       refused(limited("hard_min: 1.0; hard_max: 500.0; soft_min: 0.5;"), "MDUX-X007", "a soft limit below it");
                       refused(limited("hard_min: 0.1; hard_max: 500.0; soft_min: 300.0; soft_max: 200.0;"), "MDUX-X007", "soft limits inverted");

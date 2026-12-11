@@ -149,6 +149,52 @@ const mdux::spec::Register quantityRefusals{
             .Execute();
     }};
 
+const mdux::spec::Register quantityDigitsFromRange{
+    "The greatest value, not the template, bounds the whole digits typed",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-quantity-digits-from-range")
+            .Given("templates wider than the hard maximum needs", [] {})
+            .When("a digit too many is typed", [] {})
+            .Then("it is refused as typed",
+                  [] {
+                      mdux::spec::Checks checks;
+                      struct Case {
+                          std::string_view    pattern;
+                          std::uint8_t        fraction;
+                          std::int64_t        most;
+                          std::u32string_view held;
+                          std::u32string_view tooMany;
+                      };
+                      for (const Case& each : {Case{"### mL/h", 0, 9, U"9", U"99"},
+                                               Case{"###.# mL/h", 1, 95, U"9", U"10"},
+                                               Case{"###.# mL/h", 1, 5, U"0.5", U"10"},
+                                               Case{"### mL/h", 0, 10, U"10", U"100"}}) {
+                          ms::QuantitySpec wide = rate;
+                          wide.pattern          = each.pattern;
+                          wide.fractionDigits   = each.fraction;
+                          wide.hardMin          = 1;
+                          wide.hardMax          = each.most;
+                          wide.hasSoftMin       = false;
+                          wide.hasSoftMax       = false;
+                          const std::array<ms::CompiledNode, 2> own{ms::CompiledNode{.id = "rate", .bounds = rateArea, .payload = wide}, nodes[1]};
+                          const ms::ScreenPackage               narrow{
+                              .id = "quantity", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = own};
+                          const auto typed = [&](std::u32string_view text) {
+                              ms::QuantityEntry entry;
+                              for (const char32_t scalar : text) {
+                                  entry.type(narrow, "rate", scalar, at(0));
+                              }
+                              return entry.view().refusal;
+                          };
+                          checks.expect(typed(each.held) == ms::QuantityRefusal::None, std::format("{} takes the digits it needs", each.most));
+                          checks.expect(typed(each.tooMany) == ms::QuantityRefusal::OutOfRange, std::format("{} refuses one more at once", each.most));
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register quantityForeignCharacter{
     "A character that is no digit or separator refuses the entry and is not stored",
     "evidence-unit",

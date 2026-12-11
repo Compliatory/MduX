@@ -41,7 +41,8 @@ read-back requires, what ends an entry, and how it is verified.
    range-inconsistent). Negative values are refused. The runtime module holds no floating-point type or conversion,
    which a test checks on its source.
 3. **One keypad.** Exactly one `NumericKeypad` targets each input: `DigitsDecimal` where the template has a fraction,
-   `Digits` where it has none (`MDUX-X049`).
+   `Digits` where it has none (`MDUX-X049`). That keypad is not inside a page, drawer or dialog (`MDUX-X049`),
+   which could take it off the display while the input stays.
 4. **Refuse, never clamp.** A character that cannot be part of the number marks the entry refused. A locale digit or
    decimal separator in a place the number cannot have it is shown where it was typed. Any other character (a sign, a
    letter, another locale's separator, a separator where the template has no fraction, or one past the entry's

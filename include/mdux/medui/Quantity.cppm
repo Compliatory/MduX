@@ -310,9 +310,17 @@ private:
         return node == nullptr ? nullptr : std::get_if<QuantitySpec>(&node->payload);
     }
 
+    /// The digits of `hardMax`'s whole part, at least one: a template wider than the range needs admits no more.
     [[nodiscard]] static std::size_t wholeDigits(const QuantitySpec& spec) noexcept {
-        const auto shape = quantityShape(spec.pattern, spec.unit);
-        return shape.has_value() ? shape->whole : 0U;
+        std::int64_t whole = spec.hardMax;
+        for (std::size_t digit = 0; digit < spec.fractionDigits; ++digit) {
+            whole /= 10;
+        }
+        std::size_t digits = 1;
+        for (; whole >= 10; whole /= 10) {
+            ++digits;
+        }
+        return digits;
     }
 
     /// Integer arithmetic only. At most `maxQuantityEntry` characters, of which the digits that count are bounded by
