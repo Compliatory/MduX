@@ -470,6 +470,14 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
                 const std::int64_t rows = std::max<std::int64_t>(integer("rows"), 1);
                 read.maximum            = (static_cast<std::int64_t>(read.entries) + rows - 1) / rows - 1;
             }
+            // A duration display (#545) holds milliseconds, up to what its format can write.
+            if (ms::durationKindFromWire(read.kind).has_value()) {
+                const json::Value* written = spec->find("format");
+                const auto         name    = written == nullptr ? std::string_view{} : written->asString().value_or(std::string_view{});
+                const auto         format  = ms::durationFormatFromWire(name);
+                read.minimum               = 0;
+                read.maximum               = format.has_value() ? ms::maxDurationSeconds(*format) * 1000 : 0;
+            }
             // A `Table` or `List` holds a row count, bounded by its `maxRows` (#492).
             if (const std::int64_t rows = integer("maxRows"); rows > 0) {
                 read.entries = static_cast<std::uint32_t>(rows);

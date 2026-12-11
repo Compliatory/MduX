@@ -330,6 +330,22 @@ struct CivilTime {
                                                                const mdux::text::NumberFormat& numbers = {}) noexcept;
 
 /**
+ * @brief Records `seconds` into `node` as `format` writes a duration, through the same walk as a clock.
+ *
+ * `seconds` is what `durationShown()` gave: a minutes field of up to 99 under `MinutesSeconds`, an hours field
+ * under `HoursMinutesSeconds`. A negative value is `ValueNegative` and one past the format `ValueTooLarge`, with
+ * nothing drawn; no field is wrapped or truncated. Digits are the locale's, the order is the format's.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ReadingError> recordDuration(mdux::draw::DrawList&           list,
+                                                                  const mdux::font::FontPackage&  font,
+                                                                  const mdux::core::Rect&         node,
+                                                                  DurationFormat                  format,
+                                                                  std::int64_t                    seconds,
+                                                                  mdux::core::ColorRgba8          color,
+                                                                  mdux::text::draw::SheetWindow   window  = {},
+                                                                  const mdux::text::NumberFormat& numbers = {}) noexcept;
+
+/**
  * @brief The width of the box a numeric slot of a message occupies (#496): the widest pen advance any value of
  * `pattern` can produce, in pixels. The baker lays a line out with it and the device never moves what follows.
  */

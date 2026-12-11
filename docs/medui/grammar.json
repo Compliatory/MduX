@@ -966,6 +966,186 @@
       ]
     },
     {
+      "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "DurationFormatName",
+          "name": "format",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Timer",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "its direction, a stopped and an expired display differ by shape beside the digits, never by colour alone (ADR-080); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "DurationFormatName",
+          "name": "format",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Countdown",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "its direction, a stopped and an expired display differ by shape beside the digits, never by colour alone (ADR-080); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "DurationFormatName",
+          "name": "format",
+          "required": true
+        },
+        {
+          "domain": "ColorToken",
+          "name": "color",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Stopwatch",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "its direction, a stopped and an expired display differ by shape beside the digits, never by colour alone (ADR-080); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
       "contract": "local-extension",
       "dataQuality": {
         "applicability": "node"
@@ -5084,6 +5264,10 @@
       "name": "SystemEventName"
     },
     {
+      "form": "a member of namedValues.duration_format",
+      "name": "DurationFormatName"
+    },
+    {
       "form": "a member of namedValues.align",
       "name": "AlignName"
     },
@@ -5262,6 +5446,10 @@
       "Center",
       "End",
       "SpaceBetween"
+    ],
+    "duration_format": [
+      "MinutesSeconds",
+      "HoursMinutesSeconds"
     ],
     "easing": [
       "Linear",

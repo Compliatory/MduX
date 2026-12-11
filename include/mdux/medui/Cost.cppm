@@ -39,7 +39,8 @@ export namespace mdux::medui {
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
            || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload)
-           || std::holds_alternative<ParameterTileSpec>(payload) || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<SweepSpec>(payload);
+           || std::holds_alternative<ParameterTileSpec>(payload) || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<SweepSpec>(payload)
+           || std::holds_alternative<DurationSpec>(payload);
 }
 
 /// The most one node can record: its content with every value, page and popup at its fullest, and the heaviest
@@ -167,6 +168,11 @@ using mdux::draw::PrimitiveCost;
     }
     if (const auto* numeric = std::get_if<NumericDisplaySpec>(&payload)) {
         return quads(1 + numeric->pattern.size());
+    }
+    if (const auto* duration = std::get_if<DurationSpec>(&payload)) {
+        // The field, one quad a character of the pattern, the direction mark's four rows, then the larger status
+        // mark (two bars, or an expired countdown's square and the four sides of its frame).
+        return quads(1 + rendering(duration->format).size() + 4 + 5);
     }
     if (const auto* input = std::get_if<TextInputSpec>(&payload)) {
         // The field, one quad per cell (a glyph or a mask mark) and the caret.

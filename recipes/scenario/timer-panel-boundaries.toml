@@ -1,0 +1,13 @@
+# The timer panel's scenario (#545, ADR-080), compiled and verified as the endoscope monitor's scenarios are.
+# `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/timer-panel-boundaries/.
+
+[package]
+id     = "timer-panel-boundaries"
+source = "recipes/scenario/timer-panel-boundaries/boundaries.scenario"
+screen = "timer-panel"

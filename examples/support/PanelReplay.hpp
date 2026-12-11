@@ -216,6 +216,18 @@ public:
             if (bound.hasValue) {
                 quantities_.push_back({.nodeId = node->id, .value = bound.value});
             }
+        } else if (const auto* duration = std::get_if<ms::DurationSpec>(&node->payload)) {
+            // Milliseconds, running from the injected time of the batch that carries the bind (#545, ADR-080).
+            if (bound.hasValue && !ms::durationShown(duration->kind, duration->format, ms::meaningOf(duration->kind),
+                                                     bound.value == 0 && duration->kind == ms::DurationKind::Countdown ? ms::DurationRun::Expired
+                                                                                                                       : ms::DurationRun::Running,
+                                                     bound.value)) {
+                return false;
+            }
+            std::erase_if(durations_, [&](const Duration& running) { return running.nodeId == node->id; });
+            if (bound.hasValue) {
+                durations_.push_back({.nodeId = node->id, .meaning = ms::meaningOf(duration->kind), .milliseconds = bound.value});
+            }
         } else if (std::holds_alternative<ms::DrawerSpec>(node->payload)) {
             if (bound.hasValue && bound.value != 0) {
                 return false;
@@ -278,6 +290,15 @@ public:
         return true;
     }
 
+    /// A duration display's value as the host holds it: what was bound, and the injected time it was bound at.
+    /// Nothing here counts: `durationSlots()` derives what is shown from the time of the last update.
+    struct Duration {
+        std::string_view              nodeId{};
+        mdux::medui::DurationMeaning  meaning{mdux::medui::DurationMeaning::Elapsed};
+        std::int64_t                  milliseconds{0};
+        std::optional<std::uint64_t>  since{};  ///< empty until the batch that carries the bind has a time
+    };
+
     /// The values the host holds, as they would be bound, for a host that proposes a change and takes it back.
     struct Values {
         std::vector<mdux::medui::ChoiceSlot>             choices{};
@@ -291,10 +312,11 @@ public:
         std::vector<mdux::medui::QuantitySlot>           quantities{};
         std::vector<mdux::medui::LimitSlot>              limits{};
         std::vector<std::array<std::optional<bool>, mdux::medui::maxChoiceOptions>> checklists{};
+        std::vector<Duration>                            durations{};
     };
 
     [[nodiscard]] Values values() const {
-        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_, .quantities = quantities_, .limits = limits_};
+        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_, .quantities = quantities_, .limits = limits_, .durations = durations_};
         for (const TableRows& rows : tableRows_) {
             held.tableBound.push_back(rows.bound);
             held.cells.push_back(rows.cells);
@@ -313,6 +335,7 @@ public:
         dates_      = held.dates;
         quantities_ = held.quantities;
         limits_     = held.limits;
+        durations_  = held.durations;
         pages_      = held.pages;
         // In place: the choice slots view this storage.
         std::ranges::copy(std::span{held.checklists}.first(std::min(held.checklists.size(), checklists_.size())), checklists_.begin());
@@ -495,10 +518,21 @@ public:
         partOfBatch_ = false;
     }
 
+    /// The time of a frame that brings no input. A duration runs from the first time the host is given after
+    /// its bind, so a host that draws without calling `update()` calls this once a frame (#545).
+    void tick(std::uint64_t nowMs) noexcept {
+        nowMs_ = nowMs;
+        for (Duration& held : durations_) {
+            if (!held.since.has_value()) {
+                held.since = nowMs;
+            }
+        }
+    }
+
     [[nodiscard]] Outcome update(mdux::medui::EventQueue& queue, bool overflowed, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         Outcome outcome;
-        nowMs_ = nowMs;
+        tick(nowMs);
         for (const std::uint32_t message : std::span{posted_}.first(postedCount_)) {
             static_cast<void>(notices_.post(message, nowMs_));  // checked at the bind; a full queue counts the drop
         }
@@ -764,6 +798,12 @@ public:
                     control.upper    = slot.high;
                 }
             }
+            for (const mdux::medui::DurationSlot& slot : durationSlots()) {
+                if (slot.nodeId == control.nodeId) {
+                    control.hasValue = true;
+                    control.value    = slot.milliseconds;
+                }
+            }
             for (const mdux::medui::QuantitySlot& slot : quantities_) {
                 if (slot.nodeId == control.nodeId) {
                     control.hasValue = true;
@@ -923,6 +963,11 @@ public:
         if (!inputs) {
             return mdux::core::err(inputs.error());
         }
+        const std::vector<ms::DurationSlot> timed     = durationSlots();
+        const auto                          durations = ms::DurationBinding::create(*screen_, timed);
+        if (!durations) {
+            return mdux::core::err(durations.error());
+        }
         const auto quantities = ms::QuantityBinding::create(*screen_, quantities_);
         if (!quantities) {
             return mdux::core::err(quantities.error());
@@ -962,7 +1007,8 @@ public:
                        *limits,
                        limit_.view(),
                        extras.sweeps,
-                       extras.trends);
+                       extras.trends,
+                       *durations);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -973,6 +1019,32 @@ public:
     }
 
 private:
+    /**
+     * @brief What each bound duration display shows at the time of the last update (#545).
+     *
+     * A duration only runs forward from the batch that bound it: an update dated before that batch has no value
+     * to give, so the display is left unbound rather than shown with a duration nobody measured. A countdown
+     * that reaches zero is expired there; an elapsed duration past its format is handed on as it is, for
+     * `render()` to refuse.
+     */
+    [[nodiscard]] std::vector<mdux::medui::DurationSlot> durationSlots() const {
+        namespace ms = mdux::medui;
+        std::vector<ms::DurationSlot> out;
+        for (const Duration& held : durations_) {
+            if (held.since.has_value() && nowMs_ < *held.since) {
+                continue;
+            }
+            const std::int64_t passed = held.since.has_value() ? static_cast<std::int64_t>(nowMs_ - *held.since) : 0;
+            ms::DurationSlot   slot{.nodeId = held.nodeId, .meaning = held.meaning, .run = ms::DurationRun::Running, .milliseconds = held.milliseconds + passed};
+            if (held.meaning == ms::DurationMeaning::Remaining) {
+                slot.milliseconds = std::max<std::int64_t>(held.milliseconds - passed, 0);
+                slot.run          = slot.milliseconds == 0 ? ms::DurationRun::Expired : ms::DurationRun::Running;
+            }
+            out.push_back(slot);
+        }
+        return out;
+    }
+
     [[nodiscard]] bool disabled(std::string_view nodeId) const noexcept {
         return std::ranges::find(disabled_, nodeId) != disabled_.end();
     }
@@ -1532,6 +1604,7 @@ private:
     std::deque<TableRows>                   tableRows_{};
     mutable std::vector<mdux::medui::TableSlot> shownTables_{};
     std::vector<mdux::medui::DateTimeSlot>  dates_{};
+    std::vector<Duration>                   durations_{};
     std::vector<mdux::medui::PageSlot>      pages_{};
     std::vector<std::string_view>           pagedNodes_{};  ///< the screen's `Tabs`, `Pager` or `Wizard`, whose ids `pages_` views
     std::vector<mdux::medui::ChoiceSlot>    choices_{};

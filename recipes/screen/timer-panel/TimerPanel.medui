@@ -1,0 +1,74 @@
+// Time-critical displays (#545, ADR-080): a timer, a countdown and a stopwatch, each in both closed formats.
+// The host binds every value in milliseconds with what it measures and whether it is running; nothing here
+// counts. A countdown shows the time that remains, the other two the time that has passed, and each says
+// which with its direction mark. A stopped or an expired display carries a second mark beside the digits.
+Screen TimerPanel {
+    layout: Vertical { spacing: 8px; padding: 16px; }
+    surface: 800px, 600px;
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Timer {
+        id: timer-minutes;
+        width: 240px;
+        height: 48px;
+        source: "procedure.timer";
+        format: MinutesSeconds;
+        color: Theme.Colors.Title;
+        requirement: "REQ-IP-TIME-01";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Timer {
+        id: timer-hours;
+        width: 320px;
+        height: 48px;
+        source: "case.timer";
+        format: HoursMinutesSeconds;
+        color: Theme.Colors.Title;
+        requirement: "REQ-IP-TIME-01";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Countdown {
+        id: countdown-minutes;
+        width: 240px;
+        height: 48px;
+        source: "apnoea.countdown";
+        format: MinutesSeconds;
+        color: Theme.Colors.Title;
+        requirement: "REQ-IP-TIME-01";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Countdown {
+        id: countdown-hours;
+        width: 320px;
+        height: 48px;
+        source: "dwell.countdown";
+        format: HoursMinutesSeconds;
+        color: Theme.Colors.Title;
+        requirement: "REQ-IP-TIME-01";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Stopwatch {
+        id: stopwatch-minutes;
+        width: 240px;
+        height: 48px;
+        source: "shock.stopwatch";
+        format: MinutesSeconds;
+        color: Theme.Colors.Title;
+        requirement: "REQ-IP-TIME-01";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    Stopwatch {
+        id: stopwatch-hours;
+        width: 320px;
+        height: 48px;
+        source: "ischaemia.stopwatch";
+        format: HoursMinutesSeconds;
+        color: Theme.Colors.Title;
+        requirement: "REQ-IP-TIME-01";
+    }
+}

@@ -52,6 +52,7 @@ _BOUND = {
     "scalars": ("ProgressBar", "Bar", "ArcGauge"),
     "charts": ("LineChart", "BarChart", "ScatterChart"),
     "trends": ("TrendChart",),
+    "durations": ("Timer", "Countdown", "Stopwatch"),
     "tables": ("Table", "List"),
     "pages": ("Tabs", "Pager", "Wizard", "Menu", "Drawer"),
     "dates": ("DatePicker", "TimePicker", "Calendar"),

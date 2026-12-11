@@ -61,7 +61,7 @@ constexpr std::array dynamicFields{
 
 /// Whether a field carries a fixed rendering the compiler measures without a dynamic-text table.
 [[nodiscard]] bool carriesFixedText(std::string_view component, std::string_view field) noexcept {
-    return component == "Clock" && field == "format";
+    return field == "format" && (component == "Clock" || mdux::medui::durationKindFromWire(component).has_value());
 }
 
 /// Whether a field names a rendering in the product's numeric-template table (#258).
@@ -570,7 +570,11 @@ private:
             } else if (observed) {
                 continue;  // a font question, which logical measurements do not answer
             } else if (carriesFixedText(node.source.component, field.name)) {
-                checkClockFormat(node, field, *field.value);
+                if (mdux::medui::durationKindFromWire(node.source.component).has_value()) {
+                    checkDurationFormat(node, *field.value);
+                } else {
+                    checkClockFormat(node, field, *field.value);
+                }
             } else if (namesNumericTemplate(node.source.component, field.name)) {
                 checkNumericTemplate(node, field, *field.value);
             } else if (namesFieldLength(node.source.component, field.name)) {
@@ -1895,6 +1899,43 @@ private:
         }
         measureAgainstNode(node, value, mdux::medui::rendering(*format), mdux::medui::PatternKind::Clock, std::format("a '{}' clock", value.text));
         static_cast<void>(field);
+    }
+
+    /**
+     * @brief Measures a duration display (#545, ADR-080): the digits of its format, in every approved locale,
+     * beside the two marks and inside the margin its expired frame uses. The cells are `durationLayout()`'s,
+     * which is the function the device places them with.
+     */
+    void checkDurationFormat(const ResolvedNode& node, const ast::Value& value) {
+        const auto format = value.kind == ast::ValueKind::Identifier ? mdux::medui::durationFormatFromWire(value.text) : std::nullopt;
+        if (!format.has_value()) {
+            return;  // MEDUI-E033 or MEDUI-E034, already reported by analyze().
+        }
+        const auto         pixelSize = static_cast<std::int32_t>(font_->pixelSize);
+        const std::int32_t side      = mdux::medui::durationMarkSide(pixelSize);
+        const auto         cells     = mdux::medui::durationLayout(
+            {.x = 0, .y = 0, .width = static_cast<std::int32_t>(node.bounds.width), .height = static_cast<std::int32_t>(node.bounds.height)}, pixelSize);
+        if (cells.digits.width <= 0 || cells.digits.height < side) {
+            report(Code::TextBudgetExceeded,
+                   value.position,
+                   std::format("'{}' resolved to {}x{}px, too small for the marks of a {}, which need more than {}x{}px beside any digit",
+                               node.id,
+                               node.bounds.width,
+                               node.bounds.height,
+                               node.source.component,
+                               mdux::medui::durationChrome(pixelSize),
+                               side + 2 * mdux::medui::durationPadding));
+            return;
+        }
+        // The box the digits are drawn in, which is what they are measured against.
+        ResolvedNode digits  = node;
+        digits.bounds.width  = cells.digits.width;
+        digits.bounds.height = cells.digits.height;
+        measureAgainstNode(digits,
+                           value,
+                           mdux::medui::rendering(*format),
+                           mdux::medui::PatternKind::Clock,
+                           std::format("the digit cell of a '{}' {}", value.text, node.source.component));
     }
 
     /**

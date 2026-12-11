@@ -271,6 +271,7 @@ struct Fixtures {
     std::vector<ms::ChartSlot>     charts;
     std::deque<std::vector<ms::ChartPoint>> chartPoints;
     std::vector<ms::TrendSlot>               trends;
+    std::vector<ms::DurationSlot>            durations;
     std::deque<std::vector<ms::TrendSample>> trendSamples;
     std::deque<std::vector<ms::TrendEvent>>  trendEvents;
     std::vector<ms::TableSlot>              tables;
@@ -283,7 +284,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "trends", "timeMs"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "trends", "durations", "timeMs"});
         if (const auto* at = fixture.find("timeMs"); at != nullptr) {
             const auto read = at->asUInt();
             if (!read)
@@ -463,6 +464,33 @@ struct Fixtures {
                 if (!value)
                     fail("invalid indicator value");
                 scalars.push_back({n.id, static_cast<std::int64_t>(*value)});
+            } else if (std::holds_alternative<ms::DurationSpec>(n.payload)) {
+                // What the host says of the duration, or null for no value at all. Nothing is defaulted.
+                const auto& v = lookup("durations", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                keys(v, {"meaning", "run", "milliseconds"});
+                const auto meaning = member(v, "meaning").asString();
+                const auto run     = member(v, "run").asString();
+                const auto amount  = member(v, "milliseconds").asInt();
+                if (!meaning || !run || !amount)
+                    fail("a duration is a meaning, a run state and milliseconds");
+                ms::DurationSlot slot{.nodeId = n.id, .milliseconds = static_cast<std::int64_t>(*amount)};
+                if (*meaning == "Elapsed")
+                    slot.meaning = ms::DurationMeaning::Elapsed;
+                else if (*meaning == "Remaining")
+                    slot.meaning = ms::DurationMeaning::Remaining;
+                else
+                    fail("unknown duration meaning");
+                if (*run == "Running")
+                    slot.run = ms::DurationRun::Running;
+                else if (*run == "Stopped")
+                    slot.run = ms::DurationRun::Stopped;
+                else if (*run == "Expired")
+                    slot.run = ms::DurationRun::Expired;
+                else
+                    fail("unknown duration run state");
+                durations.push_back(slot);
             } else if (const auto* trend = std::get_if<ms::ChartSpec>(&n.payload); trend != nullptr && trend->kind == ms::ChartKind::TrendChart) {
                 // `endS` and `end` are the right edge as the host's instant and civil time. A series is a list of
                 // `[atS, FLOAT32_BITS]`, or `[atS, null]` for a missing sample; `events` is `[atS, marker]`.
@@ -857,6 +885,7 @@ void render(V&                            out,
     auto                                 limited   = checked(ms::LimitBinding::create(screen, f.limits));
     auto                                 swept     = checked(ms::SweepBinding::create(screen, f.sweeps));
     auto                                 trended   = checked(ms::TrendBinding::create(screen, f.trends));
+    auto                                 timed     = checked(ms::DurationBinding::create(screen, f.durations));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -865,7 +894,7 @@ void render(V&                            out,
     if (!list)
         fail("invalid draw storage");
     auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
-                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended);
+                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended, timed);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -1125,7 +1154,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\",\"trends\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\",\"trends\",\"durations\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

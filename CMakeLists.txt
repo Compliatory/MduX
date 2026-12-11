@@ -2754,6 +2754,26 @@ mdux_compile_screen(
 )
 
 mdux_compile_screen(
+    ID timer-panel
+    RECIPE recipes/screen/timer-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+mdux_compile_screen(
     ID gallery-limits
     RECIPE recipes/screen/gallery-limits.toml
     THEMES light dark high-contrast
@@ -3638,6 +3658,33 @@ mdux_bake_artifact(
     SOURCES
         recipes/scenario/toast-panel-queue/queue.scenario
         generated/screen/toast-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+mdux_bake_artifact(
+    KIND scenario
+    ID timer-panel-boundaries
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/timer-panel-boundaries.toml
+    SOURCES
+        recipes/scenario/timer-panel-boundaries/boundaries.scenario
+        generated/screen/timer-panel/package.json
         generated/shader/mdux-ui/package.json
         generated/shader/mdux-ui/shaders.spv
         generated/font/dejavu-gallery/package.json

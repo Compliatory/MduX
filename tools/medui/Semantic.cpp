@@ -153,6 +153,16 @@ constexpr std::array clockFields{field("id", true, Identifier),
                                  field("format", true, ClockFormatName),
                                  field("position", false, Point),
                                  field("typography", false, TypographyToken)};
+// Time-critical displays (#545, A2-DRAFT-E9, ADR-080): `Timer`, `Countdown` and `Stopwatch` share these. What the
+// digits mean is the component's name; the value is the host's.
+constexpr std::array durationFields{field("id", true, Identifier),
+                                    field("width", true, Size),
+                                    field("height", true, Size),
+                                    field("source", true, String),
+                                    field("format", true, DurationFormatName),
+                                    field("color", true, ColorToken),
+                                    field("requirement", false, String),
+                                    field("position", false, Point)};
 // A parameterised, host-bound line laid out per locale (#496). Local extension (ADR-051).
 constexpr std::array messageFields{field("id", true, Identifier),
                                    field("width", true, Size),
@@ -675,7 +685,7 @@ constexpr std::array sweepWaveformFields{field("id", true, Identifier),
                                          field("unit", false, UnitRef),
                                          field("amplitude_min", false, Quantity)};
 
-constexpr std::array<ComponentRule, 67> componentRules{
+constexpr std::array<ComponentRule, 70> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -693,6 +703,9 @@ constexpr std::array<ComponentRule, 67> componentRules{
      {"StatusIndicator", statusIndicatorFields},
      {"Label", labelFields},
      {"Clock", clockFields},
+     {"Timer", durationFields},
+     {"Countdown", durationFields},
+     {"Stopwatch", durationFields},
      {"Message", messageFields},
      {"Image", imageFields},
      {"Dropdown", dropdownFields},
@@ -832,6 +845,7 @@ constexpr std::int64_t maxWritten = 65535;
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
+        case DurationFormatName:
         case SystemEventName:
         case AlignName:
         case DistributeName:
@@ -868,6 +882,8 @@ constexpr std::int64_t maxWritten = 65535;
     switch (domain) {
         case ClockFormatName:
             return mdux::medui::clockFormatFromWire(text).has_value();
+        case DurationFormatName:
+            return mdux::medui::durationFormatFromWire(text).has_value();
         case SystemEventName:
             return mdux::medui::systemEventFromWire(text).has_value();
         case AlignName:
@@ -937,6 +953,8 @@ constexpr std::int64_t maxWritten = 65535;
     switch (domain) {
         case ClockFormatName:
             return "TimeSeconds, DateTimeSeconds, Time12, DateNumeric, DateAbbreviated, DateFull";
+        case DurationFormatName:
+            return "MinutesSeconds, HoursMinutesSeconds";
         case SystemEventName:
             return "NoOp, TriggerHalt, AcknowledgeAlarm, PauseAudio";
         case AlignName:
@@ -1053,6 +1071,7 @@ constexpr std::int64_t maxWritten = 65535;
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
+        case DurationFormatName:
         case SystemEventName:
         case AlignName:
         case DistributeName:
@@ -1343,12 +1362,12 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 33> visibleAlways{
+        static constexpr std::array<std::string_view, 36> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart", "TrendChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
-            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform"};
+            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform",   "Timer",           "Countdown", "Stopwatch"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";

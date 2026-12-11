@@ -847,6 +847,9 @@ struct GoldenEntry {
     if (const auto* numeric = std::get_if<mdux::medui::NumericDisplaySpec>(&node.payload); numeric != nullptr) {
         return numeric->colorToken;
     }
+    if (const auto* duration = std::get_if<mdux::medui::DurationSpec>(&node.payload); duration != nullptr) {
+        return duration->colorToken;
+    }
     if (const auto* input = std::get_if<mdux::medui::TextInputSpec>(&node.payload); input != nullptr) {
         return input->colorToken;
     }

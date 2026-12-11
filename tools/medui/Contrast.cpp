@@ -113,14 +113,15 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 50> components{
+    constexpr std::array<std::string_view, 53> components{
         "ConfirmAction", "QuantityInput", "LimitEditor", "SweepWaveform", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "TrendChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
-        "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox"};
+        "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox",
+        "Timer",      "Countdown",   "Stopwatch"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -327,6 +328,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 face(ms::keyFaceToken);
             } else if (const auto* number = std::get_if<ms::NumericDisplaySpec>(&node.payload)) {
                 overGround(number->colorToken, true);
+            } else if (const auto* duration = std::get_if<ms::DurationSpec>(&node.payload)) {
+                // Digits and marks over the display's own dimmed field, as a reading's.
+                overGround(duration->colorToken, true);
             }
         }
     }

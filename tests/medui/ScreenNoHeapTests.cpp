@@ -25,6 +25,7 @@ import mdux.evidence.report;
 import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
+import mdux.medui.generated.screen_timer_panel;
 import mdux.medui.generated.screen_trend_panel;
 import mdux.medui.input;
 import mdux.medui.limits;
@@ -2248,6 +2249,64 @@ const mdux::spec::Register trendAllocatesNothing{
                     list.reset();
                     if (trends.has_value()) {
                         const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *trends);
+                        drawn += frame.has_value() ? 1 : 0;
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register durationAllocatesNothing{
+    "Binding and drawing the committed duration displays allocates nothing (#545)", "noheap", [] {
+        return speclab::Test("screen-duration-no-allocation")
+            .Given("the committed timer screen with its fr-FR package and a duration for four displays", [] {})
+            .When("the durations are bound, advanced and drawn over and over", [] {})
+            .Then("frames are drawn and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& panel     = mdux::medui::generated::screen_timer_panel::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-gallery/package.json"));
+                const std::string        canonical = read("generated/text/gallery-fr-fr/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/gallery-fr-fr/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(panel,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 32768>   vertices{};
+                static std::array<mdux::draw::Index, 49152>      indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, panel.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                std::array slots{
+                    ms::DurationSlot{.nodeId = "timer-minutes", .meaning = ms::DurationMeaning::Elapsed, .run = ms::DurationRun::Running, .milliseconds = 754000},
+                    ms::DurationSlot{.nodeId = "stopwatch-hours", .meaning = ms::DurationMeaning::Elapsed, .run = ms::DurationRun::Stopped, .milliseconds = 8047000},
+                    ms::DurationSlot{.nodeId = "countdown-minutes", .meaning = ms::DurationMeaning::Remaining, .run = ms::DurationRun::Running, .milliseconds = 90000},
+                    ms::DurationSlot{.nodeId = "countdown-hours", .meaning = ms::DurationMeaning::Remaining, .run = ms::DurationRun::Expired}};
+
+                std::size_t       drawn  = 0;
+                const std::size_t before = allocations();
+                for (std::size_t round = 0; round < 3; ++round) {
+                    slots[0].milliseconds += 1000;
+                    const auto durations = ms::DurationBinding::create(panel, slots);
+                    list.reset();
+                    if (durations.has_value()) {
+                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *durations);
                         drawn += frame.has_value() ? 1 : 0;
                     }
                 }
