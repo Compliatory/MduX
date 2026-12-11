@@ -43,9 +43,12 @@ it is open, and how it is verified.
 7. **Fade only, where declared** (ADR-058). The host starts an `ActiveTransition` when it opens or closes the
    drawer, with `fromFirst` 0; the state left is the one not now bound. While it runs nothing is activatable, and no transition may be declared
    where a `CriticalButton` can be on screen (`MDUX-X037`), so a drawer beside one opens at once.
-8. **Verified closed and open.** `mdux-verify-ui` checks the screen with the drawer closed and then open, leaving out
-   of the open view the nodes beneath it. A scenario capture of a screen with a drawer does not check the colour or
-   words of a node the drawer can lie over, only that its rectangle is painted.
+8. **Verified closed and open.** `mdux-verify-ui` checks the screen with the drawer closed and then open. The open
+   frame is rendered as the runtime renders it: every node, then the drawer over what it touches. No check of a
+   node the drawer touches is made in that view, not even where it is only partly covered: its text, ink, localized
+   presence and contrast checks measure the node's whole rectangle, which then holds drawer pixels. Those nodes are
+   checked in the closed view, and none can carry a golden (decision 4). A scenario capture of a screen with a
+   drawer does not check the colour or words of a node the drawer can lie over, only that its rectangle is painted.
 
 ## Alternatives Considered
 - **A drawer as a modal layer** (ADR-059). Rejected: a layer is a screen of the product with its own navigation edge,

@@ -2307,6 +2307,12 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::vector<mdux::medui::CompiledNode> pageNodes;
     std::vector<mdux::medui::CompiledNode> pageMirrored;
     std::vector<std::string>               hidden;
+    // What a full frame draws: the nodes checked, and those an open drawer lies over (#534). The runtime draws these
+    // too and paints the drawer over them, so what it leaves uncovered shows; no check of theirs is made, since each
+    // measures a node's whole rectangle.
+    std::vector<mdux::medui::CompiledNode> drawnNodes;
+    std::vector<mdux::medui::CompiledNode> drawnMirrored;
+    std::optional<mdux::medui::ScreenPackage> underDrawer;
     // A paged `Menu` (#534) has its own pages: each page of the `Tabs` or `Pager` is a run of views, as long as the
     // longest menu it shows needs, a menu with fewer staying on its last. A menu outside the switcher is walked once,
     // in the first run. A `Drawer` is a switcher of two states, closed then open: open, it is drawn over the screen
@@ -2391,9 +2397,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 hidden.emplace_back(node.id);
             }
         }
-        const auto project = [&](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
+        const auto project = [&](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept, bool checked) {
             for (const mdux::medui::CompiledNode& node : nodes) {
-                if (drawn(node) && std::ranges::find(covered, node.id) == covered.end()) {
+                if (drawn(node) && (!checked || std::ranges::find(covered, node.id) == covered.end())) {
                     kept.push_back(node);
                     kept.back().page = {};
                 }
@@ -2414,8 +2420,15 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 }
             }
         }
-        project(compiled.nodes, pageNodes);
-        project(compiled.mirroredNodes, pageMirrored);
+        project(compiled.nodes, pageNodes, true);
+        project(compiled.mirroredNodes, pageMirrored, true);
+        if (!covered.empty()) {
+            project(compiled.nodes, drawnNodes, false);
+            project(compiled.mirroredNodes, drawnMirrored, false);
+            underDrawer                = compiled;
+            underDrawer->nodes         = drawnNodes;
+            underDrawer->mirroredNodes = drawnMirrored;
+        }
         compiled.nodes         = pageNodes;
         compiled.mirroredNodes = pageMirrored;
     }
@@ -2435,6 +2448,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         return result;
     }
     const auto screen = *arranged;
+    // The screen every full frame is rendered from; the same one unless an open drawer lies over something.
+    const mdux::medui::ScreenPackage& drawnCompiled = underDrawer.has_value() ? *underDrawer : compiled;
+    const auto                        drawnArranged = drawnCompiled.variant(options.direction);
+    const mdux::medui::ScreenPackage  frameScreen   = drawnArranged.has_value() ? *drawnArranged : screen;
     if (!canonical || screenDirectory.filename() != screen.id) {
         report(result.diagnostics, packagePath, "VUI001", "screen package is non-canonical or its id does not match its directory");
         return result;
@@ -2844,7 +2861,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                       const mdux::medui::ScalarBinding*    gauge = nullptr,
                                       const mdux::medui::ChartBinding*     plot  = nullptr,
                                       const mdux::medui::TableBinding*     table = nullptr) {
-            return drawArrangement(screen, chosen, view, gauge, plot, table);
+            return drawArrangement(frameScreen, chosen, view, gauge, plot, table);
         };
         const bool needsOn = std::ranges::any_of(words.targets, [](const TextTarget& word) {
             return word.value != 0;
@@ -3247,7 +3264,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             drawList->reset();
             // The reference is the compiled order declared right-to-left, so that a right-to-left locale's
             // words can be drawn on it too: it is a picture to compare with, not a screen a device holds.
-            mdux::medui::ScreenPackage reference = compiled;
+            mdux::medui::ScreenPackage reference = drawnCompiled;
             reference.direction                  = mdux::medui::LayoutDirection::RightToLeft;
             reference.mirroredNodes              = {};
             if (!renderArrangement(reference, *off).has_value()) {
@@ -3660,7 +3677,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::SelectionBinding& selections,
                                          const mdux::medui::MotionView&       motion) -> std::optional<Frame> {
                 drawList->reset();
-                const auto drawn = renderShown(screen,
+                const auto drawn = renderShown(frameScreen,
                                                        *drawList,
                                                        hasText ? *binding : mdux::medui::TextBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -3819,7 +3836,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             using Frame = std::vector<mdux::core::ColorRgba8>;
             const auto alarmFrame = [&](const mdux::medui::AlarmBinding& alarms, const mdux::medui::MotionView& motion) -> std::optional<Frame> {
                 drawList->reset();
-                const auto drawn = renderShown(screen,
+                const auto drawn = renderShown(frameScreen,
                                                        *drawList,
                                                        hasText ? *binding : mdux::medui::TextBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -4006,7 +4023,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             using Frame = std::vector<mdux::core::ColorRgba8>;
             const auto tileFrame = [&](const mdux::medui::ParameterBinding& parameters, const mdux::medui::MotionView& motion) -> std::optional<Frame> {
                 drawList->reset();
-                const auto drawn = renderShown(screen,
+                const auto drawn = renderShown(frameScreen,
                                                        *drawList,
                                                        hasText ? *binding : mdux::medui::TextBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
@@ -4147,7 +4164,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 return Marked{};
             }
             drawList->reset();
-            const auto drawn = renderShown(screen,
+            const auto drawn = renderShown(frameScreen,
                                                    *drawList,
                                                    hasText ? *binding : mdux::medui::TextBinding{},
                                                    imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},

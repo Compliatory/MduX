@@ -1056,6 +1056,7 @@ add_executable(verify_ui_spec
     verify_ui/LocaleTests.cpp
     verify_ui/MarkTests.cpp
     verify_ui/MenuViewTests.cpp
+    verify_ui/DrawerViewTests.cpp
     verify_ui/CompositeTests.cpp
     verify_ui/CostTests.cpp
 )

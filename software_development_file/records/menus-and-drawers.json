@@ -122,6 +122,7 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/DrawerTests.cpp",
+        "tests/verify_ui/DrawerViewTests.cpp",
         "tests/medui/NavigationTests.cpp",
         "generated/scenario/drawer-panel-close",
         "generated/screen/gallery-drawers"
