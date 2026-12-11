@@ -87,6 +87,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-082](ADR-082-patient-identity-banner.md) | Patient identity banner | **Proposed** | 2026-12-11 |
 | [ADR-083](ADR-083-screen-lock-and-cleaning-mode.md) | Screen lock and cleaning mode | **Proposed** | 2026-12-11 |
 | [ADR-084](ADR-084-region-selector-over-a-baked-image.md) | RegionSelector, named hit regions over a baked image | **Proposed** | 2026-12-11 |
+| [ADR-085](ADR-085-role-gated-controls.md) | Role-gated controls compiled as one screen per role | **Proposed** | 2026-12-11 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |

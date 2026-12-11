@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Role-gated controls (#550, ADR-085)
+
+- `@roles(NAME, ...)` gates a leaf control to roles of a closed set a screen recipe declares (`[roles]`); the compiler
+  emits one package per role, and a gated node is absent from the others, its slot left empty. A product states
+  `[product] role`.
+- The host states the role with `LockBinding::operatingAs()`; a role variant takes no input and draws nothing while
+  none, or another, is stated. `roleVariant()` selects a variant without allocating. `ScreenPackage` gains `roles` and
+  `role`, `CompiledNode` gains `gate`, `ScreenError` gains `RoleNotStated`, `SchemaError` gains `RoleInconsistent`.
+- New diagnostics `MDUX-X071` to `MDUX-X075`; committed screens `role-panel-clinician` and `role-panel-service`.
+
 ### RegionSelector, named hit regions over an image (#549, ADR-084)
 
 - `RegionSelector` is a local extension: `image`, `source`, `requirement` and a `RegionList` of

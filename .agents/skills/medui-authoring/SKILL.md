@@ -818,3 +818,14 @@ distanceMillimetres = 700
 `MDUX-X016` refuses a text whose cap height, measured in the baked font that draws it, is below 16 arc
 minutes at that distance (20 for `@safety_critical` and `CriticalButton`), and any script with no
 recorded figure. Use a larger typography role. The figures are provisional and not clinically validated.
+
+## Role-gated controls (local extension, ADR-085)
+
+`@roles(clinician, service)` before a leaf control (`Button`, `IconButton`, `Label`, `Paragraph`, `Divider`,
+`Checkbox`, `Switch`, `ToggleButton`, `Slider`, `Stepper`) restricts it to those roles of the closed set the recipe
+declares in `[roles] names = [...] active = "..."` (two to eight names, `[a-z][a-z0-9]{0,15}`). Compile once per role,
+each with its own package id ending in `-<role>`; a gated node is absent from the other variants and its slot stays
+empty. Refused: an unknown role (`MEDUI-E035`), a bad table or id (`MDUX-X071`), an empty list (`MDUX-X072`), a repeat
+(`MDUX-X073`), and a gate on a `CriticalButton`, `@safety_critical` node, container, alarm or the initial focus
+(`MDUX-X074`). A product states `[product] role` (`MDUX-X075`). The host passes `LockBinding::operatingAs(role)` to
+every call. The committed example is `recipes/screen/role-panel/`.

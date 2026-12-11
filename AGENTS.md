@@ -170,6 +170,10 @@ from its child (`LockBinding::unbound()` where there is none); give `LockGate` (
 never overlap and are never mirrored, so a side stays that side in a right-to-left screen. It draws and answers only
 over the picture it approved, so every input entry point takes the `ImageBinding`. Read
 [ADR-084](docs/adr/ADR-084-region-selector-over-a-baked-image.md) before touching it or `regionArea()`.
+`#550` has added role-gated controls: `@roles(...)` on a leaf control, compiled once per role of a closed set so a gated node is
+absent from the other roles' packages and its slot stays empty. The host states the role through `LockBinding::operatingAs()`;
+a role variant takes nothing while none, or another, is stated, and no role is ever assumed. Read
+[ADR-085](docs/adr/ADR-085-role-gated-controls.md) before touching `roleVariant()`, `roleRefused()` or what may be gated.
 `#531` has added motion: a page `transition` on `Table`, `List` and `OptionList` and a `period` on
 `ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and
 nothing activatable while a transition runs, so no transition may be declared where a `CriticalButton` can be on

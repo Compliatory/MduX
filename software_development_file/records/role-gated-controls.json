@@ -1,41 +1,113 @@
 {
   "schema_version": 1,
   "pattern": "role-gated-controls",
-  "title": "A control gated to a role is absent from other roles' compiled screens",
+  "title": "A control a role may not use is absent from that role's screen",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-085-role-gated-controls.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
-  "components": [],
+  "components": [
+    "Button"
+  ],
   "issues": [
     "#550"
   ],
   "requirements": [
     {
       "id": "REQ-IP-ROLE-01",
-      "title": "A node gated to roles shall be absent from every other role's compiled screen, and an unknown role shall be refused.",
-      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: compiled-observation cases of A2-DRAFT-E14."
+      "title": "A node gated to roles shall be absent from the compiled screen of every other role: no rectangle, draw, focus stop or event.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Compile and cross-variant cases."
+    },
+    {
+      "id": "REQ-IP-ROLE-02",
+      "title": "A role set shall be closed; an unknown, empty or repeated role, or a gate on a node a role needs for safety, shall be refused.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Compile refusals."
+    },
+    {
+      "id": "REQ-IP-ROLE-03",
+      "title": "A role variant shall take no input and draw no frame while the host states no role or another role, and a role change shall end what is held.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Runtime cases."
+    },
+    {
+      "id": "REQ-IP-ROLE-04",
+      "title": "A package or product whose role members disagree shall be refused.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Package and product validation cases."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-IP-ROLE-01",
-      "description": "A user without authority or training changes a service setting.",
+      "description": "A control is reachable by a role that may not use it.",
       "controlled_by": [
-        "REQ-IP-ROLE-01"
+        "REQ-IP-ROLE-01",
+        "REQ-IP-ROLE-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-ROLE-02",
+      "description": "A role cannot reach a safety control or an alarm.",
+      "controlled_by": [
+        "REQ-IP-ROLE-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-ROLE-03",
+      "description": "Access is granted because no role was stated.",
+      "controlled_by": [
+        "REQ-IP-ROLE-03",
+        "REQ-IP-ROLE-04"
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-ROLE-04",
+      "description": "The host's statement of the role is unauthenticated by this library."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-ROLE-01",
       "requirement_id": "REQ-IP-ROLE-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/RoleCompileTests.cpp",
+        "generated/screen/role-panel-clinician/verification.json",
+        "generated/screen/role-panel-service/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ROLE-02",
+      "requirement_id": "REQ-IP-ROLE-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RoleCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ROLE-03",
+      "requirement_id": "REQ-IP-ROLE-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RoleTests.cpp",
+        "tests/medui/ScreenNoHeapTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ROLE-04",
+      "requirement_id": "REQ-IP-ROLE-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RoleTests.cpp"
       ],
       "passed": false
     }

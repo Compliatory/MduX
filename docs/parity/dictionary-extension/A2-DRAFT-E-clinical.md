@@ -383,3 +383,9 @@ declared role, and the runtime selects among compiled variants.
 Cases: `roles-valid`, `unknown-role`, and a compiled-observation case showing a service-only node
 absent from the clinician variant. Open for review: whether one compiled variant per role is
 affordable, or whether a role mask on a single compiled screen is an acceptable equivalent.
+
+Local extension implemented by #550 ([ADR-085](../../adr/ADR-085-role-gated-controls.md)), choosing one compiled
+variant per role as separate packages (id ending in `-<role>`), not a role mask. It also requires what this draft did
+not name: the role stated by the host through the lock binding, with no default, a closed list of nodes that may be
+gated (never a critical control, an alarm or the initial focus), the gated slot left empty so nothing else moves,
+and `MDUX-X071` to `MDUX-X075`. It has had no clinical review.
