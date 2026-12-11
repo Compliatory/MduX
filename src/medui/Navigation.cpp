@@ -207,8 +207,14 @@ resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, cons
         }
     } else {
         hit = at(screen, false);
-        if (!hit.has_value() && frame != nullptr) {
-            hit = at(*frame, true);
+        // A press that would only close the screen's drawer does not swallow one on the frame's critical control.
+        const bool closing = hit.has_value() && hit->press.command == SelectionCommand::Cancel && screen.find(hit->press.nodeId) != nullptr
+                             && std::holds_alternative<DrawerSpec>(screen.find(hit->press.nodeId)->payload);
+        if ((!hit.has_value() || closing) && frame != nullptr) {
+            const std::optional<RoutedPress> framed = at(*frame, true);
+            if (!closing || (framed.has_value() && framed->press.event.has_value())) {
+                hit = framed;
+            }
         }
     }
     if (hit.has_value() && navigator.view(nowMs, reducedMotion).running) {

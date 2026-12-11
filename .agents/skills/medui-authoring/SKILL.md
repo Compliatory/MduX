@@ -454,6 +454,15 @@ submenu is a screen holding another `Menu`. A row is 56 px; where the items do n
 the pager's strip below, and the host binds the page (`PageBinding`, unbound shows the first). `requirement` is
 optional. The committed example is `recipes/screen/gallery-menus/`.
 
+## Drawers (local extension, ADR-072)
+
+`Drawer` takes `width`, `height`, `edge` (`Start` or `End`, mirrored right to left) and `source`, holds children as a
+`Column` does, and takes an optional `requirement`, `spacing` and `Fade` transition. It is an unpositioned direct
+child of an `Overlay`, with nothing painted over it (`MDUX-X043`). It may not lie over a node that must stay visible
+(`MDUX-X010`) or hold one (`MDUX-X039`), and a screen has one of `Tabs`, `Pager`, `Drawer` (`MDUX-X040`). The host
+opens it with a `PageSlot` at page 0; while open, a press elsewhere asks to close it and only a `CriticalButton`
+beneath still resolves. Committed examples: `recipes/screen/drawer-panel/` and `recipes/screen/gallery-drawers/`.
+
 ## Dialogs (local extensions, ADR-061)
 
 `Dialog` takes `title` (a text key), `buttons` (a `dialog_buttons` member, the closed set of answers), `source`,

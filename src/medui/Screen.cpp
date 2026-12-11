@@ -927,10 +927,11 @@ mdux::core::Result<PageBinding, ScreenError> PageBinding::create(const ScreenPac
         const NodePayload payload = node->payload;
         const auto*       spec    = std::get_if<PagedSpec>(&payload);
         const auto*       menu    = std::get_if<MenuSpec>(&payload);
-        if (spec == nullptr && menu == nullptr) {
+        const bool drawer = std::holds_alternative<DrawerSpec>(payload);  // open is its one page, 0
+        if (spec == nullptr && menu == nullptr && !drawer) {
             return mdux::core::err(ScreenError::UnknownPageNode);
         }
-        if (slot.page >= (menu != nullptr ? menuPages(*menu) : pageCount(*spec))) {
+        if (slot.page >= (drawer ? 1U : menu != nullptr ? menuPages(*menu) : pageCount(*spec))) {
             return mdux::core::err(ScreenError::PageOutOfRange);
         }
     }
@@ -2947,11 +2948,33 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
 
 namespace {
 
-/// The open list, unless it belongs to a page that is not shown, where it is neither drawn nor pressed.
+/// The open list, unless it belongs to a page that is not shown or lies beneath an open drawer, where it is
+/// neither drawn nor pressed.
 [[nodiscard]] const SelectionSlot* shownList(const ScreenPackage& screen, const SelectionBinding& selections, const PageBinding& pages) noexcept {
     const SelectionSlot* open = selections.open();
     const CompiledNode*  node = open == nullptr ? nullptr : screen.find(open->nodeId);
-    return node != nullptr && !nodeShown(screen, *node, pages) ? nullptr : open;
+    if (node != nullptr && (!nodeShown(screen, *node, pages) || openDrawer(screen, pages) != nullptr)) {
+        return nullptr;
+    }
+    return open;
+}
+
+/// Whether an open drawer takes `node`'s input: everything outside it, except a critical control (ADR-072).
+[[nodiscard]] bool beneathDrawer(const ScreenPackage& screen, const CompiledNode& node, const PageBinding& pages) noexcept {
+    const NodePayload payload = node.payload;
+    return !node.page.inDrawer() && !std::holds_alternative<CriticalButtonSpec>(payload) && openDrawer(screen, pages) != nullptr;
+}
+
+/// What closing an open drawer asks of the host: a press outside it, or `Cancel` from the keyboard.
+[[nodiscard]] PressAction drawerClose(const CompiledNode& drawer) noexcept {
+    const NodePayload payload = drawer.payload;
+    const auto*       spec    = std::get_if<DrawerSpec>(&payload);
+    return PressAction{.nodeId      = drawer.id,
+                       .requirement = spec == nullptr ? std::string_view{} : spec->requirement,
+                       .source      = spec == nullptr ? std::string_view{} : spec->source,
+                       .event       = std::nullopt,
+                       .option      = 0,
+                       .command     = SelectionCommand::Cancel};
 }
 
 /// A baked word over `area`, in `colour`, with nothing under it: centred, or from the reading edge.
@@ -3173,6 +3196,25 @@ namespace {
         return {};
     }
     return recordPagerStrip(list, node, std::optional{page}, menuPages(spec), ink, stats);
+}
+
+/// A `Drawer`'s ground, which covers what lies beneath it, and its outline (#534, ADR-072).
+[[nodiscard]] mdux::core::ResultVoid<ScreenError>
+recordDrawer(mdux::draw::DrawList& list, const CompiledNode& node, const ThemeBinding& theme, FrameStats& stats) noexcept {
+    const auto ground = theme.resolve(unshownTabToken);
+    const auto edge   = theme.resolve(faceBorderToken);
+    if (!ground.has_value() || !edge.has_value()) {
+        const ThemeError error = !ground.has_value() ? ground.error() : edge.error();
+        return mdux::core::err(error == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    if (const auto filled = list.addSolidRect(toRect(node.bounds), quantise(*ground)); !filled.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    if (const auto drawn = list.addBorder(toRect(node.bounds), 0, 2, quantise(*edge)); !drawn.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    stats.rects += 2;
+    return {};
 }
 
 /// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
@@ -4014,6 +4056,9 @@ std::optional<TransitionSpec> transitionOf(const ScreenPackage& screen, std::str
         if (const auto* selection = std::get_if<SelectionSpec>(&node.payload); selection != nullptr && selection->transition.declared()) {
             return selection->transition;
         }
+        if (const auto* drawer = std::get_if<DrawerSpec>(&node.payload); drawer != nullptr && drawer->transition.declared()) {
+            return drawer->transition;
+        }
     }
     return std::nullopt;
 }
@@ -4338,9 +4383,31 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return openList != nullptr && candidate.id == openList->nodeId;
     };
 
+    // A drawer's nodes fade with its transition (#534): the first half shows the arrangement left, the second the
+    // one arrived at, so a closing drawer is still drawn while it fades out. What lies beneath never changes.
+    const std::uint8_t baseOpacity = list.opacity();
+    const auto         drawerShown = [&](const CompiledNode& node) noexcept -> std::pair<bool, std::uint8_t> {
+        const bool open = nodeShown(screen, node, pages);
+        if (!node.page.inDrawer() || node.page.owner > screen.nodes.size()) {
+            return {open, 255};
+        }
+        const CompiledNode& holder  = screen.nodes[node.page.owner - 1U];
+        const NodePayload   holding = holder.payload;
+        const auto*         drawer  = std::get_if<DrawerSpec>(&holding);
+        if (drawer == nullptr) {
+            return {open, 255};
+        }
+        const auto [frame, from] = transitionAt(holder.id, drawer->transition);
+        if (!frame.running || !from.has_value()) {
+            return {open, 255};
+        }
+        return {frame.outgoing ? *from != 0U : open, frame.opacity};
+    };
+
     for (const CompiledNode& node : screen.nodes) {
         // A node of a page that is not shown is not drawn, and carries no state mark (#532).
-        if (!nodeShown(screen, node, pages)) {
+        const auto [shown, opacity] = drawerShown(node);
+        if (!shown) {
             continue;
         }
         if (previous != nullptr && !isOpen(*previous)) {
@@ -4348,6 +4415,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(*failed);
             }
         }
+        list.setOpacity(faded(baseOpacity, opacity));
         previous = &node;
         ++stats.nodes;
         ++stats.steps;
@@ -5299,6 +5367,18 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         }
 
         // A `Menu` (#534): its rows and, where it pages, the strip.
+        // A drawer's ground and outline (#534); its content is nodes of their own, drawn after it.
+        if (std::holds_alternative<DrawerSpec>(node.payload)) {
+            if (const auto drawn = recordDrawer(list, node, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
         if (const auto* menu = std::get_if<MenuSpec>(&node.payload); menu != nullptr) {
             if (const auto drawn = recordMenu(list, node, *menu, pages.find(node.id), text, theme, stats); !drawn.has_value()) {
                 return refuse(drawn.error());
@@ -5613,6 +5693,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             return refuse(*failed);
         }
     }
+    list.setOpacity(baseOpacity);
 
     if (openList != nullptr) {
         const CompiledNode* node = screen.find(openList->nodeId);
@@ -5720,7 +5801,7 @@ template <typename Visible>
     // So are a date control's buttons and days (ADR-055), whose columns are the locale's.
     const bool          control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload)
                          && !std::holds_alternative<DateTimeSpec>(payload);
-    if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible) || !nodeShown(screen, node, pages)) {
+    if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible) || !nodeShown(screen, node, pages) || beneathDrawer(screen, node, pages)) {
         return false;
     }
     // An unbound pager has nowhere to go from, so its buttons are not stops (#532).
@@ -6029,6 +6110,16 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
 
 }  // namespace
 
+const CompiledNode* openDrawer(const ScreenPackage& screen, const PageBinding& pages) noexcept {
+    for (const CompiledNode& node : screen.nodes) {
+        const NodePayload payload = node.payload;
+        if (std::holds_alternative<DrawerSpec>(payload) && pages.find(node.id) != nullptr) {
+            return &node;
+        }
+    }
+    return nullptr;
+}
+
 std::size_t focusStopCount(const CompiledNode& node) noexcept {
     const NodePayload payload = node.payload;  // copied for the reason `actionOf()` records
     // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
@@ -6113,6 +6204,21 @@ resolvePress(const ScreenPackage&    screen,
             return std::optional<PressAction>{};
         }
         return actionOf(*node, selectionFacePart(*selection), std::nullopt, selections);
+    }
+    // An open drawer is one popup layer (ADR-072): a press outside it asks to close it and reaches nothing
+    // beneath, except a critical control, which a drawer never covers and never swallows.
+    if (const CompiledNode* drawer = openDrawer(screen, pages); drawer != nullptr && !covers(drawer->bounds, x, y)) {
+        const std::size_t under = topmostAt(screen, x, y, visible);
+        if (under < screen.nodes.size()) {
+            const NodePayload beneath = screen.nodes[under].payload;
+            if (std::holds_alternative<CriticalButtonSpec>(beneath)) {
+                return actionOf(screen.nodes[under], 0, std::nullopt, selections);
+            }
+        }
+        if (x < 0 || y < 0 || x >= screen.surfaceWidth || y >= screen.surfaceHeight) {
+            return std::optional<PressAction>{};
+        }
+        return std::optional<PressAction>{drawerClose(*drawer)};
     }
     // From the end, so the node drawn over its neighbours is the one a press resolves to. See
     // Screen.cppm for why that is the only answer an operator's eyes agree with.
@@ -6477,7 +6583,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
     std::uint8_t view = 0;
     for (const CompiledNode& node : owner(screen).nodes) {
         const NodePayload payload = node.payload;
-        if (std::holds_alternative<PagedSpec>(payload)) {
+        if (std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<DrawerSpec>(payload)) {
             const PageSlot* slot = pages.find(node.id);
             view                 = static_cast<std::uint8_t>(slot == nullptr ? 0U : slot->page + 1U);
         }
@@ -6600,7 +6706,7 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
     // Nothing under an open list takes focus from a press: the list is what the operator sees.
     const auto        visible = [&](const CompiledNode& node) noexcept { return nodeShown(screen, node, pages); };
     const std::size_t index   = shownList(screen, selections, pages) != nullptr ? screen.nodes.size() : topmostAt(screen, x, y, visible);
-    if (index < screen.nodes.size()) {
+    if (index < screen.nodes.size() && !beneathDrawer(screen, screen.nodes[index], pages)) {
         const NodePayload payload = screen.nodes[index].payload;
         if (std::holds_alternative<TextInputSpec>(payload) && isEligible(screen.nodes[index].id, ineligible)) {
             target = screen.nodes[index].id;
@@ -6746,8 +6852,12 @@ KeyboardOperator::escape(const ScreenPackage&         screen,
     if ((event.key != KeyCode::Cancel && event.key != KeyCode::Back) || event.kind != KeyKind::Down || event.repeat || event.modified || motionRunning(screen, motion)) {
         return std::optional<PressAction>{};
     }
-    // With no list open, a dialog answers `Cancel` where its set has one (#533).
+    // With no list open, an open drawer is closed (#534); otherwise a dialog answers `Cancel` where its set has one (#533).
     if (open == nullptr) {
+        if (const CompiledNode* drawer = openDrawer(screen, pages); drawer != nullptr) {
+            armed_ = {};
+            return std::optional<PressAction>{drawerClose(*drawer)};
+        }
         for (const CompiledNode& node : screen.nodes) {
             const NodePayload payload = node.payload;
             if (const auto* dialog = std::get_if<DialogSpec>(&payload); dialog != nullptr) {

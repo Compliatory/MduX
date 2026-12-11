@@ -96,7 +96,7 @@ namespace {
 /// extensions (A2-DRAFT-A6).
 [[nodiscard]] bool isContainer(const ast::Node& node) noexcept {
     return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Dialog"
-           || node.component == "Card" || node.component == "Tabs" || node.component == "Pager";
+           || node.component == "Card" || node.component == "Tabs" || node.component == "Pager" || node.component == "Drawer";
 }
 
 /// The most containers one node may sit inside; the parser enforces it for parsed sources, and
@@ -228,7 +228,8 @@ public:
             ++flowIndex;
         }
 
-        if (!validateUniqueIds() || !validatePositionedOverlap() || !validateImageSizes() || !validateKeyboardPages()) {
+        if (!validateUniqueIds() || !validatePositionedOverlap() || !validateImageSizes() || !validateKeyboardPages()
+            || !validateDrawers()) {
             return std::move(result_);
         }
         orderBackgroundsUnderWhatTheyOverlap();
@@ -468,6 +469,9 @@ private:
     /// resolves its children inside `bounds`. `depth` counts the containers around the node,
     /// itself included.
     bool place(const ast::Node& node, LayoutRect bounds, bool positioned, std::size_t depth) {
+        if (node.component == "Drawer") {
+            return refuseDrawer(node);  // only an Overlay places one, and it does not come through here
+        }
         if (node.component == "Dialog") {
             return placeDialog(node, bounds, positioned, depth);
         }
@@ -522,6 +526,54 @@ private:
             result_.nodes[*background].descendantsEnd = result_.nodes.size();
         }
         return ok;
+    }
+
+    bool refuseDrawer(const ast::Node& drawer) {
+        report(Code::DrawerMisplaced, drawer.position, std::format("Drawer '{}' is not an unpositioned child of an Overlay", idOf(drawer)));
+        return false;
+    }
+
+    /// A `Drawer` (#534) is a node of its own, drawn first, and holds its children as a `Column` does inside its
+    /// inset. It and they are one hidden group: shown while the host binds it open.
+    bool placeDrawer(const ast::Node& drawer, LayoutRect bounds, std::size_t depth) {
+        const auto spacing = spacingOf(drawer);
+        if (!spacing) {
+            return false;
+        }
+        const std::int64_t inset = mdux::medui::drawerInset;
+        const LayoutRect   body{.x = bounds.x + inset, .y = bounds.y + inset, .width = bounds.width - 2 * inset, .height = bounds.height - 2 * inset};
+        if (body.width <= 0 || body.height <= 0) {
+            report(Code::LayoutOverflow, drawer.position, std::format("Drawer '{}' leaves no room for its content", idOf(drawer)));
+            return false;
+        }
+        holders_.push_back(idOf(drawer));
+        pageOf_ = idOf(drawer);
+        page_   = mdux::medui::drawerChild;
+        appendLeaf(drawer, bounds, false);
+        const bool placed = resolveColumn(drawer, body, *spacing, depth);
+        holders_.pop_back();
+        pageOf_.clear();
+        page_ = 0;
+        return placed;
+    }
+
+    /// Nothing outside a drawer is painted over it (MDUX-X043): a drawer is drawn where it stands in the order.
+    bool validateDrawers() {
+        for (std::size_t index = 0; index < result_.nodes.size(); ++index) {
+            const ResolvedNode& drawer = result_.nodes[index];
+            if (drawer.synthetic || drawer.component != "Drawer") {
+                continue;
+            }
+            for (std::size_t later = index + 1; later < result_.nodes.size(); ++later) {
+                const ResolvedNode& other = result_.nodes[later];
+                if (other.pageOf != drawer.id && other.bounds.x < drawer.bounds.x + drawer.bounds.width && drawer.bounds.x < other.bounds.x + other.bounds.width
+                    && other.bounds.y < drawer.bounds.y + drawer.bounds.height && drawer.bounds.y < other.bounds.y + other.bounds.height) {
+                    report(Code::DrawerMisplaced, other.source.position, std::format("'{}' is drawn over Drawer '{}'", other.id, drawer.id));
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /// A `Dialog` (#533) is a node of its own, drawn first, and holds its children as a `Column` does inside
@@ -600,6 +652,9 @@ private:
 
     /// Places a positioned child at its absolute coordinates, which must lie inside `bounds`.
     bool placePositioned(const ast::Node& child, const ast::Point& position, LayoutRect bounds, const ast::Node& parent) {
+        if (child.component == "Drawer") {
+            return refuseDrawer(child);
+        }
         const LayoutRect childBounds{.x = position.x, .y = position.y, .width = fixedSize(child, "width"), .height = fixedSize(child, "height")};
         if (!contains(bounds, childBounds)) {
             report(Code::LayoutOverflow,
@@ -786,6 +841,27 @@ private:
             // Everything under one child of this Overlay is one branch; only different branches
             // are meant to overlap, so two nodes inside the same branch are still checked.
             overlays_.back().second = branch++;
+            if (child.component == "Drawer") {
+                if (positionOf(child) != nullptr) {
+                    return refuseDrawer(child);
+                }
+                const auto width  = extentOf(child, widthOf(child), bounds.width, "wider than", overlay);
+                const auto height = extentOf(child, sizeOf(child, "height"), bounds.height, "taller than", overlay);
+                if (!width || !height) {
+                    return false;
+                }
+                // At the logical edge it names, whatever `align` says; the right-to-left variant reflects it.
+                const bool end = choiceOf(child, "edge", "Start") == "End";
+                if (!placeDrawer(child,
+                                 {.x      = end ? bounds.x + bounds.width - *width : bounds.x,
+                                  .y      = bounds.y + placed(valign, bounds.height, *height),
+                                  .width  = *width,
+                                  .height = *height},
+                                 depth + 1)) {
+                    return false;
+                }
+                continue;
+            }
             if (const ast::Point* position = positionOf(child)) {
                 if (!placePositioned(child, *position, bounds, overlay)) {
                     return false;

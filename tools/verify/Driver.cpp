@@ -2309,24 +2309,36 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::vector<std::string>               hidden;
     // A paged `Menu` (#534) has its own pages: each page of the `Tabs` or `Pager` is a run of views, as long as the
     // longest menu it shows needs, a menu with fewer staying on its last. A menu outside the switcher is walked once,
-    // in the first run, and is on its first page afterwards.
+    // in the first run. A `Drawer` is a switcher of two states, closed then open: open, it is drawn over the screen
+    // and what lies under it is left out.
     std::vector<mdux::medui::PageSlot> pageSlots;
     std::size_t                        switcherPages = 0;  ///< the pages of the `Tabs` or `Pager`, 0 without one
     std::string_view                   switcherId;
+    std::optional<mdux::medui::NodeRect> drawerArea;
     for (const mdux::medui::CompiledNode& node : compiled.nodes) {
         if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
             switcherPages = mdux::medui::pageCount(*paged);
             switcherId    = node.id;
+        } else if (std::holds_alternative<mdux::medui::DrawerSpec>(node.payload)) {
+            drawerArea = node.bounds;
         }
     }
+    const std::size_t walked = drawerArea.has_value() ? 2U : std::max<std::size_t>(switcherPages, 1U);
+    // The state in which a menu is on screen and walked.
+    const auto stateOf = [](const mdux::medui::CompiledNode& node) -> std::size_t {
+        if (node.page.inDrawer()) {
+            return 1;
+        }
+        return node.page.owner == 0 ? 0U : node.page.child;
+    };
     std::size_t switchedPage = 0;
     std::size_t menuView     = 0;  ///< this view's place in its run
     std::size_t runStart     = 0;
-    for (std::size_t page = 0; page < std::max<std::size_t>(switcherPages, 1U); ++page) {
+    for (std::size_t page = 0; page < walked; ++page) {
         std::size_t length = 1;
         for (const mdux::medui::CompiledNode& node : compiled.nodes) {
             const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload);
-            if (menu != nullptr && mdux::medui::menuPaged(*menu) && (node.page.owner == 0 ? page == 0 : node.page.child == page)) {
+            if (menu != nullptr && mdux::medui::menuPaged(*menu) && stateOf(node) == page) {
                 length = std::max<std::size_t>(length, mdux::medui::menuPages(*menu));
             }
         }
@@ -2355,22 +2367,46 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         const bool        walkedBefore = node.page.owner == 0 && switchedPage != 0;
         const std::size_t shownMenu    = walkedBefore ? 0U : std::min(menuView, count - 1U);
         pageSlots.push_back({.nodeId = node.id, .page = static_cast<std::uint32_t>(shownMenu)});
-        const bool visible = node.page.owner == 0 ? switchedPage == 0 : node.page.child == switchedPage;
-        if (visible && menuView != 0 && menuView < count) {
+        if (stateOf(node) == switchedPage && menuView != 0 && menuView < count) {
             pageView.switchers.emplace_back(node.id);
         }
     }
-    if (switcherPages != 0) {
-        const auto project = [switchedPage](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
+    const bool drawerOpen = drawerArea.has_value() && switchedPage != 0;
+    if (switcherPages != 0 || drawerArea.has_value()) {
+        // Whether this view draws `node`: its page, or the drawer while open and nothing the drawer lies over.
+        const auto drawn = [&](const mdux::medui::CompiledNode& node) {
+            if (node.page.inDrawer()) {
+                return drawerOpen;
+            }
+            if (node.page.owner != 0) {
+                return node.page.child == switchedPage;
+            }
+            return true;
+        };
+        // Ids rather than rectangles, so the mirrored arrangement leaves out the same nodes.
+        std::vector<std::string_view> covered;
+        for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+            if (drawerOpen && !node.page.inDrawer() && mdux::medui::sharesPixel(*drawerArea, node.bounds)) {
+                covered.push_back(node.id);
+                hidden.emplace_back(node.id);
+            }
+        }
+        const auto project = [&](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
             for (const mdux::medui::CompiledNode& node : nodes) {
-                if (node.page.owner == 0 || node.page.child == switchedPage) {
+                if (drawn(node) && std::ranges::find(covered, node.id) == covered.end()) {
                     kept.push_back(node);
                     kept.back().page = {};
                 }
             }
         };
         for (const mdux::medui::CompiledNode& node : compiled.nodes) {
-            if (node.page.owner != 0) {
+            if (node.page.inDrawer()) {
+                if (!drawerOpen) {
+                    hidden.emplace_back(node.id);
+                } else if (firstOfAPage) {
+                    pageView.own.emplace_back(node.id);
+                }
+            } else if (node.page.owner != 0) {
                 if (node.page.child != switchedPage) {
                     hidden.emplace_back(node.id);
                 } else if (firstOfAPage) {

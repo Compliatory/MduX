@@ -353,6 +353,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (node.kind == "Menu") {
         return *value >= 0 && *value <= node.maximum ? value : std::nullopt;
     }
+    // A drawer is open (0) or bound to nothing (#534).
+    if (node.kind == "Drawer") {
+        return *value == 0 ? value : std::nullopt;
+    }
     if (node.kind == "Slider" || node.kind == "Stepper") {
         const bool onGrid = node.step > 0 && *value >= node.minimum && *value <= node.maximum && (*value - node.minimum) % node.step == 0;
         return onGrid ? value : std::nullopt;
@@ -365,7 +369,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 /// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
-           || kind == "Slider"
+           || kind == "Drawer" || kind == "Slider"
            || kind == "Stepper";
 }
 

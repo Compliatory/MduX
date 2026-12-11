@@ -174,6 +174,9 @@ is staged until a second activation; date controls, on-screen keys and table row
 `#534` has added `Menu`, a local extension: items and `screen(...)` targets, index for index, each target an edge of
 the compiled graph (`MDUX-X042` otherwise), paged and never scrolled. Read
 [ADR-071](docs/adr/ADR-071-menus-over-the-navigation-graph.md) before touching it.
+It has since added `Drawer`, a local extension at the `Start` or `End` edge of an `Overlay`: the host opens it, the
+compiler decides what it may cover, and while open only it and a `CriticalButton` answer. Read
+[ADR-072](docs/adr/ADR-072-drawers-at-a-logical-edge.md) before touching it.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.

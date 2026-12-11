@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Drawer on a logical edge (#534, ADR-072)
+
+- `Drawer` is a local extension: content at the `Start` or `End` edge of an `Overlay`, opened and closed by the host,
+  mirrored in the right-to-left variant, with an optional fade.
+- What it may cover is decided at build time (`MDUX-X010`); a misplaced one is refused (`MDUX-X043`).
+- While open, a press elsewhere asks to close it and reaches nothing beneath but a `CriticalButton`.
+- `mdux-verify-ui` checks the screen closed and open; the component gallery gains a page.
+
 ### Menu over the compiled navigation graph (#534, ADR-071)
 
 - `Menu` is a local extension: items and `screen("...")` targets, index for index, paged by whole pages where they do

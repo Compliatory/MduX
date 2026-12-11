@@ -1,0 +1,65 @@
+// A drawer (#534, ADR-072) at the End edge, beside a critical control it never covers and never swallows.
+Screen DrawerPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 800px, 480px;
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 400px;
+        height: 64px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+        requirement: "SRS-DR-HALT";
+    }
+
+    Button {
+        id: open;
+        width: 240px;
+        height: 56px;
+        label: t("STR-GA-OPEN-DRAWER");
+        color: Theme.Colors.Title;
+        source: "view.drawer";
+    }
+
+    Overlay {
+        id: body;
+        width: 784px;
+        height: 320px;
+
+        Label {
+            id: beneath;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-FIRST-PAGE");
+            color: Theme.Colors.Title;
+        }
+
+        Drawer {
+            id: side;
+            width: 336px;
+            height: 320px;
+            edge: End;
+            source: "view.drawer";
+            spacing: 8px;
+
+            Label {
+                id: side-title;
+                width: 320px;
+                height: 24px;
+                text: t("STR-GA-C-DRAWER");
+                color: Theme.Colors.Title;
+            }
+
+            Button {
+                id: apply;
+                width: 320px;
+                height: 56px;
+                label: t("STR-GA-APPLY");
+                color: Theme.Colors.Title;
+                source: "view.apply";
+            }
+        }
+    }
+}

@@ -170,6 +170,8 @@ template <typename Enum, typename Name>
             return "NavigationName";
         case FieldDomain::DialogButtonsName:
             return "DialogButtonsName";
+        case FieldDomain::DrawerEdgeName:
+            return "DrawerEdgeName";
         case FieldDomain::TransitionName:
             return "TransitionName";
         case FieldDomain::EasingName:
@@ -285,6 +287,8 @@ template <typename Enum, typename Name>
             return "screen(\"ID\"), or a member of namedValues.navigate";
         case FieldDomain::DialogButtonsName:
             return "a member of namedValues.buttons";
+        case FieldDomain::DrawerEdgeName:
+            return "a member of namedValues.edge";
         case FieldDomain::TransitionName:
             return "a member of namedValues.transition";
         case FieldDomain::EasingName:
@@ -903,7 +907,7 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 71> stateCarriers{
+constexpr std::array<StateCarrier, 72> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -934,6 +938,7 @@ constexpr std::array<StateCarrier, 71> stateCarriers{
      {"Pager", interaction, "shape", markCheck},
      {"Menu", ownValue, "shape", pagedMark},
      {"Menu", interaction, "shape", markCheck},
+     {"Drawer", ownValue, "shape", "an open drawer is a ground over the screen and a closed one is nothing (ADR-072); not a source check"},
      {"Dialog", interaction, "shape", markCheck},
      {"MessageBox", interaction, "shape", markCheck},
      {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
@@ -994,7 +999,7 @@ constexpr std::string_view rangeControl  = "a value in doubt is left unbound (AD
 constexpr std::string_view pageControl   = "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 58> qualityApplicability{
+constexpr std::array<QualityApplicability, 59> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1034,6 +1039,7 @@ constexpr std::array<QualityApplicability, 58> qualityApplicability{
     {"Tabs", "excluded", pageControl},
     {"Pager", "excluded", pageControl},
     {"Menu", "excluded", actionOnly},
+    {"Drawer", "excluded", "a container: it shows no bound value of its own"},
     {"Dialog", "excluded", actionOnly},
     {"MessageBox", "excluded", actionOnly},
     {"Keyboard", "excluded", actionOnly},
@@ -1103,7 +1109,7 @@ constexpr std::array<QualityApplicability, 58> qualityApplicability{
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
             || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || mdux::medui::alarmKindFromWire(component.name) || component.name == "ParameterTile" || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
-            || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu") {
+            || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -1158,6 +1164,8 @@ constexpr std::array<QualityApplicability, 58> qualityApplicability{
     // Local extensions (A2-DRAFT-B4). `repeat` is `None` when omitted.
     put(section, "label_placement", spellings(members<mdux::medui::LabelPlacement>(wire)));
     put(section, "buttons", spellings(members<mdux::medui::DialogButtons>(wire)));
+    // Local extension (A2-DRAFT-D3), required on a Drawer.
+    put(section, "edge", spellings(members<mdux::medui::DrawerEdge>(wire)));
     put(section, "repeat", literals({"None", "Repeat"}));
     // Local extensions (A2-DRAFT-C3), both required on a Scale.
     put(section, "shape", spellings(members<mdux::medui::ScaleShape>(wire)));

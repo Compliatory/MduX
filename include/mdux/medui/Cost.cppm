@@ -242,6 +242,9 @@ using mdux::draw::PrimitiveCost;
         }
         return quads(2) + times(mdux::draw::borderCost + quads(2), 2);  // track and thumb, and two outlined chevrons
     }
+    if (std::holds_alternative<DrawerSpec>(payload)) {
+        return quads(1) + mdux::draw::borderCost;  // its ground and its outline
+    }
     if (const auto* menu = std::get_if<MenuSpec>(&payload)) {
         // A face and an outline per row, and the `Pager`'s strip where it pages.
         const mdux::draw::PrimitiveCost strip = quads(2) + times(mdux::draw::borderCost + quads(2), 2);

@@ -193,7 +193,13 @@ struct Drawn {
                                                              std::uint8_t             interaction,
                                                              std::uint8_t             quality) {
     ms::ScreenPackage only = screen;
-    only.nodes             = {&node, 1};
+    // A drawer and what it holds draw only while it is open (#534): the drawer is bound so, its content freed.
+    ms::CompiledNode alone  = node;
+    const bool       drawer = std::holds_alternative<ms::DrawerSpec>(node.payload);
+    if (node.page.inDrawer()) {
+        alone.page = drawer ? ms::PageRef{.owner = 1, .child = ms::drawerChild} : ms::PageRef{};
+    }
+    only.nodes = {&alone, 1};
     only.budget            = {.maxVertices = 60'000, .maxIndices = 120'000, .maxCommands = 8};
     // The focus tables name nodes this one-node screen does not have; drawing reads none of them.
     ms::TextBinding text;
@@ -234,13 +240,16 @@ struct Drawn {
     const auto parameters = bound(ms::ParameterBinding::create(only, full.parameters));
     const auto alarms     = bound(ms::AlarmBinding::create(only, full.alarms));
 
+    const std::array<ms::PageSlot, 1> open{ms::PageSlot{.nodeId = node.id, .page = 0}};
+    const auto pages = bound(ms::PageBinding::create(only, drawer ? std::span<const ms::PageSlot>{open} : std::span<const ms::PageSlot>{}));
+
     std::vector<mdux::draw::UiVertex>    vertices(only.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(only.budget.maxIndices);
     std::vector<mdux::draw::DrawCommand> commands(only.budget.maxCommands);
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {}, alarms, parameters);
+                                  charts, tables, {}, dates, {}, alarms, parameters, pages);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

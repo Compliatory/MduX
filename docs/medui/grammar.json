@@ -3740,6 +3740,73 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a container: it shows no bound value of its own"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "DrawerEdgeName",
+          "name": "edge",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "spacing",
+          "required": false
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
+        }
+      ],
+      "name": "Drawer",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "an open drawer is a ground over the screen and a closed one is nothing (ADR-072); not a source check",
+          "states": "its bound value"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -3995,9 +4062,9 @@
     {
       "code": "MDUX-X010",
       "contract": "local-extension",
-      "fixHint": "move the Dropdown, or show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
+      "fixHint": "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
       "severity": "error",
-      "summary": "a Dropdown's open list would cover something that must stay visible"
+      "summary": "a Dropdown's open list or an open Drawer would cover something that must stay visible"
     },
     {
       "code": "MDUX-X011",
@@ -4198,16 +4265,16 @@
     {
       "code": "MDUX-X039",
       "contract": "local-extension",
-      "fixHint": "move the node outside the Tabs or Pager: a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract",
+      "fixHint": "move the node outside the Tabs, Pager or Drawer (which also takes no Dropdown): a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract",
       "severity": "error",
-      "summary": "a node that must stay on screen is inside a tab or a page, which can hide it"
+      "summary": "a node that must stay on screen is inside a tab, a page or a drawer, which can hide it"
     },
     {
       "code": "MDUX-X040",
       "contract": "local-extension",
-      "fixHint": "keep one Tabs or Pager per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract",
+      "fixHint": "keep one Tabs, Pager or Drawer per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract",
       "severity": "error",
-      "summary": "a screen has a second Tabs or Pager, or one inside another"
+      "summary": "a screen has a second Tabs, Pager or Drawer, or one inside another"
     },
     {
       "code": "MDUX-X041",
@@ -4222,6 +4289,13 @@
       "fixHint": "list the screen under the product's `screens` or `layers`, or change the item's target (a Menu on a layer may only name screens). A local extension of this compiler (ADR-071), not part of the shared contract",
       "severity": "error",
       "summary": "a Menu item's target is not a screen of the product's navigation graph"
+    },
+    {
+      "code": "MDUX-X043",
+      "contract": "local-extension",
+      "fixHint": "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, and keep it off a product's frame screen. A local extension of this compiler (ADR-072), not part of the shared contract",
+      "severity": "error",
+      "summary": "a Drawer is not at an edge of an Overlay, or something is drawn over it"
     }
   ],
   "fieldDomains": [
@@ -4402,6 +4476,10 @@
       "name": "DialogButtonsName"
     },
     {
+      "form": "a member of namedValues.edge",
+      "name": "DrawerEdgeName"
+    },
+    {
       "form": "Theme.Stroke.<Token>, a token of themeFamilies.stroke",
       "name": "StrokeToken"
     },
@@ -4439,6 +4517,10 @@
       "EaseIn",
       "EaseOut",
       "EaseInOut"
+    ],
+    "edge": [
+      "Start",
+      "End"
     ],
     "error_correction": [
       "L",

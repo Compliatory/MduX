@@ -611,6 +611,58 @@ const mdux::spec::Register menusAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register drawersAllocateNothing{
+    "Opening, drawing and pressing a drawer allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-drawers")
+            .Given("a screen carrying a Drawer", [] {})
+            .When("it is drawn and pressed, closed and open", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                          .id      = "side",
+                          .bounds  = {0, 0, 160, 168},
+                          .payload = ms::DrawerSpec{.edge = ms::DrawerEdge::Start, .source = "view.drawer"},
+                          .page    = {.owner = 1, .child = ms::drawerChild}}};
+                      static constexpr mdux::draw::DrawBudget drawerBudget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
+                      const ms::ScreenPackage                 drawerScreen{.id            = "noheap-drawer",
+                                                                           .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth  = 320,
+                                                                           .surfaceHeight = 168,
+                                                                           .nodes         = nodes,
+                                                                           .budget        = drawerBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(drawerBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(drawerBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(drawerBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, drawerBudget);
+                      checks.expect(list.has_value(), "the list is created");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      static constexpr std::array<ms::PageSlot, 1> open{ms::PageSlot{.nodeId = "side", .page = 0}};
+                      std::size_t                                  resolved = 0;
+                      const std::size_t                            before   = allocations();
+                      for (std::uint32_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          const auto bound = ms::PageBinding::create(drawerScreen, pass % 2 == 0 ? std::span<const ms::PageSlot>{open}
+                                                                                                   : std::span<const ms::PageSlot>{});
+                          if (bound.has_value()) {
+                              (void)ms::render(drawerScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
+                              const auto pressed = ms::resolvePress(drawerScreen, 300, 20, {}, {}, {}, {}, {}, *bound);
+                              resolved           += pressed.has_value() && pressed->has_value() ? 1U : 0U;
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(resolved == 4, std::format("every press beside the open drawer asks to close it ({})", resolved));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register alarmsAllocateNothing{
     "Binding and drawing alarms allocates nothing",
     "noheap",

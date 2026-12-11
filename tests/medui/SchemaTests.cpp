@@ -777,7 +777,7 @@ const mdux::spec::Register everyComponentNamesItself{
                       mdux::spec::Checks checks;
 
                       const std::array<std::string_view, 2>                              states{"STR-OK", "STR-ALARM"};
-                      const std::array<std::pair<ms::NodePayload, std::string_view>, 34> cases{
+                      const std::array<std::pair<ms::NodePayload, std::string_view>, 35> cases{
                           std::pair{                                         ms::NodePayload{ms::PanelSpec{}},           std::string_view{"Panel"}},
                           std::pair{                                         ms::NodePayload{ms::LabelSpec{}},           std::string_view{"Label"}},
                           std::pair{                                         ms::NodePayload{ms::ClockSpec{}},           std::string_view{"Clock"}},
@@ -811,7 +811,8 @@ const mdux::spec::Register everyComponentNamesItself{
                           std::pair{ms::NodePayload{ms::ParameterTileSpec{}},                               std::string_view{"ParameterTile"}},
                           std::pair{ms::NodePayload{ms::CardSpec{}},                                        std::string_view{"Card"}},
                           std::pair{ms::NodePayload{ms::PagedSpec{.kind = ms::PagedKind::Pager}},           std::string_view{"Pager"}},
-                          std::pair{ms::NodePayload{ms::MenuSpec{}},                                        std::string_view{"Menu"}}
+                          std::pair{ms::NodePayload{ms::MenuSpec{}},                                        std::string_view{"Menu"}},
+                          std::pair{ms::NodePayload{ms::DrawerSpec{}},                                      std::string_view{"Drawer"}}
                       };
 
                       bool everyKindNamed = true;
@@ -1003,8 +1004,8 @@ const mdux::spec::Register unknownPayloadsAreRefused{
                       // static_asserted in the module, so an alternative added without teaching
                       // kindName() and validatePayload() about it stops the build at the change.
                       // What a test can still show is that no alternative is silently misnamed.
-                      checks.expect(std::variant_size_v<ms::NodePayload> == 34,
-                                    "twenty-three single-component alternatives, and one each for the choice, range, list, scalar, chart, table, mark, date, dialog, alarm and paged families");
+                      checks.expect(std::variant_size_v<ms::NodePayload> == 35,
+                                    "twenty-four single-component alternatives, and one each for the choice, range, list, scalar, chart, table, mark, date, dialog, alarm and paged families");
 
                       const ms::CompiledNode textInput{
                           .id      = "entry",

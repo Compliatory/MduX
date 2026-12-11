@@ -374,6 +374,12 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                             .colorToken = name("background"),
                             .stroke     = static_cast<std::uint8_t>(stroke.empty() ? 0 : ms::resolveStrokeToken(stroke).value_or(0))};
     }
+    if (resolved.component == "Drawer") {
+        return ms::DrawerSpec{.edge        = ms::drawerEdgeFromWire(textOf(source, "edge")).value_or(ms::DrawerEdge::Unspecified),
+                              .source      = name("source"),
+                              .requirement = name("requirement"),
+                              .transition  = motionOf(document, source).first};
+    }
     if (resolved.component == "Menu") {
         const std::vector<std::string> items = listOf(source, "items");
         return ms::MenuSpec{.itemKeys    = document.internList(items),
@@ -1102,6 +1108,11 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "colorToken", card->colorToken);
         put(spec, "stroke", json::Value::unsignedInteger(card->stroke));
         putName(spec, "titleKey", card->titleKey);
+    } else if (const auto* drawer = std::get_if<ms::DrawerSpec>(&payload)) {
+        put(spec, "edge", json::Value::string(std::string{ms::toWire(drawer->edge)}));
+        putName(spec, "requirement", drawer->requirement);
+        putName(spec, "source", drawer->source);
+        writeTransition(spec, drawer->transition, {});
     } else if (const auto* menu = std::get_if<ms::MenuSpec>(&payload)) {
         put(spec, "itemKeys", writeNames(menu->itemKeys));
         putName(spec, "requirement", menu->requirement);
@@ -2609,6 +2620,26 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                         .pattern      = *pattern};
         return true;
     }
+    if (kind == "Drawer") {
+        static constexpr std::array<std::string_view, 7> drawerMembers{
+            "animationRequirement", "edge", "requirement", "source", "transitionDurationMs", "transitionEasing", "transitionKind"};
+        if (!expectObject(*spec, where, drawerMembers, sink)) {
+            return false;
+        }
+        const auto edge        = name("edge");
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        const auto moving      = readTransition(document, *spec, where, sink);
+        if (!edge || !requirement || !source || !moving) {
+            return false;
+        }
+        const auto side = ms::drawerEdgeFromWire(*edge);
+        if (!side.has_value()) {
+            return sink.fail(memberWrong, std::format("{} names an edge outside its closed set", where));
+        }
+        payload = ms::DrawerSpec{.edge = *side, .source = *source, .requirement = *requirement, .transition = moving->first};
+        return true;
+    }
     if (kind == "Menu") {
         static constexpr std::array<std::string_view, 4> menuMembers{"itemKeys", "requirement", "rows", "targets"};
         if (!expectObject(*spec, where, menuMembers, sink)) {
@@ -3721,7 +3752,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                 return result;
             }
             // Checked before the narrowing; an owner of zero is omitted, never written.
-            if (*child >= ms::maxPages || *owner == 0 || *owner > std::numeric_limits<std::uint16_t>::max()) {
+            if ((*child >= ms::maxPages && *child != ms::drawerChild) || *owner == 0 || *owner > std::numeric_limits<std::uint16_t>::max()) {
                 sink.fail(memberWrong, std::format("{} 'page' does not name a page", what));
                 return result;
             }

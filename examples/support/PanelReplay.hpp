@@ -57,7 +57,8 @@ public:
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
                 selections_.push_back(mdux::medui::SelectionSlot{.nodeId = node.id});
             }
-            if (std::holds_alternative<mdux::medui::PagedSpec>(node.payload) || std::holds_alternative<mdux::medui::MenuSpec>(node.payload)) {
+            if (std::holds_alternative<mdux::medui::PagedSpec>(node.payload) || std::holds_alternative<mdux::medui::MenuSpec>(node.payload)
+                || std::holds_alternative<mdux::medui::DrawerSpec>(node.payload)) {
                 pagedNodes_.push_back(node.id);
             }
             if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
@@ -162,6 +163,11 @@ public:
                 return false;
             }
             showPage(node->id, bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt);
+        } else if (std::holds_alternative<ms::DrawerSpec>(node->payload)) {
+            if (bound.hasValue && bound.value != 0) {
+                return false;
+            }
+            showDrawer(node->id, bound.hasValue);
         } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node->payload)) {
             if (bound.hasValue && (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::menuPages(*menu))) {
                 return false;
@@ -756,6 +762,21 @@ private:
         return made ? *made : mdux::medui::PageBinding{};
     }
 
+    /// Opens or closes a drawer, starting its transition from what it showed. Nothing changes where it already is so.
+    void showDrawer(std::string_view nodeId, bool open) {
+        const bool was = std::ranges::find(pages_, nodeId, &mdux::medui::PageSlot::nodeId) != pages_.end();
+        if (was == open) {
+            return;
+        }
+        showPage(nodeId, open ? std::optional{std::uint32_t{0}} : std::nullopt);
+        // The id viewed by the transition is the screen's own, which outlives a scenario's text.
+        const mdux::medui::CompiledNode* const node = screen_->find(nodeId);
+        const auto                             spec = mdux::medui::transitionOf(*screen_, nodeId);
+        if (node != nullptr && spec.has_value()) {
+            startTransition(node->id, *spec, was ? 1U : 0U);
+        }
+    }
+
     /// Starts the transition a node declares, from the page it showed. A node that declares none changes at once.
     void startTransition(std::string_view nodeId, const mdux::medui::TransitionSpec& spec, std::uint32_t fromFirst) {
         std::erase_if(transitions_, [&](const mdux::medui::ActiveTransition& active) { return active.nodeId == nodeId; });
@@ -975,6 +996,20 @@ private:
                 }
             }
             return;
+        }
+        // A press outside an open drawer, or `Cancel`, asks to close it.
+        if (std::holds_alternative<ms::DrawerSpec>(node->payload)) {
+            showDrawer(node->id, false);
+            return;
+        }
+        // A button whose `source` a drawer names opens it: what a source means is the host's to decide.
+        if (const auto* button = std::get_if<ms::ButtonSpec>(&node->payload)) {
+            for (const ms::CompiledNode& candidate : screen_->nodes) {
+                if (const auto* drawer = std::get_if<ms::DrawerSpec>(&candidate.payload); drawer != nullptr && drawer->source == button->source) {
+                    showDrawer(candidate.id, true);
+                    return;
+                }
+            }
         }
         if (const auto* menu = std::get_if<ms::MenuSpec>(&node->payload)) {
             // A row leads to a screen, which is the product's to follow; the two buttons turn the menu's page, and a
