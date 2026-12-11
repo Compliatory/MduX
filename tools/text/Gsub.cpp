@@ -498,7 +498,9 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             }
             std::vector<Glyph> produced;
             for (const std::uint16_t id : found->second) {
-                produced.push_back({.id = id, .source = source, .substituted = true});
+                // A glyph that skipped one between its components keeps that fact through a replacement: any of what
+                // replaces it may be the base a following mark would attach to.
+                produced.push_back({.id = id, .source = source, .substituted = true, .interleaved = glyphs[at].interleaved});
             }
             produced.front().order = glyphs[at].order;  // the first stands where the replaced glyph stood
             const auto where = glyphs.erase(glyphs.begin() + static_cast<std::ptrdiff_t>(at));
@@ -525,9 +527,11 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 glyphs[at].substituted = true;
                 // A glyph a lookup skipped between two components stays in the line, after the ligature, and a mark
                 // there belongs to a component that no longer has a glyph of its own.
+                // The flag of every glyph a ligature consumes passes to it, not only the first's: a component formed
+                // across a skipped glyph is erased below with the mark it left behind still unattributed.
                 std::size_t previous = at;
                 for (const std::size_t component : matched) {
-                    glyphs[at].interleaved = glyphs[at].interleaved || component - previous > 1;
+                    glyphs[at].interleaved = glyphs[at].interleaved || glyphs[component].interleaved || component - previous > 1;
                     previous               = component;
                 }
                 for (auto it = matched.rbegin(); it != matched.rend(); ++it) {

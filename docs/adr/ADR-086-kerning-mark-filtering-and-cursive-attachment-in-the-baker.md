@@ -83,7 +83,7 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
 6. **`MarkToLigature` (type 5).** A mark on a ligature takes the anchor of one of its components, the **last** by
    default (a mark that follows a ligature in the text), or the one asked for; a component the ligature lacks anchors
    nothing. `GSUB` marks a ligature that skipped a glyph between its components `interleaved`, and a mark placed on one
-   is refused (`TXT031`): the mark belongs to a component the font anchors separately and nothing says which.
+   is refused (`TXT031`): the mark belongs to a component the font anchors separately and nothing says which. The flag passes from every glyph a later ligature consumes to the ligature, and from a glyph to every glyph a multiple substitution replaces it with.
 7. **`CursivePos` (type 3, `curs`).** `Cursive::parse` reads the default language system of a script tag (falling
    back to `DFLT`) and `attach()` chains a run given in logical order, in integer font units, for either direction.
    The arithmetic is the one OpenType shapers use: left to right, the earlier glyph's advance becomes its exit anchor's
