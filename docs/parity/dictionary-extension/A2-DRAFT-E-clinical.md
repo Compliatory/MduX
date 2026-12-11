@@ -309,6 +309,11 @@ carry a mark of their own shape. Each component also takes `position`.
 carried by text and symbol as well as tint. **list-length-mismatch** applies across `states`, `icons`
 and `colors`. BINDING: a state index outside the list is refused, as for `StatusIndicator`.
 
+Local extension implemented by #546 ([ADR-081](../../adr/ADR-081-device-status.md)), which also requires what this
+draft did not name and the shared contract would need: a status that is unbound or whose data quality is not `Valid`
+shows no state; two states differ in word and in symbol (`MDUX-X057`, or `MDUX-X002` when their tints differ); no
+kind fixes a minimum state list, which is left open; at most 8 states. The component also takes `position`.
+
 ---
 
 ## A2-DRAFT-E11 — `PatientBanner` (R5)
