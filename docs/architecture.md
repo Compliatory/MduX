@@ -399,7 +399,10 @@ messages - lines the baker laid out with typed slots, plural forms already chose
 
 Since #498 `mdux-textbake` orders a right-to-left locale's text at bake time (`mdux.tools.bidi`), keeps each
 value with its unit as one left-to-right piece, and records the direction in the text package. No right-to-left
-locale is approved yet ([ADR-052](adr/ADR-052-bidirectional-text-resolved-at-bake-time.md)).
+locale is approved yet ([ADR-052](adr/ADR-052-bidirectional-text-resolved-at-bake-time.md)). Since #554 it also joins
+Arabic letters from the pinned `ArabicShaping.txt`, applies the Tier 2 features of the font's `arab` script, places
+vowel signs and Hebrew points, and admits `ar-SA` as a candidate that the registry reports as not approved
+([ADR-088](adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md)).
 
 `mdux.medui.screen`'s `StatusBinding` (#259) is the third join, and the smallest: a slot names a node
 and a **position in that node's own `states:` list**. The list is closed in the artifact — every key

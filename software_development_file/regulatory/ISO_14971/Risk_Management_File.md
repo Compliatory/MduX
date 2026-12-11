@@ -78,6 +78,11 @@ at them rather than copying them:
   `HAZ-BIDI-003`: a value or unit reordered or detached by right-to-left text, a digit shape the reader
   misreads, and a correct order parsed wrongly - the first with controls implemented and tested by #498,
   the other two open until a competent reader reviews each right-to-left locale. None is approved.
+- [ADR-088](../../../docs/adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md) —
+  `HAZ-SCRIPT-001`, `004`, `005` and `006` for the candidate locale `ar-SA`: joined forms, required ligatures and
+  mark placement are implemented and tested against one registered face, and what the baker cannot draw is refused;
+  the controls remain **proposed and unverified** (native-reader review, the digit shape, screens verified in the
+  locale and the direction of increasing values are all outstanding), and no locale is approved.
 - [ADR-043](../../../docs/adr/ADR-043-selection-from-a-closed-list.md) decision 10 —
   `HAZ-LIST-001` to `HAZ-LIST-005`: an entry chosen that was not meant, a shown selection that is not
   the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed

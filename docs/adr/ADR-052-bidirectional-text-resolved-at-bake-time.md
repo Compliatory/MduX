@@ -32,7 +32,8 @@ around it. The Unicode Bidirectional Algorithm alone does not prevent that: in a
    The lines of one wrapped run share their right edge.
 6. **Mirrored characters** are drawn as their `Bidi_Mirroring_Glyph` at a right-to-left level; a mirrored character
    that no other character depicts is refused (`TXT049`). The font feature `rtlm` is left to F6, should a chosen
-   font need it.
+   font need it. [ADR-088](ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md) decision 6 settles
+   it: `rtlm` is not applied, because no registered face carries it.
 7. **Messages are reordered at bake time.** A number or count slot reads as a digit, so it is isolated with what is
    written against it; a word slot is opaque and its words are each ordered on their own. Slot positions stay
    build-time constants, and a word narrower than its box keeps to the right. The locale clock formats of ADR-051
