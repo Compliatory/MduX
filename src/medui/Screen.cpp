@@ -3185,7 +3185,12 @@ namespace {
         whole /= 10;
         ++needed;
     }
-    return needed < shape->whole ? spec.pattern.substr(shape->whole - needed) : spec.pattern;
+    // remove_prefix, not substr: substr may throw, and Clang keeps that reference in a governed object.
+    std::string_view shown = spec.pattern;
+    if (needed < shape->whole) {
+        shown.remove_prefix(shape->whole - needed);
+    }
+    return shown;
 }
 
 /// A `QuantityInput` (#541): its ground, the word of its state with a mark where it warns or refuses, the value or
