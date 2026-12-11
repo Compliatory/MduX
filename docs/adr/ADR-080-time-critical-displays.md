@@ -57,6 +57,11 @@ what is refused, and who knows that a value is old.
    from the batch time of the bind (ADR-020) and leaves a display unbound if an update is dated before it.
 10. **Placement.** A duration is a live value: nothing may be drawn over it (`layerMayCover()`), so it may not be
     hidden on a page or step either. It takes no input and has no focus stop.
+11. **Verification of the tint.** A bound duration paints its field at partial coverage and its digits and marks in
+    the same tint over it, so a golden `ColorHash` allows two device composites for it, as for a reading bound to a
+    sample (#521), in `mdux-verify-ui`'s static and state frames and in `mdux-verify-scenario`'s captures. An unbound
+    one keeps one: it is a single opaque write. Drivers round the two blends differently; run these checks under
+    lavapipe as well as a hardware driver.
 
 ## Admission (ADR-026)
 Contract, schema, cost, no-allocation, refusals, verification, locales, lifecycle record and tooling are covered as

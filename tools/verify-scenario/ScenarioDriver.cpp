@@ -654,6 +654,9 @@ struct CaptureView {
     std::string_view               name;
     std::span<const ms::StateSlot> stateSlots;
     RecordFn                       record;
+    /// The duration displays holding a value in this frame, drawn over their own field (#545): two composites
+    /// to `colorHash()`, as a reading bound to a sample is (#521).
+    std::vector<std::string>       layered{};
 };
 
 /// Renders one capture frame and discharges its rendered obligations. A render or evaluation
@@ -697,7 +700,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
     // The screen's own golden and mandatory-text obligations, against this frame.
     const auto unseen    = unseenWords(*leg.screen, leg.sceneNodes);
     auto       evaluated =
-        mdux::tools::verify::evaluateFrame(*leg.screen, leg.goldens, leg.scope, &leg.render->textBinding, leg.atlas, *frame, {}, nullptr, {}, unseen);
+        mdux::tools::verify::evaluateFrame(*leg.screen, leg.goldens, leg.scope, &leg.render->textBinding, leg.atlas, *frame, {}, nullptr, {}, unseen, ctx.layered);
     if (evaluated.failure.has_value()) {
         leg.structuralFailure = true;
         leg.structuralMessage = std::format("capture '{}' ({}): {}", marker, leg.scopeTag, *evaluated.failure);
@@ -939,7 +942,11 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   render->textBinding.locale(),
                   outcomeStorage,
                   [&](const mx::PanelCaptureContext& ctx) {
-                      captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)});
+                      CaptureView view{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)};
+                      for (const ms::DurationSlot& slot : ctx.host.durationSlots()) {
+                          view.layered.emplace_back(slot.nodeId);
+                      }
+                      captureFrame(leg, view);
                   },
                   [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states) { return counts(panelRecord(host), states); },
                   render->textBinding.text() != nullptr && render->textBinding.text()->numberFormat.has_value() ? *render->textBinding.text()->numberFormat

@@ -301,7 +301,8 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
 
 /// Whether `node` is a reading whose field a live value is drawn over, given the ids `layered` names.
 [[nodiscard]] bool isLayered(const mdux::medui::CompiledNode& node, std::span<const std::string> layered) {
-    return std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
+    // A bound duration display (#545) is painted the same way: its field, then its digits and marks over it.
+    return (std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload) || std::holds_alternative<mdux::medui::DurationSpec>(node.payload))
            && std::ranges::any_of(layered, [&](const std::string& id) { return id == node.id; });
 }
 

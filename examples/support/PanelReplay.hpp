@@ -1018,7 +1018,6 @@ public:
         return std::move(*list);
     }
 
-private:
     /**
      * @brief What each bound duration display shows at the time of the last update (#545).
      *
@@ -1045,6 +1044,7 @@ private:
         return out;
     }
 
+private:
     [[nodiscard]] bool disabled(std::string_view nodeId) const noexcept {
         return std::ranges::find(disabled_, nodeId) != disabled_.end();
     }
