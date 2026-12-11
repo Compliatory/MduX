@@ -689,7 +689,7 @@ private:
         if (!mode.has_value() || label == node.source.fields.end() || label->value == nullptr || !mdux::medui::lockFits(rectOf(node))) {
             return;
         }
-        const auto boxed = [this, &node](mdux::medui::NodeRect box) {
+        const auto boxed = [&node](mdux::medui::NodeRect box) {
             // The word's area already lies inside the face, so the inset roomOf() takes off a face is given back here.
             const std::int32_t inset = mdux::medui::faceInset(mdux::medui::faceLookOfComponent(node.source.component), box);
             return boxedIn(node, {.x = box.x - inset, .y = box.y - inset, .width = box.width + 2 * inset, .height = box.height + 2 * inset});

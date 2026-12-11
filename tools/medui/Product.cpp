@@ -585,21 +585,21 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                  std::format("the screen '{}' and the frame '{}' both hold a ScreenLock, which no binding can open together", lock.screen, frame));
         }
     }
-    // A lock on the frame (ADR-083): the frame and a screen are composed in no fixed order, so no screen draws, nor
-    // opens a list, where the frame has its lock.
+    // A lock (ADR-083): the frame, a screen and a modal layer are composed in no fixed order, so nothing of another
+    // package draws, nor opens a list, where a lock is: a locked screen must always show how it is opened again.
     for (const Placed& lock : placed) {
         for (const std::vector<Placed>* others : {&placed, &popups}) {
             for (const Placed& other : *others) {
-                if (lock.lock && lock.screen == frame && other.screen != frame
+                if (lock.lock && other.screen != lock.screen
                     && (ms::sharesPixel(lock.bounds, other.bounds) || ms::sharesPixel(lock.mirrored, other.mirrored))) {
                     fail(diagnostics,
                          Code::ScreenLockCovers,
                          file,
-                         std::format("'{}' of screen '{}' shares pixels with the ScreenLock '{}' of the frame '{}'",
+                         std::format("'{}' of screen '{}' shares pixels with the ScreenLock '{}' of screen '{}'",
                                      other.nodeId,
                                      other.screen,
                                      lock.nodeId,
-                                     frame));
+                                     lock.screen));
                 }
             }
         }
