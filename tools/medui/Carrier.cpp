@@ -103,6 +103,41 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // A field must not read as another, nor an identity that is shown and unconfirmed as one that is not shown (#547).
+        if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload); banner != nullptr) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            std::vector<std::string_view> words;
+            for (const ms::PatientColumn& column : banner->columns) {
+                words.push_back(ms::patientCaptionKey(column.field));
+            }
+            words.push_back(ms::patientUnconfirmedKey);
+            words.push_back(ms::patientUnavailableKey);
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                for (const std::string_view word : words) {
+                    drawn.push_back(drawnAs(font, locale, word));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::PatientWordsNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   words[earlier],
+                                                                   words[later],
+                                                                   std::string_view{locale.package->locale})));
+                    }
+                }
+            }
+            continue;
+        }
         // A warning must not read like the plain read-back, nor cancel like confirm (#541): every fixed word of a
         // `QuantityInput` draws its own text.
         if (std::holds_alternative<ms::QuantitySpec>(node.payload)) {

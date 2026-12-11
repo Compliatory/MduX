@@ -40,7 +40,8 @@ export namespace mdux::medui {
            || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
            || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload)
            || std::holds_alternative<ParameterTileSpec>(payload) || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<SweepSpec>(payload)
-           || std::holds_alternative<DurationSpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload);
+           || std::holds_alternative<DurationSpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload)
+           || std::holds_alternative<PatientBannerSpec>(payload);
 }
 
 /// The most one node can record: its content with every value, page and popup at its fullest, and the heaviest
@@ -278,6 +279,14 @@ using mdux::draw::PrimitiveCost;
     }
     if (std::holds_alternative<StatusIndicatorSpec>(payload)) {
         return quads(1);
+    }
+    if (const auto* banner = std::get_if<PatientBannerSpec>(&payload)) {
+        // The face, and a glyph per cell of every value; the captions and the status word are in `glyphBound`.
+        std::size_t cells = 0;
+        for (const PatientColumn& column : banner->columns) {
+            cells += column.cells;
+        }
+        return quads(1 + cells);
     }
     if (const auto* device = std::get_if<DeviceStatusSpec>(&payload)) {
         // The face, the face of the word's area, and the rectangles of the busiest state's symbol; the word's

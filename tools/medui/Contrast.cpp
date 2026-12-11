@@ -113,7 +113,7 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 54> components{
+    constexpr std::array<std::string_view, 55> components{
         "ConfirmAction", "QuantityInput", "LimitEditor", "SweepWaveform", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "TrendChart", "Table",  "List",
@@ -121,7 +121,7 @@ bool drawsText(std::string_view component) noexcept {
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
         "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox",
-        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus"};
+        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus", "PatientBanner"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -317,6 +317,10 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 for (std::size_t state = 0; state < device->stateKeys.size(); ++state) {
                     face(ms::deviceStatusToken(*device, state));
                 }
+            } else if (std::holds_alternative<ms::PatientBannerSpec>(node.payload)) {
+                // Both faces: the identity confirmed, and the one that says it is not (#547).
+                face(ms::patientConfirmedToken);
+                face(ms::patientDoubtToken);
             } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {
                 const auto fill = ms::inputFillTokenFor(theme.binding, input->colorToken);
                 if (!fill.has_value()) {

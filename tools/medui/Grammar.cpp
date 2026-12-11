@@ -142,6 +142,8 @@ template <typename Enum, typename Name>
             return "DeviceStatusName";
         case FieldDomain::IconRefList:
             return "IconRefList";
+        case FieldDomain::PatientFieldList:
+            return "PatientFieldList";
         case FieldDomain::SystemEventName:
             return "SystemEventName";
         case FieldDomain::AlignName:
@@ -259,6 +261,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.device_status";
         case FieldDomain::IconRefList:
             return "a non-empty list of icon(\"ID\") values, one per state";
+        case FieldDomain::PatientFieldList:
+            return "a non-empty list of members of namedValues.patient_field: Name and at least one other";
         case FieldDomain::SystemEventName:
             return "a member of namedValues.on_press";
         case FieldDomain::AlignName:
@@ -712,9 +716,10 @@ constexpr std::array<std::pair<std::string_view, Code>, 0> noRejects{};
 
 constexpr std::array<Production, 24> productions{
     {{.name    = "screen",
-      .rule    = "screen = \"Screen\" identifier \"{\" { screen-member } \"}\" ;",
+      .rule    = "screen = { annotation } \"Screen\" identifier \"{\" { screen-member } \"}\" ;",
       .note    = "The whole file is one screen. Its name is CamelCase; the recipe records the pairing "
-                 "with the lowercase artifact id rather than either being derived from the other.",
+                 "with the lowercase artifact id rather than either being derived from the other. The one annotation "
+                 "a screen takes is @patient_data, a local extension (ADR-082): such a screen has a PatientBanner.",
       .accepts = screenAccepts,
       .rejects = screenRejects},
      {.name    = "surface",
@@ -833,7 +838,7 @@ constexpr std::array<Production, 24> productions{
      {.name    = "list",
       .rule    = "list = \"[\" [ value { \",\" value } ] \"]\" ;",
       .note    = "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:`, `icons:` and `colors:` on a DeviceStatus, by `states:` on a "
-                 "Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
+                 "Switch (off, on), by `messages:` on an AlarmBanner or AlarmList, by `fields:` on a PatientBanner and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       .accepts = listAccepts,
       .rejects = noRejects},
      {.name    = "text-key",
@@ -941,7 +946,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 94> stateCarriers{
+constexpr std::array<StateCarrier, 96> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -1029,6 +1034,8 @@ constexpr std::array<StateCarrier, 94> stateCarriers{
      {"StatusIndicator", dataQuality, "shape", markCheck},
      {"DeviceStatus", ownStates, "keyed-text", "MDUX-X057 and MDUX-X002: no two states draw the same word or the same symbol (ADR-081)"},
      {"DeviceStatus", dataQuality, "shape", "ADR-081: a status that is not Valid shows no state, under the ADR-031 mark"},
+     {"PatientBanner", ownValue, "keyed-text", "an identity not confirmed carries the word STR-PATIENT-UNCONFIRMED and none STR-PATIENT-UNAVAILABLE; two words that draw the same text are MDUX-X060 (ADR-082)"},
+     {"PatientBanner", dataQuality, "shape", "ADR-082: an identity that is not Valid shows no value, the word STR-PATIENT-UNAVAILABLE, under the ADR-031 mark"},
      {"Clock", dataQuality, "shape", markCheck},
      {"Timer", ownValue, "shape", durationMark},
      {"Timer", dataQuality, "shape", markCheck},
@@ -1056,7 +1063,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 71> qualityApplicability{
+constexpr std::array<QualityApplicability, 72> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1065,6 +1072,7 @@ constexpr std::array<QualityApplicability, 71> qualityApplicability{
     {"Stopwatch", "node", {}},
     {"StatusIndicator", "node", {}},
     {"DeviceStatus", "node", {}},
+    {"PatientBanner", "node", {}},
     {"SignalTrace", "node", {}},
     {"SweepWaveform", "node", {}},
     {"VulkanViewport", "node", {}},
@@ -1179,7 +1187,8 @@ constexpr std::array<QualityApplicability, 71> qualityApplicability{
             || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || mdux::medui::alarmKindFromWire(component.name) || component.name == "ParameterTile" || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
             || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer"
-            || component.name == "Toast" || component.name == "SweepWaveform") {
+            || component.name == "Toast" || component.name == "SweepWaveform"
+            || component.name == "PatientBanner") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -1215,6 +1224,8 @@ constexpr std::array<QualityApplicability, 71> qualityApplicability{
     put(section, "duration_format", spellings(members<mdux::medui::DurationFormat>(wire)));
     // Local extension (A2-DRAFT-E10), required on a DeviceStatus as `kind`.
     put(section, "device_status", spellings(members<mdux::medui::DeviceStatusKind>(wire)));
+    // Local extension (A2-DRAFT-E11), the members of a PatientBanner's `fields`, in the order drawn.
+    put(section, "patient_field", spellings(members<mdux::medui::PatientField>(wire)));
     put(section, "on_press", spellings(members<mdux::medui::SystemEvent>(wire)));
     // Local extensions (A2-DRAFT-A6): sets only this compiler defines, listed because an author
     // needs them in the same place as the contract's.

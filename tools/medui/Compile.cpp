@@ -244,6 +244,12 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here = widest(status->stateKeys);
         } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload)) {
             here = widest(device->stateKeys);  // one state at a time
+        } else if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload)) {
+            // Every caption, and the longer of the two status words; the values are cells, which `mdux.medui.cost` counts.
+            here = std::max(run(ms::patientUnconfirmedKey), run(ms::patientUnavailableKey));
+            for (const ms::PatientColumn& column : banner->columns) {
+                here += run(ms::patientCaptionKey(column.field));
+            }
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
             // A switch writes the one word of its value; every other choice writes each option's.
             here = choice->kind == ms::ChoiceKind::Switch ? widest(choice->keys) : sum(choice->keys);
@@ -425,6 +431,15 @@ evidence::json::Value Recipe::toOptions() const {
             roles.push_back(std::move(role));
         }
         put(options, "fontRoles", Value::array(std::move(roles)));
+    }
+    // Likewise only where declared (ADR-082).
+    if (patient.has_value()) {
+        Value sizes = Value::emptyObject();
+        put(sizes, "identifierCells", Value::unsignedInteger(patient->identifierCells));
+        put(sizes, "identifierCharset", Value::string(patient->identifierCharset));
+        put(sizes, "nameCells", Value::unsignedInteger(patient->nameCells));
+        put(sizes, "nameCharset", Value::string(patient->nameCharset));
+        put(options, "patientBanner", std::move(sizes));
     }
     if (contrast.has_value()) {
         Value minima = Value::emptyObject();
@@ -974,6 +989,45 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                     return std::nullopt;
                 }
             }
+        }
+    }
+
+    // The sizes of a patient's name and identifier (ADR-082). Optional as a table; the budget stage requires it
+    // of a screen with a `PatientBanner`, and neither size has a default.
+    if (const toml::Table* patientTable = document.table("patientBanner"); patientTable != nullptr) {
+        try {
+            const toml::Value& named          = patientTable->require("nameCharset");
+            const std::int64_t nameCells      = patientTable->require("nameCells").asInteger();
+            const std::string  nameCharset    = named.asString();
+            const std::string  identification = patientTable->require("identifierCharset").asString();
+            const std::int64_t identifier     = patientTable->require("identifierCells").asInteger();
+            const auto         sized          = [](std::int64_t cells) {
+                return cells >= 1 && cells <= static_cast<std::int64_t>(ms::maxPatientCells);
+            };
+            const auto declared = [&recipe](const std::string& name) {
+                return std::ranges::find(recipe.dynamicText, name, &DynamicText::name) != recipe.dynamicText.end();
+            };
+            if (!sized(nameCells) || !sized(identifier) || !declared(nameCharset) || !declared(identification)) {
+                report(diagnostics,
+                       Code::RecipeMissingMember,
+                       std::string{recipePath},
+                       named.line(),
+                       std::format("[patientBanner] declares {} cells of '{}' and {} cells of '{}'", nameCells, nameCharset, identifier, identification),
+                       std::format("each size is from 1 to {} cells, and each charset names a [dynamicText] entry", ms::maxPatientCells));
+                return std::nullopt;
+            }
+            recipe.patient = PatientRule{.nameCharset       = nameCharset,
+                                         .nameCells         = static_cast<std::uint8_t>(nameCells),
+                                         .identifierCharset = identification,
+                                         .identifierCells   = static_cast<std::uint8_t>(identifier)};
+        } catch (const toml::TomlError& error) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   error.line(),
+                   error.what(),
+                   "[patientBanner] needs 'nameCharset', 'nameCells', 'identifierCharset' and 'identifierCells'");
+            return std::nullopt;
         }
     }
 
@@ -1937,6 +1991,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     std::vector<std::string_view> keyboardIds{recipe.keyboardNames.begin(), recipe.keyboardNames.end()};
     std::vector<ResolvedKeyboard> keyboards;
     std::vector<ResolvedDates>    dates;
+    std::vector<ResolvedPatient>  patients;
 
     // 2. Semantic analysis. The theme tokens are the governed table the schema publishes, not a
     //    second list: `resolveColorToken()` on a device and this check on the host then agree by
@@ -2008,6 +2063,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     // An alarm region first: it refuses more than the verified-node rule does, and names itself (MDUX-X034).
+    const SafetyResult patientBanners = checkPatientBanners(layout, recipe.source);
+    if (!patientBanners.diagnostics.empty()) {
+        diagnostics.insert(diagnostics.end(), patientBanners.diagnostics.begin(), patientBanners.diagnostics.end());
+        return std::nullopt;
+    }
     const SafetyResult alarmRegions = checkAlarmRegions(layout, recipe.source);
     if (!alarmRegions.ok()) {
         diagnostics.insert(diagnostics.end(), alarmRegions.diagnostics.begin(), alarmRegions.diagnostics.end());
@@ -2485,7 +2545,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
 
         const TextBudgetResult budgets = checkTextBudgets(layout,
                                                           recipe.source,
-                                                          {.font             = &*font,
+                                                          {.patient          = recipe.patient.has_value() ? &*recipe.patient : nullptr,
+                                                           .font             = &*font,
                                                            .locales          = localeTexts,
                                                            .dynamicText      = dynamicRules,
                                                            .numericTemplates = templateRules,
@@ -2501,6 +2562,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         measurements = budgets.measurements;
         drawnText    = budgets.drawn;
         dates        = budgets.dates;
+        patients     = budgets.patients;
 
         std::vector<KeyboardLocaleInput> keyboardLocales;
         for (const mdux::text::TextPackage& text : textPackages) {
@@ -2640,6 +2702,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .keyboards             = keyboards,
                                                      .pixelPitchMicrometres = recipe.pixelPitchMicrometres,
                                                      .dates                 = dates,
+                                                     .patients              = patients,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,
                                                      .labelFont             = font.has_value() ? &*font : nullptr,
@@ -2655,6 +2718,9 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         document.setFocus(plan.order, plan.initial, plan.neighbours, plan.mirroredNeighbours);
     }
     document.requireStatedQuality(recipe.requiresStatedQuality);
+    // Semantic analysis has refused any other screen annotation, and this one without a banner (ADR-082).
+    document.declarePatientData(std::ranges::find(parsed.screen->annotations, std::string{"patient_data"}, &ast::Annotation::name)
+                                != parsed.screen->annotations.end());
     const ms::ScreenPackage package = document.package();
 
     // Every node at its fullest must fit the budget the recipe declares (ADR-068): the data and the states

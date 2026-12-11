@@ -268,6 +268,37 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The fields node '{}' shows, and the characters each may hold.\n", escape(package.nodes[index].id));
+            for (std::size_t column = 0; column < banner->columns.size(); ++column) {
+                const auto ranges = banner->columns[column].charsetRanges;
+                if (ranges.empty()) {
+                    continue;
+                }
+                out += std::format("inline constexpr mdux::font::CharsetRange {}Column{}[] = {{", arrayName("charsetRanges", index), column);
+                for (std::size_t range = 0; range < ranges.size(); ++range) {
+                    out += std::format("{}{{.first = {}, .last = {}}}",
+                                       range == 0 ? "" : ", ",
+                                       static_cast<std::uint32_t>(ranges[range].first),
+                                       static_cast<std::uint32_t>(ranges[range].last));
+                }
+                out += "};\n";
+            }
+            out += std::format("inline constexpr mdux::medui::PatientColumn {}[] = {{\n", arrayName("patientColumns", index));
+            for (std::size_t column = 0; column < banner->columns.size(); ++column) {
+                const ms::PatientColumn& field = banner->columns[column];
+                out += std::format("    {{.field = mdux::medui::PatientField::{}, .cells = {}, .x = {}, .width = {}, .gridWidth = {}{}}},\n",
+                                   ms::toWire(field.field),
+                                   field.cells,
+                                   field.x,
+                                   field.width,
+                                   field.gridWidth,
+                                   field.charsetRanges.empty()
+                                       ? std::string{}
+                                       : std::format(", .charsetRanges = {}Column{}", arrayName("charsetRanges", index), column));
+            }
+            out += "};\n\n";
+        }
         if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The keys of node '{}' in every approved locale.\n", escape(package.nodes[index].id));
             std::string locales;
@@ -878,6 +909,12 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         if (!device->colorTokens.empty()) {
             appendSpan(out, first, "colorTokens", arrayName("colorTokens", index));
         }
+    } else if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload)) {
+        out = "mdux::medui::PatientBannerSpec{";
+        appendName(out, first, "requirement", banner->requirement);
+        appendName(out, first, "source", banner->source);
+        appendSpan(out, first, "columns", arrayName("patientColumns", index));
+        out += std::format(", .statusX = {}, .statusWidth = {}", banner->statusX, banner->statusWidth);
     } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {
         out = "mdux::medui::TextInputSpec{";
         appendName(out, first, "source", input->source);
@@ -1154,6 +1191,9 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     }
     if (package.requiresStatedQuality) {
         out += "    .requiresStatedQuality = true,\n";
+    }
+    if (package.showsPatientData) {
+        out += "    .showsPatientData = true,\n";
     }
     out += "};\n\n";
 

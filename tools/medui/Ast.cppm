@@ -135,6 +135,8 @@ struct Screen {
     std::optional<Point> surface;
     /// `focus_order` and `initial_focus` (ADR-060), as written.
     std::vector<Field> focus;
+    /// Annotations written before `Screen`: `@patient_data` (#547, ADR-082).
+    std::vector<Annotation> annotations;
     std::vector<Node> nodes;
 };
 

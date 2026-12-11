@@ -255,7 +255,7 @@ public:
             drawn_.clear();
         }
         return TextBudgetResult{
-            .measurements = std::move(measurements_), .diagnostics = std::move(diagnostics_), .drawn = std::move(drawn_), .dates = std::move(dates_)};
+            .measurements = std::move(measurements_), .diagnostics = std::move(diagnostics_), .drawn = std::move(drawn_), .dates = std::move(dates_), .patients = std::move(patients_)};
     }
 
 private:
@@ -484,6 +484,10 @@ private:
         }
         if (node.source.component == "DeviceStatus") {
             checkDeviceStatus(node);
+            return;
+        }
+        if (node.source.component == "PatientBanner") {
+            checkPatientBanner(node);
             return;
         }
         if (node.source.component == "ConfirmAction") {
@@ -901,6 +905,143 @@ private:
                 keyed(boxedIn(node, mdux::medui::alarmMessage(row)), *messages, *element);
             }
         }
+    }
+
+    /**
+     * @brief A `PatientBanner` (#547, ADR-082): lays its columns out for the longest value the recipe admits and
+     *        the widest word any approved locale writes, so that nothing is ever cut on the device.
+     *
+     * A column is as wide as its caption or its value grid, whichever is wider; the status word has its own area
+     * after the last column. A node too small for all of it is refused whole.
+     */
+    void checkPatientBanner(const ResolvedNode& node) {
+        const auto        found  = std::ranges::find(node.source.fields, "fields", &ast::Field::name);
+        const ast::Value* listed = found == node.source.fields.end() ? nullptr : found->value.get();
+        if (listed == nullptr || listed->kind != ast::ValueKind::List) {
+            return;  // already reported by analyze()
+        }
+        std::vector<mdux::medui::PatientField> shown;
+        for (const mdux::medui::PatientField field : mdux::medui::patientFields) {
+            if (std::ranges::any_of(listed->list, [field](const std::shared_ptr<ast::Value>& element) {
+                    return element != nullptr && element->text == mdux::medui::toWire(field);
+                })) {
+                shown.push_back(field);
+            }
+        }
+        const mdux::medui::NodeRect bounds = rectOf(node);
+        const std::size_t           before = diagnostics_.size();
+        // The widest of a word over the approved locales, held to `area`; nothing when it was refused.
+        const auto word = [&](std::string_view key, const mdux::medui::NodeRect& area) -> std::optional<std::int64_t> {
+            ast::Value value = *listed;
+            value.kind       = ast::ValueKind::TextKey;
+            value.list.clear();
+            value.text             = std::string{key};
+            const std::size_t seen = measurements_.size();
+            keyed(boxedIn(node, area), *found, value);
+            if (diagnostics_.size() != before || measurements_.size() == seen) {
+                return std::nullopt;
+            }
+            return measurements_.back().extent.width;
+        };
+        const mdux::medui::NodeRect upper{.x = bounds.x, .y = bounds.y, .width = bounds.width, .height = bounds.height / 2};
+        std::vector<std::int64_t>   captions;
+        for (const mdux::medui::PatientField field : shown) {
+            const auto width = word(mdux::medui::patientCaptionKey(field), upper);
+            if (!width.has_value()) {
+                return;
+            }
+            captions.push_back(*width);
+        }
+        const auto unconfirmed = word(mdux::medui::patientUnconfirmedKey, bounds);
+        const auto unavailable = unconfirmed.has_value() ? word(mdux::medui::patientUnavailableKey, bounds) : std::nullopt;
+        if (!unavailable.has_value() || inputs_.lineMetrics.has_value()) {
+            return;  // a refused word, or logical measurements, which hold no font question
+        }
+        const PatientRule* rule = inputs_.patient;
+        if (rule == nullptr) {
+            report(Code::CharsetEscape,
+                   node.source.position,
+                   std::format("'{}' shows a patient's name and identifier, and the recipe has no [patientBanner] sizing them", node.id));
+            return;
+        }
+
+        ResolvedPatient resolved{.nodeId = node.id, .columns = {}};
+        std::int64_t    cursor = 0;
+        for (std::size_t index = 0; index < shown.size(); ++index) {
+            const mdux::medui::PatientField field = shown[index];
+            ResolvedPatientColumn           column{.field = field, .cells = static_cast<std::uint8_t>(mdux::medui::patientDateCells)};
+            if (field != mdux::medui::PatientField::DateOfBirth) {
+                const bool isName = field == mdux::medui::PatientField::Name;
+                column.cells      = isName ? rule->nameCells : rule->identifierCells;
+                column.charset    = isName ? rule->nameCharset : rule->identifierCharset;
+                ast::Value named  = *listed;
+                named.kind        = ast::ValueKind::Identifier;
+                named.list.clear();
+                named.text = column.charset;
+                checkDynamicText(*found, named);
+                if (diagnostics_.size() != before) {
+                    return;
+                }
+            }
+            const auto grid = mdux::medui::measureField(*inputs_.font, column.cells);
+            if (!grid.has_value()) {
+                report(Code::CharsetEscape,
+                       listed->position,
+                       std::format("'{}' cannot be drawn on a {}-cell grid in font package '{}': {}",
+                                   node.id,
+                                   column.cells,
+                                   inputs_.font->id,
+                                   mdux::medui::describe(grid.error())));
+                return;
+            }
+            if (grid->height > bounds.height - bounds.height / 2) {
+                report(Code::TextBudgetExceeded,
+                       listed->position,
+                       std::format("'{}' is {}px tall, and a value under its caption needs {}px", node.id, bounds.height, 2 * grid->height));
+                return;
+            }
+            // What the device can write in this column: the date's own characters, or the whole of its charset.
+            std::vector<char32_t> typed;
+            if (field == mdux::medui::PatientField::DateOfBirth) {
+                typed = {U'-', U'0', U'1', U'2', U'3', U'4', U'5', U'6', U'7', U'8', U'9'};
+                if (std::ranges::any_of(typed, [this](char32_t point) { return !inputs_.font->permits(point); })) {
+                    report(Code::CharsetEscape,
+                           listed->position,
+                           std::format("'{}' writes a date of birth, and font package '{}' lacks a digit or '-'", node.id, inputs_.font->id));
+                    return;
+                }
+            } else {
+                const auto produced = std::ranges::find(inputs_.dynamicText, std::string_view{column.charset}, &DynamicTextRule::name);
+                for (const mdux::font::CharsetRange& range : produced->produces) {
+                    for (std::uint32_t point = range.first; point <= static_cast<std::uint32_t>(range.last); ++point) {
+                        typed.push_back(static_cast<char32_t>(point));
+                    }
+                }
+            }
+            drew(node, *listed, std::format("patient {}", mdux::medui::toWire(field)), {}, std::move(typed));
+            const std::int64_t width = std::max(captions[index], grid->width);
+            if (cursor + width > bounds.width) {
+                break;  // refused below, with the whole need
+            }
+            column.x         = static_cast<std::int32_t>(cursor);
+            column.width     = static_cast<std::int32_t>(width);
+            column.gridWidth = static_cast<std::int32_t>(grid->width);
+            cursor += width + mdux::medui::patientColumnGap;
+            resolved.columns.push_back(std::move(column));
+        }
+        const std::int64_t status = std::max(*unconfirmed, *unavailable);
+        if (resolved.columns.size() != shown.size() || cursor + status > bounds.width || bounds.height < 2 * mdux::medui::patientLeastRow) {
+            report(Code::TextBudgetExceeded,
+                   listed->position,
+                   std::format("'{}' is {}px wide, which does not hold its fields at their longest values and its status word; widen it, or "
+                               "shorten the sizes of [patientBanner] if the product can",
+                               node.id,
+                               bounds.width));
+            return;
+        }
+        resolved.statusX     = static_cast<std::int32_t>(cursor);
+        resolved.statusWidth = static_cast<std::int32_t>(status);
+        patients_.push_back(std::move(resolved));
     }
 
     /// A tile's label and alarm words fit its header, and its template fits the value and limit areas (#538), in
@@ -2554,6 +2695,7 @@ private:
     std::vector<std::string>     unformatted_;  ///< locales already reported as having no number format
     std::vector<DrawnText>       drawn_;
     std::vector<ResolvedDates>                dates_;
+    std::vector<ResolvedPatient>              patients_;
 };
 
 }  // namespace
@@ -2829,6 +2971,10 @@ bool needsTextBudget(const ast::Screen& screen) {
             }
             // A table's numbers are written with the font even where it has no word (#492).
             if (mdux::medui::tableKindFromWire(node.component).has_value()) {
+                return true;
+            }
+            // A patient banner writes its captions, its values and its status word (#547).
+            if (node.component == "PatientBanner") {
                 return true;
             }
             // A date or time control writes its locale's words and digits (#489).

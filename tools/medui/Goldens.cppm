@@ -216,6 +216,12 @@ struct SafetyResult {
 [[nodiscard]] SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file);
 
 /**
+ * @brief Nothing shares a pixel with a `PatientBanner` (#547, ADR-082): no later or earlier node, no open list and
+ *        no notice, except a container's own background painted before it. `MDUX-X061`.
+ */
+[[nodiscard]] SafetyResult checkPatientBanners(const LayoutResult& layout, std::string file);
+
+/**
  * @brief Derives the golden set from a resolved screen.
  *
  * Entries follow resolved-node order, which is the order the compiled package lists its nodes in,

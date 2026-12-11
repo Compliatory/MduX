@@ -193,6 +193,9 @@ struct PackageInputs {
     /// carries them, so a device reads no calendar data.
     std::span<const ResolvedDates> dates{};
 
+    /// The column layout of every `PatientBanner` (#547), which the budget stage solved.
+    std::span<const ResolvedPatient> patients{};
+
     /// The screen's font sheet (#452), and the role token each of its fonts serves, in sheet order
     /// with `Theme.Typography.Body` first. Both empty for a screen drawn in the Body font alone,
     /// which then writes no `fontSheet` member at all.
@@ -244,6 +247,11 @@ public:
     void setFontSheet(const mdux::medui::FontSheet& sheet);
 
     /// Records the focus order, initial focus and directional tables (ADR-060). Interns their names.
+    /// Records that the screen was authored `@patient_data` (#547, ADR-082), which `validate()` holds to a banner.
+    void declarePatientData(bool shows) noexcept {
+        showsPatientData_ = shows;
+    }
+
     /// Records that the screen takes no unstated data quality (ADR-063).
     void requireStatedQuality(bool required) noexcept {
         requiresStatedQuality_ = required;
@@ -282,6 +290,8 @@ public:
     [[nodiscard]] std::span<const mdux::medui::IconRect> internIconRects(std::span<const mdux::medui::IconRect> rects);
     /// Interns a `DeviceStatus`'s per-state symbols; their ids and rectangles are interned by the caller.
     [[nodiscard]] std::span<const mdux::medui::DeviceStatusSymbol> internDeviceSymbols(std::span<const mdux::medui::DeviceStatusSymbol> symbols);
+    /// Interns a `PatientBanner`'s columns; their charset ranges are interned by the caller.
+    [[nodiscard]] std::span<const mdux::medui::PatientColumn> internPatientColumns(std::span<const mdux::medui::PatientColumn> columns);
     [[nodiscard]] std::span<const mdux::medui::ScaleZone> internZones(std::span<const mdux::medui::ScaleZone> zones);
     [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::ChartTick> internChartTicks(std::span<const mdux::medui::ChartTick> ticks);
@@ -317,6 +327,8 @@ private:
     std::vector<mdux::medui::FocusNeighbours>         mirroredNeighbours_;
     std::string_view                                  initialFocus_;
     bool                                              requiresStatedQuality_{false};
+    std::deque<std::vector<mdux::medui::PatientColumn>> storedPatientColumns_;
+    bool                                              showsPatientData_{false};
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};
     std::uint32_t                                     fontPageHeight{0};

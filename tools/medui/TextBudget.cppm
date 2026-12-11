@@ -159,6 +159,21 @@ struct LocaleText {
 };
 
 /**
+ * @brief The product's sizes for a patient's name and identifier (#547, ADR-082): the recipe's `[patientBanner]`.
+ *
+ * Both are the product's to decide, so neither has a default. Each charset names a `[dynamicText]` entry, and a
+ * value outside it or longer than its cells is refused on the device, never cut.
+ */
+struct PatientRule {
+    std::string  nameCharset{};
+    std::uint8_t nameCells{0};
+    std::string  identifierCharset{};
+    std::uint8_t identifierCells{0};
+
+    [[nodiscard]] bool operator==(const PatientRule&) const = default;
+};
+
+/**
  * @brief One named dynamic-text source, and every code point it is able to produce.
  *
  * The governed table an author's `format: HH_MM` or `charset: LATIN_BASIC` is resolved against.
@@ -247,6 +262,8 @@ struct RoleFont {
 // dynamic-text charset are font questions and are skipped, as the contract pins none of them. A
 // real compile leaves both empty and keeps the font-measured behaviour; no value is invented for it.
 struct TextBudgetInputs {
+    /// The recipe's `[patientBanner]` sizes (#547); a screen with a `PatientBanner` needs them.
+    const PatientRule*                   patient{nullptr};
     const mdux::font::FontPackage*       font{nullptr};
     std::span<const LocaleText>          locales{};
     std::span<const DynamicTextRule>     dynamicText{};
@@ -322,6 +339,23 @@ struct ResolvedDates {
     std::vector<ResolvedDateLocale> locales;
 };
 
+/// One field of a `PatientBanner`, solved from every approved locale's words and the recipe's sizes.
+struct ResolvedPatientColumn {
+    mdux::medui::PatientField field{mdux::medui::PatientField::Unspecified};
+    std::uint8_t              cells{0};
+    std::int32_t              x{0};
+    std::int32_t              width{0};
+    std::int32_t              gridWidth{0};
+    std::string               charset{};  ///< the `[dynamicText]` name; empty for the date the device writes
+};
+
+struct ResolvedPatient {
+    std::string                        nodeId;
+    std::vector<ResolvedPatientColumn> columns;
+    std::int32_t                       statusX{0};
+    std::int32_t                       statusWidth{0};
+};
+
 struct TextBudgetResult {
     std::vector<TextMeasurement>              measurements;
     std::vector<mdux::tools::cli::Diagnostic> diagnostics;
@@ -329,6 +363,8 @@ struct TextBudgetResult {
     std::vector<DrawnText> drawn{};
     /// The calendar conventions of every date and time control measured.
     std::vector<ResolvedDates> dates{};
+    /// The column layout of every `PatientBanner` measured.
+    std::vector<ResolvedPatient> patients{};
 
     [[nodiscard]] bool ok() const noexcept {
         return diagnostics.empty();

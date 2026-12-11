@@ -45,6 +45,15 @@ public:
     [[nodiscard]] std::vector<cli::Diagnostic> take() { return std::move(diagnostics_); }
 
     [[nodiscard]] std::optional<ast::Screen> parseScreen() {
+        // Screen annotations come first (`@patient_data`, ADR-082); which names exist is the semantic stage's.
+        std::vector<ast::Annotation> annotations;
+        while (at(TokenKind::At)) {
+            std::optional<ast::Annotation> annotation = parseAnnotation();
+            if (!annotation) {
+                return std::nullopt;
+            }
+            annotations.push_back(std::move(*annotation));
+        }
         // Captured before expectWord() consumes it: Ast.cppm says a node carries the position of
         // the token that introduced it, and parseLayout/parseSurface both do this. This one read
         // the position *after* advancing, so it pointed at the screen name.
@@ -53,7 +62,8 @@ public:
             return std::nullopt;
         }
         ast::Screen screen;
-        screen.position = screenKeyword;
+        screen.position    = screenKeyword;
+        screen.annotations = std::move(annotations);
 
         const Token* name = expect(TokenKind::Identifier, "a screen name");
         if (name == nullptr) {

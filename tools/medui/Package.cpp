@@ -255,6 +255,7 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::span<const NumericTemplateRule>         numericTemplates,
                                          std::span<const ResolvedKeyboard>            keyboards,
                                          std::span<const ResolvedDates>               dates,
+                                         std::span<const ResolvedPatient>             patients,
                                          std::optional<std::uint32_t>                 pixelPitchMicrometres,
                                          std::span<const mdux::text::TextPackage>     texts) {
     const ast::Node& source = resolved.source;
@@ -618,6 +619,28 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                     .stateKeys   = document.internList(listOf(source, "states")),
                                     .symbols     = document.internDeviceSymbols(chosen),
                                     .colorTokens = document.internList(listOf(source, "colors"))};
+    }
+    if (resolved.component == "PatientBanner") {
+        const auto held = std::ranges::find(patients, resolved.id, &ResolvedPatient::nodeId);
+        if (held == patients.end()) {
+            throw std::logic_error(std::format("PatientBanner '{}' reached packaging without its column layout", resolved.id));
+        }
+        std::vector<ms::PatientColumn> columns;
+        for (const ResolvedPatientColumn& column : held->columns) {
+            columns.push_back({.field         = column.field,
+                               .cells         = column.cells,
+                               .x             = column.x,
+                               .width         = column.width,
+                               .gridWidth     = column.gridWidth,
+                               .charsetRanges = document.internRanges(column.charset.empty()
+                                                                          ? std::vector<mdux::font::CharsetRange>{}
+                                                                          : resolveCharset(column.charset, charsets, resolved.id))});
+        }
+        return ms::PatientBannerSpec{.requirement = name("requirement"),
+                                     .source      = name("source"),
+                                     .columns     = document.internPatientColumns(columns),
+                                     .statusX     = held->statusX,
+                                     .statusWidth = held->statusWidth};
     }
     if (const auto kind = ms::dateTimeKindFromWire(resolved.component); kind.has_value()) {
         const auto held = std::ranges::find(dates, resolved.id, &ResolvedDates::nodeId);
@@ -1426,6 +1449,25 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
             symbols.push_back(std::move(entry));
         }
         put(spec, "symbols", json::Value::array(std::move(symbols)));
+    } else if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&payload)) {
+        std::vector<json::Value> columns;
+        for (const ms::PatientColumn& column : banner->columns) {
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "cells", json::Value::unsignedInteger(column.cells));
+            if (!column.charsetRanges.empty()) {
+                put(entry, "charsetRanges", writeRanges(column.charsetRanges));
+            }
+            put(entry, "field", json::Value::string(std::string{ms::toWire(column.field)}));
+            put(entry, "gridWidth", json::Value::integer(column.gridWidth));
+            put(entry, "width", json::Value::integer(column.width));
+            put(entry, "x", json::Value::integer(column.x));
+            columns.push_back(std::move(entry));
+        }
+        put(spec, "columns", json::Value::array(std::move(columns)));
+        putName(spec, "requirement", banner->requirement);
+        putName(spec, "source", banner->source);
+        put(spec, "statusWidth", json::Value::integer(banner->statusWidth));
+        put(spec, "statusX", json::Value::integer(banner->statusX));
     } else if (const auto* input = std::get_if<ms::TextInputSpec>(&payload)) {
         putName(spec, "charset", input->charset);
         // Omitted with the name rather than written empty, for `putName()`'s reason and one more:
@@ -1714,6 +1756,10 @@ std::span<const ms::DeviceStatusSymbol> ScreenDocument::internDeviceSymbols(std:
     return storedDeviceSymbols.emplace_back(symbols.begin(), symbols.end());
 }
 
+std::span<const ms::PatientColumn> ScreenDocument::internPatientColumns(std::span<const ms::PatientColumn> columns) {
+    return storedPatientColumns_.emplace_back(columns.begin(), columns.end());
+}
+
 std::span<const std::string_view> ScreenDocument::internList(std::span<const std::string> items) {
     std::vector<std::string_view>& views = lists_.emplace_back();
     views.reserve(items.size());
@@ -1878,7 +1924,8 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
         .initialFocus          = initialFocus_,
         .neighbours            = neighbours_,
         .mirroredNeighbours    = mirroredNeighbours_,
-        .requiresStatedQuality = requiresStatedQuality_
+        .requiresStatedQuality = requiresStatedQuality_,
+        .showsPatientData      = showsPatientData_
     };
 }
 
@@ -1926,6 +1973,7 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.numericTemplates,
                                   inputs.keyboards,
                                   inputs.dates,
+                                  inputs.patients,
                                   inputs.pixelPitchMicrometres,
                                   inputs.texts),
             .page = page
@@ -2053,6 +2101,10 @@ std::string writePackage(const ms::ScreenPackage& package) {
         put(root, "requiresStatedQuality", json::Value::boolean(true));
     }
     put(root, "schemaVersion", json::Value::unsignedInteger(package.schemaVersion));
+    // Likewise only when declared (ADR-082).
+    if (package.showsPatientData) {
+        put(root, "showsPatientData", json::Value::boolean(true));
+    }
     put(root, "surfaceHeight", json::Value::integer(package.surfaceHeight));
     put(root, "surfaceWidth", json::Value::integer(package.surfaceWidth));
 
@@ -3336,6 +3388,56 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                        .colorTokens = document.internList(*colorTokens)};
         return true;
     }
+    if (kind == "PatientBanner") {
+        static constexpr std::array<std::string_view, 5> bannerMembers{"columns", "requirement", "source", "statusWidth", "statusX"};
+        static constexpr std::array<std::string_view, 6> columnMembers{"cells", "charsetRanges", "field", "gridWidth", "width", "x"};
+        if (!expectObject(*spec, where, bannerMembers, sink)) {
+            return false;
+        }
+        const auto         requirement = name("requirement");
+        const auto         source      = name("source");
+        const auto         statusWidth = readInt32(*spec, "statusWidth", where, sink);
+        const auto         statusX     = readInt32(*spec, "statusX", where, sink);
+        const json::Value* entries     = spec->find("columns");
+        if (!requirement.has_value() || !source.has_value() || !statusWidth.has_value() || !statusX.has_value()) {
+            return false;
+        }
+        if (entries == nullptr || entries->kind() != json::Value::Kind::Array) {
+            return sink.fail(memberWrong, std::format("{} member 'columns' is missing or is not an array", where));
+        }
+        std::vector<ms::PatientColumn> columns;
+        for (const json::Value& entry : entries->elements()) {
+            const std::string at = std::format("{} column", where);
+            if (!expectObject(entry, at, columnMembers, sink)) {
+                return false;
+            }
+            const auto cells     = readUInt32(entry, "cells", at, sink);
+            const auto written   = readName(entry, "field", at, sink);
+            const auto gridWidth = readInt32(entry, "gridWidth", at, sink);
+            const auto width     = readInt32(entry, "width", at, sink);
+            const auto x         = readInt32(entry, "x", at, sink);
+            const auto ranges    = readRanges(entry, "charsetRanges", at, sink);
+            if (!cells.has_value() || !written.has_value() || !gridWidth.has_value() || !width.has_value() || !x.has_value() || !ranges.has_value()) {
+                return false;
+            }
+            const auto field = ms::patientFieldFromWire(*written);
+            if (!field.has_value() || *cells > ms::maxPatientCells) {
+                return sink.fail(memberWrong, std::format("{} names no patient_field, or too many cells", at));
+            }
+            columns.push_back({.field         = *field,
+                               .cells         = static_cast<std::uint8_t>(*cells),
+                               .x             = *x,
+                               .width         = *width,
+                               .gridWidth     = *gridWidth,
+                               .charsetRanges = document.internRanges(*ranges)});
+        }
+        payload = ms::PatientBannerSpec{.requirement = *requirement,
+                                        .source      = *source,
+                                        .columns     = document.internPatientColumns(columns),
+                                        .statusX     = *statusX,
+                                        .statusWidth = *statusWidth};
+        return true;
+    }
     if (kind == "Keyboard" || kind == "NumericKeypad") {
         static constexpr std::array<std::string_view, 4> keyboardMembers{"keys", "layout", "locales", "target"};
         if (!expectObject(*spec, where, keyboardMembers, sink)) {
@@ -4085,7 +4187,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 14> rootMembers{"approvedIconPackages",
+    static constexpr std::array<std::string_view, 15> rootMembers{"approvedIconPackages",
+                                                                  "showsPatientData",
                                                                   "requiresStatedQuality",
                                                                   "focus",
                                                                   "fontSheet",
@@ -4377,6 +4480,13 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
             return result;
         }
         document.requireStatedQuality(true);
+    }
+    if (const json::Value* shows = root.find("showsPatientData"); shows != nullptr) {
+        if (!shows->asBool().value_or(false)) {
+            sink.fail(memberWrong, "the package member 'showsPatientData' is written only as true");
+            return result;
+        }
+        document.declarePatientData(true);
     }
     document.arrangeMirrored();
     if (const json::Value* focus = root.find("focus"); focus != nullptr && !readFocus(*focus, document, sink)) {
