@@ -113,6 +113,10 @@ const mdux::spec::Register regionCompile{
                           many += std::format(", {}", left);
                       }
                       refused(screen(many), "MDUX-X013", "seventeen regions");
+                      refused(screen("region(\"STR-DIALOG-CANCEL\", 64px, 64px, 40px, 152px, \"SRS-R\"), "
+                                     "region(\"STR-LIMIT-CANCEL\", 216px, 64px, 40px, 152px, \"SRS-L\")"),
+                              "MDUX-X069",
+                              "two sites whose names read alike");
                       checks.raise();
                   })
             .Execute();
