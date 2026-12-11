@@ -1,0 +1,2620 @@
+{
+  "id": "role-panel-service",
+  "inputs": [
+    {
+      "id": "role-panel-service",
+      "role": "screenPackage",
+      "sha256": "f58d87dbbf26f639802b0a51a163694649516fa2a84b80147689cd8ba449eea8"
+    },
+    {
+      "id": "role-panel-service",
+      "role": "goldens",
+      "sha256": "3f4cfb2248468b383d580b9a25101997673708c5aaa4ab36e1f07d181efdeec3"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "gallery-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "d485a54aa4eb4f2f4f374bb0618354854fcd0f2c009b54a693a0b3443ba10fca"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+    },
+    {
+      "id": "gallery-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "a36865f2f2cd6e9f309879beb52f0bf67b913d6dccf3fd6c8d5d23b95a2a199c"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+    },
+    {
+      "id": "gallery-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "f865f405e27b0e470ecd2b204d6ba1761694ec1be5b791233700e98568b87afe"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+    },
+    {
+      "id": "gallery-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "ed9aa19b361863c0f53f5c89cf014172f4b423089123b5e6205f54277ab87d15"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+    }
+  ],
+  "kind": "screen",
+  "notMeaningfulUnderState": [
+    {
+      "check": "Bounds",
+      "nodeId": "halt",
+      "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+      "check": "ColorHash",
+      "nodeId": "halt",
+      "reason": "the mark composites other colours over the node's tint"
+    },
+    {
+      "check": "InkContainment",
+      "nodeId": "apply",
+      "reason": "the mark paints inside the node beside the run, so the ink extent is no longer the run's"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "nodeId": "apply",
+      "reason": "the mark composites over the pixels the baked coverage predicts"
+    },
+    {
+      "check": "InkContainment",
+      "nodeId": "calibrate",
+      "reason": "the mark paints inside the node beside the run, so the ink extent is no longer the run's"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "nodeId": "calibrate",
+      "reason": "the mark composites over the pixels the baked coverage predicts"
+    },
+    {
+      "check": "InkContainment",
+      "nodeId": "halt",
+      "reason": "the mark paints inside the node beside the run, so the ink extent is no longer the run's"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "nodeId": "halt",
+      "reason": "the mark composites over the pixels the baked coverage predicts"
+    }
+  ],
+  "outcomes": [
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "ColorHash",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "InkContainment",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "en-US",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateWorstCaseBudget",
+      "finding": "Held",
+      "nodeId": "role-panel-service",
+      "observationProfile": {
+        "id": "mdux.local/state-worst-case-budget",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "fr-FR",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateWorstCaseBudget",
+      "finding": "Held",
+      "nodeId": "role-panel-service",
+      "observationProfile": {
+        "id": "mdux.local/state-worst-case-budget",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "ru-RU",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateWorstCaseBudget",
+      "finding": "Held",
+      "nodeId": "role-panel-service",
+      "observationProfile": {
+        "id": "mdux.local/state-worst-case-budget",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "apply",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "calibrate",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Disabled"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Focused"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Pressed"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Selected"
+    },
+    {
+      "check": "StateMarkPresent",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-presence",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkContained",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-containment",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateMarkDistinct",
+      "finding": "Held",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/state-mark-distinction",
+        "version": 1
+      },
+      "scope": "vi-VN",
+      "state": "interaction:Invalid"
+    },
+    {
+      "check": "StateWorstCaseBudget",
+      "finding": "Held",
+      "nodeId": "role-panel-service",
+      "observationProfile": {
+        "id": "mdux.local/state-worst-case-budget",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

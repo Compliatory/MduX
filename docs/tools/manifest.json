@@ -270,6 +270,11 @@
         "MDUX-X068",
         "MDUX-X069",
         "MDUX-X070",
+        "MDUX-X071",
+        "MDUX-X072",
+        "MDUX-X073",
+        "MDUX-X074",
+        "MDUX-X075",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2138,6 +2143,74 @@
           ]
         },
         {
+          "id": "role-panel-clinician",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/role-panel-clinician.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/role-panel/RolePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "role-panel-service",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/role-panel-service.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/role-panel/RolePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "scalar-panel",
           "kind": "screen",
           "outputs": [
@@ -2561,6 +2634,11 @@
         "MDUX-X068",
         "MDUX-X069",
         "MDUX-X070",
+        "MDUX-X071",
+        "MDUX-X072",
+        "MDUX-X073",
+        "MDUX-X074",
+        "MDUX-X075",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -3695,6 +3773,11 @@
         "MDUX-X068",
         "MDUX-X069",
         "MDUX-X070",
+        "MDUX-X071",
+        "MDUX-X072",
+        "MDUX-X073",
+        "MDUX-X074",
+        "MDUX-X075",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -6937,6 +7020,74 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/region-panel/RegionPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "role-panel-clinician",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/role-panel-clinician.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/role-panel/RolePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "role-panel-service",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/role-panel-service.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/role-panel/RolePanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",

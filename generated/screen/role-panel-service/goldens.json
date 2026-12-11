@@ -1,0 +1,17 @@
+[
+  {
+    "bounds": {
+      "height": 64,
+      "width": 320,
+      "x": 16,
+      "y": 272
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "halt",
+    "textKey": "STR-GA-HALT"
+  }
+]

@@ -1,0 +1,217 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "d485a54aa4eb4f2f4f374bb0618354854fcd0f2c009b54a693a0b3443ba10fca"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "a36865f2f2cd6e9f309879beb52f0bf67b913d6dccf3fd6c8d5d23b95a2a199c"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "f865f405e27b0e470ecd2b204d6ba1761694ec1be5b791233700e98568b87afe"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "ed9aa19b361863c0f53f5c89cf014172f4b423089123b5e6205f54277ab87d15"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "calibrate",
+        "part": 0,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "calibrate",
+        "part": 0,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "role-panel-service",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 32,
+        "width": 320,
+        "x": 16,
+        "y": 16
+      },
+      "glyphBound": 6,
+      "id": "title",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 320,
+        "x": 464,
+        "y": 16
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-BUTTON"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 320,
+        "x": 16,
+        "y": 56
+      },
+      "glyphBound": 9,
+      "id": "apply",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 320,
+        "x": 464,
+        "y": 56
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-APPLY",
+        "requirement": "SRS-RL-APPLY",
+        "source": "ui.apply"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 320,
+        "x": 16,
+        "y": 200
+      },
+      "glyphBound": 8,
+      "id": "calibrate",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 320,
+        "x": 464,
+        "y": 200
+      },
+      "roles": [
+        "service"
+      ],
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-RESET",
+        "requirement": "SRS-RL-CALIBRATE",
+        "source": "ui.calibrate"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 320,
+        "x": 16,
+        "y": 272
+      },
+      "glyphBound": 5,
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 320,
+        "x": 464,
+        "y": 272
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-HALT",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-RL-HALT"
+      }
+    }
+  ],
+  "role": "service",
+  "roles": [
+    "clinician",
+    "service"
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}
