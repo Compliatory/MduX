@@ -253,6 +253,9 @@ public:
         }
         follow(nowMs);
         tick(nowMs);
+        for (const auto& page : pages_) {
+            page->host->tick(nowMs);  // a duration runs whether or not there is input (#545)
+        }
     }
 
     /// What a frame of any page may need: one storage and one renderer serve every page, so each figure is the
@@ -586,8 +589,11 @@ private:
 
     /// The value a control or a reading starts with. A control not listed starts with none.
     [[nodiscard]] static std::optional<std::int64_t> initialValue(std::string_view nodeId) {
-        static constexpr std::array<std::pair<std::string_view, std::int64_t>, 22> values{
+        static constexpr std::array<std::pair<std::string_view, std::int64_t>, 25> values{
             {
+             {"timer", 754000},
+             {"countdown", 90000},
+             {"stopwatch", 3599000},
              {"lock", 1},          {"lamp", 0},         {"mode", 1},    {"mode-wide", 0}, {"view", 2},          {"category", 0b10},
              {"profile", 0b100},   {"items", 0b1001},   {"level", 40},  {"count", 20},    {"turn", 50},         {"appointment", 20261208},
              {"start-time", 1430}, {"month", 20261208}, {"records", 7}, {"channels", 5},  {"temperature", 375}, {"condition", 1},
@@ -633,6 +639,10 @@ private:
                 const std::int64_t high = node.id == "gallery-limit-temperature" ? 385 : 160;  // 38.5 degC, 160 mmHg
                 static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = *value, .upper = high}));
             }
+            // A duration is the host's to hold, and runs from the gallery's time (#545).
+            if (std::holds_alternative<ms::DurationSpec>(node.payload) && value) {
+                static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = *value}));
+            }
             if (std::holds_alternative<ms::QuantitySpec>(node.payload) && value) {
                 static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = *value}));
             }
@@ -662,6 +672,9 @@ private:
         }
         enter(page, "name", U"Marie");
         enter(page, "code", U"1234");
+        // A page rebuilt mid-run draws at the time of the frame, as the one it replaces did, and its durations
+        // run from now (#545).
+        page.host->tick(lastNow_);
     }
 
     /// Types `text` into a field through the host's own input path, then leaves it.
@@ -752,7 +765,7 @@ private:
         ms::EventQueue                queue{storage};
         static_cast<void>(queue.push(ms::PointerEvent{.kind = ms::PointerKind::Cancel}));
         static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = {}}));
-        static_cast<void>(pages_[page_]->host->update(queue, false, 0));
+        static_cast<void>(pages_[page_]->host->update(queue, false, lastNow_));
     }
 
     [[nodiscard]] bool rebind() {
@@ -1591,7 +1604,7 @@ private:
         }
         static_cast<void>(queue.push(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = nodeId}));
         pages_[page_]->host->setDisabled({});  // the parameter row is the host's own change, not an operator's
-        const PanelHost::Outcome outcome = pages_[page_]->host->update(queue, false, 0);
+        const PanelHost::Outcome outcome = pages_[page_]->host->update(queue, false, lastNow_);
         if (!outcome.editRefusal) {
             verdict_ = GalleryVerdict::Accepted;
             note(std::format("accepted {} edit", nodeId));

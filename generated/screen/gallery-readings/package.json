@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "4d95c18c6561ddcf9ca3cd055093ace07435b20ec309e674aca8c09e64a0e51e"
+      "packageSha256": "25d88035da08c4ff39db1741c0c663d03233e118b5587b2498c7dd0c8005a295"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "bbc4b38a4dfbe7fc4f7f88196fbb822d9cdf1b741c6e28a32e10dad855663876"
+      "packageSha256": "291db24b1b2867aed2b3d103df2aa04bce2b7d3be78c952ee100cbac2b956a66"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "e30a2725c7770693508ebed81e8addcd519cd09e87c8725804d835c3fed33bd1"
+      "packageSha256": "ef4d1a92d0c916c4a68ba9c711332f8c7d425ad7deb5d042df7322a74ba88015"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "3c5ce9b8e2bf913ce337a9ca2a4ac2a5e5a2afc9fc9017506588675e23f39752"
+      "packageSha256": "76a9141dcb4d718da8d632e4099bf7c8a32e1e79bc8fa2d6c5bf6815f0f9987a"
     }
   ],
   "approvedThemes": [
@@ -152,9 +152,135 @@
     {
       "bounds": {
         "height": 24,
-        "width": 400,
+        "width": 300,
         "x": 8,
         "y": 312
+      },
+      "glyphBound": 5,
+      "id": "timer-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 972,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TIMER"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 300,
+        "x": 324,
+        "y": 312
+      },
+      "glyphBound": 9,
+      "id": "countdown-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 656,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-COUNTDOWN"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 300,
+        "x": 640,
+        "y": 312
+      },
+      "glyphBound": 9,
+      "id": "stopwatch-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 300,
+        "x": 340,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-STOPWATCH"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 300,
+        "x": 8,
+        "y": 344
+      },
+      "id": "timer",
+      "kind": "Timer",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 300,
+        "x": 972,
+        "y": 344
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "HoursMinutesSeconds",
+        "source": "gallery.timer"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 300,
+        "x": 324,
+        "y": 344
+      },
+      "id": "countdown",
+      "kind": "Countdown",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 300,
+        "x": 656,
+        "y": 344
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "MinutesSeconds",
+        "source": "gallery.countdown"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 300,
+        "x": 640,
+        "y": 344
+      },
+      "id": "stopwatch",
+      "kind": "Stopwatch",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 300,
+        "x": 340,
+        "y": 344
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "HoursMinutesSeconds",
+        "source": "gallery.stopwatch"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 392
       },
       "glyphBound": 13,
       "id": "tile-caption",
@@ -163,7 +289,7 @@
         "height": 24,
         "width": 400,
         "x": 872,
-        "y": 312
+        "y": 392
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -175,7 +301,7 @@
         "height": 88,
         "width": 400,
         "x": 8,
-        "y": 344
+        "y": 424
       },
       "glyphBound": 18,
       "id": "body-temperature",
@@ -184,7 +310,7 @@
         "height": 88,
         "width": 400,
         "x": 872,
-        "y": 344
+        "y": 424
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -202,7 +328,7 @@
         "height": 24,
         "width": 400,
         "x": 8,
-        "y": 440
+        "y": 520
       },
       "glyphBound": 15,
       "id": "status-caption",
@@ -211,7 +337,7 @@
         "height": 24,
         "width": 400,
         "x": 872,
-        "y": 440
+        "y": 520
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -223,7 +349,7 @@
         "height": 48,
         "width": 400,
         "x": 8,
-        "y": 472
+        "y": 552
       },
       "glyphBound": 10,
       "id": "condition",
@@ -232,7 +358,7 @@
         "height": 48,
         "width": 400,
         "x": 872,
-        "y": 472
+        "y": 552
       },
       "spec": {
         "colorTokens": [
@@ -256,7 +382,7 @@
         "height": 24,
         "width": 400,
         "x": 8,
-        "y": 528
+        "y": 608
       },
       "glyphBound": 7,
       "id": "message-caption",
@@ -265,7 +391,7 @@
         "height": 24,
         "width": 400,
         "x": 872,
-        "y": 528
+        "y": 608
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -277,7 +403,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 560
+        "y": 640
       },
       "glyphBound": 22,
       "id": "pending",
@@ -286,7 +412,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 560
+        "y": 640
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",
@@ -299,7 +425,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 600
+        "y": 680
       },
       "glyphBound": 33,
       "id": "infusion",
@@ -308,7 +434,7 @@
         "height": 32,
         "width": 1264,
         "x": 8,
-        "y": 600
+        "y": 680
       },
       "spec": {
         "colorToken": "Theme.Colors.Title",

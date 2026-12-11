@@ -1,0 +1,243 @@
+{
+  "captureNames": [
+    "before",
+    "minute-and-hour",
+    "last-millisecond",
+    "expired",
+    "unbound"
+  ],
+  "id": "timer-panel-boundaries",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "REQ-IP-TIME-01"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "timer-panel",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "timer-minutes",
+      "value": 59000
+    },
+    {
+      "kind": "bind",
+      "node": "timer-hours",
+      "value": 3599000
+    },
+    {
+      "kind": "bind",
+      "node": "countdown-minutes",
+      "value": 61000
+    },
+    {
+      "kind": "bind",
+      "node": "countdown-hours",
+      "value": 3600000
+    },
+    {
+      "kind": "bind",
+      "node": "stopwatch-minutes",
+      "value": 0
+    },
+    {
+      "kind": "bind",
+      "node": "stopwatch-hours",
+      "value": 3598999
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "timer-minutes",
+        "value": 59000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "timer-hours",
+        "value": 3599000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-minutes",
+        "value": 61000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-hours",
+        "value": 3600000
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "before"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "timer-minutes",
+        "value": 60000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "timer-hours",
+        "value": 3600000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-minutes",
+        "value": 60000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-hours",
+        "value": 3599000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "stopwatch-minutes",
+        "value": 1000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "stopwatch-hours",
+        "value": 3599999
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "minute-and-hour"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "stopwatch-hours",
+        "value": 3600000
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-minutes",
+        "value": 59999
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 59998
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-minutes",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "last-millisecond"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "countdown-minutes",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "expired"
+    },
+    {
+      "kind": "bind",
+      "node": "timer-minutes"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "timer-minutes"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "unbound"
+    }
+  ]
+}

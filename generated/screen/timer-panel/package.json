@@ -1,0 +1,183 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "25d88035da08c4ff39db1741c0c663d03233e118b5587b2498c7dd0c8005a295"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "291db24b1b2867aed2b3d103df2aa04bce2b7d3be78c952ee100cbac2b956a66"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "ef4d1a92d0c916c4a68ba9c711332f8c7d425ad7deb5d042df7322a74ba88015"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "76a9141dcb4d718da8d632e4099bf7c8a32e1e79bc8fa2d6c5bf6815f0f9987a"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 49152,
+    "maxVertices": 32768
+  },
+  "id": "timer-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 48,
+        "width": 240,
+        "x": 16,
+        "y": 16
+      },
+      "id": "timer-minutes",
+      "kind": "Timer",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 240,
+        "x": 544,
+        "y": 16
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "MinutesSeconds",
+        "requirement": "REQ-IP-TIME-01",
+        "source": "procedure.timer"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 320,
+        "x": 16,
+        "y": 72
+      },
+      "id": "timer-hours",
+      "kind": "Timer",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 320,
+        "x": 464,
+        "y": 72
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "HoursMinutesSeconds",
+        "requirement": "REQ-IP-TIME-01",
+        "source": "case.timer"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 240,
+        "x": 16,
+        "y": 128
+      },
+      "id": "countdown-minutes",
+      "kind": "Countdown",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 240,
+        "x": 544,
+        "y": 128
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "MinutesSeconds",
+        "requirement": "REQ-IP-TIME-01",
+        "source": "apnoea.countdown"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 320,
+        "x": 16,
+        "y": 184
+      },
+      "id": "countdown-hours",
+      "kind": "Countdown",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 320,
+        "x": 464,
+        "y": 184
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "HoursMinutesSeconds",
+        "requirement": "REQ-IP-TIME-01",
+        "source": "dwell.countdown"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 240,
+        "x": 16,
+        "y": 240
+      },
+      "id": "stopwatch-minutes",
+      "kind": "Stopwatch",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 240,
+        "x": 544,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "MinutesSeconds",
+        "requirement": "REQ-IP-TIME-01",
+        "source": "shock.stopwatch"
+      }
+    },
+    {
+      "bounds": {
+        "height": 48,
+        "width": 320,
+        "x": 16,
+        "y": 296
+      },
+      "id": "stopwatch-hours",
+      "kind": "Stopwatch",
+      "mirroredBounds": {
+        "height": 48,
+        "width": 320,
+        "x": 464,
+        "y": 296
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "HoursMinutesSeconds",
+        "requirement": "REQ-IP-TIME-01",
+        "source": "ischaemia.stopwatch"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 600,
+  "surfaceWidth": 800
+}
