@@ -2301,7 +2301,7 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             mdux::medui::NodeRect area = node.bounds;
             if (shownPart.has_value()) {
                 area = *shownPart;
-            } else if (mdux::medui::controlParts(node.payload) > 1 && onePart) {
+            } else if (mdux::medui::marksParts(node.payload) && onePart) {
                 area = mdux::medui::controlPart(node, option);
             }
             cases.push_back(StateCase{.nodeId      = std::string{node.id},

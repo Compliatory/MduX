@@ -166,7 +166,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
     const auto named = [&](const TouchTarget& target) {
         const ms::NodePayload payload = screen.nodes[target.node].payload;
         std::string           name    = std::format("'{}'", screen.nodes[target.node].id);
-        if (ms::controlParts(payload) > 1 || std::holds_alternative<ms::KeyboardSpec>(payload)) {
+        if (ms::marksParts(payload) || std::holds_alternative<ms::KeyboardSpec>(payload)) {
             name += std::format(" part {}", target.part);
         }
         return target.popup ? name + " (open list)" : name;

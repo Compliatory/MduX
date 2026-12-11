@@ -1840,7 +1840,7 @@ mdux::core::Result<StateBinding, ScreenError> StateBinding::create(const ScreenP
             return mdux::core::err(ScreenError::UnknownStateNode);
         }
         if (slot.option != 0) {
-            if (controlParts(payload) <= 1 || !marksOneOption(slot.interaction)) {
+            if (!marksParts(payload) || !marksOneOption(slot.interaction)) {
                 return mdux::core::err(ScreenError::StateNotApplicable);
             }
             if (slot.option >= controlParts(payload)) {
@@ -6180,7 +6180,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             } else if (slot->option != 0) {
                 return ScreenError::SelectionOutOfRange;
             }
-        } else if (std::get_if<SelectionSpec>(&payload) == nullptr && controlParts(payload) > 1 && marksOneOption(slot->interaction)) {
+        } else if (std::get_if<SelectionSpec>(&payload) == nullptr && marksParts(payload) && marksOneOption(slot->interaction)) {
             // Re-proved by `StateBinding::create()` above, and checked again because it indexes a part.
             if (slot->option >= controlParts(payload)) {
                 return ScreenError::ChoiceOutOfRange;

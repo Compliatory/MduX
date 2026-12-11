@@ -6514,6 +6514,12 @@ inline constexpr std::size_t lockSymbolRects = 5;
     return 1;
 }
 
+/// Whether a mark over a part of this node lies over that part and not over the node. More than one part, and a
+/// `RegionSelector` whatever its count: its one region is a part of the picture, never the band under it (#549).
+[[nodiscard]] constexpr bool marksParts(const NodePayload& payload) noexcept {
+    return controlParts(payload) > 1 || std::holds_alternative<RegionSelectorSpec>(payload);
+}
+
 /// The rectangle of part `part` of a node, which is the node itself where it has one part.
 [[nodiscard]] constexpr NodeRect controlPart(const NodePayload& payload, NodeRect bounds, std::size_t part) noexcept {
     if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload)) {

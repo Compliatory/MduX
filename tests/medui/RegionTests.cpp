@@ -369,6 +369,56 @@ const mdux::spec::Register regionSelection{
             .Execute();
     }};
 
+const mdux::spec::Register regionSingleMark{
+    "A mark over the only region of a selector lies over that region and not the node",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-single-mark")
+            .Given("a selector with exactly one region, focused and pressed", [] {})
+            .When("the state marks are drawn", [] {})
+            .Then("they lie around the region, and no other part is named",
+                  [] {
+                      const Fixture                         fixture;
+                      mdux::spec::Checks                    checks;
+                      ms::RegionSelectorSpec                one = selector;
+                      one.regions                             = std::span{regions}.subspan(1, 1);
+                      const std::array<ms::CompiledNode, 1> held{ms::CompiledNode{.id = "site", .bounds = nodeArea, .payload = one}};
+                      ms::ScreenPackage                     screen = fixture.screen;
+                      screen.nodes                                 = held;
+                      Assertions::require(screen.validate().has_value(), "the one-region screen is valid");
+                      const ms::NodeRect area = ms::regionArea(one, nodeArea, 0);
+
+                      Recorded   scratch;
+                      auto       idle  = scratch.list();
+                      const auto first = ms::render(screen, idle, {}, fixture.binding);
+                      Assertions::require(first.has_value(), "the idle frame was refused");
+                      const std::size_t resting = idle.vertices().size();
+                      for (const auto state : {ms::InteractionState::Focused, ms::InteractionState::Pressed}) {
+                          const std::array<ms::StateSlot, 1> slots{{{.nodeId = "site", .interaction = static_cast<std::uint8_t>(state)}}};
+                          const auto                         marks = ms::StateBinding::create(screen, slots);
+                          Assertions::require(marks.has_value(), "the state binds");
+                          Recorded   own;
+                          auto       list  = own.list();
+                          const auto frame = ms::render(screen, list, {}, fixture.binding, {}, {}, {}, {}, {}, {}, marks.value());
+                          Assertions::require(frame.has_value(), "the marked frame was refused");
+                          checks.expect(list.vertices().size() > resting, "a mark is drawn");
+                          const auto reach = static_cast<float>(ms::regionHaloWidth);
+                          for (std::size_t vertex = resting; vertex < list.vertices().size(); ++vertex) {
+                              const auto& point = list.vertices()[vertex];
+                              checks.expect(point.x >= static_cast<float>(area.x) - reach && point.x <= static_cast<float>(area.x + area.width) + reach
+                                                && point.y >= static_cast<float>(area.y) - reach
+                                                && point.y <= static_cast<float>(area.y + area.height) + reach,
+                                            "a mark of the only region lies outside it");
+                          }
+                      }
+                      const std::array<ms::StateSlot, 1> second{{{.nodeId = "site", .interaction = static_cast<std::uint8_t>(ms::InteractionState::Focused), .option = 1}}};
+                      const auto                         refused = ms::StateBinding::create(screen, second);
+                      checks.expect(!refused.has_value() && refused.error() == ms::ScreenError::ChoiceOutOfRange, "there is no second region to mark");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register regionLocked{
     "A locked screen takes no press on a RegionSelector",
     "evidence-unit",

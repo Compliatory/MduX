@@ -111,4 +111,38 @@ const mdux::spec::Register theCommittedPressScenariosPassBothWays{
             .Execute();
     }};
 
+const mdux::spec::Register theInitialFocusOnARegionIsTakenOverItsPicture{
+    "A screen whose initial focus is a RegionSelector starts focused once its picture is shown",
+    "evidence-unit",
+    [] {
+        return speclab::Test("panel-host-initial-region-focus")
+            .Given("the committed region panel with the selector named as its initial focus", [] {})
+            .When("a host is made with the picture, and another is given it afterwards", [] {})
+            .Then("both start on the region, and one that never has it starts on nothing",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string json    = committed("image/body-map/package.json");
+                      const std::string pixels  = committed("image/body-map/pixels.rgba");
+                      const auto        picture = mdux::image::ImagePackage::parse(json);
+                      speclab::core::Assertions::require(picture.has_value(), "the committed picture parses");
+                      ms::ScreenPackage screen = ms::generated::screen_region_panel::package();
+                      screen.initialFocus      = "site";
+                      const auto bound = ms::ImageBinding::create(screen, *picture, std::as_bytes(std::span{json}), std::as_bytes(std::span{pixels}));
+                      speclab::core::Assertions::require(bound.has_value(), "the committed picture binds");
+                      const mdux::font::FontPackage font = committedUiFont();
+
+                      const mx::PanelHost early{screen, font, "en-US", {}, *bound};
+                      checks.expect(early.focused() == "site", "made with its picture, the region is focused");
+                      mx::PanelHost late{screen, font, "en-US"};
+                      checks.expect(late.focused().empty(), "without the picture there is nothing to focus");
+                      late.showImage(*bound);
+                      checks.expect(late.focused() == "site", "given the picture, the initial focus is taken");
+                      mx::PanelHost never{screen, font, "en-US"};
+                      never.showImage({});
+                      checks.expect(never.focused().empty(), "never given it, nothing is focused");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

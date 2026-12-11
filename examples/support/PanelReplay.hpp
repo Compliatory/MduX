@@ -62,8 +62,9 @@ public:
     PanelHost(const mdux::medui::ScreenPackage& screen,
               const mdux::font::FontPackage&    font,
               std::string_view                  locale,
-              const mdux::text::NumberFormat&   format = {})
-        : screen_{&screen}, locale_{locale}, format_{format} {
+              const mdux::text::NumberFormat&   format = {},
+              const mdux::medui::ImageBinding&  images = {})
+        : screen_{&screen}, locale_{locale}, format_{format}, images_{images} {
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
             controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
@@ -111,14 +112,22 @@ public:
                 }
             }
         }
+        // The picture is shown before the initial focus is taken: a `RegionSelector` is a stop only over it (#549).
+        keyboard_.showImage(images_);
         keyboard_.enter(screen, lockBinding(), disabled_, selectionBinding(), tableBinding(), pageBinding());  // the screen's initial focus, or none
     }
 
     /// The baked picture the screen is drawn with (#549). A `RegionSelector` takes no press and no focus until the
     /// picture it approved is given here.
+    /// A host that has the picture only after this one was made gives it here; the initial focus the screen names,
+    /// which could not be taken without it, is taken as the picture arrives and nothing is focused yet.
     void showImage(const mdux::medui::ImageBinding& image) {
-        images_ = image;
+        const bool arrived = !images_.bound() && image.bound();
+        images_            = image;
         keyboard_.showImage(image);
+        if (arrived && keyboard_.focused().empty()) {
+            keyboard_.enter(*screen_, lockBinding(), disabled_, selectionBinding(), tableBinding(), pageBinding());
+        }
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -1804,8 +1813,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
                                                                    const mdux::medui::ImageBinding&     images        = {}) {
     namespace ms = mdux::medui;
 
-    PanelHost                                      host{screen, font, locale, format};
-    host.showImage(images);
+    PanelHost                                      host{screen, font, locale, format, images};
     std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};
