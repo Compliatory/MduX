@@ -1,0 +1,474 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+      "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
+    },
+    {
+      "path": "recipes/text/rtl-fixture-ar-sa.toml",
+      "sha256": "efc59e1b2dcbdd63e7fe7b269406b79be821c71ebbbbbd1a541d0102d1b7a93a"
+    }
+  ],
+  "options": {
+    "atlas": "",
+    "charset": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 1548,
+        "last": 1548,
+        "name": "arabic-punctuation-comma"
+      },
+      {
+        "first": 1563,
+        "last": 1563,
+        "name": "arabic-punctuation-semicolon"
+      },
+      {
+        "first": 1567,
+        "last": 1567,
+        "name": "arabic-punctuation-question"
+      },
+      {
+        "first": 1569,
+        "last": 1594,
+        "name": "arabic-hamza-to-ghain"
+      },
+      {
+        "first": 1601,
+        "last": 1610,
+        "name": "arabic-feh-to-yeh"
+      },
+      {
+        "first": 1611,
+        "last": 1618,
+        "name": "arabic-vowel-signs"
+      }
+    ],
+    "dynamic": [
+      {
+        "first": 32,
+        "last": 32,
+        "name": "space"
+      },
+      {
+        "first": 43,
+        "last": 58,
+        "name": "sign-separators-digits-colon"
+      }
+    ],
+    "glyphs": [
+      {
+        "codePoint": 32,
+        "requiredBy": [
+          "dynamic:space"
+        ]
+      },
+      {
+        "codePoint": 43,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 44,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 45,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 46,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 47,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 48,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 49,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 50,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 51,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 52,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 53,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 54,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 55,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 56,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 57,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 58,
+        "requiredBy": [
+          "dynamic:sign-separators-digits-colon"
+        ]
+      },
+      {
+        "codePoint": 72,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "codePoint": 98,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 103,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "codePoint": 109,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 112,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 1571,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA"
+        ]
+      },
+      {
+        "codePoint": 1575,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF",
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA",
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 1576,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-JOIN",
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 1578,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-JOIN"
+        ]
+      },
+      {
+        "codePoint": 1581,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "codePoint": 1583,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "codePoint": 1590,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 1591,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "codePoint": 1594,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "codePoint": 1603,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF"
+        ]
+      },
+      {
+        "codePoint": 1604,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF",
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA",
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 1605,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA",
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "codePoint": 1606,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "codePoint": 1610,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-JOIN"
+        ]
+      },
+      {
+        "codePoint": 1614,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "codePoint": 1615,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "codePoint": 1617,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      }
+    ],
+    "id": "dejavu-rtl",
+    "kerning": {
+      "legacyKern": "unread",
+      "pairs": 0,
+      "source": "none"
+    },
+    "kerningSource": "none",
+    "locale": "",
+    "locales": [
+      "ar-SA"
+    ],
+    "maxPages": 2,
+    "pageHeight": 128,
+    "pageWidth": 256,
+    "pixelSize": 16,
+    "shapedGlyphs": [
+      {
+        "glyphIndex": 5259,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-JOIN"
+        ]
+      },
+      {
+        "glyphIndex": 5260,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "glyphIndex": 5264,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-JOIN"
+        ]
+      },
+      {
+        "glyphIndex": 5278,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "glyphIndex": 5284,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "glyphIndex": 5304,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "glyphIndex": 5305,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "glyphIndex": 5308,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "glyphIndex": 5322,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-BP"
+        ]
+      },
+      {
+        "glyphIndex": 5333,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF"
+        ]
+      },
+      {
+        "glyphIndex": 5337,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA",
+          "text:rtl-fixture-ar-sa/STR-BP",
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "glyphIndex": 5340,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA"
+        ]
+      },
+      {
+        "glyphIndex": 5341,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "glyphIndex": 5342,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      },
+      {
+        "glyphIndex": 5346,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-PULSE"
+        ]
+      },
+      {
+        "glyphIndex": 5358,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-JOIN"
+        ]
+      },
+      {
+        "glyphIndex": 5361,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF-HAMZA"
+        ]
+      },
+      {
+        "glyphIndex": 5365,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF"
+        ]
+      },
+      {
+        "glyphIndex": 5366,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-LAMALEF"
+        ]
+      },
+      {
+        "glyphIndex": 6020,
+        "requiredBy": [
+          "text:rtl-fixture-ar-sa/STR-VOWELS"
+        ]
+      }
+    ],
+    "sidecar": "atlas.bin",
+    "source": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+    "subsetTexts": [
+      "recipes/text/rtl-fixture-ar-sa.toml"
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "5c57374633100546a62f4e60141ed852d03995d43184f92ca08e00c36b013a98"
+    },
+    {
+      "path": "atlas.bin",
+      "sha256": "c18f3da77611cdf1b72fbc3dc45e7494e67a67eef31b612390bacf8f61687d67"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/font/dejavu-rtl.toml",
+    "sha256": "e92c89f51648465bf3807e4c3fba1160c60d9fb8d310814fc50f3302390abf45"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

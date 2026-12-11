@@ -563,6 +563,36 @@ mdux_bake_artifact(
         atlas.bin
 )
 
+# The first right-to-left locale, as a candidate (#554, ADR-088): DejaVu Sans for Arabic, a package of its own so that no
+# left-to-right package is touched by it, and the fixture strings it is baked for. Nothing here approves `ar-SA`.
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-rtl
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-rtl.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/text/rtl-fixture-ar-sa.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID rtl-fixture-ar-sa
+    TOOL mdux-textbake
+    RECIPE recipes/text/rtl-fixture-ar-sa.toml
+    SOURCES
+        generated/font/dejavu-rtl/package.json
+        generated/font/dejavu-rtl/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
 # The other typography roles' fonts (#452, ADR-040): one package per (font, size, weight), each its own
 # evidence entry, all in 512x256 pages so that a screen's fonts stack into one coverage image.
 mdux_bake_artifact(

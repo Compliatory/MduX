@@ -1,0 +1,30 @@
+# The Arabic fixture strings of the candidate locale `ar-SA` (#554, ADR-088).
+#
+# **Not clinical wording, and not reviewed.** These strings exist to exercise the shaping of the baker: every joining
+# form, the lam-alef ligatures, vowel signs, and a value with its unit inside right-to-left text. They were written by
+# no native reader and reviewed by none; the registry (docs/i18n/locales.json) lists that gap, and nothing here may be
+# read as an approved translation. A device string for this locale is a decision of the manufacturer's clinical
+# reviewers (L6 of ADR-028 D5), which this file is not.
+#
+# The digit shape is European (`zeroDigit = "0"`), the decision HAZ-BIDI-002 requires a recipe to state. It is a
+# placeholder for the reviewer to confirm or replace: Arabic-Indic digits are outside this baker's repertoire.
+
+[package]
+id      = "rtl-fixture-ar-sa"
+atlas   = "dejavu-rtl"
+locale  = "ar-SA"
+font    = "generated/font/dejavu-rtl/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-JOIN", "STR-LAMALEF", "STR-LAMALEF-HAMZA", "STR-BP", "STR-PULSE", "STR-VOWELS"]
+# STR-JOIN beh-yeh-teh; STR-LAMALEF two words ending in lam-alef; STR-LAMALEF-HAMZA alef lam alef-hamza lam meem;
+# STR-BP a phrase ending in 120/80 mmHg; STR-PULSE a phrase ending in 72 bpm; STR-VOWELS a name with damma, fatha and shadda.
+values = ["\u0628\u064A\u062A", "\u0644\u0627 \u0643\u0644\u0627", "\u0627\u0644\u0623\u0644\u0645", "\u0636\u063A\u0637 \u0627\u0644\u062F\u0645 120/80 mmHg", "\u0627\u0644\u0646\u0628\u0636: 72 bpm", "\u0645\u064F\u062D\u064E\u0645\u0651\u064E\u062F"]
+
+# How this locale writes a number (ADR-051, ADR-052 decision 9).
+[numberFormat]
+decimal   = "."
+group     = ","
+minus     = "-"
+zeroDigit = "0"

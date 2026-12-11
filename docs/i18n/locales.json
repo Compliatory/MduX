@@ -3,6 +3,88 @@
   "generatedBy": "tools/docs-lint/generate_locale_registry.py",
   "locales": [
     {
+      "locale": "ar-SA",
+      "approved": false,
+      "admission": "ADR-088",
+      "tier": 2,
+      "script": "Arab",
+      "direction": "rtl",
+      "shapingFeatures": [
+        "cmap",
+        "ccmp",
+        "locl",
+        "isol",
+        "init",
+        "medi",
+        "fina",
+        "rlig",
+        "calt",
+        "rclt",
+        "liga",
+        "mark",
+        "mkmk",
+        "curs",
+        "NFC",
+        "UAX9",
+        "Bidi_Mirroring_Glyph"
+      ],
+      "fonts": [
+        {
+          "id": "dejavu-rtl",
+          "sha256": "5c57374633100546a62f4e60141ed852d03995d43184f92ca08e00c36b013a98"
+        }
+      ],
+      "packages": [
+        {
+          "id": "rtl-fixture-ar-sa",
+          "sha256": "04d08052e0be358b71a319429260069b91e5090554fa9b54f0055a6dc27df16b"
+        }
+      ],
+      "fixtureCorpus": {
+        "path": "tests/vectors/locales/ar-SA.json",
+        "sha256": "8e7c66e3814d8338878813f25e310f4bdfac55b816fde632f700c2b16f2d24fb",
+        "cases": 6,
+        "font": "dejavu-rtl",
+        "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping, and no native reader has reviewed it (ADR-028 D4, ADR-088)"
+      },
+      "fixtureReview": null,
+      "verifiedScreens": [],
+      "components": [],
+      "approvalRecord": null,
+      "hazardControls": [
+        {
+          "hazard": "HAZ-SCRIPT-001",
+          "status": "partial",
+          "note": "joined forms and required ligatures are tested against DejaVu Sans and an unlisted feature or lookup is refused; no native reader has reviewed the fixture corpus"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-004",
+          "status": "partial",
+          "note": "values and units are left-to-right islands and the clinical corpus is tested in right-to-left context; no native reader has reviewed it"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-005",
+          "status": "open",
+          "note": "the digit shape of ar-SA is stated in its recipe as European and is a placeholder: no reviewer has decided it for the locale"
+        },
+        {
+          "hazard": "HAZ-SCRIPT-006",
+          "status": "partial",
+          "note": "the closed never-mirror rule and the right-to-left arrangement exist (ADR-056); no screen is baked or verified in ar-SA, and whether increasing values run toward the End edge is put to a reviewer"
+        }
+      ],
+      "gaps": [
+        "L1: not implemented: rtlm, kern (Arabic and Hebrew are not kerned, ADR-088 decision 5), Arabic-Indic digits and the zero-width joiner and non-joiner",
+        "L4: no native reader has reviewed the corpus",
+        "L5: no screen is verified in this locale",
+        "L6: no approval record",
+        "L7: HAZ-SCRIPT-001 is partial",
+        "L7: HAZ-SCRIPT-004 is partial",
+        "L7: HAZ-SCRIPT-005 is open",
+        "L7: HAZ-SCRIPT-006 is partial"
+      ]
+    },
+    {
       "locale": "en-US",
       "approved": false,
       "admission": "ADR-010",

@@ -29,8 +29,8 @@ REGISTRY = "docs/i18n/locales.json"
 DECLARATIONS = "docs/i18n/locales.toml"
 SCHEMA = "docs/i18n/locales.schema.json"
 CORPORA = "tests/vectors/locales"
-# What each admission covers. ADR-010 is closed: another locale needs an admission, and an ADR, of its own (ADR-066).
-ADMISSIONS = {"ADR-010": ("en-US", "fr-FR", "ru-RU", "vi-VN")}
+# What each admission covers. ADR-010 is closed: another locale needs an admission, and an ADR, of its own (ADR-066). ADR-088 admits ar-SA as a candidate and approves nothing.
+ADMISSIONS = {"ADR-010": ("en-US", "fr-FR", "ru-RU", "vi-VN"), "ADR-088": ("ar-SA",)}
 
 
 def _json(path: Path):

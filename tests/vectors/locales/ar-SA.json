@@ -1,0 +1,95 @@
+{
+ "locale": "ar-SA",
+ "font": "dejavu-rtl",
+ "pixelSize": 16,
+ "provenance": "recorded from mdux-textbake output: it pins the baker's behaviour and is not independent evidence of correct shaping, and no native reader has reviewed it (ADR-028 D4, ADR-088)",
+ "cases": [
+  {
+   "id": "ar-join",
+   "input": "\u0628\u064A\u062A",
+   "records": [
+    {"codePoint": 0, "shapedGlyph": 5264, "x": 0, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5358, "x": 16, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5259, "x": 21, "y": 0}
+   ]
+  },
+  {
+   "id": "ar-lam-alef",
+   "input": "\u0644\u0627 \u0643\u0644\u0627",
+   "records": [
+    {"codePoint": 0, "shapedGlyph": 5366, "x": 0, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5333, "x": 10, "y": 0},
+    {"codePoint": 32, "x": 17, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5365, "x": 22, "y": 0}
+   ]
+  },
+  {
+   "id": "ar-lam-alef-hamza",
+   "input": "\u0627\u0644\u0623\u0644\u0645",
+   "records": [
+    {"codePoint": 0, "shapedGlyph": 5340, "x": 0, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5337, "x": 11, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5361, "x": 16, "y": 0},
+    {"codePoint": 1575, "x": 25, "y": 0}
+   ]
+  },
+  {
+   "id": "ar-pressure-value",
+   "input": "\u0636\u063A\u0637 \u0627\u0644\u062F\u0645 120/80 mmHg",
+   "records": [
+    {"codePoint": 49, "x": 0, "y": 0},
+    {"codePoint": 50, "x": 10, "y": 0},
+    {"codePoint": 48, "x": 20, "y": 0},
+    {"codePoint": 47, "x": 31, "y": 0},
+    {"codePoint": 56, "x": 36, "y": 0},
+    {"codePoint": 48, "x": 46, "y": 0},
+    {"codePoint": 32, "x": 56, "y": 0},
+    {"codePoint": 109, "x": 61, "y": 0},
+    {"codePoint": 109, "x": 77, "y": 0},
+    {"codePoint": 72, "x": 93, "y": 0},
+    {"codePoint": 103, "x": 105, "y": 0},
+    {"codePoint": 32, "x": 115, "y": 0},
+    {"codePoint": 1605, "x": 120, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5284, "x": 130, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5337, "x": 138, "y": 0},
+    {"codePoint": 1575, "x": 143, "y": 0},
+    {"codePoint": 32, "x": 147, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5308, "x": 153, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5322, "x": 168, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5305, "x": 175, "y": 0}
+   ]
+  },
+  {
+   "id": "ar-pulse-value",
+   "input": "\u0627\u0644\u0646\u0628\u0636: 72 bpm",
+   "records": [
+    {"codePoint": 55, "x": 0, "y": 0},
+    {"codePoint": 50, "x": 10, "y": 0},
+    {"codePoint": 32, "x": 20, "y": 0},
+    {"codePoint": 98, "x": 25, "y": 0},
+    {"codePoint": 112, "x": 36, "y": 0},
+    {"codePoint": 109, "x": 46, "y": 0},
+    {"codePoint": 32, "x": 61, "y": 0},
+    {"codePoint": 58, "x": 66, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5304, "x": 72, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5260, "x": 91, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5346, "x": 96, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5337, "x": 101, "y": 0},
+    {"codePoint": 1575, "x": 106, "y": 0}
+   ]
+  },
+  {
+   "id": "ar-vowel-signs",
+   "input": "\u0645\u064F\u062D\u064E\u0645\u0651\u064E\u062F",
+   "records": [
+    {"codePoint": 0, "shapedGlyph": 5284, "x": 0, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 5342, "x": 8, "y": 0},
+    {"codePoint": 0, "shapedGlyph": 6020, "x": 9, "y": 3},
+    {"codePoint": 0, "shapedGlyph": 5278, "x": 18, "y": 0},
+    {"codePoint": 1614, "x": 18, "y": 2},
+    {"codePoint": 0, "shapedGlyph": 5341, "x": 28, "y": 0},
+    {"codePoint": 1615, "x": 28, "y": 3}
+   ]
+  }
+ ]
+}

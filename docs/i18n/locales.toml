@@ -26,6 +26,34 @@ hazard = "HAZ-SCRIPT-010"
 status = "partial"
 note = "package digests are listed here, but no approval record holds them yet"
 
+# Tier 2 (ADR-028 D2): right-to-left scripts. What the baker implements is the joining of Arabic letters from the pinned
+# ArabicShaping.txt, the glyph-selecting features of the font's `arab` script, cursive attachment and mark placement
+# (ADR-088). `rtlm` is not applied: the font carries none, and mirrored characters are drawn as their Bidi_Mirroring_Glyph
+# or refused (ADR-052 decision 6, ADR-088 decision 6).
+[tiers.2]
+shapingFeatures = ["cmap", "ccmp", "locl", "isol", "init", "medi", "fina", "rlig", "calt", "rclt", "liga", "mark", "mkmk", "curs", "NFC", "UAX9", "Bidi_Mirroring_Glyph"]
+unimplemented = ["rtlm", "kern (Arabic and Hebrew are not kerned, ADR-088 decision 5)", "Arabic-Indic digits and the zero-width joiner and non-joiner"]
+
+[[tiers.2.hazardControls]]
+hazard = "HAZ-SCRIPT-001"
+status = "partial"
+note = "joined forms and required ligatures are tested against DejaVu Sans and an unlisted feature or lookup is refused; no native reader has reviewed the fixture corpus"
+
+[[tiers.2.hazardControls]]
+hazard = "HAZ-SCRIPT-004"
+status = "partial"
+note = "values and units are left-to-right islands and the clinical corpus is tested in right-to-left context; no native reader has reviewed it"
+
+[[tiers.2.hazardControls]]
+hazard = "HAZ-SCRIPT-005"
+status = "open"
+note = "the digit shape of ar-SA is stated in its recipe as European and is a placeholder: no reviewer has decided it for the locale"
+
+[[tiers.2.hazardControls]]
+hazard = "HAZ-SCRIPT-006"
+status = "partial"
+note = "the closed never-mirror rule and the right-to-left arrangement exist (ADR-056); no screen is baked or verified in ar-SA, and whether increasing values run toward the End edge is put to a reviewer"
+
 [locales."en-US"]
 tier = 1
 script = "Latn"
@@ -49,3 +77,12 @@ tier = 1
 script = "Latn"
 direction = "ltr"
 admission = "ADR-010"
+
+# The first right-to-left locale, admitted as a candidate (ADR-088). It exists so that joining, mark placement and the
+# right-to-left arrangement are exercised by committed packages; no native reader has seen it and it is never approved
+# here. The region is the tag's required shape, not a decision about a market.
+[locales."ar-SA"]
+tier = 2
+script = "Arab"
+direction = "rtl"
+admission = "ADR-088"
