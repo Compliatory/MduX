@@ -188,6 +188,12 @@ private:
         return mirrored ? NodeRect{.x = node.x + node.x + node.width - part.x - part.width, .y = part.y, .width = part.width, .height = part.height} : part;
     }
 
+    /// What the press gap remembers of an id. `cancel()` precedes a storage rebuild, so the gap, which outlives it,
+    /// keeps a hash and never a view. A collision only refuses a press.
+    [[nodiscard]] static std::size_t key(std::string_view id) noexcept {
+        return std::hash<std::string_view>{}(id);
+    }
+
     [[nodiscard]] static const ConfirmSpec* specOf(const ScreenPackage& owner, std::string_view nodeId) noexcept {
         const CompiledNode* const node = nodeId.empty() ? nullptr : owner.find(nodeId);
         return node == nullptr ? nullptr : std::get_if<ConfirmSpec>(&node->payload);
@@ -213,7 +219,7 @@ private:
                Ineligible            ineligible) noexcept {
         // A press too soon after a release on the same `TwoStep` control is a bouncing contact: it disarms, starts
         // nothing, and restarts the gap, so that chatter never arms. A clock gone back counts as too soon.
-        if (nodeId == releasedNode_ && owner.id == releasedScreen_ && nowMs < releasedMs_ + minConfirmPressGapMs) {
+        if (releasedNode_ == key(nodeId) && releasedScreen_ == key(owner.id) && nowMs < releasedMs_ + minConfirmPressGapMs) {
             cancel();
             releasedMs_ = nowMs;
             return;
@@ -261,8 +267,8 @@ private:
         }
         down_ = false;
         if (over == nodeId_ && (stage_ == Stage::Pressing || stage_ == Stage::Armed)) {
-            releasedNode_   = nodeId_;  // kept through `cancel()`: what follows a release is judged against it
-            releasedScreen_ = screenId_;
+            releasedNode_   = key(nodeId_);  // kept through `cancel()`: what follows a release is judged against it
+            releasedScreen_ = key(screenId_);
             releasedMs_     = nowMs;
         }
         if (over == nodeId_ && stage_ == Stage::Pressing) {
@@ -297,9 +303,10 @@ private:
     std::uint32_t    progress_{0};
     std::uint64_t    sinceMs_{0};  ///< when a hold started, or a `TwoStep` control was armed
     std::uint64_t    lastMs_{0};
-    std::string_view releasedScreen_{};  ///< the last release on a `TwoStep` control, for the press gap
-    std::string_view releasedNode_{};
-    std::uint64_t    releasedMs_{0};
+    // The last release on a `TwoStep` control, for the press gap.
+    std::optional<std::size_t> releasedScreen_{};
+    std::optional<std::size_t> releasedNode_{};
+    std::uint64_t              releasedMs_{0};
 };
 
 }  // namespace mdux::medui

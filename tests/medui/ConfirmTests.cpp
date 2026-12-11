@@ -211,6 +211,23 @@ const mdux::spec::Register confirmLeaveAndBounce{
                       checks.expect(!keys.keyUp("arm", here, 20).has_value(), "armed by key");
                       keys.keyDown(screen, "arm", here, 30);
                       checks.expect(!keys.keyUp("arm", here, 40).has_value() && keys.view().phase == ms::ConfirmPhase::Idle, "a key bounces too");
+
+                      // The host cancels, rebuilds the storage the ids live in, and the contact is still bouncing.
+                      std::array<char, 3>             storage{'a', 'r', 'm'};
+                      std::array<ms::CompiledNode, 3> rebuiltNodes = nodes;
+                      rebuiltNodes[0].id                          = std::string_view{storage.data(), storage.size()};
+                      ms::ScreenPackage rebuilt                   = screen;
+                      rebuilt.nodes                               = rebuiltNodes;
+                      const auto at                               = [&](std::uint64_t nowMs, ms::ConfirmGate& gate) {
+                          gate.pointerDown(rebuilt, ms::resolvePress(rebuilt, onArm.x, onArm.y).value(), onArm.x, onArm.y, here, nowMs);
+                      };
+                      ms::ConfirmGate rebuilding;
+                      at(0, rebuilding);
+                      checks.expect(!rebuilding.pointerUp(ms::resolvePress(rebuilt, onArm.x, onArm.y).value(), here, 20).has_value(), "armed");
+                      rebuilding.cancel();
+                      storage = {'x', 'x', 'x'};
+                      down(rebuilding, onArm, 30);
+                      checks.expect(rebuilding.view().phase == ms::ConfirmPhase::Idle, "the gap holds across a rebuild");
                       checks.raise();
                   })
             .Execute();
