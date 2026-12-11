@@ -163,7 +163,8 @@ shows none; the field set is not clinically reviewed. Read
 [ADR-082](docs/adr/ADR-082-patient-identity-banner.md) before touching it.
 `#548` has added `ScreenLock`, a local extension: while locked nothing resolves, a `CriticalButton` included. The
 host holds the state and passes it to `render()` and every input entry point, a screen with a lock and nothing saying it
-is open being locked; give `LockGate` (`mdux.medui.lock`) each event first. Nothing may cover a lock. Read
+is open being locked; no input call or gesture context may default the lock, since a frame's lock cannot be inferred
+from its child (`LockBinding::unbound()` where there is none); give `LockGate` (`mdux.medui.lock`) each event first. Nothing may cover a lock. Read
 [ADR-083](docs/adr/ADR-083-screen-lock-and-cleaning-mode.md) before touching it or adding an input entry point.
 `#531` has added motion: a page `transition` on `Table`, `List` and `OptionList` and a `period` on
 `ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and

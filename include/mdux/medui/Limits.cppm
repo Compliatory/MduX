@@ -40,6 +40,7 @@ inline constexpr std::uint64_t limitIdleTimeoutMs = quantityIdleTimeoutMs;
  * it. `locale` is the bound text package's.
  */
 struct LimitContext {
+    Lockout                    lockout;  ///< no default: omitting it does not compile (#548); first, so that it is stated first
     std::string_view           screen{};
     std::string_view           layer{};
     bool                       moving{false};
@@ -48,7 +49,6 @@ struct LimitContext {
     std::span<const LimitSlot> values{};
     /// The lock (#548), `lockout(owner, locks)`. A locked screen starts nothing and ends what was started, and a screen
     /// with a `ScreenLock` is locked until this says otherwise.
-    Lockout lockout{Lockout::Unstated};
 };
 
 /// A confirmed limit, and the only way one leaves the library. It changes one limit; `partner` is the other, which
@@ -560,7 +560,7 @@ private:
     std::array<char, 35>      locale_{};
     std::size_t               localeLength_{0};
     std::uint64_t             lastMs_{0};
-    Lockout                   lockout_{Lockout::Unstated};
+    Lockout                   lockout_{Lockout::Locked};
     std::uint64_t             lastInputMs_{0};
     std::uint64_t             stagedMs_{0};
 };

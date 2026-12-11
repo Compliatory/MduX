@@ -223,9 +223,9 @@ const mdux::spec::Register wrapping{"Stepping past an end is refused under Stop 
                                                           "a current value off the grid is not stepped from");
 
                                             // A press says which button; the host steps its own current value.
-                                            const auto lower  = ms::resolvePress(screen, 5, 70);
-                                            const auto higher = ms::resolvePress(screen, 195, 70);
-                                            const auto middle = ms::resolvePress(screen, 100, 70);
+                                            const auto lower  = ms::resolvePress(screen, 5, 70, ms::LockBinding::unbound(screen));
+                                            const auto higher = ms::resolvePress(screen, 195, 70, ms::LockBinding::unbound(screen));
+                                            const auto middle = ms::resolvePress(screen, 100, 70, ms::LockBinding::unbound(screen));
                                             checks.expect(lower && *lower && (**lower).nodeId == "offset" && (**lower).option == 0 && !(**lower).value,
                                                           "the decrease button");
                                             checks.expect(higher && *higher && (**higher).option == 1 && (**higher).source == "offset", "the increase button");
@@ -258,7 +258,7 @@ const mdux::spec::Register values{
 
 /// What a press at (`x`, `y`) resolves to.
 [[nodiscard]] std::optional<ms::PressAction> at(std::int32_t x, std::int32_t y) {
-    const auto press = ms::resolvePress(screen, x, y);
+    const auto press = ms::resolvePress(screen, x, y, ms::LockBinding::unbound(screen));
     return press.has_value() ? *press : std::optional<ms::PressAction>{};
 }
 
@@ -325,11 +325,11 @@ const mdux::spec::Register keyboard{"Caret keys step and jump, a held key does n
                                                      {    "band", 0},
                                                      {    "band", 1}
                                             }) {
-                                                keys.focusNext(screen);
+                                                keys.focusNext(screen, ms::LockBinding::unbound(screen));
                                                 checks.expect(keys.focused() == id && keys.focusedOption() == option,
                                                               std::format("forward to {} option {}", id, option));
-                                                (void)keys.enterDown(screen, down);
-                                                const auto action = keys.enterUp(screen, up);
+                                                (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
+                                                const auto action = keys.enterUp(screen, up, ms::LockBinding::unbound(screen));
                                                 const bool button = id == "offset";
                                                 checks.expect(action && action->has_value() == button, std::format("Enter on {} {}", id, option));
                                             }

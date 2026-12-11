@@ -93,7 +93,17 @@ const mdux::spec::Register drawerBesideAFrame{
             checks.expect(pages.has_value(), "the drawer binds open");
             const ms::Navigator navigator{product};
             const auto          at = [&](mdux::core::Px x, mdux::core::Px y) {
-                return ms::resolveProductPress(navigator, &frame, screen, nullptr, x, y, false, 0, false, pages.value_or(ms::PageBinding{}));
+                return ms::resolveProductPress(navigator,
+                                               &frame,
+                                               screen,
+                                               nullptr,
+                                               x,
+                                               y,
+                                               false,
+                                               0,
+                                               ms::LockBinding::unbound(screen),
+                                               false,
+                                               pages.value_or(ms::PageBinding{}));
             };
             const auto halt = at(mdux::core::Px{10}, mdux::core::Px{10});
             checks.expect(halt.has_value() && halt->has_value() && (*halt)->frame && (*halt)->press.nodeId == "halt", "the critical control resolves");

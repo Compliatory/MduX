@@ -39,6 +39,7 @@ inline constexpr std::uint64_t quantityIdleTimeoutMs = 60000;
  * cancels it. `locale` and `format` are the bound text package's, which decide the characters typed.
  */
 struct QuantityContext {
+    Lockout                        lockout;  ///< no default: omitting it does not compile (#548); first, so that it is stated first
     std::string_view               screen{};
     std::string_view               layer{};
     bool                           moving{false};
@@ -48,7 +49,6 @@ struct QuantityContext {
     std::span<const QuantitySlot>  values{};
     /// The lock (#548), `lockout(owner, locks)`. A locked screen starts nothing and ends what was started, and a screen
     /// with a `ScreenLock` is locked until this says otherwise.
-    Lockout lockout{Lockout::Unstated};
 };
 
 /// A confirmed quantity, and the only way one leaves the library. `sequence` is the host's to set.
@@ -483,7 +483,7 @@ private:
     mdux::text::NumberFormat               format_{};
     std::optional<std::int64_t>            baseline_{};
     std::uint64_t                          lastMs_{0};
-    Lockout                                lockout_{Lockout::Unstated};
+    Lockout                                lockout_{Lockout::Locked};
     std::uint64_t                          lastInputMs_{0};
     std::uint64_t                          readBackMs_{0};
 };

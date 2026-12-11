@@ -32,13 +32,13 @@ export namespace mdux::medui {
  * is none of them is not on the display.
  */
 struct ConfirmContext {
+    Lockout          lockout;  ///< no default: omitting it does not compile (#548); first, so that it is stated first
     std::string_view screen{};
     std::string_view layer{};
     bool             moving{false};
     std::string_view frame{};
     /// The lock (#548), `lockout(owner, locks)`. A locked screen starts nothing and ends what was started, and a screen
     /// with a `ScreenLock` is locked until this says otherwise.
-    Lockout lockout{Lockout::Unstated};
 };
 
 /**
@@ -358,7 +358,7 @@ private:
     bool             down_{false};
     bool             mirrored_{false};
     ConfirmSpec      spec_{};
-    ConfirmContext   context_{};
+    ConfirmContext   context_{.lockout = Lockout::Locked};
     std::string_view screenId_{};
     std::string_view nodeId_{};
     NodeRect         bounds_{};
@@ -366,7 +366,7 @@ private:
     std::uint32_t    progress_{0};
     std::uint64_t    sinceMs_{0};  ///< when a hold started, or a `TwoStep` control was armed
     std::uint64_t    lastMs_{0};
-    Lockout          lockout_{Lockout::Unstated};
+    Lockout          lockout_{Lockout::Locked};
     // The last release on a `TwoStep` control, for the press gap.
     std::optional<std::size_t> releasedScreen_{};
     std::optional<std::size_t> releasedNode_{};

@@ -50,7 +50,7 @@ const ms::ScreenPackage tabScreen{.id = "tabs", .surfaceWidth = 360, .surfaceHei
 const ms::ScreenPackage pagerScreen{.id = "pager", .surfaceWidth = 360, .surfaceHeight = 200, .nodes = pagerNodes};
 
 [[nodiscard]] std::optional<ms::PressAction> pressAt(const ms::ScreenPackage& screen, ms::NodeRect area, const ms::PageBinding& pages) {
-    const auto press = ms::resolvePress(screen, area.x + area.width / 2, area.y + area.height / 2, {}, {}, {}, {}, {}, pages);
+    const auto press = ms::resolvePress(screen, area.x + area.width / 2, area.y + area.height / 2, ms::LockBinding::unbound(screen), {}, {}, {}, {}, {}, pages);
     return press.has_value() ? *press : std::nullopt;
 }
 
@@ -109,7 +109,7 @@ const mdux::spec::Register hiddenPress{
                           ms::KeyboardOperator keyboard;
                           std::set<std::string_view> reached;
                           for (int step = 0; step < 8; ++step) {
-                              keyboard.focusNext(tabScreen, {}, {}, {}, *pages);
+                              keyboard.focusNext(tabScreen, ms::LockBinding::unbound(tabScreen), {}, {}, {}, *pages);
                               reached.insert(keyboard.focused());
                           }
                           checks.expect(reached.contains("first") == (page == 0) && reached.contains("second") == (page == 1),

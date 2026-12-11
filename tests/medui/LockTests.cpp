@@ -15,7 +15,10 @@ import mdux.core.units;
 import mdux.evidence.report;
 import mdux.medui.confirm;
 import mdux.medui.input;
+import mdux.medui.limits;
 import mdux.medui.lock;
+import mdux.medui.navigation;
+import mdux.medui.quantity;
 import mdux.medui.schema;
 import mdux.medui.screen;
 
@@ -58,6 +61,70 @@ const ms::ScreenPackage sliding{
     .id = "locked", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 240, .nodes = slideNodes};
 
 const ms::LockContext here{.screen = "locked", .locale = "en-US"};
+
+// The lock is part of every input call: leaving it out does not compile (#548). Each concept below is the call without
+// it, and must not be satisfiable.
+template <class Screen>
+concept lockless_enter = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.enter(screen); };
+static_assert(!lockless_enter<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_openLayer = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.openLayer(screen, screen); };
+static_assert(!lockless_openLayer<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_closeLayer = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.closeLayer(screen); };
+static_assert(!lockless_closeLayer<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_focusNext = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.focusNext(screen); };
+static_assert(!lockless_focusNext<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_focusPrevious = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.focusPrevious(screen); };
+static_assert(!lockless_focusPrevious<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_focusNextGroup = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.focusNextGroup(screen); };
+static_assert(!lockless_focusNextGroup<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_focusPreviousGroup = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.focusPreviousGroup(screen); };
+static_assert(!lockless_focusPreviousGroup<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_focus = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.focus(screen, std::string_view{}); };
+static_assert(!lockless_focus<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_move = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.move(screen, ms::KeyEvent{}); };
+static_assert(!lockless_move<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_rotate = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.rotate(screen, ms::RotaryEvent{}); };
+static_assert(!lockless_rotate<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_pointerPressed = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.pointerPressed(screen, 0, 0); };
+static_assert(!lockless_pointerPressed<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_revalidate = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.revalidate(screen); };
+static_assert(!lockless_revalidate<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_enterDown = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.enterDown(screen, ms::KeyEvent{}); };
+static_assert(!lockless_enterDown<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_enterUp = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.enterUp(screen, ms::KeyEvent{}); };
+static_assert(!lockless_enterUp<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_escape = requires(ms::KeyboardOperator keys, const Screen& screen) { keys.escape(screen, ms::KeyEvent{}, ms::SelectionBinding{}); };
+static_assert(!lockless_escape<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_resolvePress = requires(const Screen& screen) { ms::resolvePress(screen, 0, 0); };
+static_assert(!lockless_resolvePress<ms::ScreenPackage>);
+template <class Screen>
+concept lockless_resolveProductPress = requires(const ms::Navigator& navigator, const Screen& screen) {
+    ms::resolveProductPress(navigator, &screen, screen, &screen, 0, 0, false, std::uint64_t{0});
+};
+static_assert(!lockless_resolveProductPress<ms::ScreenPackage>);
+template <class Held>
+concept lockless_advance = requires(Held held) { held.advance(std::uint64_t{0}); };
+static_assert(!lockless_advance<ms::HeldRepeat>);
+// A gesture context cannot be made without a lock state, `{}` included.
+static_assert(!std::is_default_constructible_v<ms::Lockout>);
+static_assert(!std::is_default_constructible_v<ms::ConfirmContext>);
+static_assert(!std::is_default_constructible_v<ms::QuantityContext>);
+static_assert(!std::is_default_constructible_v<ms::LimitContext>);
 
 struct Point {
     std::int32_t x{};
@@ -126,7 +193,7 @@ const mdux::spec::Register lockSuppresses{
                       const auto                        unlocked = ms::LockBinding::create(holding, open).value();
                       const auto resolves = [&](ms::NodeRect area, const ms::LockBinding& locks) {
                           const Point at       = middle(area);
-                          const auto  resolved = ms::resolvePress(holding, at.x, at.y, {}, {}, {}, {}, {}, {}, locks);
+                          const auto  resolved = ms::resolvePress(holding, at.x, at.y, locks, {}, {}, {}, {}, {}, {});
                           return resolved.has_value() && resolved->has_value();
                       };
                       for (const ms::NodeRect area : {haltArea, applyArea, lockArea}) {
@@ -138,15 +205,15 @@ const mdux::spec::Register lockSuppresses{
                       checks.expect(ms::lockout(holding, locked) == ms::Lockout::Locked && ms::lockout(holding, unlocked) == ms::Lockout::Open
                                         && ms::lockout(holding, {}) == ms::Lockout::Locked,
                                     "the lockout follows the binding");
-                      checks.expect(ms::lockedOut(holding, ms::Lockout::Unstated), "unstated is locked on a screen with a lock");
+                      checks.expect(ms::lockedOut(holding, ms::Lockout::NoLock), "a binding that knows of no lock is not enough for a screen with one");
 
                       ms::KeyboardOperator keys;
-                      keys.focusNext(holding, {}, {}, {}, {}, unlocked);
+                      keys.focusNext(holding, unlocked, {}, {}, {}, {});
                       checks.expect(!keys.focused().empty(), "open, focus moves");
-                      keys.focusNext(holding, {}, {}, {}, {}, locked);
+                      keys.focusNext(holding, locked, {}, {}, {}, {});
                       checks.expect(keys.focused().empty(), "locked, the focus is dropped and does not move");
-                      keys.focus(holding, "halt", {}, {}, {}, {}, locked);
-                      const auto pressed = keys.enterDown(holding, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, {}, {}, {}, {}, {}, locked);
+                      keys.focus(holding, "halt", locked, {}, {}, {}, {});
+                      const auto pressed = keys.enterDown(holding, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, locked, {}, {}, {}, {}, {});
                       checks.expect(keys.focused().empty() && !pressed.has_value(), "and Enter asks nothing");
 
                       const std::array<ms::LockSlot, 1> stranger{{{.nodeId = "halt", .locked = false}}};
@@ -155,7 +222,7 @@ const mdux::spec::Register lockSuppresses{
                       checks.expect(!ms::LockBinding::create(holding, twice).has_value(), "and names it once");
 
                       ms::ConfirmGate confirm;
-                      confirm.keyDown(holding, "halt", {.screen = "locked", .lockout = ms::Lockout::Locked}, 0);
+                      confirm.keyDown(holding, "halt", {.lockout = ms::Lockout::Locked, .screen = "locked"}, 0);
                       checks.expect(confirm.view().phase == ms::ConfirmPhase::Idle, "no confirmation starts while locked");
                       checks.raise();
                   })
@@ -672,6 +739,147 @@ const mdux::spec::Register lockRebuilt{
                       not_("mode", [](Rebuild& r) { r.spec.mode = ms::LockMode::Cleaning; });
                       not_("gesture", [](Rebuild& r) { r.spec.unlock = ms::UnlockGesture::SlideToUnlock; });
                       not_("hold time", [](Rebuild& r) { r.spec.holdMs += 20; });
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// A screen with no lock of its own, shown with the frame that has it.
+const ms::ScreenPackage child{.id            = "child",
+                              .schemaVersion = mdux::evidence::kSchemaVersion,
+                              .surfaceWidth  = 400,
+                              .surfaceHeight = 240,
+                              .nodes         = std::span{holdNodes}.first(2)};
+
+const mdux::spec::Register lockSilence{
+    "A binding that does not state the frame's lock open lets no entry point act on a child screen",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-silence")
+            .Given("a frame with a lock, bound with no slot, and a child screen without one", [] {})
+            .When("each input entry point is given that binding for the child", [] {})
+            .Then("none of them acts",
+                  [] {
+                      mdux::spec::Checks                checks;
+                      const std::array<ms::LockSlot, 1> opened{{{.nodeId = "guard", .locked = false}}};
+                      const auto                        open   = ms::LockBinding::create(holding, opened).value();
+                      const auto                        unsaid = ms::LockBinding::create(holding, {}).value();
+                      const auto                        none   = ms::LockBinding::unbound(child);
+
+                      checks.expect(unsaid.engaged() && ms::LockBinding{}.engaged() && ms::LockBinding::unbound(holding).engaged(), "silence is engaged");
+                      checks.expect(!none.engaged() && !open.engaged() && !ms::LockBinding::create(child, {}).value().engaged(),
+                                    "no lock, or a lock stated open, is not");
+
+                      const Point at       = middle(haltArea);
+                      const auto  resolves = [&](const ms::LockBinding& locks) {
+                          const auto resolved = ms::resolvePress(child, at.x, at.y, locks);
+                          return resolved.has_value() && resolved->has_value();
+                      };
+                      checks.expect(resolves(none) && resolves(open), "the child answers when nothing locks it");
+                      checks.expect(!resolves(unsaid) && !resolves({}), "resolvePress");
+
+                      const ms::KeyEvent commit{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit};
+                      const ms::KeyEvent release{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
+                      const ms::KeyEvent forward{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionRight};
+                      const ms::KeyEvent back{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Back};
+                      const auto         dropsFocus = [&](std::string_view name, const std::function<void(ms::KeyboardOperator&)>& call) {
+                          ms::KeyboardOperator keys;
+                          keys.focus(child, "halt", open);
+                          checks.expect(keys.focused() == "halt", std::format("{}: focused while open", name));
+                          call(keys);
+                          checks.expect(keys.focused().empty(), name);
+                      };
+                      dropsFocus("enter", [&](auto& keys) {
+                          keys.enter(child, unsaid);
+                      });
+                      dropsFocus("openLayer", [&](auto& keys) {
+                          keys.openLayer(child, holding, unsaid);
+                      });
+                      dropsFocus("closeLayer", [&](auto& keys) {
+                          keys.closeLayer(child, unsaid);
+                      });
+                      dropsFocus("focusNext", [&](auto& keys) {
+                          keys.focusNext(child, unsaid);
+                      });
+                      dropsFocus("focusPrevious", [&](auto& keys) {
+                          keys.focusPrevious(child, unsaid);
+                      });
+                      dropsFocus("focusNextGroup", [&](auto& keys) {
+                          keys.focusNextGroup(child, unsaid);
+                      });
+                      dropsFocus("focusPreviousGroup", [&](auto& keys) {
+                          keys.focusPreviousGroup(child, unsaid);
+                      });
+                      dropsFocus("focus", [&](auto& keys) {
+                          keys.focus(child, "apply", unsaid);
+                      });
+                      dropsFocus("move", [&](auto& keys) {
+                          keys.move(child, forward, unsaid);
+                      });
+                      dropsFocus("rotate", [&](auto& keys) {
+                          keys.rotate(child, ms::RotaryEvent{.detents = 1}, unsaid);
+                      });
+                      dropsFocus("pointerPressed", [&](auto& keys) {
+                          keys.pointerPressed(child, at.x, at.y, unsaid);
+                      });
+                      dropsFocus("revalidate", [&](auto& keys) {
+                          keys.revalidate(child, unsaid);
+                      });
+                      dropsFocus("enterDown", [&](auto& keys) {
+                          checks.expect(!keys.enterDown(child, commit, unsaid).has_value(), "no commit");
+                      });
+                      dropsFocus("enterUp", [&](auto& keys) {
+                          const auto action = keys.enterUp(child, release, unsaid);
+                          checks.expect(action.has_value() && !action->has_value(), "no activation");
+                      });
+                      dropsFocus("escape", [&](auto& keys) {
+                          const auto action = keys.escape(child, back, {}, unsaid);
+                          checks.expect(action.has_value() && !action->has_value(), "no cancel");
+                      });
+
+                      ms::PressAction repeating{.nodeId = "apply", .requirement = "SRS-B"};
+                      repeating.repeat = {.delayMs = 500, .intervalMs = 100};
+                      ms::HeldRepeat held;
+                      checks.expect(held.press(repeating, 0).has_value() && held.advance(500, ms::lockout(child, open)).has_value(), "it repeats while open");
+                      checks.expect(!held.advance(600, ms::lockout(child, unsaid)).has_value() && !held.holding(), "HeldRepeat::advance");
+
+                      checks.expect(ms::lockout(child, unsaid) == ms::Lockout::Locked && ms::lockout(child, open) == ms::Lockout::NoLock,
+                                    "a gesture context is given the frame's lock");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register lockProduct{
+    "A product press resolves nothing while the frame's lock is not stated open",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-product")
+            .Given("a frame with a lock over a child screen", [] {})
+            .When("the child's control is pressed through the product", [] {})
+            .Then("only a binding that states the lock open resolves it",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<std::string_view, 1> screens{"child"};
+                      static constexpr ms::ProductPackage              product{.id = "p", .start = "child", .frame = "locked", .screens = screens};
+                      const ms::Navigator                              navigator{product};
+                      static constexpr std::array<ms::CompiledNode, 1> guarded{holdNodes[2]};
+                      const ms::ScreenPackage                          frame{.id            = "locked",
+                                                                             .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                             .surfaceWidth  = 400,
+                                                                             .surfaceHeight = 240,
+                                                                             .nodes         = guarded};
+                      const std::array<ms::LockSlot, 1>                opened{{{.nodeId = "guard", .locked = false}}};
+                      const Point                                      at       = middle(haltArea);
+                      const auto                                       resolves = [&](const ms::LockBinding& locks) {
+                          const auto pressed =
+                              ms::resolveProductPress(navigator, &frame, child, nullptr, mdux::core::Px{at.x}, mdux::core::Px{at.y}, false, 0, locks);
+                          return pressed.has_value() && pressed->has_value();
+                      };
+                      checks.expect(resolves(ms::LockBinding::create(frame, opened).value()), "stated open");
+                      checks.expect(!resolves(ms::LockBinding::create(frame, {}).value()), "no slot");
+                      checks.expect(!resolves({}), "a default binding");
+                      checks.expect(!resolves(ms::LockBinding::unbound(child)), "the child's binding says nothing of the frame's lock");
                       checks.raise();
                   })
             .Execute();

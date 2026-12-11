@@ -211,7 +211,8 @@ const mdux::spec::Register aPressResolvesToTheSameControl{
                           for (std::size_t part = 0; part < std::max<std::size_t>(ms::controlParts(forward[node].payload), 1U); ++part) {
                               for (const ms::ScreenPackage* arranged : std::initializer_list<const ms::ScreenPackage*>{&screen, &rtl}) {
                                   const ms::NodeRect area    = ms::controlPressArea(arranged->nodes[node], part);
-                                  const auto         pressed = ms::resolvePress(*arranged, area.x + area.width / 2, area.y + area.height / 2);
+                                  const auto         pressed =
+                                      ms::resolvePress(*arranged, area.x + area.width / 2, area.y + area.height / 2, ms::LockBinding::unbound(*arranged));
                                   checks.expect(pressed.has_value() && pressed->has_value() && (*pressed)->nodeId == forward[node].id
                                                     && (*pressed)->option == part,
                                                 std::format("{} part {} resolves to itself", forward[node].id, part));

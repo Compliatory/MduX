@@ -128,7 +128,15 @@ const mdux::spec::Register inert{
         return scenario("medui-motion-inert", [](mdux::spec::Checks& checks) {
             constexpr std::array active{ms::ActiveTransition{.nodeId = "records", .startMs = 1000, .fromFirst = 0}};
             const auto           press = [&](std::uint64_t now, bool reduced) {
-                const auto resolved = ms::resolvePress(screen, 8, 170, {}, {}, {}, {}, {.nowMs = now, .reducedMotion = reduced, .transitions = active});
+                const auto resolved = ms::resolvePress(screen,
+                                                       8,
+                                                       170,
+                                                       ms::LockBinding::unbound(screen),
+                                                                 {},
+                                                                 {},
+                                                                 {},
+                                                                 {},
+                                                                 {.nowMs = now, .reducedMotion = reduced, .transitions = active});
                 return resolved.has_value() && resolved->has_value();
             };
             checks.expect(ms::motionRunning(screen, {.nowMs = 1100, .transitions = active}), "it runs");

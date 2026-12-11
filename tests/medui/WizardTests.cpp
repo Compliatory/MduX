@@ -92,7 +92,7 @@ struct Bound {
     };
     for (std::int32_t y = 4; y < 300; y += 8) {
         for (std::int32_t x = 4; x < 480; x += 8) {
-            const auto press = ms::resolvePress(flowScreen, x, y, {}, {}, {}, {}, {}, bound.pages);
+            const auto press = ms::resolvePress(flowScreen, x, y, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, {}, bound.pages);
             if (press.has_value() && press->has_value()) {
                 take(**press);
             }
@@ -102,9 +102,9 @@ struct Bound {
     const ms::KeyEvent up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
     ms::KeyboardOperator keys;
     for (int stop = 0; stop < 12; ++stop) {
-        keys.focusNext(flowScreen, {}, {}, {}, bound.pages);
-        (void)keys.enterDown(flowScreen, down, {}, {}, {}, {}, bound.pages);
-        const auto press = keys.enterUp(flowScreen, up, {}, {}, {}, {}, {}, bound.pages);
+        keys.focusNext(flowScreen, ms::LockBinding::unbound(flowScreen), {}, {}, {}, bound.pages);
+        (void)keys.enterDown(flowScreen, down, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, bound.pages);
+        const auto press = keys.enterUp(flowScreen, up, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, {}, bound.pages);
         if (press.has_value() && press->has_value()) {
             take(**press);
         }
@@ -138,7 +138,7 @@ const mdux::spec::Register noSkip{
                       }
                       for (std::int32_t y = 4; y < 300; y += 8) {
                           for (std::int32_t x = 4; x < 480; x += 8) {
-                              const auto press = ms::resolvePress(flowScreen, x, y);
+                              const auto press = ms::resolvePress(flowScreen, x, y, ms::LockBinding::unbound(flowScreen));
                               checks.expect(press.has_value() && (!press->has_value() || (*press)->nodeId != "flow"),
                                             "an unbound wizard offers no button");
                           }
@@ -162,7 +162,7 @@ const mdux::spec::Register itemsByKeys{
                       std::set<std::uint32_t> pointed;
                       std::set<std::uint32_t> keyed;
                       for (std::int32_t y = 60; y < 168; y += 8) {
-                          const auto press = ms::resolvePress(flowScreen, 24, y, {}, {}, {}, {}, {}, bound.pages);
+                          const auto press = ms::resolvePress(flowScreen, 24, y, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, {}, bound.pages);
                           if (press.has_value() && press->has_value() && (*press)->nodeId == "items") {
                               pointed.insert((*press)->option);
                           }
@@ -171,9 +171,9 @@ const mdux::spec::Register itemsByKeys{
                       const ms::KeyEvent   up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
                       ms::KeyboardOperator keys;
                       for (int stop = 0; stop < 12; ++stop) {
-                          keys.focusNext(flowScreen, {}, {}, {}, bound.pages);
-                          (void)keys.enterDown(flowScreen, down, {}, {}, {}, {}, bound.pages);
-                          const auto press = keys.enterUp(flowScreen, up, {}, {}, {}, {}, {}, bound.pages);
+                          keys.focusNext(flowScreen, ms::LockBinding::unbound(flowScreen), {}, {}, {}, bound.pages);
+                          (void)keys.enterDown(flowScreen, down, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, bound.pages);
+                          const auto press = keys.enterUp(flowScreen, up, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, {}, bound.pages);
                           if (press.has_value() && press->has_value() && (*press)->nodeId == "items") {
                               keyed.insert((*press)->option);
                           }

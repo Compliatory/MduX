@@ -272,9 +272,16 @@ struct RoutedPress {
  * under the coordinate is not an error. While `locks` suppresses the screen, the frame or the open layer (#548),
  * nothing is reached at all. `frame` and `layer` may be null; the packages are the arrangement drawn. `reducedMotion` is the host's setting, as given to `view()`.
  */
-[[nodiscard]] mdux::core::Result<std::optional<RoutedPress>, NavigationError>
-resolveProductPress(const Navigator& navigator, const ScreenPackage* frame, const ScreenPackage& screen, const ScreenPackage* layer,
-                    mdux::core::Px x, mdux::core::Px y, bool mirrored, std::uint64_t nowMs, bool reducedMotion = false,
-                    const PageBinding& pages = {}, const LockBinding& locks = {}) noexcept;
+[[nodiscard]] mdux::core::Result<std::optional<RoutedPress>, NavigationError> resolveProductPress(const Navigator&     navigator,
+                                                                                                  const ScreenPackage* frame,
+                                                                                                  const ScreenPackage& screen,
+                                                                                                  const ScreenPackage* layer,
+                                                                                                  mdux::core::Px       x,
+                                                                                                  mdux::core::Px       y,
+                                                                                                  bool                 mirrored,
+                                                                                                  std::uint64_t        nowMs,
+                                                                                                  const LockBinding&   locks,
+                                                                                                  bool                 reducedMotion = false,
+                                                                                                  const PageBinding&   pages         = {}) noexcept;
 
 }  // namespace mdux::medui

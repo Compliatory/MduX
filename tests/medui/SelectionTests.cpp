@@ -351,7 +351,7 @@ const mdux::spec::Register paging{
 
 [[nodiscard]] std::optional<ms::PressAction> at(std::int32_t x, std::int32_t y, std::span<const ms::SelectionSlot> slots = {}) {
     const auto binding = ms::SelectionBinding::create(screen, slots);
-    const auto press   = ms::resolvePress(screen, x, y, binding.value_or(ms::SelectionBinding{}));
+    const auto press   = ms::resolvePress(screen, x, y, ms::LockBinding::unbound(screen), binding.value_or(ms::SelectionBinding{}));
     return press.has_value() ? *press : std::optional<ms::PressAction>{};
 }
 
@@ -434,22 +434,25 @@ const mdux::spec::Register mutatedViews{"A view changed after it was bound is re
                                                     return;
                                                 }
                                                 slots[0].first   = 1;  // no page starts there
-                                                const auto press = ms::resolvePress(screen, 100, 60, *binding);
+                                                const auto press = ms::resolvePress(screen, 100, 60, ms::LockBinding::unbound(screen), *binding);
                                                 checks.expect(!press && press.error() == ms::ScreenError::SelectionPageInvalid, "the pointer is refused");
                                                 ms::KeyboardOperator keys;
-                                                keys.focusNext(screen, {}, *binding);
-                                                (void)keys.enterDown(screen, down, {}, *binding);
-                                                const auto enter = keys.enterUp(screen, up, {}, *binding);
+                                                keys.focusNext(screen, ms::LockBinding::unbound(screen), {}, *binding);
+                                                (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen), {}, *binding);
+                                                const auto enter = keys.enterUp(screen, up, ms::LockBinding::unbound(screen), {}, *binding);
                                                 checks.expect(!enter && enter.error() == ms::ScreenError::SelectionPageInvalid, "Enter is refused");
-                                                const auto escape = keys.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *binding);
+                                                const auto escape = keys.escape(screen,
+                                                                                {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel},
+                                                                                *binding,
+                                                                                ms::LockBinding::unbound(screen));
                                                 checks.expect(!escape && escape.error() == ms::ScreenError::SelectionPageInvalid, "Escape is refused");
                                                 slots[0].first   = 0;
                                                 slots[0].nodeId  = "profile";  // another control's view, which render() refuses
-                                                const auto moved = ms::resolvePress(screen, 100, 60, *binding);
+                                                const auto moved = ms::resolvePress(screen, 100, 60, ms::LockBinding::unbound(screen), *binding);
                                                 checks.expect(!moved && moved.error() == ms::ScreenError::SlotRetargeted, "a retargeted slot");
                                                 slots[0].nodeId = "items";
                                                 slots[0].open   = true;
-                                                const auto two = ms::resolvePress(screen, 100, 60, *binding);
+                                                const auto two  = ms::resolvePress(screen, 100, 60, ms::LockBinding::unbound(screen), *binding);
                                                 checks.expect(!two && two.error() == ms::ScreenError::SelectionOpenInvalid, "a list that cannot open");
                                             });
                                         }};
@@ -462,7 +465,7 @@ const mdux::spec::Register keyboard{"The keyboard stops on the parts shown, stay
                                                 ms::KeyboardOperator                                    keys;
                                                 std::vector<std::pair<std::string_view, std::uint32_t>> stops;
                                                 for (std::size_t index = 0; index < count; ++index) {
-                                                    keys.focusNext(screen, {}, view);
+                                                    keys.focusNext(screen, ms::LockBinding::unbound(screen), {}, view);
                                                     stops.emplace_back(keys.focused(), keys.focusedOption());
                                                 }
                                                 return stops;
@@ -503,17 +506,23 @@ const mdux::spec::Register keyboard{"The keyboard stops on the parts shown, stay
                                             checks.expect(walk(*open, inside.size()) == inside, "open: the list and the critical control only");
 
                                             ms::KeyboardOperator keys;
-                                            keys.focusNext(screen, {}, *open);
-                                            keys.focusNext(screen, {}, *open);
-                                            (void)keys.enterDown(screen, down, {}, *open);
-                                            const auto chosen = keys.enterUp(screen, up, {}, *open);
+                                            keys.focusNext(screen, ms::LockBinding::unbound(screen), {}, *open);
+                                            keys.focusNext(screen, ms::LockBinding::unbound(screen), {}, *open);
+                                            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen), {}, *open);
+                                            const auto chosen = keys.enterUp(screen, up, ms::LockBinding::unbound(screen), {}, *open);
                                             checks.expect(chosen && *chosen && (**chosen).command == ms::SelectionCommand::Choose && (**chosen).option == 1,
                                                           "Enter chooses");
-                                            const auto cancelled = keys.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *open);
+                                            const auto cancelled = keys.escape(screen,
+                                                                               {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel},
+                                                                               *open,
+                                                                               ms::LockBinding::unbound(screen));
                                             checks.expect(cancelled && *cancelled && (**cancelled).command == ms::SelectionCommand::Cancel
                                                               && keys.focused() == "category" && keys.focusedOption() == 7,
                                                           "Escape cancels and returns to the face");
-                                            const auto idle = keys.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {});
+                                            const auto idle = keys.escape(screen,
+                                                                          {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel},
+                                                                          {},
+                                                                          ms::LockBinding::unbound(screen));
                                             checks.expect(idle && !*idle, "Escape with nothing open asks nothing");
                                         });
                                     }};

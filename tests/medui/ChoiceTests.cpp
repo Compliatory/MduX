@@ -216,7 +216,7 @@ const mdux::spec::Register shapes{"Unbound, off and on are three different shape
 
 /// What a press at `y` (and `x`) resolves to.
 [[nodiscard]] std::optional<ms::PressAction> at(std::int32_t x, std::int32_t y) {
-    const auto press = ms::resolvePress(screen, x, y);
+    const auto press = ms::resolvePress(screen, x, y, ms::LockBinding::unbound(screen));
     return press.has_value() ? *press : std::optional<ms::PressAction>{};
 }
 
@@ -265,25 +265,25 @@ const mdux::spec::Register keyboard{"The keyboard stops on every option, in orde
                                             };
                                             ms::KeyboardOperator keys;
                                             for (const auto& [id, option] : stops) {
-                                                keys.focusNext(screen);
+                                                keys.focusNext(screen, ms::LockBinding::unbound(screen));
                                                 checks.expect(keys.focused() == id && keys.focusedOption() == option,
                                                               std::format("forward to {} option {}", id, option));
-                                                (void)keys.enterDown(screen, down);
-                                                const auto action = keys.enterUp(screen, up);
+                                                (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
+                                                const auto action = keys.enterUp(screen, up, ms::LockBinding::unbound(screen));
                                                 checks.expect(action && *action && (**action).nodeId == id && (**action).option == option,
                                                               std::format("Enter on {} {}", id, option));
                                             }
                                             for (const auto& [id, option] : stops | std::views::reverse | std::views::drop(1)) {
-                                                keys.focusPrevious(screen);
+                                                keys.focusPrevious(screen, ms::LockBinding::unbound(screen));
                                                 checks.expect(keys.focused() == id && keys.focusedOption() == option,
                                                               std::format("back to {} option {}", id, option));
                                             }
 
-                                            keys.focus(screen, "mode");
-                                            keys.focusNext(screen);
-                                            (void)keys.enterDown(screen, down);
-                                            keys.focusNext(screen);
-                                            const auto moved = keys.enterUp(screen, up);
+                                            keys.focus(screen, "mode", ms::LockBinding::unbound(screen));
+                                            keys.focusNext(screen, ms::LockBinding::unbound(screen));
+                                            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
+                                            keys.focusNext(screen, ms::LockBinding::unbound(screen));
+                                            const auto moved = keys.enterUp(screen, up, ms::LockBinding::unbound(screen));
                                             checks.expect(moved && !*moved, "moving to another option withdraws the arm");
                                         });
                                     }};

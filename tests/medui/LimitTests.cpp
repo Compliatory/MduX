@@ -45,7 +45,7 @@ const ms::ScreenPackage screen{
 constexpr std::array<ms::LimitSlot, 1> inForce{ms::LimitSlot{.nodeId = "pressure", .low = 80, .high = 160}};
 
 [[nodiscard]] ms::LimitContext at(std::uint64_t nowMs, std::span<const ms::LimitSlot> values = inForce) {
-    return {.screen = "limits", .nowMs = nowMs, .locale = "en-US", .values = values};
+    return {.lockout = ms::Lockout::NoLock, .screen = "limits", .nowMs = nowMs, .locale = "en-US", .values = values};
 }
 
 /// A press on a track, resolved to `value`, or on an answer.
@@ -77,6 +77,27 @@ constexpr std::array<ms::LimitSlot, 1> inForce{ms::LimitSlot{.nodeId = "pressure
     static_cast<void>(entry.keyUp(screen, "pressure", part, at(nowMs, values)));
     return entry;
 }
+
+const mdux::spec::Register limitLocked{"A locked context starts no limit edit", "evidence-unit", [] {
+                                           return speclab::Test("medui-limit-locked")
+                                               .Given("a locked screen", [] {})
+                                               .When("a limit is edited by pointer and by key", [] {})
+                                               .Then("nothing starts",
+                                                     [] {
+                                                         mdux::spec::Checks checks;
+                                                         ms::LimitContext   locked = at(1000);
+                                                         locked.lockout            = ms::Lockout::Locked;
+                                                         ms::LimitEntry pointer;
+                                                         pointer.pointerDown(screen, on(ms::LimitPart::Low, 90), locked);
+                                                         static_cast<void>(pointer.pointerUp(screen, on(ms::LimitPart::Low, 90), locked));
+                                                         ms::LimitEntry keys;
+                                                         keys.keyDown(screen, "pressure", 0, locked);
+                                                         static_cast<void>(keys.keyUp(screen, "pressure", 0, locked));
+                                                         checks.expect(!pointer.view().editing && !keys.view().editing, "idle");
+                                                         checks.raise();
+                                                     })
+                                               .Execute();
+                                       }};
 
 const mdux::spec::Register limitBindings{
     "Inverted, equal, off-grid and out-of-range pairs are refused and never clamped",
@@ -482,7 +503,7 @@ const mdux::spec::Register limitPresses{
                       mdux::spec::Checks checks;
                       for (const std::size_t part : {std::size_t{0}, std::size_t{1}, std::size_t{2}, std::size_t{3}}) {
                           const ms::NodeRect box   = ms::controlPressArea(nodes[0], part);
-                          const auto         press = ms::resolvePress(screen, box.x + box.width / 2, box.y + box.height / 2);
+                          const auto         press = ms::resolvePress(screen, box.x + box.width / 2, box.y + box.height / 2, ms::LockBinding::unbound(screen));
                           checks.expect(press && *press && (*press)->limit && (*press)->limit->part == static_cast<ms::LimitPart>(part)
                                             && (*press)->source.empty() && !(*press)->value && !(*press)->event,
                                         std::format("part {}", part));

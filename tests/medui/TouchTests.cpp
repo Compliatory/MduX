@@ -301,7 +301,7 @@ const mdux::spec::Register touchTargetsCoverEveryPress{
                         std::size_t outside = 0;
                         for (std::int32_t y = 0; y < screen.surfaceHeight; ++y) {
                             for (std::int32_t x = 0; x < screen.surfaceWidth; ++x) {
-                                const auto press = ms::resolvePress(screen, x, y, *selections);
+                                const auto press = ms::resolvePress(screen, x, y, ms::LockBinding::unbound(screen), *selections);
                                 if (!press.has_value() || !press->has_value()) {
                                     continue;
                                 }

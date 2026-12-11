@@ -463,7 +463,8 @@ same shape of banner (`MDUX-X062`). The host binds a `PatientSlot`: name, identi
 (`MDUX-X066`). Give it its own space: one per screen and nothing over it (`MDUX-X063`). In a product it goes on the
 frame or on the only screen (`MDUX-X064`). A slide has no keyboard path (`MDUX-X065`). While locked nothing answers,
 a `CriticalButton` included. The host holds the state (`LockBinding`), unbound meaning locked, passes every event to
-`LockGate` first and passes the binding to everything that takes input and to `render()`. The committed examples are
+`LockGate` first and passes the binding of the package that holds the lock to everything that takes input, whichever
+package that call is given, and to `render()`. No input call defaults it; without a lock, `LockBinding::unbound()`. The committed examples are
 `recipes/screen/lock-panel/` and `recipes/screen/lock-cleaning-panel/`.
 
 ## Tables and lists (local extensions, ADR-047)

@@ -111,7 +111,7 @@ public:
                 }
             }
         }
-        keyboard_.enter(screen, disabled_, selectionBinding(), tableBinding(), pageBinding(), lockBinding());  // the screen's initial focus, or none
+        keyboard_.enter(screen, lockBinding(), disabled_, selectionBinding(), tableBinding(), pageBinding());  // the screen's initial focus, or none
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -613,7 +613,8 @@ public:
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
                 const auto             tables = tableBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView(), dateBinding(), motion(), pageBinding(), lockBinding());
+                const auto             press =
+                    ms::resolvePress(*screen_, pointer->x, pointer->y, lockBinding(), views, tables, keyboardView(), dateBinding(), motion(), pageBinding());
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
@@ -624,7 +625,7 @@ public:
                     if (hit && ((*press)->confirm.has_value() || (*press)->quantity.has_value() || (*press)->limit.has_value()) && disabled(node)) {
                         outcome.withheld = node;
                     }
-                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView(), pageBinding(), lockBinding());
+                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, lockBinding(), {}, views, keyboardView(), pageBinding());
                     // A repeating control activates at the press and is never also activated on release.
                     if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
                         latch_.cancel();
@@ -713,7 +714,7 @@ public:
                 }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, disabled_, views, tableBinding(), motion(), pageBinding(), lockBinding()));
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, lockBinding(), disabled_, views, tableBinding(), motion(), pageBinding()));
                         // The system's repeat of a held key neither restarts a hold nor presses again.
                         if (!key->repeat) {
                             confirm_.keyDown(*screen_, key->modified ? std::string_view{} : keyboard_.armed(), confirmContext(), nowMs, disabled_);
@@ -726,7 +727,15 @@ public:
                         }
                     } else {
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
-                        const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{}, pageBinding(), lockBinding());
+                        const auto action    = keyboard_.enterUp(*screen_,
+                                                              *key,
+                                                              lockBinding(),
+                                                              disabled_,
+                                                              views,
+                                                              tableBinding(),
+                                                              motion(),
+                                                              ranges ? *ranges : ms::RangeBinding{},
+                                                              pageBinding());
                         const bool committed = action && action->has_value() && !key->modified;
                         perform(confirm_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
                         perform(quantity_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, quantityContext(), disabled_), outcome);
@@ -742,34 +751,35 @@ public:
                     }
                 } else if (down && (key->key == ms::KeyCode::FocusGroupNext || key->key == ms::KeyCode::FocusGroupPrev)) {
                     if (key->key == ms::KeyCode::FocusGroupNext) {
-                        keyboard_.focusNextGroup(*screen_, disabled_, views, tableBinding(), pageBinding(), lockBinding());
+                        keyboard_.focusNextGroup(*screen_, lockBinding(), disabled_, views, tableBinding(), pageBinding());
                     } else {
-                        keyboard_.focusPreviousGroup(*screen_, disabled_, views, tableBinding(), pageBinding(), lockBinding());
+                        keyboard_.focusPreviousGroup(*screen_, lockBinding(), disabled_, views, tableBinding(), pageBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Back) {
                     // Back leaves what is engaged or open; going back a screen is the product host's.
                     if (!keyboard_.leave()) {
-                        if (const auto action = keyboard_.escape(*screen_, *key, views, motion(), pageBinding(), lockBinding()); action && action->has_value()) {
+                        if (const auto action = keyboard_.escape(*screen_, *key, views, lockBinding(), motion(), pageBinding());
+                            action && action->has_value()) {
                             activate(**action, outcome);
                         }
                     }
                 } else if (key->key == ms::KeyCode::DirectionUp || key->key == ms::KeyCode::DirectionDown || key->key == ms::KeyCode::DirectionLeft
                            || key->key == ms::KeyCode::DirectionRight || key->key == ms::KeyCode::CaretLeft || key->key == ms::KeyCode::CaretRight) {
-                    keyboard_.move(*screen_, *key, disabled_, views, tableBinding(), motion(), pageBinding(), lockBinding());
+                    keyboard_.move(*screen_, *key, lockBinding(), disabled_, views, tableBinding(), motion(), pageBinding());
                     latch_.cancel();
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
-                        keyboard_.focusNext(*screen_, disabled_, views, tableBinding(), pageBinding(), lockBinding());
+                        keyboard_.focusNext(*screen_, lockBinding(), disabled_, views, tableBinding(), pageBinding());
                     } else {
-                        keyboard_.focusPrevious(*screen_, disabled_, views, tableBinding(), pageBinding(), lockBinding());
+                        keyboard_.focusPrevious(*screen_, lockBinding(), disabled_, views, tableBinding(), pageBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
                     if (keyboard_.leave()) {
                         continue;  // the staged value is dropped and the focus stays
                     }
-                    if (const auto action = keyboard_.escape(*screen_, *key, views, motion(), pageBinding(), lockBinding()); action && action->has_value()) {
+                    if (const auto action = keyboard_.escape(*screen_, *key, views, lockBinding(), motion(), pageBinding()); action && action->has_value()) {
                         activate(**action, outcome);
                     } else {
                         keyboard_.blur();
@@ -778,7 +788,7 @@ public:
             } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&*event)) {
                 // An encoder steps the limit being edited, and otherwise moves the focus.
                 if (!limit_.rotate(*screen_, keyboard_.focused(), keyboard_.focusedOption(), *turn, limitContext(), disabled_)) {
-                    keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion(), pageBinding(), lockBinding());
+                    keyboard_.rotate(*screen_, *turn, lockBinding(), disabled_, selectionBinding(), tableBinding(), motion(), pageBinding());
                 }
                 latch_.cancel();
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
@@ -787,7 +797,7 @@ public:
                     field.editor->focus(*focus);
                 }
                 if (focus->kind == ms::FocusKind::Enter) {
-                    keyboard_.focus(*screen_, focus->nodeId, disabled_, selectionBinding(), tableBinding(), pageBinding(), lockBinding());
+                    keyboard_.focus(*screen_, focus->nodeId, lockBinding(), disabled_, selectionBinding(), tableBinding(), pageBinding());
                 } else {
                     latch_.cancel();
                     held_.cancel();
@@ -805,10 +815,19 @@ public:
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView(), dateBinding(), motion(), pageBinding(), lockBinding());
+            const auto under = ms::resolvePress(*screen_,
+                                                at_.x,
+                                                at_.y,
+                                                lockBinding(),
+                                                selectionBinding(),
+                                                tableBinding(),
+                                                keyboardView(),
+                                                dateBinding(),
+                                                motion(),
+                                                pageBinding());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
-        if (const auto due = held_.advance(nowMs, {}, ms::lockout(*screen_, lockBinding())); due.has_value()) {
+        if (const auto due = held_.advance(nowMs, ms::lockout(*screen_, lockBinding())); due.has_value()) {
             activate(*due, outcome);
         }
         quantity_.observe(*screen_, quantityContext(), disabled_);
@@ -1135,7 +1154,7 @@ private:
         confirm_.cancel();  // a page change ends whatever was being confirmed
         quantity_.cancel();
         limit_.cancel();
-        keyboard_.revalidate(*screen_, disabled_, selectionBinding(), tableBinding(), pageBinding(), lockBinding());
+        keyboard_.revalidate(*screen_, lockBinding(), disabled_, selectionBinding(), tableBinding(), pageBinding());
     }
 
     [[nodiscard]] mdux::medui::PageBinding pageBinding() const noexcept {
@@ -1389,14 +1408,14 @@ private:
     }
 
     [[nodiscard]] mdux::medui::QuantityContext quantityContext() const noexcept {
-        return {.screen = screen_->id,
-                .layer  = {},
-                .moving = mdux::medui::motionRunning(*screen_, motion()),
-                .nowMs  = nowMs_,
-                .locale = locale_,
-                .format = format_,
-                .values = quantities_,
-                .lockout = mdux::medui::lockout(*screen_, lockBinding())};
+        return {.lockout = mdux::medui::lockout(*screen_, lockBinding()),
+                .screen  = screen_->id,
+                .layer   = {},
+                .moving  = mdux::medui::motionRunning(*screen_, motion()),
+                .nowMs   = nowMs_,
+                .locale  = locale_,
+                .format  = format_,
+                .values  = quantities_};
     }
 
     /// The quantity the keyboard focus is on, empty for none.
@@ -1406,13 +1425,13 @@ private:
     }
 
     [[nodiscard]] mdux::medui::LimitContext limitContext() const noexcept {
-        return {.screen = screen_->id,
-                .layer  = {},
-                .moving = mdux::medui::motionRunning(*screen_, motion()),
-                .nowMs  = nowMs_,
-                .locale = locale_,
-                .values = limits_,
-                .lockout = mdux::medui::lockout(*screen_, lockBinding())};
+        return {.lockout = mdux::medui::lockout(*screen_, lockBinding()),
+                .screen  = screen_->id,
+                .layer   = {},
+                .moving  = mdux::medui::motionRunning(*screen_, motion()),
+                .nowMs   = nowMs_,
+                .locale  = locale_,
+                .values  = limits_};
     }
 
     /// Applies a confirmed alarm limit: the one place an edit changes a limit in force (#542). Only the limit the
@@ -1452,10 +1471,10 @@ private:
     }
 
     [[nodiscard]] mdux::medui::ConfirmContext confirmContext() const noexcept {
-        return {.screen  = screen_->id,
+        return {.lockout = mdux::medui::lockout(*screen_, lockBinding()),
+                .screen  = screen_->id,
                 .layer   = {},
-                .moving  = mdux::medui::motionRunning(*screen_, motion()),
-                .lockout = mdux::medui::lockout(*screen_, lockBinding())};
+                .moving  = mdux::medui::motionRunning(*screen_, motion())};
     }
 
     /// Performs a completed confirmation (#540): the one place a `ConfirmAction` does anything.

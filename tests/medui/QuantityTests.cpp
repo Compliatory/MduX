@@ -53,7 +53,7 @@ const ms::ScreenPackage screen{
 constexpr std::array<ms::QuantitySlot, 1> inForce{ms::QuantitySlot{.nodeId = "rate", .value = 100}};
 
 [[nodiscard]] ms::QuantityContext at(std::uint64_t nowMs) {
-    return {.screen = "quantity", .nowMs = nowMs, .locale = "en-US", .values = inForce};
+    return {.lockout = ms::Lockout::NoLock, .screen = "quantity", .nowMs = nowMs, .locale = "en-US", .values = inForce};
 }
 
 void type(ms::QuantityEntry& entry, std::u32string_view text, std::uint64_t nowMs = 0) {
@@ -78,6 +78,24 @@ void type(ms::QuantityEntry& entry, std::u32string_view text, std::uint64_t nowM
     entry.pointerDown(screen, part(ms::QuantityPart::Confirm), at(nowMs));
     return entry.pointerUp(screen, part(ms::QuantityPart::Confirm), at(nowMs + 20));
 }
+
+const mdux::spec::Register quantityLocked{"A locked context starts no quantity entry", "evidence-unit", [] {
+                                              return speclab::Test("medui-quantity-locked")
+                                                  .Given("a locked screen", [] {})
+                                                  .When("a digit is typed", [] {})
+                                                  .Then("nothing starts",
+                                                        [] {
+                                                            mdux::spec::Checks  checks;
+                                                            ms::QuantityContext locked = at(0);
+                                                            locked.lockout             = ms::Lockout::Locked;
+                                                            ms::QuantityEntry entry;
+                                                            entry.type(screen, "rate", U'1', locked);
+                                                            entry.keyDown(screen, "rate", locked);
+                                                            checks.expect(entry.view().stage == ms::QuantityStage::Idle && entry.view().length == 0, "idle");
+                                                            checks.raise();
+                                                        })
+                                                  .Execute();
+                                          }};
 
 const mdux::spec::Register quantityCommits{
     "A quantity reaches the host once, only after its read-back is confirmed",

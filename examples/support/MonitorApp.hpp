@@ -322,12 +322,12 @@ struct MonitorUpdateOutcome {
                             state.keyboard.cancel();
                             return;
                         }
-                        const auto             press = ms::resolvePress(screen, value.x, value.y);
+                        const auto             press  = ms::resolvePress(screen, value.x, value.y, ms::LockBinding::unbound(screen));
                         const std::string_view node  = (press && press->has_value()) ? (*press)->nodeId : std::string_view{};
                         const std::uint32_t    option = (press && press->has_value()) ? (*press)->option : 0U;
                         if (value.kind == ms::PointerKind::Down) {
                             latch.arm(node, option);
-                            state.keyboard.pointerPressed(screen, value.x, value.y);
+                            state.keyboard.pointerPressed(screen, value.x, value.y, ms::LockBinding::unbound(screen));
                             state.followFocus();
                         } else if (value.kind == ms::PointerKind::Up) {
                             state.keyboard.pointerReleased();
@@ -337,7 +337,7 @@ struct MonitorUpdateOutcome {
                         }
                     } else if constexpr (std::is_same_v<T, ms::FocusEvent>) {
                         if (value.kind == ms::FocusKind::Enter) {
-                            state.keyboard.focus(screen, value.nodeId);
+                            state.keyboard.focus(screen, value.nodeId, ms::LockBinding::unbound(screen));
                         } else if (value.nodeId.empty()) {  // the window itself lost focus
                             latch.cancel();
                             state.keyboard.blur();
@@ -348,10 +348,11 @@ struct MonitorUpdateOutcome {
                     } else if constexpr (std::is_same_v<T, ms::KeyEvent>) {
                         if (value.key == ms::KeyCode::Commit) {
                             if (value.kind == ms::KeyKind::Down) {
-                                if (const auto commit = state.keyboard.enterDown(screen, value)) {
+                                if (const auto commit = state.keyboard.enterDown(screen, value, ms::LockBinding::unbound(screen))) {
                                     outcome.commit = *commit;
                                 }
-                            } else if (const auto action = state.keyboard.enterUp(screen, value); action && action->has_value()) {
+                            } else if (const auto action = state.keyboard.enterUp(screen, value, ms::LockBinding::unbound(screen));
+                                       action && action->has_value()) {
                                 activate(**action);
                             }
                             return;
@@ -359,9 +360,9 @@ struct MonitorUpdateOutcome {
                         if (value.kind == ms::KeyKind::Down) {
                             if (value.key == ms::KeyCode::FocusNext || value.key == ms::KeyCode::FocusPrev) {
                                 if (value.key == ms::KeyCode::FocusNext) {
-                                    state.keyboard.focusNext(screen);
+                                    state.keyboard.focusNext(screen, ms::LockBinding::unbound(screen));
                                 } else {
-                                    state.keyboard.focusPrevious(screen);
+                                    state.keyboard.focusPrevious(screen, ms::LockBinding::unbound(screen));
                                 }
                                 latch.cancel();  // traversal withdraws the arm whichever input made it (I06, K02)
                                 state.followFocus();

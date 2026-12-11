@@ -31,8 +31,10 @@ because the history is unavailable.
   `SlideToUnlock`). While locked nothing resolves, a `CriticalButton` included; alarms stay drawn and uncovered.
 - The host holds the state: `LockBinding`, and `mdux.medui.lock`'s `LockGate`, which is given every input event first
   and returns an `UnlockRequest`. A screen with a lock and nothing saying it is open is locked.
-- `render()`, `resolvePress()`, `resolveProductPress()`, every `KeyboardOperator` call, `HeldRepeat::advance()` and
-  the confirm, quantity and limit contexts take the lock.
+- Breaking: `resolvePress()`, `resolveProductPress()`, every `KeyboardOperator` call that takes a screen,
+  `HeldRepeat::advance()` and the confirm, quantity and limit contexts require the lock, with no default; a host with
+  none passes `LockBinding::unbound(screen)` or `Lockout::NoLock`. The binding or lockout now precedes the optional
+  parameters. `render()` takes it as an optional last-but-one argument.
 - New diagnostics `MDUX-X063` to `MDUX-X066`; committed screens `lock-panel` and `lock-cleaning-panel` with scenarios.
 - The gallery's text and font packages are re-baked for the new words, and every artifact over them with them.
 

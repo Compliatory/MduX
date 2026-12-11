@@ -26,6 +26,7 @@ the locked state, whether a critical control stays operable, what stays visible,
 |---|---|
 | A wipe changes a setting | While locked no press, key, encoder turn, text or focus event reaches a control. |
 | A host forgets to bind the lock | A screen with a `ScreenLock` and nothing saying it is open is locked. |
+| A host forgets the lock on a screen beneath a frame that holds it | No input call has a default lock, so leaving it out does not compile; a binding of the frame with no slot is engaged for every package it is passed with. |
 | A locked screen taken to be unresponsive | The lock draws its state word, a symbol and the gesture area. |
 | A cloth or arm resting on the glass unlocks | A hold unlocks only on release, inside a window that closes. |
 | Several contacts unlock | A second contact ends the attempt for both. |
@@ -49,7 +50,12 @@ the locked state, whether a critical control stays operable, what stays visible,
    `resolveProductPress()`, every `KeyboardOperator` call, `HeldRepeat`, `ConfirmGate`, `QuantityEntry`,
    `LimitEntry`), and `LockGate` takes the events themselves.
 3. **The host holds the state.** `LockBinding` carries `locked` per node; it is true unless the host says otherwise,
-   and a screen with a lock and no binding is locked. The component never locks and never unlocks: `LockGate` returns
+   and a screen with a lock and no binding is locked. Silence is never "open": a binding built with no slot for a
+   package that holds a lock, and a default-constructed one, are engaged for every package they are passed with.
+   Which packages are shown together is the host's knowledge, so the library cannot infer a frame's lock from its
+   child: no input call and no gesture context has a default lock. A host passes the binding of the package that holds
+   the lock to every call, and says `LockBinding::unbound()` where there is none. `render()` keeps a default, since it
+   takes no input and a screen with a lock then draws locked. The component never locks and never unlocks: `LockGate` returns
    an `UnlockRequest` with the node, its `source` and `requirement`, and the host decides. A timeout or a transport
    sensor that locks is the host's. A host that engages the lock cancels what it holds (`releaseHeld()` in the
    reference host); the gates are also told through their contexts.

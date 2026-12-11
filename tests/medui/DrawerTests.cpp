@@ -41,7 +41,8 @@ const ms::ScreenPackage drawerScreen{.id = "drawers", .surfaceWidth = 500, .surf
 constexpr std::array<ms::PageSlot, 1> openSlots{ms::PageSlot{.nodeId = "drawer", .page = 0}};
 
 [[nodiscard]] std::optional<ms::PressAction> pressAt(ms::NodeRect area, const ms::PageBinding& pages) {
-    const auto press = ms::resolvePress(drawerScreen, area.x + area.width / 2, area.y + area.height / 2, {}, {}, {}, {}, {}, pages);
+    const auto press =
+        ms::resolvePress(drawerScreen, area.x + area.width / 2, area.y + area.height / 2, ms::LockBinding::unbound(drawerScreen), {}, {}, {}, {}, {}, pages);
     return press.has_value() ? *press : std::nullopt;
 }
 
@@ -94,16 +95,22 @@ const mdux::spec::Register drawerKeys{
                       ms::KeyboardOperator  keyboard;
                       std::vector<std::string_view> reached;
                       for (int step = 0; step < 4; ++step) {
-                          keyboard.focusNext(drawerScreen, {}, {}, {}, open);
+                          keyboard.focusNext(drawerScreen, ms::LockBinding::unbound(drawerScreen), {}, {}, {}, open);
                           reached.push_back(keyboard.focused());
                       }
                       checks.expect(!std::ranges::contains(reached, "beneath"), "nothing beneath");
                       checks.expect(std::ranges::contains(reached, "inside") && std::ranges::contains(reached, "halt"), "its content and the critical control");
-                      const auto cancel = keyboard.escape(drawerScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {}, {}, open);
+                      const auto cancel = keyboard.escape(drawerScreen,
+                                                          {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel},
+                                                          {},
+                                                          ms::LockBinding::unbound(drawerScreen),
+                                                          {},
+                                                          open);
                       checks.expect(cancel.has_value() && cancel->has_value() && (*cancel)->nodeId == "drawer"
                                         && (*cancel)->command == ms::SelectionCommand::Cancel,
                                     "Cancel asks to close");
-                      const auto none = keyboard.escape(drawerScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {});
+                      const auto none =
+                          keyboard.escape(drawerScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {}, ms::LockBinding::unbound(drawerScreen));
                       checks.expect(none.has_value() && !none->has_value(), "nothing to cancel while closed");
                       checks.raise();
                   })

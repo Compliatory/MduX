@@ -1992,6 +1992,10 @@ const CompiledNode* lockNode(const ScreenPackage& screen) noexcept {
     return nullptr;
 }
 
+LockBinding LockBinding::unbound(const ScreenPackage& owner) noexcept {
+    return LockBinding{owner.id, {}, lockNode(owner) != nullptr};
+}
+
 bool suppressedByLock(const ScreenPackage& screen, const LockBinding& locks) noexcept {
     if (locks.engaged()) {
         return true;
@@ -2004,11 +2008,11 @@ Lockout lockout(const ScreenPackage& owner, const LockBinding& locks) noexcept {
     if (suppressedByLock(owner, locks)) {
         return Lockout::Locked;
     }
-    return lockNode(owner) != nullptr ? Lockout::Open : Lockout::Unstated;
+    return lockNode(owner) != nullptr ? Lockout::Open : Lockout::NoLock;
 }
 
 bool lockedOut(const ScreenPackage& owner, Lockout state) noexcept {
-    return state == Lockout::Locked || (state == Lockout::Unstated && lockNode(owner) != nullptr);
+    return state == Lockout::Locked || (state == Lockout::NoLock && lockNode(owner) != nullptr);
 }
 
 std::size_t lockScreenKey(std::string_view screenId) noexcept {
@@ -2027,7 +2031,7 @@ mdux::core::Result<LockBinding, ScreenError> LockBinding::create(const ScreenPac
             return mdux::core::err(ScreenError::UnknownLockNode);
         }
     }
-    return LockBinding{screen.id, slots};
+    return LockBinding{screen.id, slots, lockNode(screen) != nullptr};
 }
 
 std::string_view describe(ScreenError error) noexcept {
@@ -8274,17 +8278,16 @@ bool focusStopReachable(const ScreenPackage& screen, std::size_t index, std::siz
     });
 }
 
-mdux::core::Result<std::optional<PressAction>, ScreenError>
-resolvePress(const ScreenPackage&    screen,
-             std::int32_t            x,
-             std::int32_t            y,
-             const SelectionBinding& selections,
-             const TableBinding&     tables,
-             const KeyboardView&     keyboards,
-             const DateTimeBinding&  dates,
-             const MotionView&       motion,
-             const PageBinding&      pages,
-             const LockBinding&      locks) noexcept {
+mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const ScreenPackage&    screen,
+                                                                         std::int32_t            x,
+                                                                         std::int32_t            y,
+                                                                         const LockBinding&      locks,
+                                                                         const SelectionBinding& selections,
+                                                                         const TableBinding&     tables,
+                                                                         const KeyboardView&     keyboards,
+                                                                         const DateTimeBinding&  dates,
+                                                                         const MotionView&       motion,
+                                                                         const PageBinding&      pages) noexcept {
     // A locked screen takes no press, a `CriticalButton` included (#548, ADR-083).
     if (suppressedByLock(screen, locks)) {
         return std::optional<PressAction>{};
@@ -8652,50 +8655,85 @@ void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible inelig
     }
 }
 
-void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::focusNext(const ScreenPackage&    screen,
+                                 const LockBinding&      locks,
+                                 Ineligible              ineligible,
+                                 const SelectionBinding& selections,
+                                 const TableBinding&     tables,
+                                 const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
     traverse(screen, ineligible, selections, tables, pages, true);
 }
 
-void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::focusPrevious(const ScreenPackage&    screen,
+                                     const LockBinding&      locks,
+                                     Ineligible              ineligible,
+                                     const SelectionBinding& selections,
+                                     const TableBinding&     tables,
+                                     const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
     traverse(screen, ineligible, selections, tables, pages, false);
 }
 
-void KeyboardOperator::focusNextGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::focusNextGroup(const ScreenPackage&    screen,
+                                      const LockBinding&      locks,
+                                      Ineligible              ineligible,
+                                      const SelectionBinding& selections,
+                                      const TableBinding&     tables,
+                                      const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
     crossGroup(screen, ineligible, selections, tables, pages, true);
 }
 
-void KeyboardOperator::focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::focusPreviousGroup(const ScreenPackage&    screen,
+                                          const LockBinding&      locks,
+                                          Ineligible              ineligible,
+                                          const SelectionBinding& selections,
+                                          const TableBinding&     tables,
+                                          const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
     crossGroup(screen, ineligible, selections, tables, pages, false);
 }
 
-void KeyboardOperator::enter(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::enter(const ScreenPackage&    screen,
+                             const LockBinding&      locks,
+                             Ineligible              ineligible,
+                             const SelectionBinding& selections,
+                             const TableBinding&     tables,
+                             const PageBinding&      pages) noexcept {
     blur();
     if (!locked(screen, locks) && !screen.initialFocus.empty()) {
-        focus(screen, screen.initialFocus, ineligible, selections, tables, pages, locks);
+        focus(screen, screen.initialFocus, locks, ineligible, selections, tables, pages);
     }
 }
 
-void KeyboardOperator::openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible, const SelectionBinding& selections,
-                                 const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::openLayer(const ScreenPackage&    layer,
+                                 const ScreenPackage&    beneath,
+                                 const LockBinding&      locks,
+                                 Ineligible              ineligible,
+                                 const SelectionBinding& selections,
+                                 const TableBinding&     tables,
+                                 const PageBinding&      pages) noexcept {
     marked_       = onBeneath_ ? std::string_view{} : focused_;
     markedOption_ = option_;
     beneath_      = beneath;
-    enter(layer, ineligible, selections, tables, pages, locks);
+    enter(layer, locks, ineligible, selections, tables, pages);
 }
 
-void KeyboardOperator::closeLayer(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::closeLayer(const ScreenPackage&    screen,
+                                  const LockBinding&      locks,
+                                  Ineligible              ineligible,
+                                  const SelectionBinding& selections,
+                                  const TableBinding&     tables,
+                                  const PageBinding&      pages) noexcept {
     beneath_.reset();
     blur();
     if (locked(screen, locks)) {
@@ -8721,12 +8759,12 @@ void KeyboardOperator::step(bool increase) noexcept {
 
 void KeyboardOperator::move(const ScreenPackage&         screen,
                             const mdux::medui::KeyEvent& event,
+                            const LockBinding&           locks,
                             Ineligible                   ineligible,
                             const SelectionBinding&      selections,
                             const TableBinding&          tables,
                             const MotionView&            motion,
-                            const PageBinding&           pages,
-                            const LockBinding&           locks) noexcept {
+                            const PageBinding&           pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
@@ -8746,7 +8784,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
     armed_              = {};
     const bool forward  = towards == towardsDown || towards == towardsRight;
     const bool increase = towards == towardsUp || towards == towardsRight;
-    revalidate(screen, ineligible, selections, tables, pages, locks);  // an engaged slider no longer operable drops its stage
+    revalidate(screen, locks, ineligible, selections, tables, pages);  // an engaged slider no longer operable drops its stage
     if (!engaged_.empty()) {
         if (!event.repeat) {
             step(increase);
@@ -8826,12 +8864,12 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
 
 void KeyboardOperator::rotate(const ScreenPackage&            screen,
                               const mdux::medui::RotaryEvent& event,
+                              const LockBinding&              locks,
                               Ineligible                      ineligible,
                               const SelectionBinding&         selections,
                               const TableBinding&             tables,
                               const MotionView&               motion,
-                              const PageBinding&              pages,
-                              const LockBinding&              locks) noexcept {
+                              const PageBinding&              pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
@@ -8843,7 +8881,7 @@ void KeyboardOperator::rotate(const ScreenPackage&            screen,
     const auto         applied = static_cast<std::int32_t>(std::min<std::int64_t>(asked < 0 ? -asked : asked, detents_));
     detents_ -= applied;
     const bool forward = event.detents > 0;
-    revalidate(screen, ineligible, selections, tables, pages, locks);
+    revalidate(screen, locks, ineligible, selections, tables, pages);
     for (std::int32_t detent = 0; detent < applied; ++detent) {
         if (!engaged_.empty()) {
             if (event.kind == RotaryKind::Turn) {
@@ -8857,7 +8895,13 @@ void KeyboardOperator::rotate(const ScreenPackage&            screen,
     }
 }
 
-void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::focus(const ScreenPackage&    screen,
+                             std::string_view        nodeId,
+                             const LockBinding&      locks,
+                             Ineligible              ineligible,
+                             const SelectionBinding& selections,
+                             const TableBinding&     tables,
+                             const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
@@ -8884,11 +8928,11 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
 void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
                                       std::int32_t            x,
                                       std::int32_t            y,
+                                      const LockBinding&      locks,
                                       Ineligible              ineligible,
                                       const SelectionBinding& selections,
                                       const KeyboardView&     keyboards,
-                                      const PageBinding&      pages,
-                                      const LockBinding&      locks) noexcept {
+                                      const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
@@ -8921,7 +8965,12 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
     disengage();
 }
 
-void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, const LockBinding& locks) noexcept {
+void KeyboardOperator::revalidate(const ScreenPackage&    screen,
+                                  const LockBinding&      locks,
+                                  Ineligible              ineligible,
+                                  const SelectionBinding& selections,
+                                  const TableBinding&     tables,
+                                  const PageBinding&      pages) noexcept {
     if (locked(screen, locks)) {
         return;
     }
@@ -8934,12 +8983,12 @@ void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible inelig
 
 std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&         screen,
                                                           const mdux::medui::KeyEvent& event,
+                                                          const LockBinding&           locks,
                                                           Ineligible                   ineligible,
                                                           const SelectionBinding&      selections,
                                                           const TableBinding&          tables,
                                                           const MotionView&            motion,
-                                                          const PageBinding&           pages,
-                                                          const LockBinding&           locks) noexcept {
+                                                          const PageBinding&           pages) noexcept {
     if (locked(screen, locks)) {
         return std::nullopt;
     }
@@ -8950,7 +8999,7 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
         armed_ = {};
         return std::nullopt;
     }
-    revalidate(screen, ineligible, selections, tables, pages, locks);
+    revalidate(screen, locks, ineligible, selections, tables, pages);
     const ScreenPackage& package = owner(screen);
     const std::size_t    index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages);
     if (index == package.nodes.size()) {
@@ -8964,16 +9013,15 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
     return std::nullopt;
 }
 
-mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::enterUp(const ScreenPackage&         screen,
-                          const mdux::medui::KeyEvent& event,
-                          Ineligible                   ineligible,
-                          const SelectionBinding&      selections,
-                          const TableBinding&          tables,
-                          const MotionView&            motion,
-                          const RangeBinding&          ranges,
-                          const PageBinding&           pages,
-                          const LockBinding&           locks) noexcept {
+mdux::core::Result<std::optional<PressAction>, ScreenError> KeyboardOperator::enterUp(const ScreenPackage&         screen,
+                                                                                      const mdux::medui::KeyEvent& event,
+                                                                                      const LockBinding&           locks,
+                                                                                      Ineligible                   ineligible,
+                                                                                      const SelectionBinding&      selections,
+                                                                                      const TableBinding&          tables,
+                                                                                      const MotionView&            motion,
+                                                                                      const RangeBinding&          ranges,
+                                                                                      const PageBinding&           pages) noexcept {
     if (locked(screen, locks)) {
         return std::optional<PressAction>{};
     }
@@ -8992,7 +9040,7 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
         armed_ = {};
         return mdux::core::err(accepted.error());
     }
-    revalidate(screen, ineligible, selections, tables, pages, locks);
+    revalidate(screen, locks, ineligible, selections, tables, pages);
     const std::string_view armed = std::exchange(armed_, {});
     const ScreenPackage&   package = owner(screen);
     const std::size_t      index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages);
@@ -9044,13 +9092,12 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
     return std::optional<PressAction>{};
 }
 
-mdux::core::Result<std::optional<PressAction>, ScreenError>
-KeyboardOperator::escape(const ScreenPackage&         screen,
-                         const mdux::medui::KeyEvent& event,
-                         const SelectionBinding&      selections,
-                         const MotionView&            motion,
-                         const PageBinding&           pages,
-                         const LockBinding&           locks) noexcept {
+mdux::core::Result<std::optional<PressAction>, ScreenError> KeyboardOperator::escape(const ScreenPackage&         screen,
+                                                                                     const mdux::medui::KeyEvent& event,
+                                                                                     const SelectionBinding&      selections,
+                                                                                     const LockBinding&           locks,
+                                                                                     const MotionView&            motion,
+                                                                                     const PageBinding&           pages) noexcept {
     if (locked(screen, locks)) {
         return std::optional<PressAction>{};
     }

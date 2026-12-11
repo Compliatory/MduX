@@ -468,7 +468,7 @@ const mdux::spec::Register aPressResolvesToTheControlUnderIt{
                       mdux::spec::Checks checks;
 
                       const auto at = [&checks](std::int32_t x, std::int32_t y) -> std::optional<ms::PressAction> {
-                          const auto resolved = ms::resolvePress(controlScreen, x, y);
+                          const auto resolved = ms::resolvePress(controlScreen, x, y, ms::LockBinding::unbound(controlScreen));
                           checks.expect(resolved.has_value(), std::format("({}, {}) resolves rather than refusing", x, y));
                           return resolved.has_value() ? *resolved : std::optional<ms::PressAction>{};
                       };
@@ -518,7 +518,7 @@ const mdux::spec::Register aPressCarriesItsRequirementAndItsAction{
                   [] {
                       mdux::spec::Checks checks;
 
-                      const auto critical = ms::resolvePress(controlScreen, 50, 50);
+                      const auto critical = ms::resolvePress(controlScreen, 50, 50, ms::LockBinding::unbound(controlScreen));
                       checks.expect(critical.has_value() && critical->has_value(), "the critical press resolves");
                       if (critical.has_value() && critical->has_value()) {
                           const ms::PressAction& action = **critical;
@@ -530,7 +530,7 @@ const mdux::spec::Register aPressCarriesItsRequirementAndItsAction{
                           checks.expect(action.source.empty(), "a critical control has no product action name");
                       }
 
-                      const auto ordinary = ms::resolvePress(controlScreen, 50, 75);
+                      const auto ordinary = ms::resolvePress(controlScreen, 50, 75, ms::LockBinding::unbound(controlScreen));
                       checks.expect(ordinary.has_value() && ordinary->has_value(), "the ordinary press resolves");
                       if (ordinary.has_value() && ordinary->has_value()) {
                           const ms::PressAction& action = **ordinary;
@@ -543,7 +543,7 @@ const mdux::spec::Register aPressCarriesItsRequirementAndItsAction{
                       // is a legal screen rather than a refusal - the asymmetry with `CriticalButton`
                       // is the whole reason there are two components.
                       const HandBuilt anonymous{untraced};
-                      const auto      resolved = ms::resolvePress(anonymous.screen, 50, 50);
+                      const auto      resolved = ms::resolvePress(anonymous.screen, 50, 50, ms::LockBinding::unbound(anonymous.screen));
                       checks.expect(resolved.has_value() && resolved->has_value(), "a Button with no requirement still resolves");
                       if (resolved.has_value() && resolved->has_value()) {
                           checks.expect((*resolved)->requirement.empty(), "and reports an empty requirement rather than inventing one");
@@ -573,7 +573,7 @@ const mdux::spec::Register anUnimplementedEventRefusesThePress{
                         const HandBuilt built{
                             ms::CriticalButtonSpec{.requirement = "REQ-BT-001", .labelKey = "STR-HALT", .colorToken = "Theme.Colors.Fault", .onPress = event}
                         };
-                        const auto resolved = ms::resolvePress(built.screen, 50, 50);
+                        const auto resolved = ms::resolvePress(built.screen, 50, 50, ms::LockBinding::unbound(built.screen));
                         checks.expect(!resolved.has_value(), "the press is refused rather than resolved");
                         if (!resolved.has_value()) {
                             checks.expect(resolved.error() == ms::ScreenError::UnimplementedEvent,
@@ -584,7 +584,8 @@ const mdux::spec::Register anUnimplementedEventRefusesThePress{
                     // The other half of the claim: the same control with a member of the set
                     // resolves, so the scenario cannot pass because critical presses never do.
                     const HandBuilt ok{halt};
-                    checks.expect(ms::resolvePress(ok.screen, 50, 50).has_value(), "and a control naming TriggerHalt resolves");
+                    checks.expect(ms::resolvePress(ok.screen, 50, 50, ms::LockBinding::unbound(ok.screen)).has_value(),
+                                  "and a control naming TriggerHalt resolves");
                     checks.raise();
                 })
             .Execute();
@@ -605,7 +606,7 @@ const mdux::spec::Register anUntracedCriticalControlRefusesThePress{
                                                  .colorToken  = "Theme.Colors.Fault",
                                                  .onPress     = ms::SystemEvent::TriggerHalt}
                       };
-                      const auto resolved = ms::resolvePress(built.screen, 50, 50);
+                      const auto resolved = ms::resolvePress(built.screen, 50, 50, ms::LockBinding::unbound(built.screen));
 
                       mdux::spec::Checks checks;
                       checks.expect(!resolved.has_value(), "an action nothing traces is not one this module hands to a host");
@@ -629,7 +630,7 @@ const mdux::spec::Register aPressResolvesToWhatTheOperatorCanSee{
                   [] {
                       mdux::spec::Checks checks;
 
-                      const auto stacked = ms::resolvePress(stackedScreen, 50, 50);
+                      const auto stacked = ms::resolvePress(stackedScreen, 50, 50, ms::LockBinding::unbound(stackedScreen));
                       checks.expect(stacked.has_value() && stacked->has_value(), "the shared rectangle resolves to a control");
                       if (stacked.has_value() && stacked->has_value()) {
                           // The rule an operator's eyes already apply: they press what they can see.
@@ -638,13 +639,13 @@ const mdux::spec::Register aPressResolvesToWhatTheOperatorCanSee{
 
                       // A `Row`'s synthetic background is emitted *before* its children, so it never
                       // absorbs a press meant for one of them.
-                      const auto beneath = ms::resolvePress(underScreen, 50, 50);
+                      const auto beneath = ms::resolvePress(underScreen, 50, 50, ms::LockBinding::unbound(underScreen));
                       checks.expect(beneath.has_value() && beneath->has_value() && (*beneath)->nodeId == "halt",
                                     "a panel written before a control does not shadow it");
 
                       // A panel written after one does, and that is the intended answer: resolving
                       // through it would fire a control the frame does not show.
-                      const auto covered = ms::resolvePress(overScreen, 50, 50);
+                      const auto covered = ms::resolvePress(overScreen, 50, 50, ms::LockBinding::unbound(overScreen));
                       checks.expect(covered.has_value() && !covered->has_value(), "a node covering a control absorbs the press instead of passing it through");
                       checks.raise();
                   })
