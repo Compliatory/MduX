@@ -16,6 +16,7 @@ import mdux.evidence.digest;
 import mdux.evidence.report;
 import mdux.medui.confirm;
 import mdux.medui.input;
+import mdux.medui.lock;
 import mdux.medui.navigation;
 import mdux.medui.schema;
 import mdux.medui.screen;
@@ -292,6 +293,69 @@ const mdux::spec::Register failsClosed{
                       ms::ConfirmGate confirm;
                       confirm.keyDown(service, "halt", {.lockout = ms::lockout(service, ms::LockBinding::unbound(service)), .screen = service.id}, 0);
                       checks.expect(confirm.view().phase == ms::ConfirmPhase::Idle, "no confirmation starts without a role");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+// A role variant that also holds a ScreenLock: a role not stated is not an engaged lock (#550). The gate takes the input
+// and ends what it holds, but never begins or finishes an unlock gesture, even where the lock's own slot is open.
+constexpr ms::NodeRect lockArea{.x = 0, .y = 80, .width = 320, .height = 160};
+constexpr std::array<ms::CompiledNode, 2> lockedNodes{
+    apply,
+    ms::CompiledNode{.id      = "guard",
+                     .bounds  = lockArea,
+                     .payload = ms::ScreenLockSpec{.requirement = "SRS-LK", .source = "ui.lock", .labelKey = "STR-A", .mode = ms::LockMode::Lock,
+                                                   .unlock = ms::UnlockGesture::HoldToUnlock, .holdMs = 2000}}};
+const ms::ScreenPackage guarded = [] {
+    ms::ScreenPackage package = variant("guarded-service", "service", lockedNodes);
+    package.surfaceHeight     = 240;
+    return package;
+}();
+
+const mdux::spec::Register lockGate{
+    "A role not stated is taken whole by the lock gate: no unlock gesture begins or ends under it, open lock or not",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-role-lock-gate")
+            .Given("a role variant holding a ScreenLock", [] {})
+            .When("a hold is made as no role, as another role, as its own, and the role changes under it", [] {})
+            .Then("it unlocks only when its own role is stated throughout",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const ms::LockContext here{.screen = guarded.id, .locale = "en-US"};
+                      const ms::NodeRect    handle = ms::lockControlArea(lockArea);
+                      const auto            at     = ms::PointerEvent{.kind = ms::PointerKind::Down, .x = static_cast<mdux::core::Px>(handle.x + handle.width / 2),
+                                                                     .y = static_cast<mdux::core::Px>(handle.y + handle.height / 2)};
+                      auto                  upAt   = at;
+                      upAt.kind                    = ms::PointerKind::Up;
+                      const auto binding = [&](bool locked, std::string_view stated) {
+                          const std::array<ms::LockSlot, 1> slots{{{.nodeId = "guard", .locked = locked}}};
+                          auto                              made = ms::LockBinding::create(guarded, slots).value();
+                          return stated.empty() ? made : made.operatingAs(stated);
+                      };
+                      // A complete hold at `from`; the roles stated at the press, the advance and the release.
+                      const auto hold = [&](bool locked, std::string_view atPress, std::string_view atAdvance, std::string_view atRelease) {
+                          ms::LockGate gate;
+                          static_cast<void>(gate.take(at, guarded, binding(locked, atPress), here, 1000));
+                          gate.advance(guarded, binding(locked, atAdvance), here, 3000);
+                          const auto released = gate.take(upAt, guarded, binding(locked, atRelease), here, 3010);
+                          return released.unlock.has_value();
+                      };
+                      checks.expect(hold(true, "service", "service", "service"), "its own role, locked, unlocks");
+                      for (const bool locked : {true, false}) {
+                          checks.expect(!hold(locked, "", "", ""), std::format("no role stated asks nothing (locked {})", locked));
+                          checks.expect(!hold(locked, "clinician", "clinician", "clinician"), std::format("another role asks nothing (locked {})", locked));
+                      }
+                      checks.expect(!hold(true, "service", "service", ""), "a role that goes before the release ends the hold");
+                      checks.expect(!hold(true, "service", "clinician", "service"), "a role that wavers at the advance ends the hold");
+                      checks.expect(!hold(true, "", "service", "service"), "a press made with no role does not become a hold when the role arrives");
+                      // What the gate takes is the whole of it.
+                      ms::LockGate gate;
+                      const auto   taken = gate.take(at, guarded, binding(false, ""), here, 0);
+                      checks.expect(taken.taken && !taken.unlock.has_value(), "an open lock with no role still takes the press");
+                      const auto freed = gate.take(upAt, guarded, binding(false, ""), here, 20);
+                      checks.expect(freed.taken && !freed.unlock.has_value(), "and its release");
                       checks.raise();
                   })
             .Execute();

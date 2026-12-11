@@ -28,6 +28,7 @@ the space a gated control leaves.
 | The host states another role or a near spelling | Compared whole and exactly with the package's role; a mismatch is the same refusal. |
 | The role changes between press and release | The role is part of the lockout each gate is told, so a changed role cancels what is held; the operator drops its focus and any staged value when the stated role differs from the last call's. |
 | Two variants are mixed up | A package id ends in `-<role>`, so a gate that compares screen ids cancels on a change; `roleVariant()` selects nothing for duplicated roles, differing role sets or a non-variant member. |
+| A role not stated unlocks a screen lock | `LockGate` treats a refused role as taken input, not as an engaged lock: it consumes every event and ends any attempt, begins none and yields no `UnlockRequest`, whether the lock's own slot is open or not. |
 | A role cannot reach a safety control | `CriticalButton`, `ConfirmAction`, alarms, banners, `ScreenLock` and containers cannot be gated (`MDUX-X074`), nor can a `@safety_critical` node or the screen's initial focus. |
 | A control only a gated button opens | A product of one role compiles its navigation graph from that role's variants; a screen that becomes unreachable is refused. |
 | A malformed package overflows or doubles | `validate()` refuses an unknown or repeated name, a role outside the set, an id not ending in the role, a gate missing the active role's bit or naming a role beyond the set. |

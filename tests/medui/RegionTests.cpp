@@ -94,7 +94,14 @@ struct Fixture {
 
     /// `variant` changes how the middle region's name is written: "blank" draws nothing, "missing" is not in the
     /// package, "long" is wider than the band under the picture.
-    explicit Fixture(std::string_view id = "body", std::string_view variant = {}) {
+    std::string                                 screenId = "regions";
+    static constexpr std::array<std::string_view, 2> roleNames{"clinician", "service"};
+
+    /// A non-empty `role` makes the screen that role's variant (#550): its id ends in `-role`.
+    explicit Fixture(std::string_view id = "body", std::string_view variant = {}, std::string_view role = {}) {
+        if (!role.empty()) {
+            screenId = "regions-" + std::string{role};
+        }
         words.header.id         = "region-text";
         words.header.kind       = std::string{mdux::text::packageKind};
         words.atlasId           = font.id;
@@ -140,7 +147,7 @@ struct Fixture {
                         .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{json})),
                         .width         = imageWidth,
                         .height        = imageHeight};
-        screen       = {.id                    = "regions",
+        screen       = {.id                    = screenId,
                         .schemaVersion         = mdux::evidence::kSchemaVersion,
                         .surfaceWidth          = 400,
                         .surfaceHeight         = 200,
@@ -148,6 +155,10 @@ struct Fixture {
                         .approvedImagePackages = approvals,
                         .nodes                 = nodes,
                         .budget                = budget};
+        if (!role.empty()) {
+            screen.roles = roleNames;
+            screen.role  = role == "service" ? roleNames[1] : roleNames[0];
+        }
         const auto made = ms::ImageBinding::create(screen, image, std::as_bytes(std::span{json}), pixels);
         Assertions::require(made.has_value(), "the fixture image did not bind");
         binding         = *made;
@@ -574,6 +585,62 @@ struct Drawn {
     const float top = static_cast<float>(nodeArea.y + imageHeight);
     return static_cast<std::size_t>(std::ranges::count_if(frame.vertices, [&](const mdux::draw::UiVertex& vertex) { return vertex.y >= top; }));
 }
+
+/// `fixture`'s screen drawn with a selection while the host states `stated` as its role ("" for none).
+[[nodiscard]] Drawn frameAs(const Fixture& fixture, const ms::TextBinding& text, std::string_view stated) {
+    Recorded                            own;
+    auto                                list = own.list();
+    const std::array<ms::ChoiceSlot, 1> chosen{{{.nodeId = "site", .value = 1U}}};
+    const auto                          choice = ms::ChoiceBinding::create(fixture.screen, chosen);
+    Assertions::require(choice.has_value(), "the selection did not bind");
+    const ms::LockBinding locks = stated.empty() ? ms::LockBinding::unbound(fixture.screen) : ms::LockBinding::unbound(fixture.screen).operatingAs(stated);
+    Drawn                 result;
+    const auto            frame = ms::render(fixture.screen, list, text, fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks);
+    result.ok = frame.has_value();
+    if (frame.has_value()) {
+        result.stats = *frame;
+    } else {
+        result.error = frame.error();
+    }
+    result.vertices.assign(list.vertices().begin(), list.vertices().end());
+    return result;
+}
+
+const mdux::spec::Register regionRoles{
+    "A role variant holding a RegionSelector is refused first for a role not stated, and keeps its region refusals under its own",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-roles")
+            .Given("the region screen compiled for the service role", [] {})
+            .When("it is drawn and pressed as no role, another role and its own", [] {})
+            .Then("only its own role draws or resolves, and the region refusals still apply there",
+                  [] {
+                      const Fixture      fixture{"body", {}, "service"};
+                      mdux::spec::Checks checks;
+                      const auto         own = frameAs(fixture, fixture.text, "service");
+                      checks.expect(own.ok && !own.vertices.empty(), "its own role draws the named selection");
+                      for (const std::string_view stated : {"", "clinician", "Service"}) {
+                          const auto refused = frameAs(fixture, fixture.text, stated);
+                          checks.expect(!refused.ok && refused.error == ms::ScreenError::RoleNotStated && refused.vertices.empty(),
+                                        std::format("'{}' is refused with nothing left drawn", stated));
+                          const auto none = frameAs(fixture, {}, stated);
+                          checks.expect(!none.ok && none.error == ms::ScreenError::RoleNotStated,
+                                        std::format("'{}' with no text is the role's refusal, not the region's", stated));
+                      }
+                      const auto unnamed = frameAs(fixture, {}, "service");
+                      checks.expect(!unnamed.ok && unnamed.error == ms::ScreenError::RegionTextUnbound && unnamed.vertices.empty(),
+                                    "under its own role a selection with no text is still refused");
+                      const auto point = [&](std::string_view stated) {
+                          const ms::LockBinding locks = stated.empty() ? ms::LockBinding::unbound(fixture.screen) : ms::LockBinding::unbound(fixture.screen).operatingAs(stated);
+                          const auto            resolved = ms::resolvePress(fixture.screen, nodeArea.x + 59, nodeArea.y + 30, locks, {}, {}, {}, {}, {}, {}, fixture.binding);
+                          return resolved.has_value() && resolved->has_value();
+                      };
+                      checks.expect(point("service") && !point("") && !point("clinician"), "a press resolves only for the role the screen was compiled for");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register regionStates{
     "A RegionSelector is drawn, or refused, for each state of what it needs, and a selection is never drawn unnamed",
