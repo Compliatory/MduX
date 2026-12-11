@@ -331,6 +331,12 @@ new **patient-banner-missing** diagnostic (safety capability) refuses such a scr
 `PatientBanner`. Cases: `patient-banner-valid`, `patient-field-members`, `patient-data-without-banner`;
 BINDING: a field value not fitting its template is refused, never truncated.
 
+Local extension implemented by #547 ([ADR-082](../../adr/ADR-082-patient-identity-banner.md)). The member set
+(`Name`, `DateOfBirth`, `Identifier`) is that ADR's proposal and has had no clinical review. It also requires what
+this draft did not name and the shared contract would need: `Name` and at least one other member; an identity the
+host does not confirm says so; one that is unbound or whose data quality is not `Valid` shows no value; nothing may
+share pixels with the banner; a screen holds one at most; and a product shows one shape of banner.
+
 ---
 
 ## A2-DRAFT-E12 — `ScreenLock` and cleaning mode (R8)

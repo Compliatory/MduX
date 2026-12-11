@@ -442,6 +442,18 @@ share a word in any locale or a symbol drawing (`MDUX-X057`; `MDUX-X002` if thei
 `StatusSlot`. With none, or a data quality other than `Valid`, the face is empty: do not rely on it to say "fault".
 The committed examples are on `recipes/screen/gallery-readings/`.
 
+## Patient identity (local extension, ADR-082)
+
+Mark every screen that shows or changes patient data with `@patient_data` before `Screen`; it then needs one
+`PatientBanner` (`MDUX-X058`). The mark is yours: nothing infers patient data. `PatientBanner` takes
+`fields: [Name, DateOfBirth, Identifier]` (`Name` and at least one other, `MDUX-X059`; drawn in that order),
+`source` and `requirement`. The recipe's `[patientBanner]` gives `nameCharset`, `nameCells`, `identifierCharset` and
+`identifierCells`, the charsets being `[dynamicText]` entries. Text packages need `STR-PATIENT-NAME`,
+`STR-PATIENT-BIRTHDATE`, `STR-PATIENT-ID`, `STR-PATIENT-UNCONFIRMED` and `STR-PATIENT-UNAVAILABLE`, the last two
+distinct (`MDUX-X060`). Put nothing over or under the banner (`MDUX-X061`), and give every screen of a product the
+same shape of banner (`MDUX-X062`). The host binds a `PatientSlot`: name, identifier, civil date of birth and
+`confirmed`. A value that does not fit is refused, never cut. The committed example is `recipes/screen/patient-panel/`.
+
 ## Tables and lists (local extensions, ADR-047)
 
 `Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one

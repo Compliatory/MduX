@@ -230,6 +230,12 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `Stopwatch` | [A2-DRAFT-E9](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E9 #545 |
 | `DeviceStatus` | [A2-DRAFT-E10](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E10 #546 |
 | `MDUX-X057` | [A2-DRAFT-E10](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E10 #546 |
+| `PatientBanner` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
+| `MDUX-X058` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
+| `MDUX-X059` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
+| `MDUX-X060` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
+| `MDUX-X061` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
+| `MDUX-X062` | [A2-DRAFT-E11](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E11 #547 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

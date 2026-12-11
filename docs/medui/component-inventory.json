@@ -542,6 +542,26 @@
     {
       "entry": "MDUX-X057",
       "proposal": "A2-DRAFT-E10"
+    },
+    {
+      "entry": "MDUX-X058",
+      "proposal": "A2-DRAFT-E11"
+    },
+    {
+      "entry": "MDUX-X059",
+      "proposal": "A2-DRAFT-E11"
+    },
+    {
+      "entry": "MDUX-X060",
+      "proposal": "A2-DRAFT-E11"
+    },
+    {
+      "entry": "MDUX-X061",
+      "proposal": "A2-DRAFT-E11"
+    },
+    {
+      "entry": "MDUX-X062",
+      "proposal": "A2-DRAFT-E11"
     }
   ],
   "components": [
@@ -6694,8 +6714,95 @@
     },
     {
       "name": "PatientBanner",
-      "status": "proposed",
-      "workstream": "E11"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E11",
+      "workstream": "E11",
+      "issue": 547,
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/PatientBannerTests.cpp"
+          ],
+          "note": "a value that does not fit or is not as written is refused; unbound or not Valid shows no value"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "confirmed, unconfirmed and withheld are rendered and checked by mdux-verify-ui; no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/patient-panel/goldens.json",
+            "generated/screen/patient-panel/verification.json",
+            "generated/screen/patient-panel/states.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/TextBudget.cpp",
+            "tools/medui/Carrier.cpp",
+            "include/mdux/medui/Schema.cppm"
+          ],
+          "note": "captions and values budgeted per approved locale; values on a fixed-pitch grid with a recipe charset; the date is ISO 8601 in every locale"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds one"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/patient-identification.json"
+          ]
+        }
+      }
     },
     {
       "name": "ScreenLock",
