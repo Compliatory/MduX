@@ -23,7 +23,7 @@
     },
     {
       "id": "REQ-IP-CONFIRM-02",
-      "title": "An early or short release, a press elsewhere, focus loss, a screen or layer change, a transition or a timeout shall end the attempt with no trace.",
+      "title": "An early or short release, a press elsewhere, the pointer leaving the control (also while armed), focus loss, a screen or layer change, a transition or a timeout shall end the attempt with no trace.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Gate cases of each, a replayed scenario."
     },
@@ -44,6 +44,12 @@
       "title": "Unarmed, armed and progress states shall be visibly distinct and drawn within the control.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "The screen verifier over every state."
+    },
+    {
+      "id": "REQ-IP-CONFIRM-06",
+      "title": "A second TwoStep press sooner than the provisional 300 ms after a release on the same control shall disarm it and start nothing.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Gate cases, a replayed scenario."
     }
   ],
   "hazards": [
@@ -70,13 +76,16 @@
         "REQ-IP-CONFIRM-02",
         "REQ-IP-CONFIRM-05"
       ]
+    },
+    {
+      "id": "HAZ-IP-CONFIRM-04",
+      "description": "A contact that bounces is reported as two presses and confirms a TwoStep, or leaves it armed.",
+      "controlled_by": [
+        "REQ-IP-CONFIRM-06"
+      ]
     }
   ],
   "open_hazards": [
-    {
-      "id": "HAZ-IP-CONFIRM-04",
-      "description": "A contact that bounces is reported as two presses and confirms a TwoStep. Open: no minimum time between the presses; a usability review item."
-    },
     {
       "id": "HAZ-IP-CONFIRM-05",
       "description": "A host stops calling the gate while a control is held and resumes without the release or a cancel, completing a hold nobody held. Open: a host obligation."
@@ -84,6 +93,10 @@
     {
       "id": "HAZ-IP-CONFIRM-06",
       "description": "The chosen mode, hold or timeout does not suit the action or its operator. Open: usability and clinical review."
+    },
+    {
+      "id": "HAZ-IP-CONFIRM-07",
+      "description": "The 300 ms press gap is provisional and measured on the time the host passes in; a longer bounce, or a host that stalls between two bounced presses, is not refused. Open: usability and device review."
     }
   ],
   "verification_cases": [
@@ -132,6 +145,16 @@
       "evidence_refs": [
         "generated/screen/confirm-panel/verification.json",
         "generated/screen/gallery-confirms/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-CONFIRM-06",
+      "requirement_id": "REQ-IP-CONFIRM-06",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ConfirmTests.cpp",
+        "generated/scenario/confirm-panel-gestures/scenario-verification.json"
       ],
       "passed": false
     }

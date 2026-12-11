@@ -75,6 +75,14 @@
       "name": "armed"
     },
     {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
       "kind": "pointer",
       "pointer": {
         "transition": "Down",
@@ -169,6 +177,142 @@
       "kind": "expect"
     },
     {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
       "kind": "pointer",
       "pointer": {
         "transition": "Down",
@@ -183,6 +327,14 @@
         "x": 264,
         "y": 168
       }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
     },
     {
       "frames": 1,
@@ -241,6 +393,14 @@
         "transition": "Enter"
       },
       "kind": "focus"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
     },
     {
       "kind": "pointer",

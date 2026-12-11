@@ -109,11 +109,11 @@ const mdux::spec::Register confirmTwoStep{
                       down(gate, onArm, 0);
                       checks.expect(!up(gate, onArm, 20).has_value(), "the first press activates nothing");
                       checks.expect(gate.view().phase == ms::ConfirmPhase::Armed && gate.view().nodeId == "arm", "it arms");
-                      down(gate, onArm, 100);
-                      checks.expect(tracedAs(up(gate, onArm, 120), "arm", ms::ConfirmMode::TwoStep), "the second press activates");
+                      down(gate, onArm, 400);
+                      checks.expect(tracedAs(up(gate, onArm, 420), "arm", ms::ConfirmMode::TwoStep), "the second press activates");
                       checks.expect(gate.view().phase == ms::ConfirmPhase::Idle, "and disarms");
-                      down(gate, onArm, 200);
-                      checks.expect(!up(gate, onArm, 220).has_value(), "a third press arms again");
+                      down(gate, onArm, 800);
+                      checks.expect(!up(gate, onArm, 820).has_value(), "a third press arms again");
 
                       const auto disarmed = [&](std::string_view what, const std::function<void(ms::ConfirmGate&)>& end) {
                           ms::ConfirmGate armed;
@@ -144,10 +144,73 @@ const mdux::spec::Register confirmTwoStep{
                       ms::ConfirmGate mixed;
                       down(mixed, onArm, 0);
                       checks.expect(!up(mixed, onArm, 20).has_value(), "armed by the pointer");
-                      mixed.keyDown(screen, "arm", here, 100);
-                      checks.expect(!mixed.keyUp("arm", here, 120).has_value(), "a key press from another input re-arms and does not confirm");
-                      mixed.keyDown(screen, "arm", here, 200);
-                      checks.expect(tracedAs(mixed.keyUp("arm", here, 220), "arm", ms::ConfirmMode::TwoStep), "two key presses confirm");
+                      mixed.keyDown(screen, "arm", here, 400);
+                      checks.expect(!mixed.keyUp("arm", here, 420).has_value(), "a key press from another input re-arms and does not confirm");
+                      mixed.keyDown(screen, "arm", here, 800);
+                      checks.expect(tracedAs(mixed.keyUp("arm", here, 820), "arm", ms::ConfirmMode::TwoStep), "two key presses confirm");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register confirmLeaveAndBounce{
+    "An armed control disarms when the pointer leaves it, and a bouncing contact does not confirm",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-leave-bounce")
+            .Given("a TwoStep control", [] {})
+            .When("the pointer leaves it between the presses, or a second press comes too soon", [] {})
+            .Then("nothing is traced",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         armed = [&] {
+                          ms::ConfirmGate gate;
+                          down(gate, onArm, 0);
+                          checks.expect(!up(gate, onArm, 20).has_value() && gate.view().phase == ms::ConfirmPhase::Armed, "armed");
+                          return gate;
+                      };
+                      ms::ConfirmGate left = armed();
+                      checks.expect(!left.pointerMove(onArm.x + 10, onArm.y, here, 100).has_value() && left.view().phase == ms::ConfirmPhase::Armed,
+                                    "moving over the control keeps it armed");
+                      checks.expect(!left.pointerMove(onHold.x, onHold.y, here, 200).has_value() && left.view().phase == ms::ConfirmPhase::Idle,
+                                    "leaving it disarms");
+                      checks.expect(!left.pointerMove(onArm.x, onArm.y, here, 300).has_value(), "coming back");
+                      down(left, onArm, 600);
+                      checks.expect(!up(left, onArm, 620).has_value(), "only arms again");
+
+                      ms::ConfirmGate keyed;
+                      keyed.keyDown(screen, "arm", here, 0);
+                      checks.expect(!keyed.keyUp("arm", here, 20).has_value(), "armed by key");
+                      checks.expect(!keyed.pointerMove(onHold.x, onHold.y, here, 100).has_value() && keyed.view().phase == ms::ConfirmPhase::Armed,
+                                    "a pointer resting elsewhere does not disarm a keyboard attempt");
+                      keyed.focusChanged("hold");
+                      checks.expect(keyed.view().phase == ms::ConfirmPhase::Idle, "its focus leaving does");
+
+                      constexpr std::uint64_t gap     = ms::minConfirmPressGapMs;
+                      ms::ConfirmGate         bounced = armed();
+                      down(bounced, onArm, 20 + gap - 1);
+                      checks.expect(bounced.view().phase == ms::ConfirmPhase::Idle, "a press too soon disarms");
+                      checks.expect(!up(bounced, onArm, 20 + gap + 10).has_value(), "and its release traces nothing");
+
+                      ms::ConfirmGate prompt = armed();
+                      down(prompt, onArm, 20 + gap);
+                      checks.expect(tracedAs(up(prompt, onArm, 40 + gap), "arm", ms::ConfirmMode::TwoStep), "at the gap, it confirms");
+                      down(prompt, onArm, 50 + gap);
+                      checks.expect(!up(prompt, onArm, 60 + gap).has_value() && prompt.view().phase == ms::ConfirmPhase::Idle,
+                                    "a bounce after a confirmation arms nothing");
+
+                      ms::ConfirmGate chatter = armed();
+                      for (std::uint64_t at = 30; at < 2000; at += 40) {
+                          down(chatter, onArm, at);
+                          checks.expect(!up(chatter, onArm, at + 10).has_value() && chatter.view().phase == ms::ConfirmPhase::Idle,
+                                        std::format("chatter at {} ms neither arms nor confirms", at));
+                      }
+
+                      ms::ConfirmGate keys;
+                      keys.keyDown(screen, "arm", here, 0);
+                      checks.expect(!keys.keyUp("arm", here, 20).has_value(), "armed by key");
+                      keys.keyDown(screen, "arm", here, 30);
+                      checks.expect(!keys.keyUp("arm", here, 40).has_value() && keys.view().phase == ms::ConfirmPhase::Idle, "a key bounces too");
                       checks.raise();
                   })
             .Execute();

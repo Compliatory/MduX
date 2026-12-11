@@ -655,7 +655,7 @@ const mdux::spec::Register confirmationsAllocateNothing{
                               gate.pointerDown(confirmScreen, at(150, 40), 150, 40, here, now);
                               traced += gate.pointerUp(at(150, 40), here, now + 20).has_value() ? 1U : 0U;
                               draw();
-                              now += 100;
+                              now += 500;
                           }
                           gate.pointerDown(confirmScreen, at(150, 120), 150, 120, here, now);
                           draw();

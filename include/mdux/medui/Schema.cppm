@@ -1269,6 +1269,9 @@ inline constexpr std::uint32_t minConfirmHoldMs    = 1000;
 inline constexpr std::uint32_t maxConfirmHoldMs    = 10000;
 inline constexpr std::uint32_t minConfirmTimeoutMs = 2000;
 inline constexpr std::uint32_t maxConfirmTimeoutMs = 30000;
+/// The least injected time from a release on a `TwoStep` control to the next press on it: a press sooner is taken
+/// for contact bounce (ADR-075). Provisional, and not validated with operators or on a device.
+inline constexpr std::uint32_t minConfirmPressGapMs = 300;
 
 [[nodiscard]] constexpr bool isConfirmHold(std::uint32_t ms) noexcept {
     return ms >= minConfirmHoldMs && ms <= maxConfirmHoldMs && ms % animationStepMs == 0;

@@ -16,6 +16,8 @@ pointer up arm
 advance
 expect activations arm 0
 capture armed
+wait 400
+advance
 pointer down arm
 pointer up arm
 advance
@@ -33,9 +35,38 @@ pointer up arm
 advance
 expect activations arm 1
 
+# A second press sooner than 300 ms after the first release is taken for contact bounce: it disarms. The control is first left to
+# time out, since the case above left it armed.
+wait 5000
+advance
+pointer down arm
+pointer up arm
+pointer down arm
+pointer up arm
+advance
+expect activations arm 1
+
+# The pointer leaving an armed control disarms it, and coming back does not restore it.
+wait 400
+advance
+pointer down arm
+pointer up arm
+advance
+wait 400
+advance
+pointer move hold
+pointer move arm
+advance
+pointer down arm
+pointer up arm
+advance
+expect activations arm 1
+
 # A press elsewhere disarms it, and that press, released at once, activates nothing either.
 pointer down hold
 pointer up hold
+advance
+wait 400
 advance
 pointer down arm
 pointer up arm
@@ -47,6 +78,8 @@ expect activations hold 0
 focus leave arm
 advance
 focus enter arm
+wait 400
+advance
 pointer down arm
 pointer up arm
 advance

@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/scenario/confirm-panel-gestures/gestures.scenario",
-      "sha256": "04701b39900bd6979f3dbcfa0d8ba2c647cc1f356f67c79c1625f3baceee7835"
+      "sha256": "83cedda45b055663334fbbf9eb34dde027fa951d46999c4c6c7d62930402cad0"
     },
     {
       "path": "generated/screen/confirm-panel/package.json",
@@ -34,11 +34,11 @@
   "outputs": [
     {
       "path": "scenario.json",
-      "sha256": "ce4bad976f5e38ca48c04c1af41945a5e3af6d7bb360811fbe290acd479050e1"
+      "sha256": "21caca59db239762baf79fec0c2fdb8559436c69de596af7e18c8384d7ffab35"
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "2998375bb24b038a5ab768be3d3a34e2d296ef6996f62e034c7e7d43ee7710df"
+      "sha256": "45ca66ed6d5845775a29e63565267cb40781ba01ddd6bad55ab8248e5a3274e2"
     }
   ],
   "recipe": {

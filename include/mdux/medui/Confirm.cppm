@@ -76,7 +76,8 @@ public:
     [[nodiscard]] std::optional<ActionTrace>
     pointerMove(std::int32_t x, std::int32_t y, const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
         guard(context, nowMs, ineligible);
-        if (!down_ || source_ != Source::Pointer || stage_ == Stage::Spent) {
+        // An armed control is pointer-operated between its two presses too, so leaving it then disarms it.
+        if (source_ != Source::Pointer || stage_ == Stage::Spent || (!down_ && stage_ != Stage::Armed)) {
             return std::nullopt;
         }
         if (!covers(bounds_, x, y)) {
@@ -210,6 +211,13 @@ private:
                const ConfirmContext& context,
                std::uint64_t         nowMs,
                Ineligible            ineligible) noexcept {
+        // A press too soon after a release on the same `TwoStep` control is a bouncing contact: it disarms, starts
+        // nothing, and restarts the gap, so that chatter never arms. A clock gone back counts as too soon.
+        if (nodeId == releasedNode_ && owner.id == releasedScreen_ && nowMs < releasedMs_ + minConfirmPressGapMs) {
+            cancel();
+            releasedMs_ = nowMs;
+            return;
+        }
         // The second press of an armed control, from the same input.
         if (stage_ == Stage::Armed && !down_ && source_ == source && screenId_ == owner.id && nodeId_ == nodeId) {
             down_ = true;
@@ -252,6 +260,11 @@ private:
             return std::nullopt;
         }
         down_ = false;
+        if (over == nodeId_ && (stage_ == Stage::Pressing || stage_ == Stage::Armed)) {
+            releasedNode_   = nodeId_;  // kept through `cancel()`: what follows a release is judged against it
+            releasedScreen_ = screenId_;
+            releasedMs_     = nowMs;
+        }
         if (over == nodeId_ && stage_ == Stage::Pressing) {
             stage_   = Stage::Armed;
             sinceMs_ = nowMs;  // the declared timeout runs from the moment it is armed
@@ -284,6 +297,9 @@ private:
     std::uint32_t    progress_{0};
     std::uint64_t    sinceMs_{0};  ///< when a hold started, or a `TwoStep` control was armed
     std::uint64_t    lastMs_{0};
+    std::string_view releasedScreen_{};  ///< the last release on a `TwoStep` control, for the press gap
+    std::string_view releasedNode_{};
+    std::uint64_t    releasedMs_{0};
 };
 
 }  // namespace mdux::medui

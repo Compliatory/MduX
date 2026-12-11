@@ -13,7 +13,7 @@
     {
       "id": "confirm-panel-gestures",
       "role": "scenarioPackage",
-      "sha256": "ce4bad976f5e38ca48c04c1af41945a5e3af6d7bb360811fbe290acd479050e1"
+      "sha256": "21caca59db239762baf79fec0c2fdb8559436c69de596af7e18c8384d7ffab35"
     },
     {
       "id": "confirm-panel",
@@ -1656,119 +1656,133 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 10
+      "step": 12
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 11
+      "step": 13
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 20
+      "step": 22
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 27
+      "step": 30
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 28
+      "step": 44
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 35
+      "step": 53
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 41
+      "step": 54
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 63
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 69
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 45
+      "step": 73
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 46
+      "step": 74
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 50
+      "step": 78
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 59
+      "step": 87
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 68
+      "step": 96
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 75
+      "step": 103
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 84
+      "step": 112
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 88
+      "step": 116
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 89
+      "step": 117
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "en-US",
-      "step": 93
+      "step": 121
     },
     {
       "capture": "armed",
@@ -2545,119 +2559,133 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 10
+      "step": 12
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 11
+      "step": 13
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 20
+      "step": 22
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 27
+      "step": 30
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 28
+      "step": 44
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 35
+      "step": 53
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 41
+      "step": 54
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 63
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 69
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 45
+      "step": 73
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 46
+      "step": 74
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 50
+      "step": 78
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 59
+      "step": 87
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 68
+      "step": 96
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 75
+      "step": 103
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 84
+      "step": 112
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 88
+      "step": 116
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 89
+      "step": 117
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "fr-FR",
-      "step": 93
+      "step": 121
     },
     {
       "capture": "armed",
@@ -3434,119 +3462,133 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 10
+      "step": 12
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 11
+      "step": 13
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 20
+      "step": 22
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 27
+      "step": 30
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 28
+      "step": 44
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 35
+      "step": 53
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 41
+      "step": 54
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 63
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 69
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 45
+      "step": 73
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 46
+      "step": 74
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 50
+      "step": 78
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 59
+      "step": 87
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 68
+      "step": 96
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 75
+      "step": 103
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 84
+      "step": 112
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 88
+      "step": 116
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 89
+      "step": 117
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "ru-RU",
-      "step": 93
+      "step": 121
     },
     {
       "capture": "armed",
@@ -4323,119 +4365,133 @@
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 10
+      "step": 12
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 11
+      "step": 13
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 20
+      "step": 22
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 27
+      "step": 30
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 28
+      "step": 44
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 35
+      "step": 53
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 41
+      "step": 54
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 63
+    },
+    {
+      "expectKind": "activations",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 69
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 45
+      "step": 73
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 46
+      "step": 74
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 50
+      "step": 78
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 59
+      "step": 87
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 68
+      "step": 96
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 75
+      "step": 103
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 84
+      "step": 112
     },
     {
       "expectKind": "action",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 88
+      "step": 116
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 89
+      "step": 117
     },
     {
       "expectKind": "activations",
       "finding": "Held",
       "kind": "binding",
       "scope": "vi-VN",
-      "step": 93
+      "step": 121
     },
     {
       "capture": "armed",

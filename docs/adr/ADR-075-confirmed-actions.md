@@ -36,11 +36,19 @@ what a keyboard can do, and how it is traced and verified.
    records the mode; a single press of a `CriticalButton` records none.
 4. **What completes it.**
    - `TwoStep`: press and release arms; a second press and release on the same control, from the same input, activates.
+     The second press must come at least 300 ms of injected time after the first release (`minConfirmPressGapMs`,
+     provisional). A press sooner is taken for contact bounce: it disarms, starts nothing and restarts the 300 ms, so
+     that chatter never arms; the next press after a quiet gap is a first press again. The same holds after a
+     confirmation, so a bounce cannot leave the control armed. Keeping the attempt armed was rejected: after a
+     contact that has just misbehaved, a later single press would confirm.
    - `HoldToConfirm`: `hold` of injected time after the press, with the press still down. Only `advance()` confirms
      it, so a host hands over its input before time advances, and a release in the same frame cancels.
    - `SlideToConfirm`: a drag that starts on the thumb and reaches the end of the track. A press anywhere else on the
      control is not a press of it.
-5. **Every doubt cancels, and a cancelled attempt is traced as nothing.** The pointer leaving the control, a release
+5. **Every doubt cancels, and a cancelled attempt is traced as nothing.** The pointer leaving the control, between
+   the two presses of a pointer `TwoStep` as much as during a press (a touch screen reports no movement without
+   contact, and a touch elsewhere is a press elsewhere; for a keyboard attempt the equivalent is its focus leaving,
+   and pointer movement is ignored), a release
    short of completion, a press elsewhere, `Cancel`, `Back`, a cancelled pointer, a dropped batch, focus lost or moved,
    another screen, a modal layer opened or closed, a page turned, a running transition, a disabled control, injected
    time going backwards, and for an armed control its `timeout`.
@@ -73,8 +81,8 @@ what a keyboard can do, and how it is traced and verified.
 - Negative: a host must hand the gate its input and its time, and tell it of focus loss. A host that stops calling it
   while a control is held, and then resumes without delivering the release or cancelling, can complete a hold nobody
   held; the reference gallery releases a panel it leaves.
-- No minimum time separates the two presses of a `TwoStep`: a bouncing contact that the platform reports as two
-  presses confirms it. This stays open for usability review.
+- The 300 ms gap is measured on the time the host passes in, not on the contact's own timestamps: a host that stalls
+  between delivering two bounced presses can let them through. The figure needs usability and device review.
 - A `SlideToConfirm` screen cannot be operated without a pointer; a product needing both uses another mode.
 - A `ConfirmAction` on a modal layer needs a host that works the layer's controls with a gate; the reference gallery's
   layers hold none.
