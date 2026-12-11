@@ -1,0 +1,90 @@
+// Paired alarm limits (#542, ADR-077): a temperature with one decimal and a pressure on a step of five.
+// One limit is edited at a time, along its own track or from the keys, and reaches `low_source` or `high_source`
+// only once confirmed. An edit that would meet or cross the other limit is refused and the other one stays.
+//
+// The parameters, ranges and steps are demonstration figures. They describe no product or patient; alarm limits
+// are a manufacturer's and a clinician's to set.
+Screen GalleryLimits {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: limit-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-LIMITEDITOR");
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: limits;
+        height: 320px;
+        spacing: 16px;
+
+        Column {
+            id: temperature-column;
+            width: 616px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: temperature-caption;
+                width: 400px;
+                height: 24px;
+                text: t("STR-GA-TILE-TEMPERATURE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            LimitEditor {
+                id: gallery-limit-temperature;
+                width: 616px;
+                height: 232px;
+                low_source: "alarm.temperature.low";
+                high_source: "alarm.temperature.high";
+                requirement: "SRS-GA-LM-TEMPERATURE";
+                min: 30.0;
+                max: 43.0;
+                step: 0.1;
+                unit: unit("degC");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: pressure-column;
+            width: 616px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: pressure-caption;
+                width: 400px;
+                height: 24px;
+                text: t("STR-GA-PRESSURE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            LimitEditor {
+                id: gallery-limit-pressure;
+                width: 616px;
+                height: 232px;
+                low_source: "alarm.pressure.low";
+                high_source: "alarm.pressure.high";
+                requirement: "SRS-GA-LM-PRESSURE";
+                min: 40;
+                max: 240;
+                step: 5;
+                unit: unit("mmHg");
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+}

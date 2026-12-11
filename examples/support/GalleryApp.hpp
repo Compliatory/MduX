@@ -502,6 +502,12 @@ private:
         if (nodeId == "gallery-quantity-pressure") {
             return 120;
         }
+        if (nodeId == "gallery-limit-temperature") {
+            return 360;  // the low limit, 36.0 degC; the high one is `initialUpper()`
+        }
+        if (nodeId == "gallery-limit-pressure") {
+            return 80;
+        }
         if (nodeId == "rate") {
             return 16;
         }
@@ -517,6 +523,10 @@ private:
                 page.components.push_back(node.id);
             }
             const std::optional<std::int64_t> value = initialValue(node.id);
+            if (std::holds_alternative<ms::LimitSpec>(node.payload) && value) {
+                const std::int64_t high = node.id == "gallery-limit-temperature" ? 385 : 160;  // 38.5 degC, 160 mmHg
+                static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = *value, .upper = high}));
+            }
             if (std::holds_alternative<ms::QuantitySpec>(node.payload) && value) {
                 static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = *value}));
             }
@@ -1546,6 +1556,18 @@ private:
                              outcome.committed->unitId,
                              ms::toWire(outcome.committed->breach),
                              outcome.committed->requirement));
+        }
+        // An alarm limit reaches the host only once confirmed (#542). One limit changes; its partner stays.
+        if (outcome.limit) {
+            note(std::format("limit: {} {} value={} was={} partner={} decimals={} unit={} req={}",
+                             outcome.limit->nodeId,
+                             ms::toWire(outcome.limit->side),
+                             outcome.limit->value,
+                             outcome.limit->previous,
+                             outcome.limit->partner,
+                             unsigned{outcome.limit->fractionDigits},
+                             outcome.limit->unitId,
+                             outcome.limit->requirement));
         }
         if (outcome.buttonSource == "gallery.notice") {
             postNotice();

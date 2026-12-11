@@ -1,0 +1,600 @@
+{
+  "captureNames": [
+    "focused",
+    "proposed",
+    "crossed"
+  ],
+  "id": "limit-panel-keys",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-LP-TEMPERATURE",
+    "SRS-LP-PRESSURE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "limit-panel",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "temperature",
+      "upper": 385,
+      "value": 360
+    },
+    {
+      "kind": "bind",
+      "node": "pressure",
+      "upper": 90,
+      "value": 80
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "temperature",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "focused"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "temperature",
+        "stage": "editing-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionUp",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "DirectionRight",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "temperature",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "temperature",
+        "upper": 385,
+        "value": 360
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "proposed"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "low",
+        "node": "temperature",
+        "value": 362
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "temperature",
+        "upper": 385,
+        "value": 362
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "temperature"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "temperature",
+        "part": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "detents": -5,
+      "kind": "rotary",
+      "turn": "Turn"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "temperature",
+        "stage": "editing-high"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Back",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "temperature",
+        "part": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "temperature",
+        "upper": 385,
+        "value": 362
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "pressure",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "DirectionUp",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "pressure",
+        "stage": "editing-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionUp",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "pressure",
+        "stage": "crossed-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure",
+        "upper": 90,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "crossed"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "",
+        "node": "",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure",
+        "upper": 90,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "pressure",
+        "stage": "crossed-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "pressure",
+        "stage": "editing-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Cancel",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure",
+        "upper": 90,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "DirectionDown",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "pressure",
+        "part": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure",
+        "upper": 90,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "",
+        "node": "",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "pressure"
+      },
+      "kind": "expect"
+    }
+  ]
+}

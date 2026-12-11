@@ -1,0 +1,260 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "1ea98d56e758b683062bec9d9efc731fd485adbee81d70c43167b7d5158057b3"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "bfbb623a8cf70f37bf3abcb1b5a3e5a8ed3a963fe68ca0c6ca5d1dd20fc1511b"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "86818658eab7b1a6f8d04428824ccdf37984e1fa5dfd713a57ef43bb8282a9f6"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "a09e95c854e9e57fb56b1263f07bee296cc6dc2b220197761ba670cf7292c6fc"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "gallery-limit-temperature",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          2,
+          -1
+        ]
+      },
+      {
+        "node": "gallery-limit-temperature",
+        "part": 1,
+        "towards": [
+          -1,
+          0,
+          3,
+          -1
+        ]
+      },
+      {
+        "node": "gallery-limit-pressure",
+        "part": 0,
+        "towards": [
+          3,
+          -1,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "gallery-limit-pressure",
+        "part": 1,
+        "towards": [
+          -1,
+          2,
+          -1,
+          1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "gallery-limit-temperature",
+        "part": 0,
+        "towards": [
+          1,
+          -1,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "gallery-limit-temperature",
+        "part": 1,
+        "towards": [
+          -1,
+          0,
+          -1,
+          3
+        ]
+      },
+      {
+        "node": "gallery-limit-pressure",
+        "part": 0,
+        "towards": [
+          3,
+          -1,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "gallery-limit-pressure",
+        "part": 1,
+        "towards": [
+          -1,
+          2,
+          1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-limits",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "glyphBound": 11,
+      "id": "limit-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-LIMITEDITOR"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 240
+      },
+      "glyphBound": 11,
+      "id": "temperature-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-TILE-TEMPERATURE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 232,
+        "width": 616,
+        "x": 8,
+        "y": 272
+      },
+      "glyphBound": 61,
+      "id": "gallery-limit-temperature",
+      "kind": "LimitEditor",
+      "mirroredBounds": {
+        "height": 232,
+        "width": 616,
+        "x": 656,
+        "y": 272
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 1,
+        "highSource": "alarm.temperature.high",
+        "lowSource": "alarm.temperature.low",
+        "maximum": 430,
+        "minimum": 300,
+        "pattern": "##.# °C",
+        "requirement": "SRS-GA-LM-TEMPERATURE",
+        "step": 1,
+        "unitId": "degC"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 640,
+        "y": 240
+      },
+      "glyphBound": 16,
+      "id": "pressure-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 240,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-PRESSURE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 232,
+        "width": 616,
+        "x": 640,
+        "y": 272
+      },
+      "glyphBound": 61,
+      "id": "gallery-limit-pressure",
+      "kind": "LimitEditor",
+      "mirroredBounds": {
+        "height": 232,
+        "width": 616,
+        "x": 24,
+        "y": 272
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "fractionDigits": 0,
+        "highSource": "alarm.pressure.high",
+        "lowSource": "alarm.pressure.low",
+        "maximum": 240,
+        "minimum": 40,
+        "pattern": "### mmHg",
+        "requirement": "SRS-GA-LM-PRESSURE",
+        "step": 5,
+        "unitId": "mmHg"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

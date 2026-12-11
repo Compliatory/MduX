@@ -1,0 +1,13 @@
+# The limit panel's pointer scenario (#542, ADR-077), compiled and verified as the endoscope monitor's scenarios are.
+# `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/limit-panel-pointer/.
+
+[package]
+id     = "limit-panel-pointer"
+source = "recipes/scenario/limit-panel-pointer/pointer.scenario"
+screen = "limit-panel"

@@ -1,0 +1,28 @@
+[
+  {
+    "bounds": {
+      "height": 232,
+      "width": 388,
+      "x": 8,
+      "y": 40
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "temperature"
+  },
+  {
+    "bounds": {
+      "height": 232,
+      "width": 388,
+      "x": 404,
+      "y": 40
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "pressure"
+  }
+]
