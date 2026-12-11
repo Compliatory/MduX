@@ -88,6 +88,7 @@ public:
     /// One typed character for the node `nodeId`, from a keypad or from the host's keyboard. It starts an entry.
     void type(const ScreenPackage& owner, std::string_view nodeId, char32_t scalar, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         const QuantitySpec* const spec = specOf(owner, nodeId);
         // An input that is not on display starts nothing: its screen is the one shown, with no modal layer over it
         // (it is never on a layer or a frame, MDUX-X051, and only critical controls answer beneath a layer).
@@ -136,6 +137,7 @@ public:
     /// read-back returns to the entry.
     void erase(const ScreenPackage& owner, std::string_view nodeId, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         if (!worked(owner, nodeId)) {
             return;
         }
@@ -144,16 +146,18 @@ public:
         if (stage_ == Stage::ReadBack) {
             stage_ = Stage::Entering;
         } else if (refusal_ != QuantityRefusal::None) {
+            typed_.fill(0);
             length_  = 0;
             refusal_ = QuantityRefusal::None;
         } else if (length_ > 0) {
-            --length_;
+            typed_[--length_] = 0;
         }
     }
 
     /// Asks for the read-back of what was typed. Refused entries stay refused; an incomplete number is refused.
     void requestReadBack(const ScreenPackage& owner, std::string_view nodeId, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         if (!worked(owner, nodeId) || stage_ != Stage::Entering || refusal_ != QuantityRefusal::None || length_ == 0) {
             return;
         }
@@ -180,7 +184,9 @@ public:
                      const QuantityContext&            context,
                      Ineligible                        ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         pressed_ = Press::None;
+        keyed_   = false;  // the pointer has it now, and takes the keyboard focus to no control
         if (stage_ == Stage::Idle) {
             return;
         }
@@ -227,10 +233,12 @@ public:
     /// read-back; in a read-back it starts the confirming press. Auto-repeat is the host's to drop.
     void keyDown(const ScreenPackage& owner, std::string_view focused, const QuantityContext& context, Ineligible ineligible = {}) noexcept {
         guard(context, ineligible);
+        dropIfRedeclared(owner);
         pressed_ = Press::None;
         if (!worked(owner, focused)) {
             return;
         }
+        keyed_ = true;
         if (stage_ == Stage::ReadBack) {
             arm(Press::KeyConfirm, context.nowMs);
         } else {
@@ -252,13 +260,17 @@ public:
         guard(context, ineligible);
     }
 
-    /// Keyboard focus is now on `focused`, empty for none. Focus moving to another control abandons the entry, and
-    /// losing it abandons a key press.
+    /// Keyboard focus is now on `focused`, empty for none. Focus moving to another control abandons the entry, and so
+    /// does the keyboard losing the focus it had on it. An entry the keyboard never held, or that the pointer has
+    /// since taken over, is not the focus's to end: the host calls `cancel()` when it loses the input altogether.
     void focusChanged(std::string_view focused) noexcept {
-        if (stage_ != Stage::Idle && !focused.empty() && focused != nodeId_) {
+        if (stage_ == Stage::Idle) {
+            return;
+        }
+        if (focused == nodeId_) {
+            keyed_ = true;
+        } else if (!focused.empty() || keyed_) {
             cancel();
-        } else if (focused.empty() && pressed_ == Press::KeyConfirm) {
-            pressed_ = Press::None;
         }
     }
 
@@ -268,6 +280,8 @@ public:
         stage_    = Stage::Idle;
         refusal_  = QuantityRefusal::None;
         pressed_  = Press::None;
+        keyed_    = false;
+        typed_.fill(0);
         length_   = 0;
         value_    = 0;
         nodeId_   = {};
@@ -379,6 +393,18 @@ private:
         return std::nullopt;
     }
 
+    /// Cancels an entry whose own screen no longer declares the input as it was when the entry started: a value
+    /// typed against other limits, another unit or another source is not that input's.
+    void dropIfRedeclared(const ScreenPackage& owner) noexcept {
+        if (stage_ == Stage::Idle || owner.id != screenId_) {
+            return;
+        }
+        const QuantitySpec* const spec = specOf(owner, nodeId_);
+        if (spec == nullptr || !(*spec == spec_)) {
+            cancel();
+        }
+    }
+
     /// Cancels what no longer stands: another screen, layer or locale, a transition, a clock gone back, a disabled
     /// control, an entry left alone too long, or a value that moved under it.
     void guard(const QuantityContext& context, Ineligible ineligible) noexcept {
@@ -422,6 +448,7 @@ private:
     Stage                                  stage_{Stage::Idle};
     QuantityRefusal                        refusal_{QuantityRefusal::None};
     Press                                  pressed_{Press::None};
+    bool                                   keyed_{false};  ///< the keyboard focus has been on the entry since the pointer last was
     std::array<char32_t, maxQuantityEntry> typed_{};
     std::size_t                            length_{0};
     std::int64_t                           value_{0};

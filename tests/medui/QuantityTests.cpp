@@ -240,6 +240,10 @@ const mdux::spec::Register quantityAbandoned{
                       };
                       abandoned("cancel", [](ms::QuantityEntry& e) { e.cancel(); });
                       abandoned("focus moving", [](ms::QuantityEntry& e) { e.focusChanged("other"); });
+                      abandoned("the keyboard losing the focus it had", [](ms::QuantityEntry& e) {
+                          e.focusChanged("rate");
+                          e.focusChanged("");
+                      });
                       abandoned("a press elsewhere", [](ms::QuantityEntry& e) { e.pointerDown(screen, std::nullopt, at(1100)); });
                       abandoned("the cancel answer", [](ms::QuantityEntry& e) {
                           e.pointerDown(screen, part(ms::QuantityPart::Cancel), at(1100));
@@ -282,6 +286,58 @@ const mdux::spec::Register quantityAbandoned{
                       checks.expect(kept.view().value == 125, "a digit does not change what is read back");
                       kept.erase(screen, "rate", at(1200));
                       checks.expect(kept.view().stage == ms::QuantityStage::Entering, "delete returns to the entry");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register quantityLostGround{
+    "An entry ends when the keyboard loses it or its declaration changes, and a pointer entry survives its own focus",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-quantity-lost-ground")
+            .Given("entries made by keyboard and by pointer", [] {})
+            .When("the focus empties, or the input is declared otherwise", [] {})
+            .Then("only an entry whose ground stands can be confirmed",
+                  [] {
+                      mdux::spec::Checks checks;
+                      ms::QuantityEntry  pointer = readBack(U"12.5");
+                      pointer.focusChanged("");
+                      checks.expect(confirm(pointer).has_value(), "no focus ever held it");
+
+                      ms::QuantityEntry taken = readBack(U"12.5");
+                      taken.focusChanged("rate");
+                      taken.pointerDown(screen, ms::PressAction{.nodeId = "keys", .command = ms::SelectionCommand::Choose}, at(1100));
+                      taken.focusChanged("");  // the press takes the focus to no control
+                      checks.expect(confirm(taken).has_value(), "the pointer took it over");
+
+                      ms::QuantityEntry keyed = readBack(U"12.5");
+                      keyed.focusChanged("rate");
+                      keyed.focusChanged("");
+                      keyed.keyDown(screen, "rate", at(2000));
+                      checks.expect(!keyed.keyUp("rate", at(2020)).has_value() && keyed.view().length == 0, "a later operator finds nothing");
+
+                      ms::QuantitySpec narrower = rate;
+                      narrower.hardMax          = 100;
+                      const std::array<ms::CompiledNode, 2> other{ms::CompiledNode{.id = "rate", .bounds = rateArea, .payload = narrower}, nodes[1]};
+                      const ms::ScreenPackage               changed{
+                          .id = "quantity", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 400, .surfaceHeight = 480, .nodes = other};
+                      ms::QuantityEntry redeclared = readBack(U"12.5");
+                      redeclared.pointerDown(changed, part(ms::QuantityPart::Confirm), at(2000));
+                      checks.expect(!redeclared.pointerUp(part(ms::QuantityPart::Confirm), at(2020)).has_value()
+                                        && redeclared.view().stage == ms::QuantityStage::Idle,
+                                    "limits changed under it");
+                      ms::QuantityEntry typing = readBack(U"12.5");
+                      typing.keyDown(changed, "rate", at(2000));
+                      checks.expect(!typing.keyUp("rate", at(2020)).has_value(), "by key too");
+
+                      ms::QuantityEntry wiped = readBack(U"12.5");
+                      wiped.cancel();
+                      type(wiped, U"1", 1100);
+                      checks.expect(wiped.view().typed[1] == 0, "nothing of an earlier entry is held");
+                      type(wiped, U"2", 1100);
+                      wiped.erase(screen, "rate", at(1200));
+                      checks.expect(wiped.view().typed[1] == 0, "nor of a deleted character");
                       checks.raise();
                   })
             .Execute();
@@ -362,6 +418,9 @@ const mdux::spec::Register quantityGestures{
                       keyed.keyDown(screen, "rate", at(1000 + gap));
                       keyed.focusChanged("");
                       checks.expect(!keyed.keyUp("rate", at(1000 + gap + 20)).has_value(), "focus lost abandons the press");
+                      checks.expect(keyed.view().stage == ms::QuantityStage::Idle, "and the entry the keyboard held");
+                      type(keyed, U"12.5", 1000 + gap);
+                      keyed.requestReadBack(screen, "rate", at(1000 + gap));
                       keyed.keyDown(screen, "rate", at(1000 + 2 * gap));
                       checks.expect(!keyed.keyUp("", at(1000 + 2 * gap + 20)).has_value(), "a modified or refused release confirms nothing");
                       keyed.keyDown(screen, "rate", at(1000 + 3 * gap));

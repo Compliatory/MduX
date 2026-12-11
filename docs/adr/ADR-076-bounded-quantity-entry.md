@@ -55,10 +55,14 @@ read-back requires, what ends an entry, and how it is verified.
    value and soft breach. A confirm press sooner than `minQuantityConfirmGapMs` (300 ms, provisional) after the
    read-back appeared starts nothing and restarts the gap. A press must go down and up on the same answer.
 6. **An entry starts only on an input on display**: its package is the shown screen and no modal layer is open.
-   **Every doubt cancels** and leaves `source` untouched: cancel, `Back`, a cancelled pointer, a dropped batch, focus
-   lost or moved, a press that lands on none of the input's value, its answers and its keypad's keys, another screen, locale or number format, a modal layer, a
+   **Every doubt cancels** and leaves `source` untouched: cancel, `Back`, a cancelled pointer, a dropped batch, focus moved
+   to another control or lost by a keyboard entry, the input declared otherwise (limits, unit, source), a press that lands on none of the input's value, its answers and its keypad's keys, another screen, locale or number format, a modal layer, a
    running transition, a disabled control, injected time going backwards, `quantityIdleTimeoutMs` (60 s, provisional)
    without input, and the bound value changing. A new entry starts empty, never from the value in force.
+   A pointer entry holds no keyboard focus, and a press takes the focus to no control, so an empty focus ends only an
+   entry the keyboard held and the pointer has not since taken over, as `ConfirmGate` does (ADR-075). A host that loses
+   its input (window focus, power, a new storage) calls `cancel()`. The declaration is compared on every call that
+   passes the screen.
 7. **Words.** Seven package keys (`STR-QUANTITY-READBACK`, `-BELOW-SOFT`, `-ABOVE-SOFT`, `-OUT-OF-RANGE`,
    `-INVALID`, `-CANCEL`, `-CONFIRM`), required in every approved locale and pairwise different as drawn
    (`MDUX-X050`). A soft warning adds a solid square, a refusal an outlined one; the answers differ by outline weight.
