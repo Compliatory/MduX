@@ -553,8 +553,65 @@ constexpr std::string_view annotationUntraced = "Screen Traced {\n"
                                                 "    }\n"
                                                 "}\n";
 
-constexpr std::array                                       annotationAccepts{annotationAccept};
-constexpr std::array<std::pair<std::string_view, Code>, 1> annotationRejects{{{annotationUntraced, Code::SafetyCriticalWithoutRequirement}}};
+constexpr std::string_view rolesAccept = "Screen Gated {\n"
+                                         "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                         "    @roles(service, calibration)\n"
+                                         "    Button {\n"
+                                         "        id: calibrate;\n"
+                                         "        width: 200px;\n"
+                                         "        height: 60px;\n"
+                                         "        label: t(\"STR-CAL\");\n"
+                                         "        source: \"ui.calibrate\";\n"
+                                         "        requirement: \"REQ-1\";\n"
+                                         "        color: Theme.Colors.PrimaryAction;\n"
+                                         "    }\n"
+                                         "}\n";
+
+constexpr std::string_view rolesEmpty = "Screen Gated {\n"
+                                        "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                        "    @roles()\n"
+                                        "    Button {\n"
+                                        "        id: calibrate;\n"
+                                        "        width: 200px;\n"
+                                        "        height: 60px;\n"
+                                        "        label: t(\"STR-CAL\");\n"
+                                        "        requirement: \"REQ-1\";\n"
+                                        "        color: Theme.Colors.PrimaryAction;\n"
+                                        "    }\n"
+                                        "}\n";
+
+constexpr std::string_view rolesTwice = "Screen Gated {\n"
+                                        "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                        "    @roles(service, service)\n"
+                                        "    Button {\n"
+                                        "        id: calibrate;\n"
+                                        "        width: 200px;\n"
+                                        "        height: 60px;\n"
+                                        "        label: t(\"STR-CAL\");\n"
+                                        "        requirement: \"REQ-1\";\n"
+                                        "        color: Theme.Colors.PrimaryAction;\n"
+                                        "    }\n"
+                                        "}\n";
+
+constexpr std::string_view rolesOnCritical = "Screen Gated {\n"
+                                             "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
+                                             "    @roles(service)\n"
+                                             "    CriticalButton {\n"
+                                             "        id: halt;\n"
+                                             "        width: 200px;\n"
+                                             "        height: 60px;\n"
+                                             "        label: t(\"STR-HALT\");\n"
+                                             "        color: Theme.Colors.PrimaryAction;\n"
+                                             "        on_press: TriggerHalt;\n"
+                                             "        requirement: \"REQ-HALT\";\n"
+                                             "    }\n"
+                                             "}\n";
+
+constexpr std::array                                       annotationAccepts{annotationAccept, rolesAccept};
+constexpr std::array<std::pair<std::string_view, Code>, 4> annotationRejects{{{annotationUntraced, Code::SafetyCriticalWithoutRequirement},
+                                                                              {rolesEmpty, Code::RoleListEmpty},
+                                                                              {rolesTwice, Code::DuplicateRole},
+                                                                              {rolesOnCritical, Code::RoleGateNotAdmitted}}};
 
 constexpr std::string_view valueAccept = "Screen Values {\n"
                                          "    layout: Vertical { spacing: 0px; padding: 0px; }\n"
@@ -779,7 +836,9 @@ constexpr std::array<Production, 24> productions{
      {.name    = "annotation",
       .rule    = "annotation = \"@\" identifier [ \"(\" annotation-argument { \",\" annotation-argument } \")\" ] ;",
       .note    = "Precedes the node it annotates. @safety_critical(cv_check: [...]) is the one "
-                 "annotation with a rule attached: the node it marks must carry a requirement.",
+                 "annotation with a rule attached: the node it marks must carry a requirement. @roles(NAME, ...) is a "
+                 "local extension (ADR-085): the roles of the recipe's closed set that may use a leaf control; it is "
+                 "absent from every other role's screen.",
       .accepts = annotationAccepts,
       .rejects = annotationRejects},
      {.name    = "value",

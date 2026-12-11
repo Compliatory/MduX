@@ -242,6 +242,7 @@ enum class SchemaError : std::uint8_t {
     MarkInconsistent,             ///< a mark's kind, correction, symbology, payload or grid disagree
     MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
     MarkTooSmall,                 ///< a node is too small for its mark's grid and quiet zone
+    RoleInconsistent,             ///< a role set, an active role or a node's role gate that the screen's own rules refuse (#550, ADR-085)
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -496,6 +497,8 @@ enum class SchemaError : std::uint8_t {
             return "a mark has no dark module, too many runs, or a run outside its grid";
         case SchemaError::MarkTooSmall:
             return "a node is too small for its mark's grid and quiet zone at the recorded module size";
+        case SchemaError::RoleInconsistent:
+            return "a role set, an active role or a node's role gate disagree with the screen's own rules";
         case SchemaError::ScaleTicksInvalid:
             return "a scale's committed ticks are not the ones its range and steps put there";
     }
@@ -6683,9 +6686,47 @@ struct CompiledNode {
     std::uint32_t glyphBound{0};
     /// The tab or page holding this node (#532); empty for a node outside every `Tabs` and `Pager`.
     PageRef page{};
+    /// The roles that may use this node, as a bit per entry of the package's `roles` (#550, ADR-085); 0 for a node
+    /// of every role. Present only in a package whose active `role` is one of them: a node a role may not use is
+    /// not in that role's package at all, so the bit only lets `validate()` check that none slipped in.
+    std::uint8_t gate{0};
 
     [[nodiscard]] constexpr bool operator==(const CompiledNode&) const noexcept = default;
 };
+
+/// The most roles one product declares (#550): a bit of `CompiledNode::gate` each.
+inline constexpr std::size_t maxRoles = 8;
+/// The longest role name.
+inline constexpr std::size_t maxRoleNameLength = 16;
+
+/// Whether `name` is a role name: a lowercase letter, then lowercase letters and digits. It is a word of the `.medui`
+/// grammar and the last part of a variant's artifact id, so it has no `-` and no case (ADR-085).
+[[nodiscard]] constexpr bool isRoleName(std::string_view name) noexcept {
+    if (name.empty() || name.size() > maxRoleNameLength) {
+        return false;
+    }
+    for (std::size_t index = 0; index < name.size(); ++index) {
+        const char c = name[index];
+        if (!((c >= 'a' && c <= 'z') || (index != 0 && c >= '0' && c <= '9'))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// Whether a node of this payload may be gated to roles (#550, ADR-085): a closed list of controls and text that a role
+/// can do without. A critical control, an alarm, a banner, a lock or anything that holds other nodes is never gated:
+/// absence of a node another rule requires is not something a role may decide.
+[[nodiscard]] constexpr bool mayBeRoleGated(const NodePayload& payload) noexcept {
+    if (const auto* choice = std::get_if<ChoiceSpec>(&payload); choice != nullptr) {
+        return choice->kind == ChoiceKind::Checkbox || choice->kind == ChoiceKind::Switch || choice->kind == ChoiceKind::ToggleButton;
+    }
+    if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr) {
+        return range->kind == RangeKind::Slider || range->kind == RangeKind::Stepper;
+    }
+    return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<LabelSpec>(payload)
+           || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<DividerSpec>(payload);
+}
 
 /// Whether two nodes of one screen are operated at once: unless they are in different pages of one pager, or one
 /// is in a drawer and the other beneath it. An open drawer lies over the screen and takes its input.
@@ -7278,6 +7319,13 @@ struct ScreenPackage {
     /// The screen shows or changes patient data, as its source declared with `@patient_data` (#547, ADR-082):
     /// `validate()` refuses it without a `PatientBanner`.
     bool showsPatientData{false};
+    /// The closed role set of the product this screen is a variant for (#550, ADR-085): empty for a screen no role
+    /// gates anything on, else two to `maxRoles` names. `validate()` refuses a set without an active `role`.
+    std::span<const std::string_view> roles{};
+    /// The role this package was compiled for. A node gated to other roles is absent from it, and the host may use it
+    /// only while it states this role (`LockBinding::operatingAs()`): a screen that is a role variant and is shown to a host
+    /// that states nothing, or another role, takes no input and draws nothing. The artifact id ends in `-<role>`.
+    std::string_view role{};
 
     /// The screen arranged for `wanted`: this package, or this package with its two node sets
     /// exchanged. Selection, never layout; nullopt when the other arrangement was not compiled. A host
@@ -7324,6 +7372,36 @@ struct ScreenPackage {
         return nullptr;
     }
 };
+
+/**
+ * @brief The compiled variant of one screen that the role the host states may use, or null (#550, ADR-085).
+ *
+ * Selection, never layout, and with no default: a host that states no role (an empty `stated`), a role no variant was
+ * compiled for, two variants for one role, variants that do not declare one role set, or a variant that is not one
+ * (`role` empty) all select nothing. It cannot allocate, and it keeps no view of anything: the answer points into
+ * `variants`. The host still binds the role (`LockBinding::operatingAs()`) to every call it makes with the result.
+ */
+[[nodiscard]] constexpr const ScreenPackage* roleVariant(std::span<const ScreenPackage> variants, std::string_view stated) noexcept {
+    if (stated.empty() || variants.empty()) {
+        return nullptr;
+    }
+    const ScreenPackage* found = nullptr;
+    for (std::size_t index = 0; index < variants.size(); ++index) {
+        const ScreenPackage& variant = variants[index];
+        if (variant.role.empty() || !std::ranges::equal(variant.roles, variants[0].roles)) {
+            return nullptr;
+        }
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (variants[earlier].role == variant.role || variants[earlier].id == variant.id) {
+                return nullptr;
+            }
+        }
+        if (variant.role == stated) {
+            found = &variant;
+        }
+    }
+    return found;
+}
 
 /// Whether `bounds` lies wholly inside a `width` x `height` surface.
 ///
@@ -8331,7 +8409,7 @@ template <std::size_t... Index>
 /// generated screen's own node as a constant expression, and `validate()` must stay one.
 [[nodiscard]] constexpr bool isMirrorOf(const CompiledNode left, const CompiledNode right, std::int32_t surfaceWidth) noexcept {
     if (left.id != right.id || left.mirrored || right.mirrored != mirrorsContent(left.payload) || right.bounds != reflectedAcross(left.bounds, surfaceWidth)
-        || left.payload.index() != right.payload.index() || left.page != right.page) {
+        || left.payload.index() != right.payload.index() || left.page != right.page || left.gate != right.gate) {
         return false;
     }
     const std::int32_t shift = right.bounds.x - left.bounds.x;
@@ -8470,6 +8548,50 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
             if (approvedImagePackages[earlier].packageId == approval.packageId) {
                 return err(SchemaError::DuplicateApprovedImage);
+            }
+        }
+    }
+
+    // A role variant (#550, ADR-085): a closed set of two to `maxRoles` names, one of them active, an id that ends in it, and
+    // no node whose gate leaves the active role out. A package with no set has no gate and no active role, so that
+    // neither is ever assumed from the other.
+    if (roles.empty() != role.empty() || (roles.empty() && std::ranges::any_of(std::array{nodes, mirroredNodes}, [](const std::span<const CompiledNode> held) {
+            return std::ranges::any_of(held, [](const CompiledNode& node) { return node.gate != 0; });
+        }))) {
+        return err(SchemaError::RoleInconsistent);
+    }
+    if (!roles.empty()) {
+        if (roles.size() < 2 || roles.size() > maxRoles || !isRoleName(role)) {
+            return err(SchemaError::RoleInconsistent);
+        }
+        std::size_t active = roles.size();
+        for (std::size_t index = 0; index < roles.size(); ++index) {
+            if (!isRoleName(roles[index])) {
+                return err(SchemaError::RoleInconsistent);
+            }
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (roles[earlier] == roles[index]) {
+                    return err(SchemaError::RoleInconsistent);
+                }
+            }
+            if (roles[index] == role) {
+                active = index;
+            }
+        }
+        // `<base>-<role>`: two variants of one screen can never share an id, so a gesture begun under one is ended by
+        // the other being shown (every gate compares the screen's id).
+        if (active == roles.size() || id.size() <= role.size() + 1 || !id.ends_with(role) || id[id.size() - role.size() - 1] != '-') {
+            return err(SchemaError::RoleInconsistent);
+        }
+        const auto lacksRole = [active](const CompiledNode& node) noexcept {
+            return node.gate != 0 && ((node.gate >> active) & 1U) == 0;
+        };
+        for (const std::span<const CompiledNode> held : {nodes, mirroredNodes}) {
+            for (const CompiledNode& node : held) {
+                const bool undeclared = roles.size() < 8 && (node.gate >> roles.size()) != 0;
+                if (lacksRole(node) || undeclared || (node.gate != 0 && !mayBeRoleGated(node.payload))) {
+                    return err(SchemaError::RoleInconsistent);
+                }
             }
         }
     }

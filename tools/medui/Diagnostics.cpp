@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 101> table{
+constexpr std::array<CodeInfo, 106> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -593,7 +593,40 @@ constexpr std::array<CodeInfo, 101> table{
          Severity::Error,
          "a region is too small to draw its outlines in",
          "make the region at least 32px by 32px; a touch profile may ask for more. A local extension of this compiler (ADR-084), not "
-         "part of the shared contract"}
+         "part of the shared contract"},
+     {Code::RoleSetMalformed,
+         "MDUX-X071",
+         Severity::Error,
+         "a recipe's [roles] table is not a closed role set this screen can be a variant of",
+         "name two to eight distinct roles of lowercase letters and digits, make 'active' one of them, end the package id in '-' and "
+         "the active role, and write @roles on at least one node: a set nothing is gated by is not a role variant. A local extension of "
+         "this compiler (ADR-085), not part of the shared contract"},
+     {Code::RoleListEmpty,
+         "MDUX-X072",
+         Severity::Error,
+         "an @roles annotation names no role",
+         "write the roles that may use the node, @roles(service), or remove the annotation: an empty list would gate a node away "
+         "from everyone or from no one, and either is a guess. A local extension of this compiler (ADR-085), not part of the shared contract"},
+     {Code::DuplicateRole,
+         "MDUX-X073",
+         Severity::Error,
+         "an @roles annotation names a role twice",
+         "name each role once. A local extension of this compiler (ADR-085), not part of the shared contract"},
+     {Code::RoleGateNotAdmitted,
+         "MDUX-X074",
+         Severity::Error,
+         "this node may not be gated to roles",
+         "only a Button, IconButton, Label, Paragraph, Divider, Checkbox, Switch, ToggleButton, Slider or Stepper may be, directly in the "
+         "screen or in a Row, Column, Grid or Overlay, never @safety_critical, never the initial focus, and never a name the screen's "
+         "other rules require; a critical control, an alarm, a banner or a lock is absent for no role. A local extension of this "
+         "compiler (ADR-085), not part of the shared contract"},
+     {Code::ProductRolesDiffer,
+         "MDUX-X075",
+         Severity::Error,
+         "a product and the screens it holds are not compiled for one role",
+         "a product is one role's: every screen, layer and frame that is a role variant must be the variant of the product's role, "
+         "the product's id must end in '-' and that role, and a role product holds no screen no control of its role reaches. A local "
+         "extension of this compiler (ADR-085), not part of the shared contract"}
      }
 };
 

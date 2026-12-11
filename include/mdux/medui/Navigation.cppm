@@ -92,6 +92,10 @@ struct ProductPackage {
     std::span<const NavigationEdge>   edges{};
     std::span<const ModalLayer>       layers{};  ///< screens only ever drawn over another
     std::span<const Pager>            pagers{};
+    /// The role every screen of this product that is a role variant was compiled for (#550, ADR-085); empty for a
+    /// product no role gates. The product's id ends in `-<role>`: one product per role, so the graph of one role never
+    /// holds a way only another role's control declares.
+    std::string_view role{};
 
     /// The layer compiled from `screen`, or null.
     [[nodiscard]] constexpr const ModalLayer* layer(std::string_view screen) const noexcept {
@@ -126,6 +130,9 @@ struct ProductPackage {
     /// Every screen is named once, the start is one of them, and every edge leaves and reaches a known screen.
     [[nodiscard]] constexpr bool consistent() const noexcept {
         if (screens.empty() || indexOf(start) == screens.size()) {
+            return false;
+        }
+        if (!role.empty() && (!isRoleName(role) || id.size() <= role.size() + 1 || !id.ends_with(role) || id[id.size() - role.size() - 1] != '-')) {
             return false;
         }
         for (std::size_t index = 0; index < screens.size(); ++index) {

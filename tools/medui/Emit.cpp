@@ -1226,6 +1226,10 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     if (package.showsPatientData) {
         out += "    .showsPatientData = true,\n";
     }
+    if (!package.roles.empty()) {
+        out += "    .roles = roles,\n";
+        out += std::format("    .role = {},\n", quoted(package.role));
+    }
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -1279,6 +1283,24 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     return out;
 }
 
+/// A role variant's closed set (#550); empty text for a screen no role gates, so its emission is what it always was.
+[[nodiscard]] std::string renderRoles(const ms::ScreenPackage& package) {
+    if (package.roles.empty()) {
+        return {};
+    }
+    std::string out = "/// The closed role set of this screen's product, in the order the nodes' gates number them.\n"
+                      "inline constexpr std::string_view roles[] = {";
+    for (std::size_t index = 0; index < package.roles.size(); ++index) {
+        out += std::format("{}{}", index == 0 ? "" : ", ", quoted(package.roles[index]));
+    }
+    return out + "};\n\n";
+}
+
+/// The roles that may use a gated node (#550); every other node says nothing.
+[[nodiscard]] std::string gateMember(const ms::CompiledNode& node) {
+    return node.gate == 0 ? std::string{} : std::format(",\n     .gate = {}", unsigned{node.gate});
+}
+
 /// A node of a tab or page names its holder (#532); every other node says nothing.
 [[nodiscard]] std::string pageMember(const ms::CompiledNode& node) {
     return node.page.owner == 0 ? std::string{}
@@ -1324,7 +1346,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                              node.bounds.width,
                              node.bounds.height);
         const std::string glyphs = node.glyphBound == 0 ? std::string{} : std::format(",\n     .glyphBound = {}", node.glyphBound);
-        const std::string page   = pageMember(node);
+        const std::string page   = pageMember(node) + gateMember(node);
         nodes += std::format("     .payload = {},\n     .mirrored = {}{}}},\n", payload, node.mirrored ? "true" : "false", glyphs + page);
     }
     return out + nodes + "};\n\n";
@@ -1343,6 +1365,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     out += renderThemeApprovals(package);
     out += renderIconApprovals(package);
     out += renderFontSheet(package);
+    out += renderRoles(package);
     out += renderStateArrays(package);
 
     // A screen with nothing to draw is valid - `ScreenPackage::validate()` permits it, with an empty
@@ -1366,7 +1389,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                            node.bounds.width,
                            node.bounds.height);
         const std::string glyphs     = node.glyphBound == 0 ? std::string{} : std::format(",\n     .glyphBound = {}", node.glyphBound);
-        const std::string page       = pageMember(node);
+        const std::string page       = pageMember(node) + gateMember(node);
         out                         += std::format("     .payload = {}{}}},\n", renderPayload(node, index), glyphs + page);
     }
     out += "};\n\n";

@@ -1001,7 +1001,10 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
                                screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps,
                                trends.slots().empty() ? mdux::medui::TrendBinding{} : trendsHeld,
                                durations.slots().empty() ? mdux::medui::DurationBinding{} : timedHeld,
-                               patients, locks, unlocking);
+                               patients,
+                               // A role variant is verified as the role it was compiled for, and for no other (#550, ADR-085): every
+                               // frame of it is drawn with that role stated, so a variant that does not state its own is refused.
+                               locks.operatingAs(screen.role), unlocking);
 }
 
 }  // namespace

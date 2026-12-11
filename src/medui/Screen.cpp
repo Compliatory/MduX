@@ -2006,8 +2006,12 @@ LockBinding LockBinding::unbound(const ScreenPackage& owner) noexcept {
     return LockBinding{owner.id, {}, lockNode(owner) != nullptr};
 }
 
+bool roleRefused(const ScreenPackage& screen, const LockBinding& locks) noexcept {
+    return !screen.role.empty() && (locks.role().empty() || locks.role() != screen.role);
+}
+
 bool suppressedByLock(const ScreenPackage& screen, const LockBinding& locks) noexcept {
-    if (locks.engaged()) {
+    if (roleRefused(screen, locks) || locks.engaged()) {
         return true;
     }
     const CompiledNode* const node = lockNode(screen);
@@ -2262,6 +2266,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a RegionSelector with a selection has no bound text to name the selected region";
         case ScreenError::RegionNameBlank:
             return "the selected region's name draws nothing, so the selection would go unnamed";
+        case ScreenError::RoleNotStated:
+            return "a screen compiled for one role was offered to a host that states no role, or another one";
         case ScreenError::UnimplementedEvent:
             return "a pressed CriticalButton names no member of the closed system-event set";
         case ScreenError::UntracedCriticalControl:
@@ -5835,6 +5841,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         static_cast<void>(list.rollback(start));
         return mdux::core::err(error);
     };
+
+    // A role variant is drawn for the role it was compiled for and no other (#550): the gated words and controls of
+    // another role are not on this frame, and neither are these on theirs.
+    if (roleRefused(screen, locks)) {
+        return refuse(ScreenError::RoleNotStated);
+    }
 
     // A binding retains the identity create() authenticated. Re-checking it against the target
     // screen closes the cross-screen substitution path without rehashing or allocating.

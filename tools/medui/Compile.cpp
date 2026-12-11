@@ -494,6 +494,16 @@ evidence::json::Value Recipe::toOptions() const {
         put(viewing, "minCapHeightArcMinutes", Value::unsignedInteger(figures.arcMinutes));
         put(options, "viewing", std::move(viewing));
     }
+    if (!accessRoles.empty()) {
+        Value roleTable = Value::emptyObject();
+        put(roleTable, "active", Value::string(activeRole));
+        std::vector<Value> names;
+        for (const std::string& name : accessRoles) {
+            names.push_back(Value::string(name));
+        }
+        put(roleTable, "names", Value::array(std::move(names)));
+        put(options, "roles", std::move(roleTable));
+    }
     return options;
 }
 
@@ -777,6 +787,39 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                    error.line(),
                    error.what(),
                    "[viewing] needs 'distanceMillimetres', a whole number of millimetres");
+            return std::nullopt;
+        }
+    }
+
+    // The closed role set, and the role this compile is the variant for (#550, ADR-085). Names only: who holds a role is the
+    // host's. Absent for a screen no role gates anything on, and then `@roles` finds no name to resolve (MEDUI-E035).
+    if (const toml::Table* roleTable = document.table("roles"); roleTable != nullptr) {
+        try {
+            recipe.accessRoles = roleTable->require("names").asStringArray();
+            recipe.activeRole  = roleTable->require("active").asString();
+        } catch (const toml::TomlError& error) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, error.line(), error.what(),
+                   "[roles] needs 'names', the closed role set, and 'active', the one role this recipe compiles");
+            return std::nullopt;
+        }
+        bool sound = recipe.accessRoles.size() >= 2 && recipe.accessRoles.size() <= mdux::medui::maxRoles
+                     && std::ranges::all_of(recipe.accessRoles, [](const std::string& name) { return mdux::medui::isRoleName(name); })
+                     && std::ranges::find(recipe.accessRoles, recipe.activeRole) != recipe.accessRoles.end();
+        for (std::size_t index = 0; sound && index < recipe.accessRoles.size(); ++index) {
+            sound = std::ranges::count(recipe.accessRoles, recipe.accessRoles[index]) == 1;
+        }
+        // The artifact is `<screen>-<role>`: two roles of one screen can never share an id, and no gesture holds across them.
+        if (sound) {
+            const std::string suffix = "-" + recipe.activeRole;
+            sound = recipe.id.size() > suffix.size() && recipe.id.ends_with(suffix);
+        }
+        if (!sound) {
+            diagnostics.push_back(diagnose(Code::RoleSetMalformed,
+                                           std::string{recipePath},
+                                           0,
+                                           0,
+                                           std::format("[roles] declares {} names with '{}' active, for the artifact '{}'", recipe.accessRoles.size(), recipe.activeRole, recipe.id),
+                                           "name two to eight distinct roles of lowercase letters and digits, make 'active' one of them, and end the package id in '-' and the active role"));
             return std::nullopt;
         }
     }
@@ -1738,6 +1781,95 @@ namespace {
 
 }  // namespace
 
+namespace {
+
+/// The `id:` a node writes, or empty.
+[[nodiscard]] std::string idOf(const ast::Node& node) {
+    const auto found = std::ranges::find(node.fields, "id", &ast::Field::name);
+    return found == node.fields.end() || found->value == nullptr ? std::string{} : found->value->text;
+}
+
+/// Whether `role` may use `node`: it carries no `@roles`, or lists `role` (#550, ADR-085).
+[[nodiscard]] bool roleMayUse(const ast::Node& node, std::string_view role) {
+    bool gated = false;
+    for (const ast::Annotation& annotation : node.annotations) {
+        if (annotation.name != "roles") {
+            continue;
+        }
+        gated = true;
+        if (std::ranges::any_of(annotation.arguments, [role](const ast::Field& argument) { return argument.value != nullptr && argument.value->text == role; })) {
+            return true;
+        }
+    }
+    return !gated;
+}
+
+[[nodiscard]] bool anyGate(const std::vector<ast::Node>& nodes) {
+    return std::ranges::any_of(nodes, [](const ast::Node& node) {
+        return std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "roles"; }) || anyGate(node.children);
+    });
+}
+
+/// Removes every node `role` may not use, children with it, and records each one's id. The slot it held was solved from
+/// the whole screen, so nothing else moves (see `withoutAbsent()`).
+void removeGated(std::vector<ast::Node>& nodes, std::string_view role, std::vector<std::string>& absent) {
+    std::erase_if(nodes, [&](const ast::Node& node) {
+        if (roleMayUse(node, role)) {
+            return false;
+        }
+        absent.push_back(idOf(node));
+        return true;
+    });
+    for (ast::Node& node : nodes) {
+        removeGated(node.children, role, absent);
+    }
+}
+
+/// The source `role` is compiled from: a node it may not use is not in it, and the screen's focus order does not name
+/// one. A name something else still uses is a dangling reference that the semantic stage then refuses.
+[[nodiscard]] ast::Screen forRole(const ast::Screen& full, std::string_view role, std::vector<std::string>& absent) {
+    ast::Screen screen = full;
+    removeGated(screen.nodes, role, absent);
+    for (ast::Field& field : screen.focus) {
+        if (field.name == "focus_order" && field.value != nullptr) {
+            // The copy of the screen shares its values with the whole screen's: edit a copy of this one.
+            field.value = std::make_shared<ast::Value>(*field.value);
+            std::erase_if(field.value->list, [&](const std::shared_ptr<ast::Value>& entry) {
+                return entry != nullptr && std::ranges::contains(absent, entry->text);
+            });
+        }
+    }
+    return screen;
+}
+
+/// The layout solved for the whole screen without the nodes a role may not use (#550). Solving with them keeps their slots
+/// empty - every other control stays where it is for every role, so a person who learned one layout meets it again - and
+/// dropping them afterwards makes them absent from everything compiled from it: no rectangle, no golden, no focus
+/// stop, no draw. A synthetic background's descendant range is renumbered for the nodes taken out of it.
+[[nodiscard]] LayoutResult withoutAbsent(LayoutResult layout, std::span<const std::string> absent) {
+    std::vector<std::size_t> kept(layout.nodes.size() + 1, 0);
+    std::vector<ResolvedNode> nodes;
+    nodes.reserve(layout.nodes.size());
+    for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
+        kept[index] = nodes.size();
+        ResolvedNode& node = layout.nodes[index];
+        if (!node.synthetic && std::ranges::contains(absent, node.id)) {
+            continue;
+        }
+        nodes.push_back(std::move(node));
+    }
+    kept[layout.nodes.size()] = nodes.size();
+    for (ResolvedNode& node : nodes) {
+        if (node.descendantsEnd != 0) {
+            node.descendantsEnd = kept[std::min(node.descendantsEnd, layout.nodes.size())];
+        }
+    }
+    layout.nodes = std::move(nodes);
+    return layout;
+}
+
+}  // namespace
+
 std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                   std::string_view              recipePath,
                                   std::span<const std::byte>    recipeBytes,
@@ -1767,13 +1899,31 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         }
         return std::nullopt;
     }
-    const ast::Screen& screen = *parsed.screen;
+    const ast::Screen& fullScreen = *parsed.screen;
+
+    // A role variant (#550, ADR-085): the screen as this role sees it. Everything after the layout is compiled from it, and
+    // the layout from `fullScreen`, so the slots stay.
+    const bool                     roleVariant = !recipe.accessRoles.empty();
+    std::vector<std::string>       absentNodes;
+    const std::optional<ast::Screen> roleScreen = roleVariant ? std::optional<ast::Screen>{forRole(fullScreen, recipe.activeRole, absentNodes)} : std::nullopt;
+    const ast::Screen&             screen       = roleVariant ? *roleScreen : fullScreen;
+    if (roleVariant && !anyGate(fullScreen.nodes)) {
+        report(diagnostics,
+               Code::RoleSetMalformed,
+               std::string{recipePath},
+               0,
+               "the recipe declares [roles] and no node of the screen is gated by @roles",
+               "a screen nothing is gated on has one compiled form: remove [roles], or gate a node");
+        return std::nullopt;
+    }
 
     // The slug and the screen name have to be the same screen. Without this the registration can
     // put outputs in `generated/screen/foo/` while the package inside calls itself `bar`, and every
     // later consumer - the evidence test, the emitted identifier, a requirement trace - follows one
-    // of the two names with nothing to say the other exists.
-    if (reduced(recipe.id) != reduced(screen.name)) {
+    // of the two names with nothing to say the other exists. A role variant's slug ends in its role (the recipe parser
+    // checked that), which is not part of the name.
+    const std::string_view slugStem = roleVariant ? std::string_view{recipe.id}.substr(0, recipe.id.size() - recipe.activeRole.size() - 1) : std::string_view{recipe.id};
+    if (reduced(slugStem) != reduced(screen.name)) {
         report(diagnostics,
                Code::RecipeMissingMember,
                std::string{recipePath},
@@ -2046,16 +2196,26 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         charsetNames.push_back(rule.name);
     }
 
-    const SemanticResult semantic = analyze(
-        screen, recipe.source, {.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .unitIds = unitIds, .keyboardIds = keyboardIds, .charsets = charsetNames});
+    std::vector<std::string_view> roleNames{recipe.accessRoles.begin(), recipe.accessRoles.end()};
+    const SemanticInputs          semanticInputs{.themeTokens = themeTokens, .textPackages = textPackages, .numericTemplateNames = templateNames, .imageIds = imageIds, .iconIds = iconIds, .unitIds = unitIds, .keyboardIds = keyboardIds, .charsets = charsetNames, .roleNames = roleNames};
+    // The whole screen first: every variant answers the same questions of it, the gates included. A role variant is then
+    // asked again without what it may not use, and a name another node still leans on is refused there rather than guessed.
+    const SemanticResult semantic = analyze(fullScreen, recipe.source, semanticInputs);
     if (!semantic.ok()) {
         diagnostics.insert(diagnostics.end(), semantic.diagnostics.begin(), semantic.diagnostics.end());
         return std::nullopt;
     }
+    if (roleVariant) {
+        const SemanticResult alone = analyze(screen, recipe.source, semanticInputs);
+        if (!alone.ok()) {
+            diagnostics.insert(diagnostics.end(), alone.diagnostics.begin(), alone.diagnostics.end());
+            return std::nullopt;
+        }
+    }
 
     // 3. Annotations, before layout: the shared conformance suite pins MEDUI-E070 on a screen with
     //    no `surface:`, which the solver cannot resolve at all.
-    const SafetyResult safety = validateSafetyAnnotations(screen, recipe.source);
+    const SafetyResult safety = validateSafetyAnnotations(fullScreen, recipe.source);
     if (!safety.ok()) {
         diagnostics.insert(diagnostics.end(), safety.diagnostics.begin(), safety.diagnostics.end());
         return std::nullopt;
@@ -2064,7 +2224,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // 4. Layout, against the surface the recipe declares. The solver checks the source's own
     //    `surface:` against it, so a screen drawn for another panel is a diagnostic rather than a
     //    silently rescaled frame.
-    const LayoutResult layout = resolveLayout(screen, recipe.source, {.surfaceWidth = recipe.surfaceWidth, .surfaceHeight = recipe.surfaceHeight});
+    LayoutResult whole = resolveLayout(fullScreen, recipe.source, {.surfaceWidth = recipe.surfaceWidth, .surfaceHeight = recipe.surfaceHeight});
+    const LayoutResult layout = roleVariant && whole.ok() ? withoutAbsent(std::move(whole), absentNodes) : std::move(whole);
 
     // Filled by the budget stage below when this screen carries text, and left empty when it does
     // not - which is a screen with no measurement rather than a screen whose measurement is unknown.
@@ -2076,7 +2237,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // here rather than only on the success path, and refreshed below once the budgets are in.
     const auto captureIr = [&] {
         if (diagnosticIr != nullptr && layout.ok()) {
-            *diagnosticIr = screenIrJson(recipe.id, *parsed.screen, layout, measurements);
+            *diagnosticIr = screenIrJson(recipe.id, screen, layout, measurements);
         }
     };
     captureIr();
@@ -2807,11 +2968,13 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,
                                                      .labelFont             = font.has_value() ? &*font : nullptr,
-                                                     .texts                 = textPackages});
+                                                     .texts                 = textPackages,
+                                                     .roles                 = recipe.accessRoles,
+                                                     .role                  = recipe.activeRole});
     // The focus order and its directional tables, measured from the compiled rectangles (ADR-060).
     {
         std::vector<cli::Diagnostic> unordered;
-        const FocusPlan              plan = planFocus(*parsed.screen, document.package(), recipe.source, unordered);
+        const FocusPlan              plan = planFocus(screen, document.package(), recipe.source, unordered);
         if (!unordered.empty()) {
             diagnostics.insert(diagnostics.end(), unordered.begin(), unordered.end());
             return std::nullopt;
@@ -2820,8 +2983,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
     document.requireStatedQuality(recipe.requiresStatedQuality);
     // Semantic analysis has refused any other screen annotation, and this one without a banner (ADR-082).
-    document.declarePatientData(std::ranges::find(parsed.screen->annotations, std::string{"patient_data"}, &ast::Annotation::name)
-                                != parsed.screen->annotations.end());
+    document.declarePatientData(std::ranges::find(screen.annotations, std::string{"patient_data"}, &ast::Annotation::name)
+                                != screen.annotations.end());
     const ms::ScreenPackage package = document.package();
 
     // Every node at its fullest must fit the budget the recipe declares (ADR-068): the data and the states
@@ -2946,7 +3109,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // Built on every compile rather than only when `--dump-ir` asks, so a dump describes *this*
     // compile rather than what a second one would - see `Ir.cppm`. It costs one JSON document per
     // screen and is not written anywhere unless a caller asks for it.
-    outputs.irJson = screenIrJson(recipe.id, *parsed.screen, layout, measurements);
+    outputs.irJson = screenIrJson(recipe.id, screen, layout, measurements);
 
     evidence::BakeReport bakeReport;
     bakeReport.tool        = std::string{compilerToolName};

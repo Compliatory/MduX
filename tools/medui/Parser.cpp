@@ -324,6 +324,25 @@ private:
         if (at(TokenKind::LParen)) {
             static_cast<void>(advance());
             while (!at(TokenKind::RParen) && !at(TokenKind::EndOfFile)) {
+                // `@roles(service, calibration)` (#550, ADR-085) lists role names bare. Each is carried as an argument named
+                // `role`, so the rest of the toolchain meets the one shape an annotation argument has; Serialize.cpp writes
+                // the names bare again.
+                if (annotation.name == "roles" && at(TokenKind::Identifier) && !peekIs(TokenKind::Colon)) {
+                    const Token& word = current();
+                    ast::Field   role;
+                    role.name         = "role";
+                    role.namePosition = ast::Position{.line = word.line, .column = word.column};
+                    role.value        = std::make_shared<ast::Value>();
+                    role.value->kind     = ast::ValueKind::Identifier;
+                    role.value->position = role.namePosition;
+                    role.value->text     = word.text;
+                    annotation.arguments.push_back(std::move(role));
+                    static_cast<void>(advance());
+                    if (at(TokenKind::Comma)) {
+                        static_cast<void>(advance());
+                    }
+                    continue;
+                }
                 std::optional<ast::Field> argument = parseField(/*terminated=*/false);
                 if (!argument) {
                     return std::nullopt;

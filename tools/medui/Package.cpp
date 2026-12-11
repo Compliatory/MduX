@@ -1892,6 +1892,16 @@ void ScreenDocument::setFontSheet(const ms::FontSheet& sheet) {
     storedFonts    = std::move(replacements);
 }
 
+void ScreenDocument::declareRoles(std::span<const std::string> names, std::string_view active) {
+    std::vector<std::string_view> interned;
+    interned.reserve(names.size());
+    for (const std::string& name : names) {
+        interned.push_back(intern(name));
+    }
+    roles_ = std::move(interned);
+    role_  = intern(active);
+}
+
 void ScreenDocument::addNode(ms::CompiledNode node) {
     nodes_.push_back(std::move(node));
 }
@@ -1989,7 +1999,9 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
         .neighbours            = neighbours_,
         .mirroredNeighbours    = mirroredNeighbours_,
         .requiresStatedQuality = requiresStatedQuality_,
-        .showsPatientData      = showsPatientData_
+        .showsPatientData      = showsPatientData_,
+        .roles                 = roles_,
+        .role                  = role_
     };
 }
 
@@ -2012,8 +2024,24 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                        inputs.approvedThemes,
                        inputs.approvedIconPackages);
     document.setFontSheet(inputs.fontSheet);
+    document.declareRoles(inputs.roles, inputs.role);
 
     for (const ResolvedNode& resolved : layout.nodes) {
+        // The roles that may use the node (#550): a bit per name of the recipe's set. The semantic stage has refused a name
+        // outside it, a repeat and an empty list, so a miss here is a gate that was bypassed.
+        std::uint8_t gate = 0;
+        for (const ast::Annotation& annotation : resolved.source.annotations) {
+            if (annotation.name != "roles") {
+                continue;
+            }
+            for (const ast::Field& argument : annotation.arguments) {
+                const auto found = argument.value == nullptr ? inputs.roles.end() : std::ranges::find(inputs.roles, argument.value->text);
+                if (found == inputs.roles.end()) {
+                    throw std::logic_error("buildPackage met a role the recipe does not declare: semantic analysis is a required gate");
+                }
+                gate = static_cast<std::uint8_t>(gate | (1U << (found - inputs.roles.begin())));
+            }
+        }
         // The holder precedes its pages in paint order, so its 1-based position is already known.
         ms::PageRef page{};
         if (!resolved.pageOf.empty()) {
@@ -2040,7 +2068,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.patients,
                                   inputs.pixelPitchMicrometres,
                                   inputs.texts),
-            .page = page
+            .page = page,
+            .gate = gate
         });
     }
     document.arrangeMirrored();
@@ -2081,6 +2110,16 @@ std::string writePackage(const ms::ScreenPackage& package) {
             put(page, "child", json::Value::unsignedInteger(node.page.child));
             put(page, "owner", json::Value::unsignedInteger(node.page.owner));
             put(entry, "page", std::move(page));
+        }
+        // The roles that may use a gated node, in the package's order (#550); omitted for a node of every role.
+        if (node.gate != 0) {
+            std::vector<json::Value> allowed;
+            for (std::size_t role = 0; role < package.roles.size(); ++role) {
+                if (((node.gate >> role) & 1U) != 0) {
+                    allowed.push_back(json::Value::string(std::string{package.roles[role]}));
+                }
+            }
+            put(entry, "roles", json::Value::array(std::move(allowed)));
         }
         put(entry, "spec", writeSpec(node.payload));
         nodes.push_back(std::move(entry));
@@ -2160,6 +2199,15 @@ std::string writePackage(const ms::ScreenPackage& package) {
     put(root, "id", json::Value::string(std::string{package.id}));
     put(root, "kind", json::Value::string(std::string{ms::packageKind}));
     put(root, "nodes", json::Value::array(std::move(nodes)));
+    // A role variant states its closed set and the role it is for (#550); every other screen keeps its bytes.
+    if (!package.roles.empty()) {
+        std::vector<json::Value> names;
+        for (const std::string_view name : package.roles) {
+            names.push_back(json::Value::string(std::string{name}));
+        }
+        put(root, "role", json::Value::string(std::string{package.role}));
+        put(root, "roles", json::Value::array(std::move(names)));
+    }
     // Written only when declared (ADR-063), so a screen without it keeps its bytes.
     if (package.requiresStatedQuality) {
         put(root, "requiresStatedQuality", json::Value::boolean(true));
@@ -4321,7 +4369,9 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 15> rootMembers{"approvedIconPackages",
+    static constexpr std::array<std::string_view, 17> rootMembers{"approvedIconPackages",
+                                                                  "role",
+                                                                  "roles",
                                                                   "showsPatientData",
                                                                   "requiresStatedQuality",
                                                                   "focus",
@@ -4337,7 +4387,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                                                                   "surfaceHeight",
                                                                   "surfaceWidth"};
     static constexpr std::array<std::string_view, 3> budgetMembers{"maxCommands", "maxIndices", "maxVertices"};
-    static constexpr std::array<std::string_view, 7> nodeMembers{"bounds", "glyphBound", "id", "kind", "mirroredBounds", "page", "spec"};
+    static constexpr std::array<std::string_view, 8> nodeMembers{"bounds", "glyphBound", "id", "kind", "mirroredBounds", "page", "roles", "spec"};
     static constexpr std::array<std::string_view, 3> approvalMembers{"locale", "packageId", "packageSha256"};
     static constexpr std::array<std::string_view, 4> imageApprovalMembers{"height", "packageId", "packageSha256", "width"};
     static constexpr std::array<std::string_view, 2>  themeApprovalMembers{"id", "packageSha256"};
@@ -4545,6 +4595,32 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         document.setFontSheet({.pageWidth = *pageWidth, .pageHeight = *pageHeight, .fonts = approved});
     }
 
+    // A role variant (#550): the set and the active role, together or not at all. Validity (names, order, the id) is the
+    // schema's, at the end; here the shape is read so that the nodes' gates can be.
+    std::vector<std::string> roleNames;
+    std::string              activeRole;
+    if (const json::Value* rolesValue = root.find("roles"); rolesValue != nullptr) {
+        const json::Value* roleValue = root.find("role");
+        if (rolesValue->kind() != json::Value::Kind::Array || roleValue == nullptr || !roleValue->asString().has_value()
+            || rolesValue->elements().size() > ms::maxRoles) {
+            sink.fail(memberWrong, "the package members 'roles' and 'role' are an array of at most eight names and a name, together");
+            return result;
+        }
+        for (const json::Value& entry : rolesValue->elements()) {
+            const auto name = entry.asString();
+            if (!name.has_value()) {
+                sink.fail(memberWrong, "the package member 'roles' holds something that is not a name");
+                return result;
+            }
+            roleNames.emplace_back(*name);
+        }
+        activeRole = std::string{*roleValue->asString()};
+        document.declareRoles(roleNames, activeRole);
+    } else if (root.find("role") != nullptr) {
+        sink.fail(memberWrong, "the package member 'role' is written only with 'roles'");
+        return result;
+    }
+
     const json::Value* nodes = root.find("nodes");
     if (nodes == nullptr || nodes->kind() != json::Value::Kind::Array) {
         sink.fail(memberWrong, "the package member 'nodes' is missing or is not an array");
@@ -4604,7 +4680,30 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
             }
             page = {.owner = static_cast<std::uint16_t>(*owner), .child = static_cast<std::uint8_t>(*child)};
         }
-        document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload, .glyphBound = glyphBound, .page = page});
+        // The roles that may use the node, listed once each in the package's order (the writer's); a spelling that is
+        // not that, or that gates a node nobody may use, is refused so two artifacts never mean one thing.
+        std::uint8_t gate = 0;
+        if (const json::Value* allowed = entry.find("roles"); allowed != nullptr) {
+            std::size_t previous = 0;
+            bool        first    = true;
+            if (allowed->kind() != json::Value::Kind::Array || allowed->elements().empty()) {
+                sink.fail(memberWrong, std::format("{} 'roles' is not a non-empty array of names", what));
+                return result;
+            }
+            for (const json::Value& entryRole : allowed->elements()) {
+                const auto name  = entryRole.asString();
+                const auto found = name.has_value() ? std::ranges::find(roleNames, std::string{*name}) : roleNames.end();
+                const auto position = static_cast<std::size_t>(found - roleNames.begin());
+                if (found == roleNames.end() || (!first && position <= previous)) {
+                    sink.fail(memberWrong, std::format("{} 'roles' names a role the package does not declare, repeats one or is out of order", what));
+                    return result;
+                }
+                gate     = static_cast<std::uint8_t>(gate | (1U << position));
+                previous = position;
+                first    = false;
+            }
+        }
+        document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload, .glyphBound = glyphBound, .page = page, .gate = gate});
     }
 
     if (const json::Value* stated = root.find("requiresStatedQuality"); stated != nullptr) {

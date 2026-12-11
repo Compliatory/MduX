@@ -203,8 +203,11 @@ void appendAnnotation(std::string& out, const ast::Annotation& annotation, int d
             if (previous != nullptr) {
                 out += separatorAfter(*previous);
             }
-            out += argument.name;
-            out += ": ";
+            // `@roles` lists its names bare, as `Parser.cpp` reads them (#550).
+            if (annotation.name != "roles" || argument.name != "role" || value.kind != ast::ValueKind::Identifier) {
+                out += argument.name;
+                out += ": ";
+            }
             appendValue(out, value);
             previous = &value;
         }

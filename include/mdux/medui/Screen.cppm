@@ -450,6 +450,7 @@ enum class ScreenError : std::uint8_t {
     LockTextUnbound,               ///< a locked `ScreenLock` with no bound text: it could not say so, nor how to unlock
     RegionTextUnbound,             ///< a `RegionSelector` with a selection and no bound text: it could not name the site (#549)
     RegionNameBlank,               ///< the selected region's name draws nothing, so the selection would go unnamed (#549)
+    RoleNotStated,                 ///< a role variant drawn for a host that states no role, or another one (#550, ADR-085)
     UnknownQuantityNode,           ///< a quantity slot names no `QuantityInput` on this screen
     DuplicateQuantitySlot,         ///< two quantity slots name the same node
     QuantityOutOfRange,            ///< a bound quantity lies outside the hard range, refused and never clamped
@@ -3066,6 +3067,18 @@ public:
         }
         return required_ && slots_.empty();
     }
+    /// This binding with the role the host is operating as (#550, ADR-085). The role is the host's own state, read at
+    /// each call like the slots: pass it on every call, and a package compiled for another role takes nothing.
+    /// A binding states no role until this is called, and a package that is not a role variant ignores it.
+    [[nodiscard]] constexpr LockBinding operatingAs(std::string_view role) const noexcept {
+        LockBinding copy = *this;
+        copy.role_       = role;
+        return copy;
+    }
+    /// The role the host stated; empty for none.
+    [[nodiscard]] constexpr std::string_view role() const noexcept {
+        return role_;
+    }
     /// Whether this binding was built for `screen` and says its lock `nodeId` is open.
     [[nodiscard]] constexpr bool opens(const ScreenPackage& screen, std::string_view nodeId) const noexcept {
         if (screen.id != screenId_) {
@@ -3085,6 +3098,7 @@ private:
 
     std::span<const LockSlot> slots_{};
     std::string_view          screenId_{};
+    std::string_view          role_{};          ///< the role the host operates as; empty states none
     bool                      required_{true};  ///< a slot must say open
 };
 
@@ -3093,7 +3107,12 @@ static_assert(!std::is_aggregate_v<LockBinding>, "a LockBinding must only be obt
 /// The screen's `ScreenLock`, or null. `validate()` admits one.
 [[nodiscard]] const CompiledNode* lockNode(const ScreenPackage& screen) noexcept;
 
-/// Whether `screen` takes no input now: a bound lock is engaged, or the screen has a lock nothing says is open.
+/// Whether `screen` is a role variant (#550) that `locks` does not state the role of: the host says no role, or another
+/// one. A screen that is no role variant is never refused for its role. There is no assumed role.
+[[nodiscard]] bool roleRefused(const ScreenPackage& screen, const LockBinding& locks) noexcept;
+
+/// Whether `screen` takes no input now: it is a role variant for a role not stated, a bound lock is engaged, or the
+/// screen has a lock nothing says is open.
 [[nodiscard]] bool suppressedByLock(const ScreenPackage& screen, const LockBinding& locks) noexcept;
 
 /**
@@ -3717,6 +3736,19 @@ private:
     void take(std::string_view nodeId, std::size_t part, bool beneath) noexcept;
     /// Whether the screen, or the one beneath the open layer, is locked; it then drops everything held.
     [[nodiscard]] bool locked(const ScreenPackage& screen, const LockBinding& locks) noexcept {
+        // The role the host operates as is part of what a focus, an arm or a staged value was begun under (#550, ADR-085):
+        // when it differs from the one the last call stated, everything held ends. Copied, never viewed, and compared whole.
+        const std::string_view stated = locks.role();
+        if (stated != std::string_view{role_.data(), roleLength_}) {
+            blur();
+            marked_ = {};
+            roleLength_ = static_cast<std::uint8_t>(std::min(stated.size(), role_.size()));
+            std::ranges::copy_n(stated.begin(), roleLength_, role_.begin());
+            // A role longer than any name cannot match a variant, and is held as the empty one so it never compares equal.
+            if (stated.size() > role_.size()) {
+                roleLength_ = 0;
+            }
+        }
         if (!suppressedByLock(screen, locks) && !(beneath_.has_value() && suppressedByLock(*beneath_, locks))) {
             return false;
         }
@@ -3748,6 +3780,8 @@ private:
     std::int64_t     low_{0};       ///< the staged value's bounds: a RangeSlider's limits never cross
     std::int64_t     high_{0};
     ImageBinding image_{};  ///< what `showImage()` was last given (#549)
+    std::array<char, maxRoleNameLength> role_{};  ///< the role the last call stated, copied (#550)
+    std::uint8_t                        roleLength_{0};
 };
 
 }  // namespace mdux::medui
