@@ -27,12 +27,15 @@ export namespace mdux::medui {
  * @brief What an attempt was started under. Any difference at a later call cancels it.
  *
  * `screen` is the screen shown and `layer` the modal layer over it, empty for none: a change of either is a page
- * change or a layer opened. `moving` is `motionRunning()` or a navigator's running fade.
+ * change or a layer opened. `moving` is `motionRunning()` or a navigator's running fade. `frame` is the product's
+ * frame screen, empty for none. An attempt starts only on a control of one of the three (ADR-059): a package that
+ * is none of them is not on the display.
  */
 struct ConfirmContext {
     std::string_view screen{};
     std::string_view layer{};
     bool             moving{false};
+    std::string_view frame{};
 };
 
 /**
@@ -203,7 +206,7 @@ private:
     /// an armed control past its time.
     void guard(const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible) noexcept {
         const bool stale = stage_ != Stage::Idle
-                           && (context.screen != context_.screen || context.layer != context_.layer || context.moving || nowMs < lastMs_
+                           && (context.screen != context_.screen || context.layer != context_.layer || context.frame != context_.frame || context.moving || nowMs < lastMs_
                                || std::ranges::contains(ineligible, nodeId_) || (stage_ == Stage::Armed && nowMs - sinceMs_ >= spec_.timeoutMs));
         if (stale) {
             cancel();
@@ -217,6 +220,12 @@ private:
                const ConfirmContext& context,
                std::uint64_t         nowMs,
                Ineligible            ineligible) noexcept {
+        // A control of a package that is not on the display starts nothing. Under a modal layer the screen and the
+        // frame stay eligible: a critical control is never covered and stays operable beneath it (ADR-059).
+        if (owner.id != context.screen && owner.id != context.layer && owner.id != context.frame) {
+            cancel();
+            return;
+        }
         // A press too soon after a release on the same `TwoStep` control is a bouncing contact: it disarms, starts
         // nothing, and restarts the gap, so that chatter never arms. A clock gone back counts as too soon.
         if (releasedNode_ == key(nodeId) && releasedScreen_ == key(owner.id) && nowMs < releasedMs_ + minConfirmPressGapMs) {

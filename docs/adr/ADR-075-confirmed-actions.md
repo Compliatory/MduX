@@ -45,7 +45,9 @@ what a keyboard can do, and how it is traced and verified.
      it, so a host hands over its input before time advances, and a release in the same frame cancels.
    - `SlideToConfirm`: a drag that starts on the thumb and reaches the end of the track. A press anywhere else on the
      control is not a press of it.
-5. **Every doubt cancels, and a cancelled attempt is traced as nothing.** The pointer leaving the control, between
+5. **Every doubt cancels, and a cancelled attempt is traced as nothing.** An attempt starts only on a control of the
+   shown screen, the open modal layer or the product's frame, as the host names them in `ConfirmContext`; under a layer
+   the screen's and the frame's critical controls stay operable (ADR-059). The pointer leaving the control, between
    the two presses of a pointer `TwoStep` as much as during a press (a touch screen reports no movement without
    contact, and a touch elsewhere is a press elsewhere; for a keyboard attempt the equivalent is its focus leaving,
    and pointer movement is ignored), a release

@@ -153,6 +153,36 @@ const mdux::spec::Register confirmTwoStep{
             .Execute();
     }};
 
+const mdux::spec::Register confirmShownOnly{
+    "An attempt starts only on a control of the screen, the layer or the frame on display",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-shown-only")
+            .Given("a hold, and contexts that do and do not show its package", [] {})
+            .When("it is pressed and held by pointer and by key", [] {})
+            .Then("only a package on display yields a trace",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         holds = [&](const ms::ConfirmContext& context, bool shown, std::string_view what) {
+                          ms::ConfirmGate pointer;
+                          pointer.pointerDown(screen, under(onHold), onHold.x, onHold.y, context, 0);
+                          checks.expect(pointer.advance(context, 2000).has_value() == shown, std::format("pointer, {}", what));
+                          ms::ConfirmGate keyed;
+                          keyed.keyDown(screen, "hold", context, 0);
+                          checks.expect(keyed.advance(context, 2000).has_value() == shown, std::format("key, {}", what));
+                      };
+                      holds({.screen = "confirm"}, true, "the screen shown");
+                      holds({.screen = "confirm", .layer = "dialog"}, true, "the screen beneath a layer");
+                      holds({.screen = "other", .layer = "confirm"}, true, "the open layer");
+                      holds({.screen = "other", .frame = "confirm"}, true, "the frame");
+                      holds({.screen = "other"}, false, "another screen");
+                      holds({.screen = "other", .layer = "dialog", .frame = "bar"}, false, "none of the three");
+                      holds({}, false, "nothing shown");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register confirmLeaveAndBounce{
     "An armed control disarms when the pointer leaves it, and a bouncing contact does not confirm",
     "evidence-unit",
