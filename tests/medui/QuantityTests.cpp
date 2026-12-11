@@ -149,6 +149,33 @@ const mdux::spec::Register quantityRefusals{
             .Execute();
     }};
 
+const mdux::spec::Register quantityForeignCharacter{
+    "A character that is no digit or separator refuses the entry and is not stored",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-quantity-foreign-character")
+            .Given("an entry holding two digits", [] {})
+            .When("a character the number cannot hold is typed", [] {})
+            .Then("the digits stay as typed, the entry is refused and the character is not among them",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (const char32_t foreign : {U'-', U'x', U',', U'\u2603'}) {
+                          ms::QuantityEntry entry;
+                          type(entry, U"12");
+                          entry.type(screen, "rate", foreign, at(0));
+                          const ms::QuantityView view = entry.view();
+                          checks.expect(view.refusal == ms::QuantityRefusal::Invalid, "refused");
+                          checks.expect(view.length == 2 && view.typed[0] == U'1' && view.typed[1] == U'2' && view.typed[2] == 0,
+                                        "only what a font of the number's characters can draw is held");
+                          type(entry, U"3");
+                          entry.requestReadBack(screen, "rate", at(0));
+                          checks.expect(entry.view().length == 2 && entry.view().stage == ms::QuantityStage::Entering, "and nothing follows it");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register quantityAbandoned{
     "An entry interrupted, or whose ground moved, commits nothing",
     "evidence-unit",

@@ -107,13 +107,14 @@ public:
         }
         const bool digit     = scalar >= context.format.zeroDigit && scalar - context.format.zeroDigit < 10;
         const bool separator = scalar == context.format.decimal && spec_.fractionDigits > 0;
+        // Anything else is not stored, as `FieldEditor` stores no refused scalar: the font need not hold it.
         if ((!digit && !separator) || length_ >= quantityCapacity(spec_)) {
             refusal_ = QuantityRefusal::Invalid;
             return;
         }
         const Parsed before = parse();
         typed_[length_++]   = scalar;
-        // The character is shown as typed, then judged: nothing is dropped or rounded away unseen.
+        // A digit or separator is shown as typed, then judged: no part of a number is dropped or rounded away unseen.
         if (separator) {
             if (length_ == 1 || before.separator) {
                 refusal_ = QuantityRefusal::Invalid;  // no naked point, and one point only

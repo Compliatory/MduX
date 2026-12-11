@@ -42,8 +42,12 @@ read-back requires, what ends an entry, and how it is verified.
    which a test checks on its source.
 3. **One keypad.** Exactly one `NumericKeypad` targets each input: `DigitsDecimal` where the template has a fraction,
    `Digits` where it has none (`MDUX-X049`).
-4. **Refuse, never clamp.** A character that cannot be part of the number marks the entry refused and is shown; a
-   refused entry takes nothing more, and delete empties it. A value outside the hard range is refused when the
+4. **Refuse, never clamp.** A character that cannot be part of the number marks the entry refused. A locale digit or
+   decimal separator in a place the number cannot have it is shown where it was typed. Any other character (a sign, a
+   letter, another locale's separator, a separator where the template has no fraction, or one past the entry's
+   capacity) is not stored or shown, as `FieldEditor` leaves a refused scalar unstored (ADR-053, ADR-054): the entry
+   has no font to check it against, and a glyph outside the baked subset would refuse the whole frame. What was typed
+   before it stays, with the refusal's word and mark. A refused entry takes nothing more, and delete empties it. A value outside the hard range is refused when the
    read-back is asked for, and the host is given nothing.
 5. **Read-back, then confirm.** The keypad's commit key (or `Enter`) shows value and unit with a cancel and a confirm
    answer. Only a confirm yields a `QuantityCommit`, which names the node, `source`, `requirement`, unit, fixed-point
