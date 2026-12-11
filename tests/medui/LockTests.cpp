@@ -286,6 +286,15 @@ const mdux::spec::Register lockHolds{
                       during("focus lost", [](Host& h) { h.gate.focusLost(); });
                       during("a storage rebuild", [](Host& h) { h.gate.cancel(); });
 
+                      const auto besideAKey = [](Host& h) {
+                          h.key(ms::KeyKind::Down, 0, ms::KeyCode::DirectionUp);
+                          const bool held = h.holds(1000);
+                          h.gate.focusLost();
+                          return !held && h.holds(10000);
+                      };
+                      Host beside;
+                      checks.expect(besideAKey(beside), "a key held long before starts no hold, until it is forgotten");
+
                       Host elsewhere;
                       elsewhere.context.screen = "other";
                       checks.expect(!elsewhere.holds(0), "a lock not on display starts nothing");
@@ -560,6 +569,52 @@ const mdux::spec::Register lockExhaustive{
                               }
                           }
                       }
+                      // And with a key that is not the gesture's, which can unlock nothing while it is down.
+                      constexpr int others = 7;  // gesture down, up; other key down, up; a second passes; focus lost; toggle
+                      int           paths  = 1;
+                      for (int step = 0; step < depth; ++step) {
+                          paths *= others;
+                      }
+                      std::size_t asked  = 0;
+                      std::size_t beside = 0;
+                      for (const bool keyboard : {false, true}) {
+                          for (int sequence = 0; sequence < paths; ++sequence) {
+                              Host          host;
+                              std::size_t   held = 0;  // other keys down
+                              std::uint64_t at   = 0;
+                              int           rest = sequence;
+                              for (int step = 0; step < depth; ++step, rest /= others) {
+                                  const int move = rest % others;
+                                  at += 10;
+                                  if (move == 0) {
+                                      static_cast<void>(keyboard ? host.key(ms::KeyKind::Down, at) : host.down(onHandle, at));
+                                  } else if (move == 1) {
+                                      const auto outcome = keyboard ? host.key(ms::KeyKind::Up, at) : host.up(onHandle, at);
+                                      if (outcome.unlock.has_value()) {
+                                          ++asked;
+                                          beside += held > 0 ? 1U : 0U;
+                                      }
+                                  } else if (move == 2) {
+                                      ++held;
+                                      static_cast<void>(host.key(ms::KeyKind::Down, at, ms::KeyCode::DirectionUp));
+                                  } else if (move == 3 && held > 0) {
+                                      --held;
+                                      static_cast<void>(host.key(ms::KeyKind::Up, at, ms::KeyCode::DirectionUp));
+                                  } else if (move == 4) {
+                                      at += 1000;
+                                      host.advance(at);
+                                  } else if (move == 5) {
+                                      host.gate.focusLost();
+                                      held = 0;
+                                  } else if (move == 6) {
+                                      host.slots[0].locked = !host.slots[0].locked;
+                                      host.advance(at);
+                                  }
+                              }
+                          }
+                      }
+                      checks.expect(asked > 0, "the sequences reach an unlock");
+                      checks.expect(beside == 0, std::format("{} unlock(s) asked with another key held", beside));
                       checks.expect(leaked == 0, std::format("{} release(s) leaked to the host", leaked));
                       checks.expect(stuck == 0, std::format("{} release(s) were taken with nothing stale", stuck));
                       checks.raise();

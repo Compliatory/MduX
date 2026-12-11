@@ -83,7 +83,8 @@ the locked state, whether a critical control stays operable, what stays visible,
     presses have arrived. Keys are counted per code the same way, repeats included. A release or repeat of a press the
     gate never saw is taken. A pointer `Cancel` forgets the contacts, `focusLost()` the contacts and keys. A host whose
     platform can lose a release must report one of them, or input stays taken: that is the safe direction.
-11. **Every doubt cancels** (as ADR-075): a second contact, `Cancel`, any other key, text, encoder, wheel or focus
+11. **Every doubt cancels** (as ADR-075): a second contact, `Cancel`, any other key, held down however long (no gesture
+    starts until it is released, or `focusLost()` forgets it), text, encoder, wheel or focus
     event, `focusLost()`, another screen, layer, frame or locale, a transition, a clock gone back, a changed
     declaration, and the host opening the lock. A press within 300 ms of a release is taken for bounce.
 

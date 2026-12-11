@@ -78,6 +78,9 @@ struct LockOutcome {
  * - `SlideToUnlock`: a drag from the thumb to the end of the track, taking at least `minUnlockSlideMs`, and released
  *   there. There is no keyboard path.
  *
+ * No gesture starts while a key other than its own is down, however long ago it was pressed; `focusLost()` forgets a
+ * key whose release the platform lost.
+ *
  * A second contact, a press elsewhere, the contact leaving its area, `Cancel`, any other key, text, wheel, encoder or
  * focus event, focus loss, another screen, layer, frame or locale, a running transition, a clock gone back and a
  * declaration changed under the attempt all cancel it. A press sooner than `minUnlockContactGapMs` after a release is
@@ -336,7 +339,7 @@ private:
                 if (!locked_) {
                     break;
                 }
-                if (contacts_ > 1 || phase_ != LockPhase::Idle || commitDown()) {
+                if (contacts_ > 1 || phase_ != LockPhase::Idle || keyHeld()) {
                     abandon(nowMs);  // a second contact: neither may unlock
                     break;
                 }
@@ -395,8 +398,15 @@ private:
         return outcome;
     }
 
-    [[nodiscard]] bool commitDown() const noexcept {
-        return keysDown_[static_cast<std::size_t>(KeyCode::Commit)] > 0;
+    /// Whether a key of any code is down, but for one press of `own`: something is held that is not the gesture.
+    [[nodiscard]] bool keyHeld(KeyCode own = KeyCode::Unspecified) const noexcept {
+        for (std::size_t code = 0; code < keysDown_.size(); ++code) {
+            const bool mine = own != KeyCode::Unspecified && code == static_cast<std::size_t>(own);
+            if (keysDown_[code] > (mine ? 1U : 0U)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     [[nodiscard]] LockOutcome keyEvent(const KeyEvent& event, const ScreenPackage& owner, const LockContext& context, std::uint64_t nowMs) noexcept {
@@ -414,7 +424,6 @@ private:
                 abandon(nowMs);
             }
         } else if (event.kind == KeyKind::Down) {
-            const bool again = down > 0;
             if (down < std::numeric_limits<std::uint32_t>::max()) {
                 ++down;
             }
@@ -422,7 +431,7 @@ private:
                 return outcome;  // still taken if another key of this code is stale
             }
             staleKeys_ |= bit;
-            if (!commit || again || contacts_ > 0 || phase_ != LockPhase::Idle || event.modified) {
+            if (!commit || keyHeld(KeyCode::Commit) || contacts_ > 0 || phase_ != LockPhase::Idle || event.modified) {
                 abandon(nowMs);
             } else if (quiet(nowMs)) {
                 begin(owner, context, Source::Key, 0, nowMs);
