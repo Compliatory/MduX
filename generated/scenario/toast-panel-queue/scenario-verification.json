@@ -1,0 +1,1597 @@
+{
+  "captures": [
+    "overfilled",
+    "second"
+  ],
+  "id": "toast-panel-queue",
+  "inputs": [
+    {
+      "id": "toast-panel-queue",
+      "role": "scenarioPackage",
+      "sha256": "b8dd186269db97e0a0fe1c1f8b1cd14e0875dc521dd5af54c300ccf7d2c6efca"
+    },
+    {
+      "id": "toast-panel",
+      "role": "screenPackage",
+      "sha256": "c4edcd9591394e622f80768c9d3e7f9da0bd019b56b4a83df89039174f2f04fa"
+    },
+    {
+      "id": "toast-panel",
+      "role": "goldens",
+      "sha256": "ecbacbf1c1ee96cbcd623d915c478903607f934e99075f716e4ddb1ab0988b86"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "gallery-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "0a93cac14fcedd20fcc78ca1559afda7935f86e4053e8eaf7b7c112b70a2d512"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+    },
+    {
+      "id": "gallery-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "300d3d5910a13fbdfa8153e47443467155f0725daeaeafd71f5873bdff7043a9"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+    },
+    {
+      "id": "gallery-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "44e7d8e477c36d4cb14b172421baf70a0da4f65382f824545df348403d483061"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+    },
+    {
+      "id": "gallery-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "e0cfb17c40a4dffeda77cea24109c364acd924c7cd8d05e3965c38a1691ff09a"
+    },
+    {
+      "id": "dejavu-gallery",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+    }
+  ],
+  "kind": "scenario",
+  "notMeaningfulUnderState": [
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "nodeId": "notices/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "nodeId": "notices/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "nodeId": "notices/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "nodeId": "notices/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "nodeId": "notices/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "nodeId": "notices/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "nodeId": "notices/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "nodeId": "notices/0",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "nodeId": "notices/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "nodeId": "notices/1",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "nodeId": "notices/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "nodeId": "notices/2",
+      "reason": "the capture shows one view of the control, and this word may not be on it"
+    }
+  ],
+  "outcomes": [
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "overfilled",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 1
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 2
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 7
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 8
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 13
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 14
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 17
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 20
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 24
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 27
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 28
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 31
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 32
+    },
+    {
+      "capture": "overfilled",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "second",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "overfilled",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 1
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 2
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 7
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 8
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 13
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 14
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 17
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 20
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 24
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 27
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 28
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 31
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 32
+    },
+    {
+      "capture": "overfilled",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "second",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "overfilled",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 1
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 2
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 7
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 8
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 13
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 14
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 17
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 20
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 24
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 27
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 28
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 31
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 32
+    },
+    {
+      "capture": "overfilled",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "second",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "overfilled",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "overfilled",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "Bounds",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "tint-composition",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "capture": "second",
+      "check": "ColorHash",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "halt",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "post",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "beneath",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "notices",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 1
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 2
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 7
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 8
+    },
+    {
+      "expectKind": "action",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 13
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 14
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 17
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 20
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 24
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 27
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 28
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 31
+    },
+    {
+      "expectKind": "dropped",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 32
+    },
+    {
+      "capture": "overfilled",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "second",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

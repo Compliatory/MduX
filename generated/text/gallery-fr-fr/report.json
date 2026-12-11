@@ -23,22 +23,22 @@
       48
     ],
     "sidecar": "runs.bin",
-    "strings": 152,
+    "strings": 158,
     "unitTable": "generated/unit/ui-units/package.json"
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "fa19860814c3bcb703ca3e09e3eebe9cf3e8722f3ebba8bf7d9b23ed0a450ddc"
+      "sha256": "300d3d5910a13fbdfa8153e47443467155f0725daeaeafd71f5873bdff7043a9"
     },
     {
       "path": "runs.bin",
-      "sha256": "f56671964bc28e606e758f7398f35cabb44aae67d137d109e31b0e6a9b1d0436"
+      "sha256": "c78664cc060cd7f891b893171f9583f3521a476c3078d9c9ce791dd34588e472"
     }
   ],
   "recipe": {
     "path": "recipes/text/gallery-fr-fr.toml",
-    "sha256": "3996473bd3eb97382e12b9a3a1d5f2b80fb6ee4df78817a5b0afa46eb6dc5cd0"
+    "sha256": "f4549b0714e3d91e36443b3a0c0ba80ca13b843b83c89d50dc508c1b87933b26"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

@@ -1,0 +1,222 @@
+{
+  "captureNames": [
+    "overfilled",
+    "second"
+  ],
+  "id": "toast-panel-queue",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-TO-HALT"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "toast-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "dropped",
+        "node": "notices"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "notices",
+      "value": 0
+    },
+    {
+      "kind": "bind",
+      "node": "notices",
+      "value": 1
+    },
+    {
+      "kind": "bind",
+      "node": "notices",
+      "value": 2
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "dropped",
+        "node": "notices"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "overfilled"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 208,
+        "y": 40
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 208,
+        "y": 40
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "TriggerHalt",
+        "kind": "action",
+        "node": "halt",
+        "requirement": "SRS-TO-HALT"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 3999
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "second"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 3999
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "dropped",
+        "node": "notices"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "notices",
+      "value": 2
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "notices",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "dropped",
+        "node": "notices"
+      },
+      "kind": "expect"
+    }
+  ]
+}

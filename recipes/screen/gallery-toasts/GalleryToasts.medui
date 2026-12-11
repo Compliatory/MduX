@@ -1,0 +1,64 @@
+// A Toast (#536, ADR-074) over a caption. The host posts into its bounded queue; each notice is shown for its
+// declared duration, fading at both ends unless the host asks for reduced motion.
+Screen GalleryToasts {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: toast-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-TOAST");
+        color: Theme.Colors.Title;
+    }
+
+    Button {
+        id: post-notice;
+        width: 240px;
+        height: 56px;
+        label: t("STR-GA-POST-NOTICE");
+        color: Theme.Colors.Title;
+        source: "gallery.notice";
+    }
+
+    Overlay {
+        id: notice-area;
+        width: 1264px;
+        height: 480px;
+        align: Center;
+        valign: Bottom;
+
+        Column {
+            id: content;
+            width: 1264px;
+            height: 480px;
+
+            Label {
+                id: beneath;
+                width: 600px;
+                height: 24px;
+                text: t("STR-GA-FIRST-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Toast {
+            id: gallery-notices;
+            width: 480px;
+            height: 64px;
+            messages: [t("STR-GA-NOTICE-SAVED"), t("STR-GA-NOTICE-EXPORT"), t("STR-GA-NOTICE-PRINTER")];
+            source: "gallery.notice";
+            queue: 4;
+            duration: 4000 ms;
+            transition: Fade;
+            fade_duration: 200 ms;
+            easing: EaseInOut;
+        }
+    }
+}

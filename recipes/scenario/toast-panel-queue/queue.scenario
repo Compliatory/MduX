@@ -1,0 +1,49 @@
+# A bounded notice queue (#536, ADR-074): three notices posted to a queue of two. The newest is dropped and
+# counted, the two that were accepted are shown one after the other for 4 s each, and the queue empties by
+# injected time alone. The critical control resolves while a notice is shown.
+
+scenario toast-panel-queue
+screen toast-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-TO-HALT
+
+advance
+expect value notices none
+expect dropped notices 0
+
+bind notices 0
+bind notices 1
+bind notices 2
+advance
+expect value notices 0
+expect dropped notices 1
+capture overfilled
+
+# The notice takes no input, and the control it is clear of still resolves.
+pointer down halt
+pointer up halt
+advance
+expect action halt TriggerHalt SRS-TO-HALT
+expect value notices 0
+
+wait 3999
+advance
+expect value notices 0
+wait 1
+advance
+expect value notices 1
+capture second
+wait 3999
+advance
+expect value notices 1
+wait 1
+advance
+expect value notices none
+expect dropped notices 1
+
+# Room again: the notice dropped before is accepted when posted again.
+bind notices 2
+advance
+expect value notices 2
+expect dropped notices 1

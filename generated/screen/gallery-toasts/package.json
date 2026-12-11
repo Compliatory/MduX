@@ -1,0 +1,173 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "0a93cac14fcedd20fcc78ca1559afda7935f86e4053e8eaf7b7c112b70a2d512"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "300d3d5910a13fbdfa8153e47443467155f0725daeaeafd71f5873bdff7043a9"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "44e7d8e477c36d4cb14b172421baf70a0da4f65382f824545df348403d483061"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "e0cfb17c40a4dffeda77cea24109c364acd924c7cd8d05e3965c38a1691ff09a"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "post-notice",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "post-notice",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-toasts",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "glyphBound": 5,
+      "id": "toast-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TOAST"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 240,
+        "x": 8,
+        "y": 240
+      },
+      "glyphBound": 11,
+      "id": "post-notice",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 240,
+        "x": 1032,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-POST-NOTICE",
+        "source": "gallery.notice"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 304
+      },
+      "glyphBound": 15,
+      "id": "beneath",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 672,
+        "y": 304
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-FIRST-PAGE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 480,
+        "x": 400,
+        "y": 720
+      },
+      "glyphBound": 20,
+      "id": "gallery-notices",
+      "kind": "Toast",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 480,
+        "x": 400,
+        "y": 720
+      },
+      "spec": {
+        "durationMs": 4000,
+        "messageKeys": [
+          "STR-GA-NOTICE-SAVED",
+          "STR-GA-NOTICE-EXPORT",
+          "STR-GA-NOTICE-PRINTER"
+        ],
+        "queue": 4,
+        "source": "gallery.notice",
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseInOut",
+        "transitionKind": "Fade"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

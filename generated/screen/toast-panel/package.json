@@ -1,0 +1,192 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "0a93cac14fcedd20fcc78ca1559afda7935f86e4053e8eaf7b7c112b70a2d512"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "300d3d5910a13fbdfa8153e47443467155f0725daeaeafd71f5873bdff7043a9"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "44e7d8e477c36d4cb14b172421baf70a0da4f65382f824545df348403d483061"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "e0cfb17c40a4dffeda77cea24109c364acd924c7cd8d05e3965c38a1691ff09a"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "post",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "post",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "toast-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 8,
+        "y": 8
+      },
+      "glyphBound": 5,
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 392,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-HALT",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-TO-HALT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 240,
+        "x": 8,
+        "y": 80
+      },
+      "glyphBound": 11,
+      "id": "post",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 240,
+        "x": 552,
+        "y": 80
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-POST-NOTICE",
+        "source": "view.notice"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 144
+      },
+      "glyphBound": 15,
+      "id": "beneath",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 192,
+        "y": 144
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-FIRST-PAGE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 200,
+        "y": 400
+      },
+      "glyphBound": 20,
+      "id": "notices",
+      "kind": "Toast",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 200,
+        "y": 400
+      },
+      "spec": {
+        "durationMs": 4000,
+        "messageKeys": [
+          "STR-GA-NOTICE-SAVED",
+          "STR-GA-NOTICE-EXPORT",
+          "STR-GA-NOTICE-PRINTER"
+        ],
+        "queue": 2,
+        "source": "view.notice"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}

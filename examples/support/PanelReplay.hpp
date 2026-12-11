@@ -89,6 +89,14 @@ public:
                 }
             }
         }
+        // One notice queue, over storage this host owns, for the screen's one `Toast` (#536).
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            if (const auto* toast = std::get_if<mdux::medui::ToastSpec>(&node.payload)) {
+                if (auto made = mdux::medui::NoticeQueue::create(screen, node.id, std::span{noticeStorage_}.first(toast->queue)); made) {
+                    notices_ = *made;
+                }
+            }
+        }
         keyboard_.enter(screen, disabled_, selectionBinding(), tableBinding(), pageBinding());  // the screen's initial focus, or none
     }
 
@@ -175,6 +183,13 @@ public:
                 return false;
             }
             showPage(node->id, bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt);
+        } else if (const auto* toast = std::get_if<ms::ToastSpec>(&node->payload)) {
+            // A bind posts a notice. It is applied by the next `update()`, which is what carries the batch's time.
+            if (!bound.hasValue || bound.value < 0 || static_cast<std::size_t>(bound.value) >= toast->messageKeys.size()
+                || postedCount_ == posted_.size()) {
+                return false;
+            }
+            posted_[postedCount_++] = static_cast<std::uint32_t>(bound.value);
         } else if (std::holds_alternative<ms::DrawerSpec>(node->payload)) {
             if (bound.hasValue && bound.value != 0) {
                 return false;
@@ -399,6 +414,10 @@ public:
         namespace ms = mdux::medui;
         Outcome outcome;
         nowMs_ = nowMs;
+        for (const std::uint32_t message : std::span{posted_}.first(postedCount_)) {
+            static_cast<void>(notices_.post(message, nowMs_));  // checked at the bind; a full queue counts the drop
+        }
+        postedCount_ = 0;
         // An elapsed transition is dropped: its node's slot already shows where it arrived.
         std::erase_if(transitions_, [&](const ms::ActiveTransition& active) {
             const auto spec = ms::transitionOf(*screen_, active.nodeId);
@@ -623,6 +642,12 @@ public:
                     control.value    = slot.value;
                 }
             }
+            if (!notices_.nodeId().empty() && control.nodeId == notices_.nodeId()) {
+                const auto shown = notices_.shownAt(nowMs_, reducedMotion_);
+                control.hasValue = shown.has_value();
+                control.value    = shown.has_value() ? shown->message : 0;
+                control.dropped  = notices_.droppedCount();
+            }
             control.phase = 0;
             for (const mdux::medui::ActiveTransition& active : transitions_) {
                 const auto spec = mdux::medui::transitionOf(*screen_, active.nodeId);
@@ -742,7 +767,8 @@ public:
                        motion(),
                        extras.alarms,
                        extras.parameters,
-                       pageBinding());
+                       pageBinding(),
+                       notices_);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -1227,6 +1253,10 @@ private:
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     std::vector<mdux::medui::ActiveTransition> transitions_{};
     std::uint64_t                              nowMs_{0};
+    std::array<std::uint32_t, mdux::medui::maxNoticeQueue>      noticeStorage_{};
+    mdux::medui::NoticeQueue                   notices_{};
+    std::array<std::uint32_t, mdux::medui::maxScenarioBatchBinds> posted_{};  ///< binds not yet posted
+    std::size_t                                postedCount_{0};
     bool                                       reducedMotion_{false};
     mdux::medui::KeyboardOperator           keyboard_{};
     std::uint64_t                           sequence_{0};

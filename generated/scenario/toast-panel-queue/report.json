@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/toast-panel-queue/queue.scenario",
+      "sha256": "5fc29fba89dee320fe21b78cc01abc1272d1d6fb81cc32333c83b6ec44eb9a4b"
+    },
+    {
+      "path": "generated/screen/toast-panel/package.json",
+      "sha256": "c4edcd9591394e622f80768c9d3e7f9da0bd019b56b4a83df89039174f2f04fa"
+    }
+  ],
+  "options": {
+    "id": "toast-panel-queue",
+    "screen": "toast-panel",
+    "source": "recipes/scenario/toast-panel-queue/queue.scenario",
+    "verification": {
+      "captures": [
+        "overfilled",
+        "second"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "b8dd186269db97e0a0fe1c1f8b1cd14e0875dc521dd5af54c300ccf7d2c6efca"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "af6ef25f3f53ddd0eb8fc31878446b4b3ef635fcb3b6f168b2e4756e8c667d09"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/toast-panel-queue.toml",
+    "sha256": "2557dd2f8db7258b046e3411f0b1effe848a94545fb848f39417482e922598e0"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}
