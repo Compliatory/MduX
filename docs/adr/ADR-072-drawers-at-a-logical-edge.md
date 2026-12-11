@@ -25,7 +25,10 @@ it is open, and how it is verified.
 2. **At an edge of an Overlay.** A drawer is an unpositioned direct child of an `Overlay`, anchored to the logical
    edge it names; `valign` places it vertically. Anywhere else is `MDUX-X043`, as is a node painted after it that
    shares a pixel with it, and a drawer on a product's frame screen. The right-to-left variant mirrors it with the
-   layout (ADR-056).
+   layout (ADR-056). The product compile also refuses (`MDUX-X043`) a drawer whose rectangle shares a pixel with
+   any node of the product's frame, in either arrangement. Giving the frame priority instead was rejected: the
+   packages fix no order between the frame's draw commands and the screen's, so a frame control under an open drawer
+   could be hidden while still answering, or answer a press the operator meant for the drawer.
 3. **Open is host state.** A `PageSlot` for the drawer at page 0 is open; none is closed. Nothing on the device opens
    or closes a drawer. A button naming the same `source` is how the host usually learns it should.
 4. **One covering rule.** The drawer's whole rectangle may not lie over a node the compiler would refuse under an open
@@ -36,7 +39,7 @@ it is open, and how it is verified.
    `Menu` is allowed and is the usual content.
 6. **Input while open** follows ADR-043 decision 4: the drawer's content and a `CriticalButton` resolve; any other
    press on the surface returns a `Cancel` for the drawer, which asks the host to close it. The keyboard's focus is
-   confined the same way and `Cancel` closes. A product's frame `CriticalButton` still resolves.
+   confined the same way and `Cancel` closes. A product's frame `CriticalButton`, which no drawer can lie over (decision 2), still resolves.
 7. **Fade only, where declared** (ADR-058). While it runs nothing is activatable, and no transition may be declared
    where a `CriticalButton` can be on screen (`MDUX-X037`), so a drawer beside one opens at once.
 8. **Verified closed and open.** `mdux-verify-ui` checks the screen with the drawer closed and then open, leaving out

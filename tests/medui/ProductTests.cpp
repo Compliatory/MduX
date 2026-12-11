@@ -94,6 +94,42 @@ struct Link {
     return codes;
 }
 
+/// A product of one screen holding a drawer at its right edge, under a frame whose critical button is at `x`.
+[[nodiscard]] std::vector<std::string> drawerCodes(std::int32_t x) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const auto bytes = [](std::string_view id, std::span<const ms::CompiledNode> nodes) {
+        return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    };
+    const std::array<ms::CompiledNode, 1> home{ms::CompiledNode{.id      = "side",
+                                                                .bounds  = {.x = 440, .y = 0, .width = 200, .height = 480},
+                                                                .payload = ms::DrawerSpec{.edge = ms::DrawerEdge::End, .source = "view.drawer"},
+                                                                .page    = {.owner = 1, .child = ms::drawerChild}}};
+    const std::array<ms::CompiledNode, 1> shell{ms::CompiledNode{
+        .id      = "halt",
+        .bounds  = {.x = x, .y = 0, .width = 96, .height = 48},
+        .payload = ms::CriticalButtonSpec{.requirement = "REQ-1", .labelKey = "STR-GO", .colorToken = "Theme.Colors.Fault", .onPress = ms::SystemEvent::TriggerHalt}}};
+    const std::map<std::string, std::string> files{{"home.json", bytes("home", home)}, {"shell.json", bytes("shell", shell)}};
+    const std::string recipe = "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nframe = \"shell.json\"\nterminal = []\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto content = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{content.begin(), content.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        codes.emplace_back("compiled");
+    }
+    return codes;
+}
+
 /// A product of one screen with a critical button at the top, and a layer of `links` placed `layerTop` down.
 [[nodiscard]] std::vector<std::string> layerCodes(std::int32_t layerTop, std::vector<Link> links, std::string_view extra = "") {
     std::map<std::string, std::string> files;
@@ -201,6 +237,16 @@ const mdux::spec::Register graphs{
     codes.push_back(product.has_value() && product->package().consistent() ? "compiled" : "unreadable");
     return {codes, outputs->productJson};
 }
+
+const mdux::spec::Register drawersAndFrames{
+    "A drawer that lies over its product's frame is refused",
+    "unit",
+    [] {
+        return scenario("medui-product-drawer-frame", [](mdux::spec::Checks& checks) {
+            checks.expect(drawerCodes(0) == std::vector<std::string>{"compiled"}, "a frame clear of the drawer compiles");
+            checks.expect(drawerCodes(400) == std::vector<std::string>{"MDUX-X043"}, "a frame control under the drawer");
+        });
+    }};
 
 const mdux::spec::Register menuEdges{
     "Every menu target is an edge of the graph, and the graph lists what each menu reaches",

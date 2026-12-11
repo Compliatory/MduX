@@ -103,6 +103,7 @@ struct Placed {
     ms::NodeRect mirrored;
     bool         coverable{false};
     bool         alarm{false};
+    bool         drawer{false};
 };
 
 /// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`. A modal layer is not a
@@ -309,7 +310,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                   .mirrored  = mirroredNodes[index].bounds,
                                   .coverable = ms::layerMayCover(package.nodes[index].payload),
                                   .alarm     = std::holds_alternative<ms::AlarmSpec>(package.nodes[index].payload)
-                                               || std::holds_alternative<ms::ParameterTileSpec>(package.nodes[index].payload)});
+                                               || std::holds_alternative<ms::ParameterTileSpec>(package.nodes[index].payload),
+                                  .drawer    = std::holds_alternative<ms::DrawerSpec>(package.nodes[index].payload)});
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
@@ -476,6 +478,19 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         return std::nullopt;
     }
 
+    // A drawer shares no pixel with the frame (ADR-072): the packages fix no order between the two, and a frame
+    // control under an open drawer would be out of sight or out of reach.
+    for (const Placed& drawer : placed) {
+        for (const Placed& node : placed) {
+            if (drawer.drawer && node.screen == frame && drawer.screen != frame
+                && (ms::sharesPixel(drawer.bounds, node.bounds) || ms::sharesPixel(drawer.mirrored, node.mirrored))) {
+                fail(diagnostics,
+                     Code::DrawerMisplaced,
+                     file,
+                     std::format("the Drawer '{}' of screen '{}' lies over '{}' of the frame '{}'", drawer.nodeId, drawer.screen, node.nodeId, frame));
+            }
+        }
+    }
     // No layer may cover what the never-cover table reserves on the frame or on a screen it opens over.
     for (std::size_t index = 0; index < layerIds.size(); ++index) {
         const std::string& layer  = layerIds[index];

@@ -4293,9 +4293,9 @@
     {
       "code": "MDUX-X043",
       "contract": "local-extension",
-      "fixHint": "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, and keep it off a product's frame screen. A local extension of this compiler (ADR-072), not part of the shared contract",
+      "fixHint": "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, and keep it off a product's frame screen and clear of every node of that frame. A local extension of this compiler (ADR-072), not part of the shared contract",
       "severity": "error",
-      "summary": "a Drawer is not at an edge of an Overlay, or something is drawn over it"
+      "summary": "a Drawer is not at an edge of an Overlay, something is drawn over it, or it lies over its product's frame"
     }
   ],
   "fieldDomains": [
