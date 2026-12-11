@@ -142,6 +142,9 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X055 A2-DRAFT-E7
 # local-extension: TrendChart A2-DRAFT-E8
 # local-extension: MDUX-X056 A2-DRAFT-E8
+# local-extension: Timer A2-DRAFT-E9
+# local-extension: Countdown A2-DRAFT-E9
+# local-extension: Stopwatch A2-DRAFT-E9
 # local-extension: ParameterTile A2-DRAFT-E2
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7
