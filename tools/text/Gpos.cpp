@@ -598,6 +598,11 @@ std::optional<Kerning> Kerning::parse(std::span<const std::byte> font, std::stri
             if (k.overrun || subVersion != 0 || length < 6) {
                 return fail("a kern subtable is truncated or has a version this baker does not read");
             }
+            // Every subtable, one this baker skips included, lies whole in the table: a declared length is what the
+            // next subtable's position and the table's end are judged by.
+            if (at > k.bytes.size() || length > k.bytes.size() - at) {
+                return fail("a kern subtable's declared length runs past the end of the table");
+            }
             const std::size_t next = at + length;
             if ((coverageBits & 0x0001u) != 0) {  // horizontal; a vertical subtable is not read
                 if ((coverageBits & 0x0006u) != 0 || (coverageBits >> 8) != 0) {

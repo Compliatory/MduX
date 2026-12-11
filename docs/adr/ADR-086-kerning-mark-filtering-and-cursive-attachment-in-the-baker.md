@@ -98,7 +98,9 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
    the budget fails the parse, and a failure in one lookup is reported with its own reason.
    A mark subtable with zero mark classes is refused (a row per component would cost nothing), every `PairPos` record is
    checked to lie whole in its table, device offset fields and a second value record included, and class definitions are
-   charged to the budget.
+   charged to the budget. Every legacy `kern` subtable, one the baker skips (vertical) included, must lie whole in the
+   table, and the glyphs all of a `GDEF`'s mark filtering sets hold between them are bounded, because offsets may share one
+   large coverage.
 9. **The report always states the kerning**: `options.kerning` = `{ source, pairs, legacyKern, legacyPairsCompared?,
    unkernedFaces? }`, and `options.kerningSource` when the recipe chose. `docs/recipes/font.schema.json` describes both.
 

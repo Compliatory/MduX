@@ -1664,4 +1664,64 @@ const mdux::spec::Register truncatedAndZeroClass{
             .Execute();
     }};
 
+const mdux::spec::Register tableLengths{
+    "A legacy kern subtable the baker skips is held to the table's length like one it reads, and GDEF mark sets that share a huge coverage are bounded", "evidence-unit", [] {
+        return speclab::Test("gpos-table-lengths")
+            .Given("legacy kern tables with a vertical subtable, an inflated length, a cut-off tail, a missing subtable, and a GDEF of shared mark sets", [] {})
+            .When("they are parsed", [] {})
+            .Then("each over-long or short-counted table is refused, and sound ones still parse",
+                  [] {
+                      mdux::spec::Checks checks;
+                      std::string        why;
+                      const auto         parses = [&](const Bytes& legacy) {
+                          why.clear();
+                          return gpos::Kerning::parse(asBytes(kernFont({}, {}, legacy)), why).has_value();
+                      };
+                      // A vertical subtable (coverage bit 0 clear) is skipped, never read, and is still a subtable of the table.
+                      const Bytes vertical = legacyKernTables({{0x0000, {{2, 3, -10}}}, {0x0001, {{2, 3, -4}}}});
+                      checks.expect(parses(vertical), "a vertical subtable then a horizontal one: " + why);
+                      const Bytes lastVertical = legacyKernTables({{0x0001, {{2, 3, -4}}}, {0x0000, {{2, 3, -10}}}});
+                      checks.expect(parses(lastVertical), "a vertical subtable that ends the table exactly: " + why);
+                      Bytes cut = lastVertical;
+                      cut.resize(cut.size() - 3);
+                      checks.expect(!parses(cut) && !why.empty(), "a last vertical subtable cut short is refused: " + why);
+                      Bytes inflated = legacyKernTables({{0x0000, {{2, 3, -10}}}});
+                      inflated[6]    = 0x00;  // the subtable's declared length, past the end
+                      inflated[7]    = 0xFF;
+                      checks.expect(!parses(inflated) && why.find("length") != std::string::npos, "a skipped subtable declaring more than the table holds is refused: " + why);
+                      Bytes counted = legacyKernTables({{0x0001, {{2, 3, -4}}}});
+                      counted[3]    = 0x02;  // two subtables declared, one present
+                      checks.expect(!parses(counted), "a subtable count past the table is refused: " + why);
+                      checks.expect(!parses(Bytes{0x00, 0x00, 0x00}), "a header cut short is refused: " + why);
+                      Bytes shortLength = legacyKernTables({{0x0000, {{2, 3, -10}}}});
+                      shortLength[7]    = 0x04;  // a length too small to hold its own header
+                      checks.expect(!parses(shortLength), "a length below the header is refused: " + why);
+
+                      // 2000 mark sets, each at the one coverage of 65535 glyphs: 131 million glyphs from a few kilobytes.
+                      Bytes gdef;
+                      u16(gdef, 1);
+                      u16(gdef, 2);
+                      for (int i = 0; i < 4; ++i) {
+                          u16(gdef, 0);
+                      }
+                      u16(gdef, 14);  // markGlyphSetsDef
+                      u16(gdef, 1);
+                      u16(gdef, 2000);
+                      for (int i = 0; i < 2000; ++i) {
+                          u32(gdef, 4 + 4 * 2000);
+                      }
+                      u16(gdef, 2);  // coverage format 2
+                      u16(gdef, 1);
+                      u16(gdef, 0);
+                      u16(gdef, 65534);
+                      u16(gdef, 0);
+                      why.clear();
+                      const Bytes plain = kernFont({{2, {pairFormat1({{2, {{3, xAdvance(-100)}}}})}}}, oneScript("latn", {0}), std::nullopt, gdef);
+                      checks.expect(!gpos::Kerning::parse(asBytes(plain), why).has_value() && why.find("mark filtering sets") != std::string::npos,
+                                    "mark sets sharing a huge coverage are refused by total: " + why);
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
