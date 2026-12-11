@@ -1,0 +1,44 @@
+[
+  {
+    "bounds": {
+      "height": 80,
+      "width": 480,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "gallery-confirm-arm"
+  },
+  {
+    "bounds": {
+      "height": 80,
+      "width": 480,
+      "x": 8,
+      "y": 328
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "gallery-confirm-hold"
+  },
+  {
+    "bounds": {
+      "height": 80,
+      "width": 480,
+      "x": 8,
+      "y": 416
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "gallery-confirm-slide"
+  }
+]

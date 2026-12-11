@@ -1,0 +1,121 @@
+# Confirmed actions (#540, ADR-075). Each mode is completed once, and each way of not completing it is shown to
+# leave no trace: `activations` counts the traces a control has yielded since the start.
+
+scenario confirm-panel-gestures
+screen confirm-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-CF-ARM SRS-CF-HOLD SRS-CF-SLIDE
+
+advance
+expect activations arm 0
+
+# TwoStep: the first press arms and the second activates.
+pointer down arm
+pointer up arm
+advance
+expect activations arm 0
+capture armed
+pointer down arm
+pointer up arm
+advance
+expect action arm TriggerHalt SRS-CF-ARM TwoStep
+expect activations arm 1
+
+# An armed control left alone disarms after its 5 s: the next press only arms.
+pointer down arm
+pointer up arm
+advance
+wait 5000
+advance
+pointer down arm
+pointer up arm
+advance
+expect activations arm 1
+
+# A press elsewhere disarms it, and that press, released at once, activates nothing either.
+pointer down hold
+pointer up hold
+advance
+pointer down arm
+pointer up arm
+advance
+expect activations arm 1
+expect activations hold 0
+
+# Focus lost while armed disarms.
+focus leave arm
+advance
+focus enter arm
+pointer down arm
+pointer up arm
+advance
+expect activations arm 1
+
+# HoldToConfirm: 2 s of injected time, half of which is shown.
+pointer down hold
+advance
+capture hold-start
+wait 1000
+advance
+expect activations hold 0
+capture hold-middle
+wait 1000
+advance
+expect action hold TriggerHalt SRS-CF-HOLD HoldToConfirm
+expect activations hold 1
+capture hold-end
+pointer up hold
+advance
+expect activations hold 1
+
+# Released 20 ms early, and not completed by time passing afterwards.
+pointer down hold
+advance
+wait 1980
+advance
+pointer up hold
+advance
+wait 5000
+advance
+expect activations hold 1
+
+# Focus lost while holding, and a cancelled pointer.
+pointer down hold
+advance
+focus leave hold
+advance
+wait 5000
+advance
+focus enter hold
+advance
+expect activations hold 1
+pointer down hold
+advance
+pointer cancel
+advance
+wait 5000
+advance
+expect activations hold 1
+
+# SlideToConfirm: released short of the end, the thumb returns.
+pointer down slide
+advance
+capture slide-start
+pointer move slide middle
+advance
+capture slide-middle
+pointer up slide middle
+advance
+expect activations slide 0
+
+# The end of the track activates, once.
+pointer down slide
+pointer move slide end
+advance
+expect action slide TriggerHalt SRS-CF-SLIDE SlideToConfirm
+expect activations slide 1
+capture slide-end
+pointer up slide end
+advance
+expect activations slide 1

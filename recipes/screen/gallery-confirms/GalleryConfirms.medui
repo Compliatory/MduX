@@ -1,0 +1,59 @@
+// ConfirmAction (#540, ADR-075) in each of its modes. Nothing is performed: the host logs the trace a completed
+// gesture yields.
+Screen GalleryConfirms {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: confirm-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-CONFIRMACTION");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ConfirmAction {
+        id: gallery-confirm-arm;
+        width: 480px;
+        height: 80px;
+        label: t("STR-GA-APPLY");
+        color: Theme.Colors.PrimaryAction;
+        mode: TwoStep;
+        confirm_label: t("STR-GA-CONFIRM");
+        timeout: 5000 ms;
+        on_press: TriggerHalt;
+        requirement: "SRS-GA-CF-ARM";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ConfirmAction {
+        id: gallery-confirm-hold;
+        width: 480px;
+        height: 80px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        mode: HoldToConfirm;
+        hold: 2000 ms;
+        on_press: TriggerHalt;
+        requirement: "SRS-GA-CF-HOLD";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ConfirmAction {
+        id: gallery-confirm-slide;
+        width: 480px;
+        height: 80px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        mode: SlideToConfirm;
+        on_press: TriggerHalt;
+        requirement: "SRS-GA-CF-SLIDE";
+    }
+}

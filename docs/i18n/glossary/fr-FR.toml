@@ -27,6 +27,7 @@ ids = [
     "strings:STR-GA-PAGE-PREVIOUS",
     "strings:STR-GA-PAGE-NEXT",
     "strings:STR-GA-PAGE-ACTIONS",
+    "strings:STR-GA-PAGE-CONFIRMS",
     "strings:STR-GA-PAGE-MARKS",
     "strings:STR-GA-PAGE-MENUS",
     "strings:STR-DIALOG-OK",

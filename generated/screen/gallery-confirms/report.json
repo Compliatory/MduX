@@ -1,0 +1,151 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/gallery-confirms/GalleryConfirms.medui",
+      "sha256": "c09ab6ef8dd7e76a178afc097f79bcbd7edb33181fd5cc130609cb26922753b8"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "099ca46571687dd2b52dee81f640aa7faa9713f6e6b60ac7b79cfdcbbea88374"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "0040b75c4781739ed047a711f21d7c42e65fdd178173505e83c3fe86787b1fd3"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "891ddd2db3dc85e7d81ced529092ecf7262ddb3ba8418be853979973d8176b15"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "6deba54cd9f93bcbec2ce00169b22ce85a89e5a3637533cfbadc7e5ef6f3eb75"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "3058b5c4d8047ef0a16bf705a66b12c5abc207dce868f7818a204aa2628866d0"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "4507d2d022a038e69df8df80faf89da8dbb6f8f642056b39c66261f5af5819ab"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "09e8a87f0a6c3580cc53da9078898d3fce8f149e28c7be5d4913f9cc1eec9ad6"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "08cb89b24cf95fb3a6eb5474f5b4b9d6aa8b8055fb4987ac9d34c81ec908c25b"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "gallery-confirm-arm",
+        "gallery-confirm-hold",
+        "gallery-confirm-slide"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "gallery-confirms",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/gallery-confirms/GalleryConfirms.medui",
+    "surfaceHeight": 800,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "4cc8c3bc0197818c6a1c2d1a598230d9e108da71d9a9bdb12d426efba302b61a"
+    },
+    {
+      "path": "package.json",
+      "sha256": "19c9a9609cac43a1997e4c3cdffddac600452abfcc555844e9e604bbb24c8101"
+    },
+    {
+      "path": "states.json",
+      "sha256": "3d14c3d6a06c947057b680a11ba820dcd1dfe351c9ec7b768af7be4138ad9f77"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "7bc5869274f1f12075aaba1fde94712f8969d2ccce7c368ebb74a38302a2086f"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/gallery-confirms.toml",
+    "sha256": "e698430107abb52940b9a26469c4884c72911a98017be696a5a27fc1e559b40a"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

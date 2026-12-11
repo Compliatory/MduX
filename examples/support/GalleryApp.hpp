@@ -1515,6 +1515,14 @@ private:
     /// Logs what a press resolved to. Nothing is executed.
     void report(const PanelHost::Outcome& outcome) {
         namespace ms = mdux::medui;
+        // A completed confirmation is the only way a `ConfirmAction` reaches the host (#540).
+        if (outcome.criticalAction && outcome.criticalAction->mode) {
+            note(std::format("confirmed: {} {} event={} req={}",
+                             outcome.criticalAction->nodeId,
+                             ms::toWire(*outcome.criticalAction->mode),
+                             ms::toWire(outcome.criticalAction->event),
+                             outcome.criticalAction->requirement));
+        }
         if (outcome.buttonSource == "gallery.notice") {
             postNotice();
         }

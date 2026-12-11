@@ -217,6 +217,8 @@
         "MDUX-X043",
         "MDUX-X044",
         "MDUX-X045",
+        "MDUX-X046",
+        "MDUX-X047",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -287,6 +289,7 @@
             "generated/screen/gallery-actions/package.json",
             "generated/screen/gallery-charts/package.json",
             "generated/screen/gallery-choice/package.json",
+            "generated/screen/gallery-confirms/package.json",
             "generated/screen/gallery-content/package.json",
             "generated/screen/gallery-date/package.json",
             "generated/screen/gallery-drawers/package.json",
@@ -441,6 +444,40 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/choice-panel/ChoicePanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "confirm-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/confirm-panel.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/confirm-panel/ConfirmPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -741,6 +778,40 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/gallery-choice/GalleryChoice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-confirms",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-confirms.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-confirms/GalleryConfirms.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -2027,6 +2098,8 @@
         "MDUX-X043",
         "MDUX-X044",
         "MDUX-X045",
+        "MDUX-X046",
+        "MDUX-X047",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -2245,6 +2318,36 @@
             "generated/text/button-panel-vi-vn/package.json",
             "generated/text/button-panel-vi-vn/runs.bin",
             "recipes/scenario/button-panel-repeat/repeat.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "confirm-panel-gestures",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/confirm-panel-gestures.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/screen/confirm-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "recipes/scenario/confirm-panel-gestures/gestures.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -2478,6 +2581,7 @@
             "generated/screen/gallery-actions/package.json",
             "generated/screen/gallery-charts/package.json",
             "generated/screen/gallery-choice/package.json",
+            "generated/screen/gallery-confirms/package.json",
             "generated/screen/gallery-content/package.json",
             "generated/screen/gallery-date/package.json",
             "generated/screen/gallery-drawers/package.json",
@@ -2861,6 +2965,8 @@
         "MDUX-X043",
         "MDUX-X044",
         "MDUX-X045",
+        "MDUX-X046",
+        "MDUX-X047",
         "MDX-E030",
         "MEDUI-E000",
         "MEDUI-E001",
@@ -4456,6 +4562,40 @@
           ]
         },
         {
+          "id": "confirm-panel",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/confirm-panel.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/confirm-panel/ConfirmPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "container-layout",
           "kind": "screen",
           "outputs": [
@@ -4749,6 +4889,40 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/gallery-choice/GalleryChoice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "gallery-confirms",
+          "kind": "screen",
+          "outputs": [
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/gallery-confirms.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/gallery-confirms/GalleryConfirms.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -6006,6 +6180,7 @@
         "VUI020",
         "VUI021",
         "VUI022",
+        "VUI023",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyBakeMain.cpp",
@@ -6109,6 +6284,36 @@
             "generated/text/button-panel-vi-vn/package.json",
             "generated/text/button-panel-vi-vn/runs.bin",
             "recipes/scenario/button-panel-repeat/repeat.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "confirm-panel-gestures",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/confirm-panel-gestures.toml",
+          "sources": [
+            "generated/font/dejavu-gallery/atlas.bin",
+            "generated/font/dejavu-gallery/package.json",
+            "generated/screen/confirm-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/gallery-en-us/package.json",
+            "generated/text/gallery-en-us/runs.bin",
+            "generated/text/gallery-fr-fr/package.json",
+            "generated/text/gallery-fr-fr/runs.bin",
+            "generated/text/gallery-ru-ru/package.json",
+            "generated/text/gallery-ru-ru/runs.bin",
+            "generated/text/gallery-vi-vn/package.json",
+            "generated/text/gallery-vi-vn/runs.bin",
+            "recipes/scenario/confirm-panel-gestures/gestures.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -6620,6 +6825,7 @@
         "VUI020",
         "VUI021",
         "VUI022",
+        "VUI023",
         "VUI101"
       ],
       "entryPoint": "tools/verify/VerifyUiMain.cpp",

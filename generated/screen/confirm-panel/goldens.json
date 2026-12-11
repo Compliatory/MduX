@@ -1,0 +1,44 @@
+[
+  {
+    "bounds": {
+      "height": 80,
+      "width": 480,
+      "x": 24,
+      "y": 24
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "arm"
+  },
+  {
+    "bounds": {
+      "height": 80,
+      "width": 480,
+      "x": 24,
+      "y": 128
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "hold"
+  },
+  {
+    "bounds": {
+      "height": 80,
+      "width": 480,
+      "x": 24,
+      "y": 232
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "slide"
+  }
+]

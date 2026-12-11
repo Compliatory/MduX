@@ -1,0 +1,174 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "099ca46571687dd2b52dee81f640aa7faa9713f6e6b60ac7b79cfdcbbea88374"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "891ddd2db3dc85e7d81ced529092ecf7262ddb3ba8418be853979973d8176b15"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "3058b5c4d8047ef0a16bf705a66b12c5abc207dce868f7818a204aa2628866d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "09e8a87f0a6c3580cc53da9078898d3fce8f149e28c7be5d4913f9cc1eec9ad6"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "arm",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "hold",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "arm",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "hold",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "confirm-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 80,
+        "width": 480,
+        "x": 24,
+        "y": 24
+      },
+      "glyphBound": 9,
+      "id": "arm",
+      "kind": "ConfirmAction",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 480,
+        "x": 296,
+        "y": 24
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "confirmLabelKey": "STR-GA-CONFIRM",
+        "labelKey": "STR-GA-APPLY",
+        "mode": "TwoStep",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-CF-ARM",
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 480,
+        "x": 24,
+        "y": 128
+      },
+      "glyphBound": 5,
+      "id": "hold",
+      "kind": "ConfirmAction",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 480,
+        "x": 296,
+        "y": 128
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "holdMs": 2000,
+        "labelKey": "STR-GA-HALT",
+        "mode": "HoldToConfirm",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-CF-HOLD"
+      }
+    },
+    {
+      "bounds": {
+        "height": 80,
+        "width": 480,
+        "x": 24,
+        "y": 232
+      },
+      "glyphBound": 5,
+      "id": "slide",
+      "kind": "ConfirmAction",
+      "mirroredBounds": {
+        "height": 80,
+        "width": 480,
+        "x": 296,
+        "y": 232
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-HALT",
+        "mode": "SlideToConfirm",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-CF-SLIDE"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}

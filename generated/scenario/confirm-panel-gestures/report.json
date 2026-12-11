@@ -1,0 +1,58 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/confirm-panel-gestures/gestures.scenario",
+      "sha256": "04701b39900bd6979f3dbcfa0d8ba2c647cc1f356f67c79c1625f3baceee7835"
+    },
+    {
+      "path": "generated/screen/confirm-panel/package.json",
+      "sha256": "1925f445add31d4b68221fd919df9048bf62c2be4532149025eeb0ee5285c0a7"
+    }
+  ],
+  "options": {
+    "id": "confirm-panel-gestures",
+    "screen": "confirm-panel",
+    "source": "recipes/scenario/confirm-panel-gestures/gestures.scenario",
+    "verification": {
+      "captures": [
+        "armed",
+        "hold-start",
+        "hold-middle",
+        "hold-end",
+        "slide-start",
+        "slide-middle",
+        "slide-end"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "ce4bad976f5e38ca48c04c1af41945a5e3af6d7bb360811fbe290acd479050e1"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "2998375bb24b038a5ab768be3d3a34e2d296ef6996f62e034c7e7d43ee7710df"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/confirm-panel-gestures.toml",
+    "sha256": "3fc99004d36f996d72f0b481c9620c247230aab0e1cedd3d2f03c4ff85dc6f59"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

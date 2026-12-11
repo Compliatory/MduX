@@ -1,0 +1,45 @@
+// ConfirmAction (#540, ADR-075) in each of its modes: two presses within a declared time, a hold of a declared
+// length, and a slide to the end of its track. Each is an action a single stray press must not perform.
+Screen ConfirmPanel {
+    layout: Vertical { spacing: 24px; padding: 24px; }
+    surface: 800px, 480px;
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ConfirmAction {
+        id: arm;
+        width: 480px;
+        height: 80px;
+        label: t("STR-GA-APPLY");
+        color: Theme.Colors.PrimaryAction;
+        mode: TwoStep;
+        confirm_label: t("STR-GA-CONFIRM");
+        timeout: 5000 ms;
+        on_press: TriggerHalt;
+        requirement: "SRS-CF-ARM";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ConfirmAction {
+        id: hold;
+        width: 480px;
+        height: 80px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        mode: HoldToConfirm;
+        hold: 2000 ms;
+        on_press: TriggerHalt;
+        requirement: "SRS-CF-HOLD";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    ConfirmAction {
+        id: slide;
+        width: 480px;
+        height: 80px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        mode: SlideToConfirm;
+        on_press: TriggerHalt;
+        requirement: "SRS-CF-SLIDE";
+    }
+}

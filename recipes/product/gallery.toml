@@ -26,6 +26,7 @@ screens  = [
     "generated/screen/gallery-drawers/package.json",
     "generated/screen/gallery-flows/package.json",
     "generated/screen/gallery-toasts/package.json",
+    "generated/screen/gallery-confirms/package.json",
 ]
 layers   = [
     "generated/screen/gallery-notice/package.json",
