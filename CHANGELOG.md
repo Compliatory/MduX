@@ -35,6 +35,18 @@ because the history is unavailable.
 - `mdux-verify-ui` checks every step current, with the forward button refused and offered, and each item unchecked and
   checked; the component gallery gains a page, and `flow-panel-procedure` replays a procedure.
 
+### QuantityInput, bounded quantity entry (#541, ADR-076)
+
+- `QuantityInput` is a local extension for typing a dose, rate or volume in fixed point: hard limits, optional soft
+  limits, one unit, one `NumericKeypad` and a required read-back before the value reaches the host.
+- The new `mdux.medui.quantity` module's `QuantityEntry` yields the only `QuantityCommit`. A value outside the hard
+  range, a naked or second separator or more precision than the template is refused, never rounded or clamped; focus
+  loss, a screen or layer change, a changed value in force or 60 s of idle time cancel.
+- Inconsistent limits, a unit the template does not write, a missing or wrong keypad and identical words are refused
+  at build time (`MDUX-X048` to `MDUX-X051`).
+- Scenarios assert `expect commit` and `expect entry`; `mdux-verify-ui` renders every entry and read-back state; the
+  component gallery gains a page, and `quantity-panel-entry` and `quantity-panel-limits` replay entries.
+
 ### ConfirmAction, confirmed actions (#540, ADR-075)
 
 - `ConfirmAction` is a local extension for an action one press must not perform: `TwoStep` (a second press while

@@ -502,6 +502,22 @@
     {
       "entry": "MDUX-X047",
       "proposal": "A2-DRAFT-E4"
+    },
+    {
+      "entry": "MDUX-X048",
+      "proposal": "A2-DRAFT-E5"
+    },
+    {
+      "entry": "MDUX-X049",
+      "proposal": "A2-DRAFT-E5"
+    },
+    {
+      "entry": "MDUX-X050",
+      "proposal": "A2-DRAFT-E5"
+    },
+    {
+      "entry": "MDUX-X051",
+      "proposal": "A2-DRAFT-E5"
     }
   ],
   "components": [
@@ -5916,8 +5932,97 @@
     },
     {
       "name": "QuantityInput",
-      "status": "proposed",
-      "workstream": "E5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E5",
+      "workstream": "E5",
+      "issue": 541,
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "include/mdux/medui/Quantity.cppm",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Quantity.cppm",
+            "tests/medui/QuantityTests.cpp"
+          ],
+          "note": "values outside the hard range or the template are refused, never clamped"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer and host keyboard; digits cannot be entered by rotary encoder alone; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "entry, refusal, read-back and interaction states are verified; no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/quantity-panel/goldens.json",
+            "generated/screen/quantity-panel/verification.json",
+            "generated/screen/gallery-quantities/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "include/mdux/medui/Quantity.cppm",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "words keyed and measured per approved locale; digits follow the locale's number format"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, entry, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed with its value in force and on a gallery page; the preview shows no entry state"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/bounded-quantity-entry.json"
+          ]
+        }
+      }
     },
     {
       "name": "LimitEditor",
