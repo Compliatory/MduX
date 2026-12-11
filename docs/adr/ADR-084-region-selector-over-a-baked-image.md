@@ -29,6 +29,7 @@ locale, a name that does not tell left from right, or a selection mark that cann
 | The selection is not seen, or only as a colour | A ring and corner blocks in two colours, and the region's name in words. |
 | A focus mark disappears into the picture | It is drawn on a band of the ground's own colour. |
 | A press or a key reaches a region on a locked screen | The lock is a required argument of every call that presses or keys (ADR-083). |
+| A selection is drawn without its name | The frame is refused whole, as ADR-083 refuses a lock with no words: `RegionTextUnbound` with no text bound, `RegionNameBlank` for a name that draws nothing, a missing key or `TextOverflowsNode` for one the band cannot hold. A focus or press mark is a different shape and writes no name. |
 | An index the host holds names no region | `ChoiceBinding::create()` refuses it. |
 
 ## Decision

@@ -2258,6 +2258,10 @@ std::string_view describe(ScreenError error) noexcept {
             return "an unlock view shows a phase this screen's ScreenLock has no gesture for";
         case ScreenError::LockTextUnbound:
             return "a locked ScreenLock has no bound text to say that it is locked or how to unlock it";
+        case ScreenError::RegionTextUnbound:
+            return "a RegionSelector with a selection has no bound text to name the selected region";
+        case ScreenError::RegionNameBlank:
+            return "the selected region's name draws nothing, so the selection would go unnamed";
         case ScreenError::UnimplementedEvent:
             return "a pressed CriticalButton names no member of the closed system-event set";
         case ScreenError::UntracedCriticalControl:
@@ -4526,6 +4530,26 @@ namespace {
     if (slot != nullptr && slot->value >= spec.regions.size()) {
         return mdux::core::err(ScreenError::ChoiceOutOfRange);
     }
+    // A selection is shown with its name or not at all (ADR-084): the ring says a site was chosen and the words say
+    // which. Without text, without the name in the bound package, or with a name that draws nothing, the frame is
+    // refused before anything is recorded, as a locked screen without its words is (ADR-083). A name that does not
+    // fit its band is refused by `recordWord()` below.
+    if (slot != nullptr) {
+        if (!text.bound()) {
+            return mdux::core::err(ScreenError::RegionTextUnbound);
+        }
+        const auto records = runFor(text, spec.regions[slot->value].textKey);
+        if (!records.has_value()) {
+            return mdux::core::err(records.error());
+        }
+        const auto inked = measureInk(*text.font(), *records);
+        if (!inked.has_value()) {
+            return mdux::core::err(inked.error());
+        }
+        if (!inked->inked) {
+            return mdux::core::err(ScreenError::RegionNameBlank);
+        }
+    }
     const auto exhausted = [] noexcept {
         return mdux::core::err(ScreenError::BudgetExhausted);
     };
@@ -4565,9 +4589,6 @@ namespace {
             }
             stats.rects += 2;
         }
-    }
-    if (!text.bound()) {
-        return {};
     }
     return recordWord(list, text, regionCaptionArea(node.bounds), spec.regions[slot->value].textKey, *ink, stats, false, true);
 }

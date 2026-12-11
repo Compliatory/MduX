@@ -794,10 +794,37 @@ const mdux::spec::Register regionSelectorAllocatesNothing{
                       const std::array<ms::ImagePackageApproval, 1> approvals{ms::ImagePackageApproval{
                           .packageId = "noheap-picture", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{*json})), .width = 96, .height = 48}};
                       static constexpr mdux::draw::DrawBudget regionBudget{.maxVertices = 4096, .maxIndices = 8192, .maxCommands = 64};
+                      // The names the selected region is drawn with.
+                      static const mdux::font::FontPackage   face = printableFont();
+                      static const std::array<std::byte, 12> names{std::byte{2}, {}, {}, {}, {}, {}, std::byte{2}, {}, {}, {}, {}, {}};
+                      static const mdux::text::TextPackage   words = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-region-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = names.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(names);
+                          for (const auto& [id, offset] : {std::pair{"STR-A", 0U}, std::pair{"STR-B", 6U}}) {
+                              built.runs.push_back(mdux::text::TextRun{
+                                  .id = id, .byteOffset = offset, .byteLength = 6, .sha256 = mdux::evidence::sha256(std::span{names}.subspan(offset, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto spoken = words.write();
+                      checks.expect(spoken.has_value(), "the names serialize");
+                      if (!spoken.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      const std::array<ms::TextPackageApproval, 1> spokenApprovals{ms::TextPackageApproval{
+                          .locale = words.locale, .packageId = words.header.id, .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{*spoken}))}};
                       const ms::ScreenPackage                 regionScreen{.id                    = "noheap-region",
                                                                            .schemaVersion         = mdux::evidence::kSchemaVersion,
                                                                            .surfaceWidth          = 96,
                                                                            .surfaceHeight         = 80,
+                                                                           .approvedTextPackages  = spokenApprovals,
                                                                            .approvedImagePackages = approvals,
                                                                            .nodes                 = nodes,
                                                                            .budget                = regionBudget};
@@ -805,9 +832,10 @@ const mdux::spec::Register regionSelectorAllocatesNothing{
                       static std::array<mdux::draw::Index, 8192>     indices{};
                       static std::array<mdux::draw::DrawCommand, 64> commands{};
                       auto       list  = mdux::draw::DrawList::create(vertices, indices, commands, regionBudget);
+                      const auto said  = ms::TextBinding::create(regionScreen, face, words, std::as_bytes(std::span{*spoken}), names);
                       const auto bound = ms::ImageBinding::create(regionScreen, image, std::as_bytes(std::span{*json}), pixels);
-                      checks.expect(list.has_value() && bound.has_value(), "the fixture binds");
-                      if (!list.has_value() || !bound.has_value()) {
+                      checks.expect(list.has_value() && bound.has_value() && said.has_value(), "the fixture binds");
+                      if (!list.has_value() || !bound.has_value() || !said.has_value()) {
                           checks.raise();
                           return;
                       }
@@ -819,7 +847,7 @@ const mdux::spec::Register regionSelectorAllocatesNothing{
                           const auto                          chosen = ms::ChoiceBinding::create(regionScreen, slots);
                           list->reset();
                           wrong += chosen.has_value()
-                                           && ms::render(regionScreen, *list, {}, *bound, {}, {}, {}, {}, {}, {}, {}, *chosen).has_value()
+                                           && ms::render(regionScreen, *list, *said, *bound, {}, {}, {}, {}, {}, {}, {}, *chosen).has_value()
                                        ? 0U
                                        : 1U;
                           const auto pressed = ms::resolvePress(regionScreen, 50, 10, ms::LockBinding::unbound(regionScreen), {}, {}, {}, {}, {}, {}, *bound);

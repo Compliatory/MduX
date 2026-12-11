@@ -448,6 +448,8 @@ enum class ScreenError : std::uint8_t {
     DuplicateLockSlot,             ///< two lock slots name the same node
     LockViewMismatch,              ///< an unlock view shows a phase this screen's `ScreenLock` has no gesture for
     LockTextUnbound,               ///< a locked `ScreenLock` with no bound text: it could not say so, nor how to unlock
+    RegionTextUnbound,             ///< a `RegionSelector` with a selection and no bound text: it could not name the site (#549)
+    RegionNameBlank,               ///< the selected region's name draws nothing, so the selection would go unnamed (#549)
     UnknownQuantityNode,           ///< a quantity slot names no `QuantityInput` on this screen
     DuplicateQuantitySlot,         ///< two quantity slots name the same node
     QuantityOutOfRange,            ///< a bound quantity lies outside the hard range, refused and never clamped

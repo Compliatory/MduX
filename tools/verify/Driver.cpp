@@ -2484,8 +2484,10 @@ stateGoldens(const mdux::medui::ScreenPackage& screen,
             const TableData rows  = tableData(screen, {.last = values.lastPage});
             const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
             const auto      timed = mdux::medui::DurationBinding::create(screen, values.durations).value_or(mdux::medui::DurationBinding{});
+            // A selected region is drawn with its name, so its frame needs the words (#549).
             const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() && values.quantity.nodeId.empty()
                                 && limitSlots(screen).empty() && values.durations.empty()
+                                && !(held != nullptr && std::holds_alternative<mdux::medui::RegionSelectorSpec>(held->payload) && !values.choices.empty())
                                        ? mdux::medui::TextBinding{}
                                        : words;
             // A mark is a node's, and a locked lock without text is refused (ADR-083): these frames hold it open, where
@@ -3384,7 +3386,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     // A range's value and a confirmed action's face (#540) are drawn only with a font bound.
     const bool hasRange = std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
         return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)
-               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) || std::holds_alternative<mdux::medui::LimitSpec>(node.payload);
+               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) || std::holds_alternative<mdux::medui::LimitSpec>(node.payload)
+               || std::holds_alternative<mdux::medui::RegionSelectorSpec>(node.payload);
     });
     mdux::medui::TextBinding rangeFont;
     if (hasRange && !locales.empty()) {

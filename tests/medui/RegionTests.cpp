@@ -15,11 +15,13 @@ import speclab;
 import mdux.draw;
 import mdux.evidence.digest;
 import mdux.evidence.report;
+import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.input;
 import mdux.medui.lock;
 import mdux.medui.schema;
 import mdux.medui.screen;
+import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
 
@@ -44,8 +46,36 @@ constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{.id = "site", .
 
 constexpr mdux::draw::DrawBudget budget{.maxVertices = 4096, .maxIndices = 8192, .maxCommands = 64};
 
-// A selector writes names, so its screen approves a text package; no test here binds one.
-constexpr std::array textApprovals{ms::TextPackageApproval{.locale = "en-US", .packageId = "region-text", .packageSha256 = {1}}};
+/// A 4 x 6 face of printable ASCII, so any symbol a fixture draws is in it. Glyph index 1 is the blank space.
+[[nodiscard]] mdux::font::FontPackage printableFont() {
+    mdux::font::FontPackage built;
+    built.id                     = "region-face";
+    built.unitsPerEm             = 1000;
+    built.pixelSize              = 10;
+    built.locales                = {"en-US"};
+    built.atlas.path             = "atlas.bin";
+    built.atlas.width            = 64;
+    built.atlas.height           = 64;
+    built.atlas.byteLength       = 64 * 64;
+    built.atlas.sha256           = std::string(64, 'a');
+    built.atlas.occupancyPercent = 25;
+    for (char32_t point = U' '; point <= U'z'; ++point) {
+        const auto slot  = static_cast<std::uint32_t>(built.glyphs.size());
+        const bool blank = point == U' ';
+        built.glyphs.push_back(mdux::font::GlyphRecord{.codePoint       = point,
+                                                       .glyphIndex      = static_cast<std::uint16_t>(slot + 1),
+                                                       .advanceWidth    = 600,
+                                                       .leftSideBearing = 0,
+                                                       .x               = blank ? 0 : (slot % 16) * 4,
+                                                       .y               = blank ? 0 : (slot / 16) * 6,
+                                                       .width           = static_cast<std::uint16_t>(blank ? 0 : 4),
+                                                       .height          = static_cast<std::uint16_t>(blank ? 0 : 6),
+                                                       .bitmapOriginX   = 0,
+                                                       .bitmapOriginY   = static_cast<std::int16_t>(blank ? 0 : 6)});
+    }
+    built.restrictedCharset = {{.first = U' ', .last = U'z'}};
+    return built;
+}
 
 /// A baked picture, the screen that approves it and the binding of the two.
 struct Fixture {
@@ -55,8 +85,49 @@ struct Fixture {
     std::array<ms::ImagePackageApproval, 1>     approvals{};
     ms::ScreenPackage                           screen{};
     ms::ImageBinding                            binding{};
+    mdux::font::FontPackage                     font = printableFont();
+    mdux::text::TextPackage                     words{};
+    std::string                                 wordsJson;
+    std::vector<std::byte>                      records;
+    std::array<ms::TextPackageApproval, 1>      textApprovals{};
+    ms::TextBinding                             text{};  ///< the three names, bound
 
-    explicit Fixture(std::string_view id = "body") {
+    /// `variant` changes how the middle region's name is written: "blank" draws nothing, "missing" is not in the
+    /// package, "long" is wider than the band under the picture.
+    explicit Fixture(std::string_view id = "body", std::string_view variant = {}) {
+        words.header.id         = "region-text";
+        words.header.kind       = std::string{mdux::text::packageKind};
+        words.atlasId           = font.id;
+        words.locale            = "en-US";
+        words.sidecarPath       = "runs.bin";
+        for (const ms::RegionHit& hit : regions) {
+            const bool middle = hit.textKey == "STR-MIDDLE";
+            if (middle && variant == "missing") {
+                continue;
+            }
+            const auto first = static_cast<std::uint32_t>(records.size());
+            const std::size_t glyphs = middle && variant == "long" ? 40U : 1U;
+            for (std::size_t glyph = 0; glyph < glyphs; ++glyph) {
+                const std::uint16_t index = middle && variant == "blank" ? 0U : 2U;
+                const auto          penX  = static_cast<std::uint16_t>(glyph * 10U);
+                for (const std::uint16_t field : {index, penX, std::uint16_t{8}}) {
+                    records.push_back(static_cast<std::byte>(field & 0xFFU));
+                    records.push_back(static_cast<std::byte>(field >> 8U));
+                }
+            }
+            const auto length = static_cast<std::uint32_t>(records.size()) - first;
+            words.runs.push_back(mdux::text::TextRun{.id         = std::string{hit.textKey},
+                                                     .byteOffset = first,
+                                                     .byteLength = length,
+                                                     .sha256     = mdux::evidence::sha256(std::span{records}.subspan(first, length))});
+        }
+        words.sidecarByteLength = records.size();
+        words.sidecarSha256     = mdux::evidence::sha256(records);
+        const auto packaged     = words.write();
+        Assertions::require(packaged.has_value(), "the fixture text package did not serialize");
+        wordsJson       = *packaged;
+        textApprovals[0] = {.locale = "en-US", .packageId = words.header.id, .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{wordsJson}))};
+
         image.header.id         = std::string{id};
         image.width             = imageWidth;
         image.height            = imageHeight;
@@ -79,7 +150,10 @@ struct Fixture {
                         .budget                = budget};
         const auto made = ms::ImageBinding::create(screen, image, std::as_bytes(std::span{json}), pixels);
         Assertions::require(made.has_value(), "the fixture image did not bind");
-        binding = *made;
+        binding         = *made;
+        const auto said = ms::TextBinding::create(screen, font, words, std::as_bytes(std::span{wordsJson}), records);
+        Assertions::require(said.has_value(), "the fixture text did not bind: {}", said.has_value() ? "" : ms::describe(said.error()));
+        text = *said;
     }
     Fixture(const Fixture&) = delete;
 
@@ -353,12 +427,15 @@ const mdux::spec::Register regionSelection{
                           Assertions::require(choice.has_value(), "a region of the list did not bind");
                           Recorded   own;
                           auto       list  = own.list();
-                          const auto frame = ms::render(fixture.screen, list, {}, fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice);
+                          const auto frame = ms::render(fixture.screen, list, fixture.text, fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice);
                           Assertions::require(frame.has_value(), "the selected frame was refused: {}", frame.has_value() ? "" : ms::describe(frame.error()));
                           const ms::NodeRect area = ms::regionArea(selector, nodeArea, index);
                           checks.expect(list.vertices().size() > resting, "a selection draws more than none");
                           for (std::size_t vertex = resting; vertex < list.vertices().size(); ++vertex) {
                               const auto& point = list.vertices()[vertex];
+                              if (point.y >= static_cast<float>(nodeArea.y + imageHeight)) {
+                                  continue;  // the name, written in the band under the picture
+                              }
                               checks.expect(point.x >= static_cast<float>(area.x) && point.x <= static_cast<float>(area.x + area.width)
                                                 && point.y >= static_cast<float>(area.y) && point.y <= static_cast<float>(area.y + area.height),
                                             std::format("a mark of region {} lies outside it", index));
@@ -405,6 +482,9 @@ const mdux::spec::Register regionSingleMark{
                           const auto reach = static_cast<float>(ms::regionHaloWidth);
                           for (std::size_t vertex = resting; vertex < list.vertices().size(); ++vertex) {
                               const auto& point = list.vertices()[vertex];
+                              if (point.y >= static_cast<float>(nodeArea.y + imageHeight)) {
+                                  continue;  // the name, written in the band under the picture
+                              }
                               checks.expect(point.x >= static_cast<float>(area.x) - reach && point.x <= static_cast<float>(area.x + area.width) + reach
                                                 && point.y >= static_cast<float>(area.y) - reach
                                                 && point.y <= static_cast<float>(area.y + area.height) + reach,
@@ -445,12 +525,106 @@ const mdux::spec::Register regionUnseenMarks{
                                         "no picture: deferred, undecorated and empty");
                           Recorded   shown;
                           auto       drawn  = shown.list();
-                          const auto seen   = ms::render(fixture.screen, drawn, {}, fixture.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          const auto seen   = ms::render(fixture.screen, drawn, fixture.text, fixture.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
                           checks.expect(seen.has_value() && seen->decorated == 1 && !drawn.vertices().empty(), "with the picture the mark is drawn");
                           Recorded   wrong;
                           auto       refused = wrong.list();
-                          const auto other_  = ms::render(fixture.screen, refused, {}, other.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          const auto other_  = ms::render(fixture.screen, refused, fixture.text, other.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
                           checks.expect(!other_.has_value() && other_.error() == ms::ScreenError::ImageNotApproved, "another picture refuses the frame");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// A frame of `fixture`'s selector with region `selected` chosen (or none) and `state` on region `marked` (or none).
+struct Drawn {
+    std::vector<mdux::draw::UiVertex> vertices;
+    ms::ScreenError                   error{};
+    bool                              ok{false};
+    ms::FrameStats                    stats{};
+};
+[[nodiscard]] Drawn frameOf(const Fixture&         fixture,
+                            const ms::TextBinding& text,
+                            const ms::ImageBinding& image,
+                            std::optional<std::uint32_t> selected,
+                            std::optional<std::pair<ms::InteractionState, std::uint8_t>> state = std::nullopt) {
+    Recorded                            own;
+    auto                                list = own.list();
+    const std::array<ms::ChoiceSlot, 1> chosen{{{.nodeId = "site", .value = selected.value_or(0)}}};
+    const auto                          choice = ms::ChoiceBinding::create(fixture.screen, std::span{chosen}.first(selected.has_value() ? 1U : 0U));
+    Assertions::require(choice.has_value(), "the selection did not bind");
+    const std::array<ms::StateSlot, 1> marked{
+        {{.nodeId = "site", .interaction = static_cast<std::uint8_t>(state.has_value() ? state->first : ms::InteractionState::Enabled), .option = state.has_value() ? state->second : std::uint8_t{0}}}};
+    const auto marks = ms::StateBinding::create(fixture.screen, std::span{marked}.first(state.has_value() ? 1U : 0U));
+    Assertions::require(marks.has_value(), "the state did not bind");
+    Drawn      result;
+    const auto frame = ms::render(fixture.screen, list, text, image, {}, {}, {}, {}, {}, {}, *marks, *choice);
+    result.ok        = frame.has_value();
+    if (frame.has_value()) {
+        result.stats = *frame;
+    } else {
+        result.error = frame.error();
+    }
+    result.vertices.assign(list.vertices().begin(), list.vertices().end());
+    return result;
+}
+
+[[nodiscard]] std::size_t inBand(const Drawn& frame) {
+    const float top = static_cast<float>(nodeArea.y + imageHeight);
+    return static_cast<std::size_t>(std::ranges::count_if(frame.vertices, [&](const mdux::draw::UiVertex& vertex) { return vertex.y >= top; }));
+}
+
+const mdux::spec::Register regionStates{
+    "A RegionSelector is drawn, or refused, for each state of what it needs, and a selection is never drawn unnamed",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-states")
+            .Given("a selector, its picture and its names, each present or missing in turn", [] {})
+            .When("it is rendered, marked focused and selected", [] {})
+            .Then("it is deferred, drawn without a selection, drawn with a named one, or refused whole",
+                  [] {
+                      const Fixture      fixture;
+                      mdux::spec::Checks checks;
+                      const auto         none = frameOf(fixture, {}, {}, std::nullopt);
+                      checks.expect(none.ok && none.stats.deferred == 1 && none.vertices.empty(), "nothing bound: deferred and empty");
+                      const auto idle = frameOf(fixture, fixture.text, fixture.binding, std::nullopt);
+                      checks.expect(idle.ok && idle.stats.deferred == 0 && !idle.vertices.empty(), "the picture alone: drawn with no selection");
+                      const auto idleBare = frameOf(fixture, {}, fixture.binding, std::nullopt);
+                      checks.expect(idleBare.ok && idleBare.vertices.size() == idle.vertices.size(), "no selection needs no words");
+
+                      const auto named = frameOf(fixture, fixture.text, fixture.binding, 1U);
+                      checks.expect(named.ok && named.vertices.size() > idle.vertices.size() && inBand(named) > inBand(idle),
+                                    "a selection is a ring and a name in the band");
+                      const auto unnamed = frameOf(fixture, {}, fixture.binding, 1U);
+                      checks.expect(!unnamed.ok && unnamed.error == ms::ScreenError::RegionTextUnbound && unnamed.vertices.empty(),
+                                    "a selection with no text is refused, and nothing is left drawn");
+                      const Fixture other{"other"};
+                      const auto    elsewhere = frameOf(fixture, fixture.text, other.binding, 1U);
+                      checks.expect(!elsewhere.ok && elsewhere.error == ms::ScreenError::ImageNotApproved, "another picture is refused");
+
+                      const Fixture missing{"body", "missing"};
+                      const auto    lacking = frameOf(missing, missing.text, missing.binding, 1U);
+                      checks.expect(!lacking.ok && lacking.vertices.empty(), "a name missing from the package is refused");
+                      checks.expect(frameOf(missing, missing.text, missing.binding, 0U).ok, "while another region's name still draws");
+                      const Fixture blank{"body", "blank"};
+                      const auto    empty = frameOf(blank, blank.text, blank.binding, 1U);
+                      checks.expect(!empty.ok && empty.error == ms::ScreenError::RegionNameBlank && empty.vertices.empty(), "a name that draws nothing is refused");
+                      const Fixture wide{"body", "long"};
+                      const auto    over = frameOf(wide, wide.text, wide.binding, 1U);
+                      checks.expect(!over.ok && over.error == ms::ScreenError::TextOverflowsNode && over.vertices.empty(), "a name wider than its band is refused");
+                      // Another locale's package is not this screen's.
+                      const auto changed = frameOf(fixture, blank.text, fixture.binding, 1U);
+                      checks.expect(!changed.ok && changed.error == ms::ScreenError::PackageNotApproved, "a package the screen did not approve is refused");
+
+                      // Focus and a press mark a region and do not select it: no ring of the selection, no name.
+                      for (const auto state : {ms::InteractionState::Focused, ms::InteractionState::Pressed}) {
+                          const auto marked = frameOf(fixture, fixture.text, fixture.binding, std::nullopt, std::pair{state, std::uint8_t{1}});
+                          checks.expect(marked.ok && marked.vertices.size() > idle.vertices.size() && inBand(marked) == inBand(idle),
+                                        "a mark is drawn and writes no name");
+                          checks.expect(marked.vertices.size() != named.vertices.size() || marked.vertices != named.vertices, "and is not the selection");
+                          const auto both = frameOf(fixture, fixture.text, fixture.binding, 1U, std::pair{state, std::uint8_t{1}});
+                          checks.expect(both.ok && both.vertices.size() > named.vertices.size(), "a selected region can also be marked");
                       }
                       checks.raise();
                   })
