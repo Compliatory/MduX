@@ -1747,12 +1747,13 @@ TrendData trendData(const mdux::medui::ScreenPackage& screen) {
             for (std::size_t index = 0; index < count; ++index) {
                 const std::int64_t at = count == 1 ? endS : startS + span * static_cast<std::int64_t>(index) / static_cast<std::int64_t>(count - 1);
                 // Two stretches with no data, each bounded by measured samples so that each rule alone keeps one
-                // open: one where nothing was written at all, and one where the samples say they are missing.
+                // open: one where nothing was written at all, and one where the samples say they are missing. A budget
+                // too small to hold them keeps every sample measured, so that a marker is always compared.
                 const std::size_t fifth = count / 5;
-                if (index >= fifth && index < fifth + 3) {
+                if (fifth != 0 && index >= fifth && index < fifth + 3) {
                     continue;
                 }
-                const bool missing = index >= 3 * fifth && index < 3 * fifth + 3;
+                const bool missing = fifth != 0 && index >= 3 * fifth && index < 3 * fifth + 3;
                 double     value   = level + (high - low) * (index % 2 == 0 ? -0.05 : 0.05);
                 if (series + 1 == chart->series && index + 1 == count) {
                     value = high + (high - low);  // beyond the range: drawn at the rail
