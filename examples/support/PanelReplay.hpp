@@ -482,10 +482,10 @@ public:
                         latch_.arm(node, option);
                     }
                 } else if (pointer->kind == ms::PointerKind::Move) {
-                    perform(confirm_.pointerMove(pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
+                    perform(confirm_.pointerMove(*screen_, pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
                     held_.moved(hit ? *press : std::nullopt);
                 } else if (pointer->kind == ms::PointerKind::Up) {
-                    perform(confirm_.pointerUp(hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
+                    perform(confirm_.pointerUp(*screen_, hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
                     keyboard_.pointerReleased();
                     held_.release();
                     if (latch_.release(node, option) && hit) {
@@ -548,7 +548,7 @@ public:
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
                         const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{}, pageBinding());
                         const bool committed = action && action->has_value() && !key->modified;
-                        perform(confirm_.keyUp(committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
+                        perform(confirm_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
@@ -619,7 +619,7 @@ public:
         }
         // After the input, so that a release seen in this frame cancels a hold rather than losing the race.
         if (!partOfBatch_ || quiet) {
-            perform(confirm_.advance(confirmContext(), nowMs, disabled_), outcome);
+            perform(confirm_.advance(*screen_, confirmContext(), nowMs, disabled_), outcome);
         }
         return outcome;
     }

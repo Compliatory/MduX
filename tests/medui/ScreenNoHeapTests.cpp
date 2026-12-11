@@ -653,19 +653,19 @@ const mdux::spec::Register confirmationsAllocateNothing{
                           std::uint64_t now = pass * 20'000;
                           for (int press = 0; press < 2; ++press) {
                               gate.pointerDown(confirmScreen, at(150, 40), 150, 40, here, now);
-                              traced += gate.pointerUp(at(150, 40), here, now + 20).has_value() ? 1U : 0U;
+                              traced += gate.pointerUp(confirmScreen, at(150, 40), here, now + 20).has_value() ? 1U : 0U;
                               draw();
                               now += 500;
                           }
                           gate.pointerDown(confirmScreen, at(150, 120), 150, 120, here, now);
                           draw();
-                          traced += gate.advance(here, now + 2000).has_value() ? 1U : 0U;
+                          traced += gate.advance(confirmScreen, here, now + 2000).has_value() ? 1U : 0U;
                           draw();
                           gate.cancel();
                           const ms::NodeRect thumb = ms::confirmThumb(nodes[2].bounds, 0);
                           gate.pointerDown(confirmScreen, at(thumb.x + 1, thumb.y + 1), thumb.x + 1, thumb.y + 1, here, now + 3000);
                           traced +=
-                              gate.pointerMove(thumb.x + 1 + ms::confirmTravel(nodes[2].bounds), thumb.y + 1, here, now + 3020).has_value() ? 1U : 0U;
+                              gate.pointerMove(confirmScreen, thumb.x + 1 + ms::confirmTravel(nodes[2].bounds), thumb.y + 1, here, now + 3020).has_value() ? 1U : 0U;
                           draw();
                           gate.cancel();
                       }

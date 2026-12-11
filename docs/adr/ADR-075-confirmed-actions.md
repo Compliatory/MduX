@@ -53,7 +53,9 @@ what a keyboard can do, and how it is traced and verified.
    and pointer movement is ignored), a release
    short of completion, a press elsewhere, `Cancel`, `Back`, a cancelled pointer, a dropped batch, focus lost or moved,
    another screen, a modal layer opened or closed, a page turned, a running transition, a disabled control, injected
-   time going backwards, and for an armed control its `timeout`.
+   time going backwards, and for an armed control its `timeout`. The control declared otherwise
+   (mode, action, times, place or direction) is a doubt too: every call takes the package of the attempt's control and
+   compares the declaration, so a call that brings another package cancels.
 6. **Time is injected** (ADR-058, ADR-020). The runtime reads no clock, so a scenario replays every mode.
 7. **Keyboard and encoder.** `TwoStep` takes two presses of the commit key and `HoldToConfirm` takes it held; a
    host drops its auto-repeat. A second press from the other input arms again rather than confirming. A

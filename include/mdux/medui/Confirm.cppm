@@ -47,6 +47,10 @@ struct ConfirmContext {
  * or expired. The trace's `sequence` is the host's to set, as for a `CriticalButton`.
  *
  * `view()` is what `render()` draws. `ineligible` is the host's list of disabled node ids.
+ *
+ * Every call takes the package of the attempt's control (`screen()` names it), and the control's declaration is
+ * compared on each: an attempt begun on one declaration is never completed against another, and a call that brings
+ * another package cancels it.
  */
 class ConfirmGate {
 public:
@@ -61,6 +65,7 @@ public:
                      std::uint64_t                     nowMs,
                      Ineligible                        ineligible = {}) noexcept {
         guard(context, nowMs, ineligible);
+        dropIfRedeclared(owner);
         if (!under.has_value() || !under->confirm.has_value()) {
             cancel();  // a press elsewhere disarms
             return;
@@ -76,9 +81,14 @@ public:
     }
 
     /// The pointer moved. A slide is confirmed here, when it reaches the end of its track.
-    [[nodiscard]] std::optional<ActionTrace>
-    pointerMove(std::int32_t x, std::int32_t y, const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
+    [[nodiscard]] std::optional<ActionTrace> pointerMove(const ScreenPackage&  owner,
+                                                         std::int32_t          x,
+                                                         std::int32_t          y,
+                                                         const ConfirmContext& context,
+                                                         std::uint64_t         nowMs,
+                                                         Ineligible            ineligible = {}) noexcept {
         guard(context, nowMs, ineligible);
+        dropIfNotItsOwn(owner);
         // An armed control is pointer-operated between its two presses too, so leaving it then disarms it.
         if (source_ != Source::Pointer || stage_ == Stage::Spent || (!down_ && stage_ != Stage::Armed)) {
             return std::nullopt;
@@ -97,11 +107,12 @@ public:
     }
 
     /// The primary pointer was released over what `under` resolves to. A `TwoStep` press completes here.
-    [[nodiscard]] std::optional<ActionTrace> pointerUp(const std::optional<PressAction>& under,
+    [[nodiscard]] std::optional<ActionTrace> pointerUp(const ScreenPackage&              owner,
+                                                       const std::optional<PressAction>& under,
                                                        const ConfirmContext&             context,
                                                        std::uint64_t                     nowMs,
                                                        Ineligible                        ineligible = {}) noexcept {
-        return released(Source::Pointer, under.has_value() ? under->nodeId : std::string_view{}, context, nowMs, ineligible);
+        return released(owner, Source::Pointer, under.has_value() ? under->nodeId : std::string_view{}, context, nowMs, ineligible);
     }
 
     /// The commit key went down on the keyboard-focused node `focused` of `owner` (empty for none). Auto-repeat is
@@ -112,6 +123,7 @@ public:
                  std::uint64_t        nowMs,
                  Ineligible           ineligible = {}) noexcept {
         guard(context, nowMs, ineligible);
+        dropIfRedeclared(owner);
         const ConfirmSpec* const spec = specOf(owner, focused);
         if (spec == nullptr || spec->mode == ConfirmMode::SlideToConfirm) {
             cancel();
@@ -121,15 +133,20 @@ public:
     }
 
     /// The commit key came up and the keyboard confirms `confirmedNode`: empty where it confirms nothing.
-    [[nodiscard]] std::optional<ActionTrace>
-    keyUp(std::string_view confirmedNode, const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
-        return released(Source::Key, confirmedNode, context, nowMs, ineligible);
+    [[nodiscard]] std::optional<ActionTrace> keyUp(const ScreenPackage&  owner,
+                                                   std::string_view      confirmedNode,
+                                                   const ConfirmContext& context,
+                                                   std::uint64_t         nowMs,
+                                                   Ineligible            ineligible = {}) noexcept {
+        return released(owner, Source::Key, confirmedNode, context, nowMs, ineligible);
     }
 
     /// Injected time reached `nowMs`: a hold that lasted long enough is confirmed, and an armed control expires.
     /// Call it after the frame's input has been handed over, so that a release seen in the same frame cancels.
-    [[nodiscard]] std::optional<ActionTrace> advance(const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
+    [[nodiscard]] std::optional<ActionTrace>
+    advance(const ScreenPackage& owner, const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible = {}) noexcept {
         guard(context, nowMs, ineligible);
+        dropIfNotItsOwn(owner);
         if (stage_ != Stage::Holding) {
             return std::nullopt;
         }
@@ -154,6 +171,11 @@ public:
         progress_ = 0;
         nodeId_   = {};
         screenId_ = {};
+    }
+
+    /// The package of the control an attempt is on, empty for none: the one to hand to the next call.
+    [[nodiscard]] std::string_view screen() const noexcept {
+        return stage_ == Stage::Idle ? std::string_view{} : screenId_;
     }
 
     /// What the next frame draws.
@@ -214,6 +236,28 @@ private:
         lastMs_ = nowMs;
     }
 
+    /// Cancels an attempt whose own package no longer declares the control as it was when the attempt began: its
+    /// mode, action, times, place or direction.
+    void dropIfRedeclared(const ScreenPackage& owner) noexcept {
+        if (stage_ == Stage::Idle || owner.id != screenId_) {
+            return;
+        }
+        const CompiledNode* const node = owner.find(nodeId_);
+        const ConfirmSpec* const  spec = specOf(owner, nodeId_);
+        if (spec == nullptr || !(*spec == spec_) || !(node->bounds == bounds_) || node->mirrored != mirrored_) {
+            cancel();
+        }
+    }
+
+    /// As `dropIfRedeclared()`, for a call that continues the attempt: another package than the control's cannot be
+    /// compared, so it cancels.
+    void dropIfNotItsOwn(const ScreenPackage& owner) noexcept {
+        if (stage_ != Stage::Idle && owner.id != screenId_) {
+            cancel();
+        }
+        dropIfRedeclared(owner);
+    }
+
     void begin(const ScreenPackage&  owner,
                std::string_view      nodeId,
                Source                source,
@@ -262,8 +306,14 @@ private:
     }
 
     [[nodiscard]] std::optional<ActionTrace>
-    released(Source source, std::string_view over, const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible) noexcept {
+    released(const ScreenPackage&  owner,
+             Source                source,
+             std::string_view      over,
+             const ConfirmContext& context,
+             std::uint64_t         nowMs,
+             Ineligible            ineligible) noexcept {
         guard(context, nowMs, ineligible);
+        dropIfNotItsOwn(owner);
         if (stage_ == Stage::Idle) {
             return std::nullopt;
         }
