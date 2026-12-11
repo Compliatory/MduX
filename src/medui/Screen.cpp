@@ -6151,9 +6151,17 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     // from each of those exits. Each mark is a fixed number of primitives, which
     // `mdux.medui.cost` counts for every node that admits a state (ADR-068); `withinScreenBudget()` stays the
     // per-frame check.
+    const CompiledNode* previous = nullptr;
     const auto drawStatesOver = [&](const CompiledNode& drawnNode) noexcept -> std::optional<ScreenError> {
         const StateSlot* slot = states.find(drawnNode.id);
         if (slot == nullptr || (slot->interaction == 0 && slot->quality == 0)) {
+            return std::nullopt;
+        }
+        // A `RegionSelector` whose picture is not drawn carries no mark (#549): a ring round a region, or a selection,
+        // over a place where nothing can be seen would name a site nobody looked at. Other deferred nodes keep theirs:
+        // there the mark is itself the statement (a stale or doubtful value, ADR-031), and nothing else says it.
+        if (const auto* selector = std::get_if<RegionSelectorSpec>(&drawnNode.payload);
+            selector != nullptr && !(image.bound() && regionImageShown(screen, drawnNode, *selector, image))) {
             return std::nullopt;
         }
         ++stats.steps;
@@ -6211,8 +6219,6 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         ++stats.decorated;
         return std::nullopt;
     };
-    const CompiledNode* previous = nullptr;
-
     // The open `Dropdown`, if any: its list and then its state marks are drawn after every node, which
     // is the overlay layer the compiler checked the list's rectangle for (#486).
     const SelectionSlot* openList = shownList(screen, selections, pages);

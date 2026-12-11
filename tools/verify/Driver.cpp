@@ -2445,7 +2445,10 @@ struct BudgetStorage {
 }  // namespace
 
 std::vector<StateGolden>
-stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes, const mdux::medui::TextBinding& words) {
+stateGoldens(const mdux::medui::ScreenPackage& screen,
+             std::span<const StateTheme>       themes,
+             const mdux::medui::TextBinding&   words,
+             const mdux::medui::ImageBinding&  picture) {
     std::vector<StateGolden>     goldens;
     const std::vector<StateCase> cases = stateCases(screen);
     if (cases.empty()) {
@@ -2459,8 +2462,8 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
         if (!base.has_value() || !marked.has_value()) {
             return goldens;
         }
-        // No text, image or live binding, since a mark depends on none of them - except a range
-        // control's, whose value is drawn only with a font. Without them the golden is the same for
+        // No text or live binding, since a mark depends on none of them - except a range
+        // control's, and a `RegionSelector`'s, which is drawn over its picture and over nothing without it (#549), whose value is drawn only with a font. Without them the golden is the same for
         // every locale.
         for (const StateCase& item : cases) {
             const std::array<mdux::medui::StatusSlot, 1> shownSlot{
@@ -2496,7 +2499,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto                      limited = mdux::medui::LimitBinding::create(screen, pairs).value_or(mdux::medui::LimitBinding{});
             base->reset();
             const bool unmarkedDrawn =
-                renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
+                renderShown(screen, *base, font, picture, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
                             {}, values.confirm, {}, entry, limited, values.limit.view, {}, {}, timed,
                             {}, opened)
                     .has_value();
@@ -2506,7 +2509,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             };
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
-            const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
+            const auto drawn = renderShown(screen, *marked, font, picture, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
                                            ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry, limited,
                                            values.limit.view, {}, {}, timed, {}, opened);
             if (!unmarkedDrawn || !drawn.has_value()) {
@@ -3394,7 +3397,16 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         }
         rangeFont = *made;
     }
-    result.stateGoldens = stateGoldens(screen, stateThemes, rangeFont);
+    mdux::medui::ImageBinding stateImage;
+    if (imageAssets.has_value()) {
+        auto made = mdux::medui::ImageBinding::create(screen, imageAssets->image, std::as_bytes(std::span{imageAssets->imageJson}), imageAssets->pixels);
+        if (!made.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "cannot authenticate the image binding the state marks are drawn over");
+            return result;
+        }
+        stateImage = *made;
+    }
+    result.stateGoldens = stateGoldens(screen, stateThemes, rangeFont, stateImage);
 
     // Validate every artifact-derived expectation before creating a device or rendering a frame.
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {

@@ -419,6 +419,44 @@ const mdux::spec::Register regionSingleMark{
             .Execute();
     }};
 
+const mdux::spec::Register regionUnseenMarks{
+    "A selector whose picture is not drawn carries no state mark",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-region-unseen-marks")
+            .Given("a selector marked focused, pressed and selected", [] {})
+            .When("it is rendered with no picture, and with another screen's", [] {})
+            .Then("nothing is drawn over the empty place, and the picture brings the marks back",
+                  [] {
+                      const Fixture      fixture;
+                      const Fixture      other{"other"};
+                      mdux::spec::Checks checks;
+                      const std::array<ms::ChoiceSlot, 1> chosen{{{.nodeId = "site", .value = 1}}};
+                      const auto                          choice = ms::ChoiceBinding::create(fixture.screen, chosen);
+                      Assertions::require(choice.has_value(), "the selection binds");
+                      for (const auto state : {ms::InteractionState::Focused, ms::InteractionState::Pressed}) {
+                          const std::array<ms::StateSlot, 1> slots{{{.nodeId = "site", .interaction = static_cast<std::uint8_t>(state), .option = 1}}};
+                          const auto                         marks = ms::StateBinding::create(fixture.screen, slots);
+                          Assertions::require(marks.has_value(), "the state binds");
+                          Recorded   bare;
+                          auto       list  = bare.list();
+                          const auto frame = ms::render(fixture.screen, list, {}, {}, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          checks.expect(frame.has_value() && frame->deferred == 1 && frame->decorated == 0 && list.vertices().empty(),
+                                        "no picture: deferred, undecorated and empty");
+                          Recorded   shown;
+                          auto       drawn  = shown.list();
+                          const auto seen   = ms::render(fixture.screen, drawn, {}, fixture.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          checks.expect(seen.has_value() && seen->decorated == 1 && !drawn.vertices().empty(), "with the picture the mark is drawn");
+                          Recorded   wrong;
+                          auto       refused = wrong.list();
+                          const auto other_  = ms::render(fixture.screen, refused, {}, other.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          checks.expect(!other_.has_value() && other_.error() == ms::ScreenError::ImageNotApproved, "another picture refuses the frame");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register regionLocked{
     "A locked screen takes no press on a RegionSelector",
     "evidence-unit",
