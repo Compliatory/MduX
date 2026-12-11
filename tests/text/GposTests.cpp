@@ -1179,7 +1179,7 @@ constexpr std::uint16_t kernGlyphs = 8;  // 0 .notdef, 1 space, 2 A, 3 V, 4 T, 5
     u32(cmap, 12);
     u16(cmap, 12);
     u16(cmap, 0);
-    const std::vector<std::pair<std::uint32_t, std::uint16_t>> mapping{{0x20u, 1}, {0x41u, 2}, {0x56u, 3}, {0x54u, 4}, {0x6Fu, 5}, {0x61u, 6}};
+    const std::vector<std::pair<std::uint32_t, std::uint16_t>> mapping{{0x20u, 1}, {0x41u, 2}, {0x56u, 3}, {0x54u, 4}, {0x6Fu, 5}, {0x61u, 6}, {0x304u, 7}};
     u32(cmap, static_cast<std::uint32_t>(16 + mapping.size() * 12));
     u32(cmap, 0);
     u32(cmap, static_cast<std::uint32_t>(mapping.size()));
@@ -1235,6 +1235,11 @@ struct Repository {
         write("legacyextra", squareKern({{2, {avGpos}}}, legacyKern({{2, 3, -100}, {4, 5, -45}})));
         write("yadvance", squareKern({{2, {pairFormat1({{2, {{3, {0x000C, {-100, 5}}}}}}, 0x000C)}}}, std::nullopt));
         // One source is sound and the other is not, so a recipe that chooses the sound one must not be blocked by the other.
+        // Two kern lookups that cancel on T o, one skipping marks and one not: nothing is baked, and a mark between is undecidable.
+        const Bytes toMinus = pairFormat1({{4, {{5, xAdvance(-100)}}}});
+        const Bytes toPlus  = pairFormat1({{4, {{5, xAdvance(100)}}}});
+        write("cancel", squareKern({{2, {toMinus}, 0x0008}, {2, {toPlus}, 0x0000}}, std::nullopt));
+        write("cancelall", squareKern({{2, {toMinus}, 0x0008}, {2, {toPlus}, 0x0008}}, std::nullopt));
         write("badkern", squareKern({{2, {avGpos}}}, Bytes{0x00, 0x05, 0x00, 0x00}));
         write("badgpos", squareKern({{3, {cursivePos({{2, {{0, 0}}, {{600, 0}}}})}}}, legacyKern(av)));
         write("cursivelookup", squareKern({{3, {cursivePos({{2, {{0, 0}}, {{600, 0}}}})}}}, std::nullopt));
@@ -1394,6 +1399,38 @@ const mdux::spec::Register kerningBake{
                       checks.expect(baked("gpos", "[kerning]\nsource = \"kern\"\n").code == "TXT055", "kern asked of a font with none");
                       checks.expect(baked("gpos", "[kerning]\nsource = \"both\"\n").code == "TXT055", "an unknown source");
                       checks.expect(baked("gpos", "[kerning]\n").code == "TXT055", "a [kerning] table without a source");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register kerningCancelled{
+    "A package whose kerning cancels to nothing still loads its source, so a mark between the pair is judged per lookup", "evidence-unit", [] {
+        return speclab::Test("textbake-kerning-cancelled")
+            .Given("a font whose two kern lookups cancel on T o, one of them skipping marks, so the baked pair array is empty", [] {})
+            .When("a string puts a combining mark between T and o, and a string does not", [] {})
+            .Then("the first is refused as undecidable (TXT057) and the second bakes",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const Repository   repository;
+                      const std::string  marks = "[marks]\nnames = [\"macron\"]\nfirstCodePoints = [772]\nlastCodePoints = [772]\n";
+                      const auto         line  = [&](std::string_view font, std::string_view value) {
+                          const Result baked = run(repository, "recipes/font/f.toml", fontRecipe(font, marks));
+                          Assertions::require(baked.outputs.has_value(), "the font bakes: {} {}", baked.code, baked.message);
+                          const KernReport report = kernReport(*baked.outputs);
+                          Assertions::require(report.source == "GPOS" && report.pairs == 0, "nothing is baked from a source that exists ({} {})", report.source, report.pairs);
+                          std::vector<cli::Diagnostic> diagnostics;
+                          Assertions::require(bake::write(*baked.outputs, repository.root / "generated/font/f", diagnostics), "the font is written");
+                          const std::string text = std::format("[package]\nid = \"t\"\natlas = \"f\"\nlocale = \"en-US\"\nfont = \"generated/font/f/package.json\"\n"
+                                                               "sidecar = \"runs.bin\"\n[strings]\nkeys = [\"K\"]\nvalues = [\"{}\"]\n",
+                                                               value);
+                          return run(repository, "recipes/text/t.toml", text);
+                      };
+                      const Result across = line("cancel", "T\\u0304o");
+                      checks.expect(!across.outputs.has_value() && across.code == "TXT057", "a mark only one of the cancelling lookups skips: " + across.code + " " + across.message);
+                      checks.expect(line("cancel", "To").outputs.has_value(), "without the mark the pair bakes");
+                      const Result agreed = line("cancelall", "T\\u0304o");
+                      checks.expect(agreed.code != "TXT057", "when both lookups skip the mark the pair is decidable: " + agreed.code);
                       checks.raise();
                   })
             .Execute();

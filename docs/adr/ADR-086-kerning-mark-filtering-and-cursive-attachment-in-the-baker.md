@@ -71,7 +71,8 @@ and no SOUP is added. No locale is approved by this decision and no conformity c
    adjacent; if **none** does, the font kerns nothing across them and neither does the bake; if some do and some do not,
    no single number is the font's and the string is refused (`TXT057`). The legacy table has no flags and blocks.
    The judgement is per lookup that holds the pair, never on the net: two lookups that cancel adjacent but differ across
-   a mark are `Mixed` (`TXT057`). DejaVu's
+   a mark are `Mixed` (`TXT057`), and the source is loaded whenever the report names one, even if every baked pair
+   cancelled and the array is empty. DejaVu's
    lookups carry no flags, so `T` + macron + `o` is not kerned although `To` is.
 5. **Lookup flags and mark filtering sets.** A mark lookup honours `IgnoreBaseGlyphs`, `IgnoreLigatures`,
    `IgnoreMarks`, a mark attachment class and `UseMarkFilteringSet` through the one `GDEF` reader (#551): a mark the

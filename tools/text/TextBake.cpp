@@ -2676,17 +2676,15 @@ struct ShapingSource {
         if (!anchors.has_value()) {
             return refuse(std::format("'{}': {}", input.path, error));
         }
-        // Only a package that bakes kerning has a pair a mark could stand between; its report says which table they came from.
-        if (!font.package.kerning.empty()) {
-            // The report says which source the pairs came from, and only that one is read: the other is not this
-            // package's kerning, and a malformed table of it is not a reason to refuse the line.
-            const json::Value* baked  = bake->options.find("kerning");
-            const json::Value* source = baked != nullptr && baked->kind() == json::Value::Kind::Object ? baked->find("source") : nullptr;
-            std::optional<gpos::KernSource> only;
-            if (source != nullptr) {
-                only = source->asString().value_or("") == "kern" ? gpos::KernSource::Legacy : gpos::KernSource::Gpos;
-            }
-            kerning = gpos::Kerning::parse(chain.front(), error, only);
+        // A package whose kerning came from a table has pairs a mark could stand between, even when every baked pair
+        // cancelled to nothing and its array is empty: the source decides, never the pair count. The report says which
+        // table the pairs came from, and only that one is read: the other is not this package's kerning, and a malformed
+        // table of it is not a reason to refuse the line.
+        const json::Value* baked  = bake->options.find("kerning");
+        const json::Value* source = baked != nullptr && baked->kind() == json::Value::Kind::Object ? baked->find("source") : nullptr;
+        const std::string_view used = source != nullptr ? source->asString().value_or("") : std::string_view{};
+        if (used == "GPOS" || used == "kern") {
+            kerning = gpos::Kerning::parse(chain.front(), error, used == "kern" ? gpos::KernSource::Legacy : gpos::KernSource::Gpos);
             if (!kerning.has_value()) {
                 return refuse(std::format("'{}': {}", input.path, error));
             }
