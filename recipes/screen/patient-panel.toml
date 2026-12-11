@@ -1,0 +1,56 @@
+# The patient identity screen (#547, ADR-082), in every approved theme.
+
+[package]
+id            = "patient-panel"
+source        = "recipes/screen/patient-panel/PatientPanel.medui"
+surfaceWidth  = 1280
+surfaceHeight = 120
+
+[budget]
+maxVertices = 2048
+maxIndices  = 3072
+maxCommands = 256
+
+[text]
+fontPackage = "generated/font/dejavu-patient/package.json"
+packages    = [
+    "generated/text/patient-panel-en-us/package.json",
+    "generated/text/patient-panel-fr-fr/package.json",
+    "generated/text/patient-panel-ru-ru/package.json",
+    "generated/text/patient-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# The most characters a name and an identifier may have, and which (ADR-082). A longer value is refused on the
+# device, never cut. These sizes describe this demonstration only: a product states its own.
+[patientBanner]
+nameCharset       = "PATIENT_NAME"
+nameCells         = 24
+identifierCharset = "PATIENT_ID"
+identifierCells   = 12
+
+# PATIENT_NAME: space, apostrophe, comma, hyphen, full stop, and the letters of Latin, Vietnamese and Russian names.
+# PATIENT_ID: hyphen, digits and capital letters.
+[dynamicText]
+names           = ["PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_NAME", "PATIENT_ID", "PATIENT_ID", "PATIENT_ID"]
+firstCodePoints = [32, 39, 44, 65, 97, 192, 216, 248, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840, 45, 48, 65]
+lastCodePoints  = [32, 39, 46, 90, 122, 214, 246, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929, 45, 57, 90]
+
+# A demonstration panel and viewing distance (ADR-050); they describe no product, and the minima are provisional.
+[panel]
+pixelPitchMicrometres = 420
+
+[viewing]
+distanceMillimetres = 700

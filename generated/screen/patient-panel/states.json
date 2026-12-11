@@ -1,0 +1,215 @@
+{
+  "goldens": [
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "2f1e07800fcf3565a66c6a797a0f76c8840f0750a5cf3286b4b18c0e110ecef6",
+      "state": "quality:Stale",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#cc2924ff"
+      ],
+      "extentQuarterPixels": [
+        36,
+        32,
+        5084,
+        288
+      ],
+      "indices": 12,
+      "nodeId": "identity",
+      "sha256": "15bf73ad7e00496c18a10572cb899a3df5e977b5471e3b3027846d9d9aa93970",
+      "state": "quality:Invalid",
+      "theme": "",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "2ba0d6cb1fddf782aa3e51b7b02dc6930d2f3bce09223699564e03ab5482504a",
+      "state": "quality:OutOfRange",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "2f1e07800fcf3565a66c6a797a0f76c8840f0750a5cf3286b4b18c0e110ecef6",
+      "state": "quality:Stale",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#cc2924ff"
+      ],
+      "extentQuarterPixels": [
+        36,
+        32,
+        5084,
+        288
+      ],
+      "indices": 12,
+      "nodeId": "identity",
+      "sha256": "15bf73ad7e00496c18a10572cb899a3df5e977b5471e3b3027846d9d9aa93970",
+      "state": "quality:Invalid",
+      "theme": "light",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "2ba0d6cb1fddf782aa3e51b7b02dc6930d2f3bce09223699564e03ab5482504a",
+      "state": "quality:OutOfRange",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#8a939ea0",
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "10ce319d7e77d60a210663ad6b670ed99ac9b78ebba84787c1601a8c4da06093",
+      "state": "quality:Stale",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff5252ff"
+      ],
+      "extentQuarterPixels": [
+        36,
+        32,
+        5084,
+        288
+      ],
+      "indices": 12,
+      "nodeId": "identity",
+      "sha256": "ed75ab3122853fa7790833e3a4c3e0760b4a0c6d72fa493e009ef85d582d053a",
+      "state": "quality:Invalid",
+      "theme": "dark",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#ffb74dff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "b892165ef9456e02f7f8b70490f519ff65035585d45f68d29a1b4b17a45ee82c",
+      "state": "quality:OutOfRange",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#c0c0c0a0",
+        "#c0c0c0ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "b07427a309ff77a00e8afac5916725e8a14a381af4a5d9ed1c7b33dbb8097f5b",
+      "state": "quality:Stale",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ffffffff"
+      ],
+      "extentQuarterPixels": [
+        36,
+        32,
+        5084,
+        288
+      ],
+      "indices": 12,
+      "nodeId": "identity",
+      "sha256": "6a4af16302abcb70572015fe529ae3db79aa38abad439dedf9c61d641a27a06a",
+      "state": "quality:Invalid",
+      "theme": "high-contrast",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#ffff00ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        32,
+        5088,
+        288
+      ],
+      "indices": 222,
+      "nodeId": "identity",
+      "sha256": "23ad98a94f1244b34d8806e9bf11a8cbccdcf5e8deafc1e1f327434219b618f6",
+      "state": "quality:OutOfRange",
+      "theme": "high-contrast",
+      "vertices": 76
+    }
+  ],
+  "id": "patient-panel",
+  "kind": "screen",
+  "schemaVersion": 1
+}

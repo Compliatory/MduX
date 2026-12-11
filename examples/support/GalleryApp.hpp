@@ -511,7 +511,22 @@ public:
         // The binding views these slots, so they live as long as the recording.
         const std::vector<ms::AlarmSlot>     alarms     = alarmSlots(page);
         const std::vector<ms::ParameterSlot> parameters = parameterSlots(page);
-        for (const auto error : {made(ms::SignalBinding::create(page.screen, signals), extras.signals),
+        // A fictitious identity, said to be confirmed, for whichever banner the page has (#547). The slots view
+        // static storage.
+        static constexpr std::u32string_view patientName = U"DOE TEST, Jane";
+        static constexpr std::u32string_view patientId   = U"TEST-000000";
+        std::vector<ms::PatientSlot>         identities;
+        for (const ms::CompiledNode& node : page.screen.nodes) {
+            if (std::holds_alternative<ms::PatientBannerSpec>(node.payload)) {
+                identities.push_back({.nodeId      = node.id,
+                                      .name        = patientName,
+                                      .identifier  = patientId,
+                                      .dateOfBirth = ms::CivilDate{.year = 2000, .month = 1, .day = 1},
+                                      .confirmed   = true});
+            }
+        }
+        for (const auto error : {made(ms::PatientBinding::create(page.screen, identities), extras.patients),
+                                 made(ms::SignalBinding::create(page.screen, signals), extras.signals),
                                  made(ms::SweepBinding::create(page.screen, sweeps), extras.sweeps),
                                  made(ms::ViewportBinding::create(page.screen, viewports), extras.viewports),
                                  made(ms::ReadingBinding::create(page.screen, page.readings, &clock_, "Theme.Colors.Title"), extras.readings),

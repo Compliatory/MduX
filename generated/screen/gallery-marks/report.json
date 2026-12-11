@@ -2,43 +2,43 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-marks/GalleryMarks.medui",
-      "sha256": "f381b9aeb1ea82e722ffece6e28d5645a0e943d435c1b86a09a65fc0ac8a3b52"
+      "sha256": "d731d00159bc17c7dbc834bbc436d4fd3dbad6e5a3d52936fae49009a36147a3"
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
-      "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
     },
     {
       "path": "generated/text/gallery-en-us/package.json",
-      "sha256": "e2bc951b39a638ff9b126944da827ea8c1ac5ca068fe7cceba9e239144abc20c"
+      "sha256": "d63af213fbeab8c062b4972a3ef1e8294ba6a3473b5b15dbe69fbbbb26314fe5"
     },
     {
       "path": "generated/text/gallery-en-us/runs.bin",
-      "sha256": "fa9dde6c93c2fd30594831131a59c1ba75ef2af09ac5d559fccbbcc5aabdec81"
+      "sha256": "5d0aaa092773e2f0e1888b7382670875596b5e48b38f38c41e21b7f2e8e76a95"
     },
     {
       "path": "generated/text/gallery-fr-fr/package.json",
-      "sha256": "c8675b332df2e2fe00405163551970d1d73321deb4fe72e92959a0fff777e6ca"
+      "sha256": "930a3347ac9f6780bba7d901bfdaf508a0f480c7d423138d3d6e8434201bda33"
     },
     {
       "path": "generated/text/gallery-fr-fr/runs.bin",
-      "sha256": "59c9249a1913031f717f8075c9a193a83b4be77a5bec60df93b93495d0c41177"
+      "sha256": "40d9ce0714dab36c2f72a1789dbcd45d247699d23fbb9c38f5c924dda4185765"
     },
     {
       "path": "generated/text/gallery-ru-ru/package.json",
-      "sha256": "03ece8eb12bcfb6bbf857c5d31d486d6123299183002b424001c7a1f84087fed"
+      "sha256": "e0dcea019c47a475772f394c9e189fea1c61b273aa233bda156cffb8b7396b38"
     },
     {
       "path": "generated/text/gallery-ru-ru/runs.bin",
-      "sha256": "17fb21f99da9bf84742c0295fad6199175bd21de810a981c33a7b174c31c55e6"
+      "sha256": "3693c5a0d785104bf223a95eef22c833ad111b87c5165f3a0f94a9bc70f3105f"
     },
     {
       "path": "generated/text/gallery-vi-vn/package.json",
-      "sha256": "e3fec009706f7bda2ebffb67986d273ed9c0cfc0316fb63646e9997d58c96768"
+      "sha256": "10dc6a22cc8ffba0c8c4b982ae9cc7e2f9c4ffb6a939f915a7581ced8c4233af"
     },
     {
       "path": "generated/text/gallery-vi-vn/runs.bin",
-      "sha256": "becd3c8ccbcc163bb4b12a213d1f61a4f365f49065b6c4c6fae4a6bfe663245b"
+      "sha256": "719c998cc0b98fdcdfa2a8f9bab4160a8ba255533e92f7acdb6edc9a6ce51bbb"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -66,13 +66,58 @@
       ],
       "textCentiRatio": 450
     },
-    "dynamicText": [],
+    "dynamicText": [
+      {
+        "name": "GA_NAME",
+        "produces": [
+          {
+            "first": 32,
+            "last": 32
+          },
+          {
+            "first": 44,
+            "last": 46
+          },
+          {
+            "first": 65,
+            "last": 90
+          },
+          {
+            "first": 97,
+            "last": 122
+          }
+        ]
+      },
+      {
+        "name": "GA_ID",
+        "produces": [
+          {
+            "first": 45,
+            "last": 45
+          },
+          {
+            "first": 48,
+            "last": 57
+          },
+          {
+            "first": 65,
+            "last": 90
+          }
+        ]
+      }
+    ],
     "fontPackage": "generated/font/dejavu-gallery/package.json",
     "id": "gallery-marks",
     "imagePackages": [],
     "numericTemplates": [],
     "panel": {
       "pixelPitchMicrometres": 420
+    },
+    "patientBanner": {
+      "identifierCells": 12,
+      "identifierCharset": "GA_ID",
+      "nameCells": 20,
+      "nameCharset": "GA_NAME"
     },
     "source": "recipes/screen/gallery-marks/GalleryMarks.medui",
     "surfaceHeight": 800,
@@ -109,20 +154,20 @@
     },
     {
       "path": "package.json",
-      "sha256": "561e92e4e6f84902fa22c3ec5c4162d974492086b651ed411bbcad88145b5e40"
+      "sha256": "a8936dd95513dcdb7ea74198cdc9069b2b3d0fc6b7165f5edc3dcc15c9ffbad6"
     },
     {
       "path": "states.json",
-      "sha256": "f4ba167d64e4b86e372993688d330cc8d81ab40cfc26dc5198e57e213d95e209"
+      "sha256": "d36ded7686f149faea7625381bc0d61ac50f678ae69037e0bc5718173d6abdce"
     },
     {
       "path": "verification.json",
-      "sha256": "daa3215ffb0354e561ff00264e6f84616e7c75e760a9c7bb376c012551904df0"
+      "sha256": "f7e76da0b2ec9d0d75862d17fb2b99e86f2fb13006c280be44a1acc4e9c7aaf8"
     }
   ],
   "recipe": {
     "path": "recipes/screen/gallery-marks.toml",
-    "sha256": "35a5ad12c61e5006f66e4a708b1c4bcdc548aefded042cd102e47fcbb7d96e97"
+    "sha256": "bb3714c026a059d764a13bf6242185c11289308375166843fb206338118aea16"
   },
   "schemaVersion": 1,
   "stages": [

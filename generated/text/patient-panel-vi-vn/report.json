@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-patient/package.json",
+      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-patient",
+    "font": "generated/font/dejavu-patient/package.json",
+    "id": "patient-panel-vi-vn",
+    "locale": "vi-VN",
+    "numberFormat": [
+      44,
+      46,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 6
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "7b2f1e58f56f5c271b5b3c0766fe609e944d09fefe9ec36dc1b3750afbcc06a7"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/patient-panel-vi-vn.toml",
+    "sha256": "8290f9d24350bc4b5621e443a401b35df4bbdfc4690f28ff5f19eb250bea4e56"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

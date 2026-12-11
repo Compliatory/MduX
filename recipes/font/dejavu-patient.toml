@@ -1,0 +1,38 @@
+# The DejaVu Sans package of the screens that show a patient's identity (#547, ADR-082).
+#
+# The same face, size and license as recipes/font/dejavu-ui.toml, which says where it comes from. It is a package
+# of its own for the reason `dejavu-entry` is one: a name is drawn on a fixed pitch, which is the widest advance
+# of the font's whole restricted charset, so admitting Vietnamese and Russian letters in `dejavu-ui` would widen
+# every field that uses it. It leaves out the key legends `dejavu-entry` holds.
+
+[package]
+id      = "dejavu-patient"
+source  = "recipes/font/dejavu-ui/DejaVuSans.ttf"
+sidecar = "atlas.bin"
+
+pixelSize = 16
+
+[atlas]
+pageWidth  = 256
+pageHeight = 128
+maxPages   = 6
+
+[locales]
+ids = ["en-US", "fr-FR", "vi-VN", "ru-RU"]
+
+[charset]
+names           = ["basic-latin-printable", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional"]
+firstCodePoints = [32, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
+lastCodePoints  = [126, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]
+
+# A name is bound at run time, so no letter of these ranges is subset away (#453).
+[subset]
+texts = [
+    "recipes/text/patient-panel-en-us.toml",
+    "recipes/text/patient-panel-fr-fr.toml",
+    "recipes/text/patient-panel-ru-ru.toml",
+    "recipes/text/patient-panel-vi-vn.toml",
+]
+names           = ["basic-latin-printable", "latin1-accented", "vietnamese-a-breve", "vietnamese-d-stroke", "vietnamese-i-tilde", "vietnamese-u-tilde", "vietnamese-o-horn", "vietnamese-u-horn", "cyrillic-io", "cyrillic-russian", "cyrillic-io-small", "latin-extended-additional"]
+firstCodePoints = [32, 192, 258, 272, 296, 360, 416, 431, 1025, 1040, 1105, 7840]
+lastCodePoints  = [126, 255, 259, 273, 297, 361, 417, 432, 1025, 1103, 1105, 7929]

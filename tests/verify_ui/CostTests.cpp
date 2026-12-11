@@ -76,6 +76,9 @@ struct Fullest {
     std::vector<ms::TableCell>     cells{};
     std::vector<std::int64_t>      values{};
     std::u32string                 text{};
+    std::vector<ms::PatientSlot>   patients{};
+    std::u32string                 patientName{};
+    std::u32string                 patientIdentifier{};
     std::vector<float>             samples{};
     ms::SampleRing                 ring{};
     ms::WaterfallGrid              grid{};
@@ -212,6 +215,19 @@ struct Fullest {
             }
             ring = {samples, 0, samples.size()};
             signals.push_back({trace->streamSource, &ring, {-1.0F, 1.0F, 1}});
+        } else if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload)) {
+            // Every cell of every value filled, unconfirmed so that the status word is drawn with them (#547).
+            ms::PatientSlot slot{.nodeId = node.id, .name = {}, .identifier = {}, .dateOfBirth = std::nullopt, .confirmed = state % 2 == 1};
+            for (const ms::PatientColumn& column : banner->columns) {
+                if (column.field == ms::PatientField::DateOfBirth) {
+                    slot.dateOfBirth = ms::CivilDate{.year = 2000, .month = 12, .day = 28};
+                    continue;
+                }
+                auto& held = column.field == ms::PatientField::Name ? patientName : patientIdentifier;
+                held.assign(column.cells, static_cast<char32_t>(column.charsetRanges.back().first));
+                (column.field == ms::PatientField::Name ? slot.name : slot.identifier) = held;
+            }
+            patients.push_back(slot);
         } else if (const auto* viewport = std::get_if<ms::VulkanViewportSpec>(&node.payload)) {
             samples.assign(ms::maxWaterfallRows * ms::maxWaterfallBins, 0.5F);
             grid = {samples, ms::maxWaterfallBins, 0, ms::maxWaterfallRows};
@@ -283,6 +299,7 @@ struct Drawn {
     const auto dates      = bound(ms::DateTimeBinding::create(only, full.dates, locale == nullptr ? std::string_view{} : std::string_view{locale->text.locale}));
     const auto parameters = bound(ms::ParameterBinding::create(only, full.parameters));
     const auto alarms     = bound(ms::AlarmBinding::create(only, full.alarms));
+    const auto patients   = bound(ms::PatientBinding::create(only, full.patients));
 
     const std::array<ms::PageSlot, 1> open{ms::PageSlot{.nodeId = node.id, .page = 0}};
     const auto pages = bound(ms::PageBinding::create(only, drawer ? std::span<const ms::PageSlot>{open} : std::span<const ms::PageSlot>{}));
@@ -311,7 +328,7 @@ struct Drawn {
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations, patients);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

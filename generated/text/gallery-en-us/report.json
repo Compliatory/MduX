@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-gallery/package.json",
-      "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
     },
     {
       "path": "generated/unit/ui-units/package.json",
@@ -23,22 +23,22 @@
       48
     ],
     "sidecar": "runs.bin",
-    "strings": 196,
+    "strings": 201,
     "unitTable": "generated/unit/ui-units/package.json"
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "e2bc951b39a638ff9b126944da827ea8c1ac5ca068fe7cceba9e239144abc20c"
+      "sha256": "d63af213fbeab8c062b4972a3ef1e8294ba6a3473b5b15dbe69fbbbb26314fe5"
     },
     {
       "path": "runs.bin",
-      "sha256": "fa9dde6c93c2fd30594831131a59c1ba75ef2af09ac5d559fccbbcc5aabdec81"
+      "sha256": "5d0aaa092773e2f0e1888b7382670875596b5e48b38f38c41e21b7f2e8e76a95"
     }
   ],
   "recipe": {
     "path": "recipes/text/gallery-en-us.toml",
-    "sha256": "cea0b8de902bc867e230b3f34578778f34444b377d6cd1c0c23f599a4d191452"
+    "sha256": "24e8bd03dd612b8b5d2ab3266586375f4e6f01f132879362b96237dc4e418e08"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

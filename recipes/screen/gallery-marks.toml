@@ -20,6 +20,18 @@ packages    = [
     "generated/text/gallery-vi-vn/package.json",
 ]
 
+# The sizes of the identity the gallery shows (#547); they describe no product.
+[patientBanner]
+nameCharset       = "GA_NAME"
+nameCells         = 20
+identifierCharset = "GA_ID"
+identifierCells   = 12
+
+[dynamicText]
+names           = ["GA_NAME", "GA_NAME", "GA_NAME", "GA_NAME", "GA_ID", "GA_ID", "GA_ID"]
+firstCodePoints = [32, 44, 65, 97, 45, 48, 65]
+lastCodePoints  = [32, 46, 90, 122, 45, 57, 90]
+
 [themes]
 packages = [
     "generated/theme/light/package.json",

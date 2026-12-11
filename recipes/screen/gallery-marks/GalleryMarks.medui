@@ -62,4 +62,14 @@ Screen GalleryMarks {
             symbology: GS1_128;
         }
     }
+
+    // The identity strip (#547). The gallery binds a fictitious identity.
+    PatientBanner {
+        id: identity;
+        width: 1264px;
+        height: 64px;
+        fields: [Name, DateOfBirth, Identifier];
+        requirement: "SRS-GA-IDENTITY";
+        source: "gallery.patient";
+    }
 }

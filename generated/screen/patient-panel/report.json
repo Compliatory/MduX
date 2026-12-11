@@ -1,0 +1,243 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/patient-panel/PatientPanel.medui",
+      "sha256": "2857c2346a3f64aa1c0d149b05d281e7f610c168141d7b17b38fe8111c3d263b"
+    },
+    {
+      "path": "generated/font/dejavu-patient/package.json",
+      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+    },
+    {
+      "path": "generated/text/patient-panel-en-us/package.json",
+      "sha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
+    },
+    {
+      "path": "generated/text/patient-panel-en-us/runs.bin",
+      "sha256": "9b6c039c1aa20fbcb36180e8b1b674ee7fa8cbdf4a180941af050d58be981b45"
+    },
+    {
+      "path": "generated/text/patient-panel-fr-fr/package.json",
+      "sha256": "b3d190cbaacc5061c0a2cf32d875a1c56e47bda0e19715778f9f95e93ad9ee4f"
+    },
+    {
+      "path": "generated/text/patient-panel-fr-fr/runs.bin",
+      "sha256": "f0f1c521d1d74b8803dd2a8617a0567ce31062789da70fa329749b89ac8e06b8"
+    },
+    {
+      "path": "generated/text/patient-panel-ru-ru/package.json",
+      "sha256": "dfa8eb2c9b3946d0d91731f7f726ac4fe65b45f2ed4c21f5d2593128897a9a50"
+    },
+    {
+      "path": "generated/text/patient-panel-ru-ru/runs.bin",
+      "sha256": "ac0de1927a137113dd784d8fd9ddd74ed6ec8ea5b7904a8b869b1ee70ac32416"
+    },
+    {
+      "path": "generated/text/patient-panel-vi-vn/package.json",
+      "sha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
+    },
+    {
+      "path": "generated/text/patient-panel-vi-vn/runs.bin",
+      "sha256": "7b2f1e58f56f5c271b5b3c0766fe609e944d09fefe9ec36dc1b3750afbcc06a7"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 256,
+      "maxIndices": 3072,
+      "maxVertices": 2048
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "identity"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [
+      {
+        "name": "PATIENT_NAME",
+        "produces": [
+          {
+            "first": 32,
+            "last": 32
+          },
+          {
+            "first": 39,
+            "last": 39
+          },
+          {
+            "first": 44,
+            "last": 46
+          },
+          {
+            "first": 65,
+            "last": 90
+          },
+          {
+            "first": 97,
+            "last": 122
+          },
+          {
+            "first": 192,
+            "last": 214
+          },
+          {
+            "first": 216,
+            "last": 246
+          },
+          {
+            "first": 248,
+            "last": 255
+          },
+          {
+            "first": 258,
+            "last": 259
+          },
+          {
+            "first": 272,
+            "last": 273
+          },
+          {
+            "first": 296,
+            "last": 297
+          },
+          {
+            "first": 360,
+            "last": 361
+          },
+          {
+            "first": 416,
+            "last": 417
+          },
+          {
+            "first": 431,
+            "last": 432
+          },
+          {
+            "first": 1025,
+            "last": 1025
+          },
+          {
+            "first": 1040,
+            "last": 1103
+          },
+          {
+            "first": 1105,
+            "last": 1105
+          },
+          {
+            "first": 7840,
+            "last": 7929
+          }
+        ]
+      },
+      {
+        "name": "PATIENT_ID",
+        "produces": [
+          {
+            "first": 45,
+            "last": 45
+          },
+          {
+            "first": 48,
+            "last": 57
+          },
+          {
+            "first": 65,
+            "last": 90
+          }
+        ]
+      }
+    ],
+    "fontPackage": "generated/font/dejavu-patient/package.json",
+    "id": "patient-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "patientBanner": {
+      "identifierCells": 12,
+      "identifierCharset": "PATIENT_ID",
+      "nameCells": 24,
+      "nameCharset": "PATIENT_NAME"
+    },
+    "source": "recipes/screen/patient-panel/PatientPanel.medui",
+    "surfaceHeight": 120,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/patient-panel-en-us/package.json",
+      "generated/text/patient-panel-fr-fr/package.json",
+      "generated/text/patient-panel-ru-ru/package.json",
+      "generated/text/patient-panel-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "f0fb93984ac871a2b97ccf7a511664e1cb81bf8ae04f89f7f174169aee4170ae"
+    },
+    {
+      "path": "package.json",
+      "sha256": "341b2ef929db5f0b7a57983af7e992ba5158ac35b4bc6e3b4c32489dd978f51b"
+    },
+    {
+      "path": "states.json",
+      "sha256": "cb1b79c71cd46d613ff37f2750dc1688183802a8275ea6630f2f5fd2a82685ea"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "6530adaa84ac51372771bc8daa97a17cc18b3cf0da8a31f5bd3610a8cba76b27"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/patient-panel.toml",
+    "sha256": "4792b7e31463569df8590645c48d14e5c7cbe849095707b57cef76884e2598bd"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

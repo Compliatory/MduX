@@ -1,0 +1,207 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "patient-panel-en-us",
+      "packageSha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "patient-panel-fr-fr",
+      "packageSha256": "b3d190cbaacc5061c0a2cf32d875a1c56e47bda0e19715778f9f95e93ad9ee4f"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "patient-panel-ru-ru",
+      "packageSha256": "dfa8eb2c9b3946d0d91731f7f726ac4fe65b45f2ed4c21f5d2593128897a9a50"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "patient-panel-vi-vn",
+      "packageSha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 256,
+    "maxIndices": 3072,
+    "maxVertices": 2048
+  },
+  "id": "patient-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 64,
+        "width": 1264,
+        "x": 8,
+        "y": 8
+      },
+      "glyphBound": 72,
+      "id": "identity",
+      "kind": "PatientBanner",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 1264,
+        "x": 8,
+        "y": 8
+      },
+      "spec": {
+        "columns": [
+          {
+            "cells": 24,
+            "charsetRanges": [
+              {
+                "first": 32,
+                "last": 32
+              },
+              {
+                "first": 39,
+                "last": 39
+              },
+              {
+                "first": 44,
+                "last": 46
+              },
+              {
+                "first": 65,
+                "last": 90
+              },
+              {
+                "first": 97,
+                "last": 122
+              },
+              {
+                "first": 192,
+                "last": 214
+              },
+              {
+                "first": 216,
+                "last": 246
+              },
+              {
+                "first": 248,
+                "last": 255
+              },
+              {
+                "first": 258,
+                "last": 259
+              },
+              {
+                "first": 272,
+                "last": 273
+              },
+              {
+                "first": 296,
+                "last": 297
+              },
+              {
+                "first": 360,
+                "last": 361
+              },
+              {
+                "first": 416,
+                "last": 417
+              },
+              {
+                "first": 431,
+                "last": 432
+              },
+              {
+                "first": 1025,
+                "last": 1025
+              },
+              {
+                "first": 1040,
+                "last": 1103
+              },
+              {
+                "first": 1105,
+                "last": 1105
+              },
+              {
+                "first": 7840,
+                "last": 7929
+              }
+            ],
+            "field": "Name",
+            "gridWidth": 434,
+            "width": 434,
+            "x": 0
+          },
+          {
+            "cells": 10,
+            "field": "DateOfBirth",
+            "gridWidth": 182,
+            "width": 182,
+            "x": 446
+          },
+          {
+            "cells": 12,
+            "charsetRanges": [
+              {
+                "first": 45,
+                "last": 45
+              },
+              {
+                "first": 48,
+                "last": 57
+              },
+              {
+                "first": 65,
+                "last": 90
+              }
+            ],
+            "field": "Identifier",
+            "gridWidth": 218,
+            "width": 218,
+            "x": 640
+          }
+        ],
+        "requirement": "REQ-IP-PATIENT-01",
+        "source": "host.patient",
+        "statusWidth": 235,
+        "statusX": 870
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 1264,
+        "x": 8,
+        "y": 80
+      },
+      "glyphBound": 12,
+      "id": "title",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 1264,
+        "x": 8,
+        "y": 80
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-PP-TITLE"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "showsPatientData": true,
+  "surfaceHeight": 120,
+  "surfaceWidth": 1280
+}

@@ -954,6 +954,7 @@ add_executable(medui_spec
     medui/TrendTests.cpp
     medui/DurationTests.cpp
     medui/DeviceStatusTests.cpp
+    medui/PatientBannerTests.cpp
     medui/WizardTests.cpp
     medui/AlarmTests.cpp
     medui/ParameterTileTests.cpp
@@ -989,6 +990,13 @@ mdux_emit_screen_package(
     OUT_DIR MDUX_TIMER_PANEL_SCREEN_DIR
 )
 
+# PatientBannerTests draws the committed patient-panel screen with real fonts (#547).
+mdux_emit_screen_package(
+    ID patient-panel
+    OUT_MODULE MDUX_PATIENT_PANEL_SCREEN_MODULE
+    OUT_DIR MDUX_PATIENT_PANEL_SCREEN_DIR
+)
+
 # DeviceStatusTests draws the committed gallery-readings screen with real fonts (#546). The gallery example emits it
 # too, so the emission is registered here only when the examples are not built.
 if(NOT TARGET emit-screen-gallery-readings)
@@ -1004,8 +1012,9 @@ target_sources(medui_spec
     PRIVATE
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
-            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR}
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR} ${MDUX_PATIENT_PANEL_SCREEN_DIR}
             FILES
+                ${MDUX_PATIENT_PANEL_SCREEN_MODULE}
                 ${MDUX_EVERY_COMPONENT_SCREEN_MODULE}
                 ${MDUX_EMPTY_SCREEN_MODULE}
                 ${MDUX_TREND_PANEL_SCREEN_MODULE}
@@ -1269,6 +1278,7 @@ add_executable(medui_tools_spec
     medui/TrendCompileTests.cpp
     medui/DurationCompileTests.cpp
     medui/DeviceStatusCompileTests.cpp
+    medui/PatientBannerCompileTests.cpp
     medui/WizardCompileTests.cpp
     medui/AlarmCompileTests.cpp
     medui/ParameterTileCompileTests.cpp
@@ -1532,10 +1542,10 @@ target_sources(medui_noheap_spec
     PRIVATE
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
-            BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR} ${CMAKE_BINARY_DIR}/mdux_generated/screen
-            FILES ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE}
+            BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR} ${MDUX_PATIENT_PANEL_SCREEN_DIR} ${CMAKE_BINARY_DIR}/mdux_generated/screen
+            FILES ${MDUX_PATIENT_PANEL_SCREEN_MODULE} ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE}
 )
-add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings)
+add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings emit-screen-patient-panel)
 target_compile_definitions(medui_noheap_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 target_link_libraries(medui_noheap_spec PRIVATE MduX::Core speclab::speclab)

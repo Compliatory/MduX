@@ -1,0 +1,14 @@
+[
+  {
+    "bounds": {
+      "height": 64,
+      "width": 1264,
+      "x": 8,
+      "y": 8
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "identity"
+  }
+]

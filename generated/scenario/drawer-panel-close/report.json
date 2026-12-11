@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/drawer-panel/package.json",
-      "sha256": "0c4931f92a104c8e7c791ff89a2193bbe70ec374fe03b60c0b8fdb82fb6a20a8"
+      "sha256": "73d007fedac82cd184b6b7c06c42266617e5e7240a58c83ae068e9ee8b866455"
     }
   ],
   "options": {
@@ -33,7 +33,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "f3068a143b66fb7ea08c42cadbbe37075815a8cb8f99ecb66ca9eb092df4d71e"
+      "sha256": "7e94644d9895912b3c8f3310ef9e68250bac0a20bc789752d81a2a81f4506c29"
     }
   ],
   "recipe": {
