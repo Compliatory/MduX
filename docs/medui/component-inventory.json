@@ -578,6 +578,22 @@
     {
       "entry": "MDUX-X066",
       "proposal": "A2-DRAFT-E12"
+    },
+    {
+      "entry": "MDUX-X067",
+      "proposal": "A2-DRAFT-E13"
+    },
+    {
+      "entry": "MDUX-X068",
+      "proposal": "A2-DRAFT-E13"
+    },
+    {
+      "entry": "MDUX-X069",
+      "proposal": "A2-DRAFT-E13"
+    },
+    {
+      "entry": "MDUX-X070",
+      "proposal": "A2-DRAFT-E13"
     }
   ],
   "components": [
@@ -6913,8 +6929,93 @@
     },
     {
       "name": "RegionSelector",
-      "status": "proposed",
-      "workstream": "E13"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E13",
+      "workstream": "E13",
+      "issue": 549,
+      "stateCarriers": [
+        "shape",
+        "keyed-text"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/RegionTests.cpp"
+          ],
+          "note": "an index outside the list is refused; unbound shows no selection; no picture bound resolves nothing"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer, keyboard and encoder, one stop per region in declaration order; no spatial order across regions was evaluated with users"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "each region selected, focused and pressed is rendered and checked by mdux-verify-ui; no dedicated pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/region-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/TextBudget.cpp",
+            "tools/medui/Carrier.cpp"
+          ],
+          "note": "names are keyed, measured and distinct per approved locale; neither the picture nor a region mirrors"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, on a gallery page and previewed"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/region-selection.json"
+          ]
+        }
+      }
     },
     {
       "name": "Card",

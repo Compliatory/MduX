@@ -166,6 +166,10 @@ host holds the state and passes it to `render()` and every input entry point, a 
 is open being locked; no input call or gesture context may default the lock, since a frame's lock cannot be inferred
 from its child (`LockBinding::unbound()` where there is none); give `LockGate` (`mdux.medui.lock`) each event first. Nothing may cover a lock. Read
 [ADR-083](docs/adr/ADR-083-screen-lock-and-cleaning-mode.md) before touching it or adding an input entry point.
+`#549` has added `RegionSelector`, a local extension: a baked picture with a closed set of named, traced regions that
+never overlap and are never mirrored, so a side stays that side in a right-to-left screen. It draws and answers only
+over the picture it approved, so every input entry point takes the `ImageBinding`. Read
+[ADR-084](docs/adr/ADR-084-region-selector-over-a-baked-image.md) before touching it or `regionArea()`.
 `#531` has added motion: a page `transition` on `Table`, `List` and `OptionList` and a `period` on
 `ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and
 nothing activatable while a transition runs, so no transition may be declared where a `CriticalButton` can be on

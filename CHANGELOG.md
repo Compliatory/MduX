@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### RegionSelector, named hit regions over an image (#549, ADR-084)
+
+- `RegionSelector` is a local extension: `image`, `source`, `requirement` and a `RegionList` of
+  `region("ID", Xpx, Ypx, Wpx, Hpx, "REQUIREMENT")`. A press yields the region's ID and its own requirement, or
+  nothing. Neither the picture nor a region is mirrored under a right-to-left arrangement.
+- `resolvePress()` takes the `ImageBinding`, and `KeyboardOperator` is given it with `showImage()`; without the
+  approved image no region resolves. `PressAction` gains `region`. The selection is bound through `ChoiceBinding`.
+- New diagnostics `MDUX-X067` to `MDUX-X070`; committed image `body-map` and screen `region-panel` with scenarios.
+- The gallery's text and font packages are re-baked for the new words, and every artifact over them with them.
+
 ### ScreenLock and cleaning mode (#548, ADR-083)
 
 - `ScreenLock` is a local extension with `mode` (`Lock`, `Cleaning`) and `unlock` (`HoldToUnlock`,
