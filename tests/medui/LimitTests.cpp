@@ -297,6 +297,43 @@ const mdux::spec::Register limitKeyboardAndPointer{
                       static_cast<void>(moved.keyUp(screen, "pressure", 1, at(1100)));
                       checks.expect(!moved.view().editing, "nor one the focus has left");
 
+                      // A press still down is held to what it was made on, as a live edit is.
+                      static constexpr std::array<ms::LimitSlot, 1> moveable{ms::LimitSlot{.nodeId = "pressure", .low = 80, .high = 165}};
+                      ms::LimitSpec                                 rescaled = pressure;
+                      rescaled.maximum                                       = 300;
+                      const std::array<ms::CompiledNode, 1> rescaledNodes{ms::CompiledNode{.id = "pressure", .bounds = area, .payload = rescaled}};
+                      const ms::ScreenPackage               rescaledScreen{.id            = "limits",
+                                                                           .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                           .surfaceWidth  = 400,
+                                                                           .surfaceHeight = 480,
+                                                                           .nodes         = rescaledNodes};
+                      const auto                            pending = [&](std::string_view what, const std::function<void(ms::LimitEntry&)>& between) {
+                          ms::LimitEntry entry;
+                          entry.keyDown(screen, "pressure", 1, at(1000));
+                          checks.expect(entry.node().empty() && !entry.view().editing, "nothing is edited yet");
+                          between(entry);
+                          static_cast<void>(entry.keyUp(screen, "pressure", 1, at(1200)));
+                          checks.expect(!entry.view().editing, std::format("{} drops the pending press", what));
+                      };
+                      ms::LimitContext french = at(1100);
+                      french.locale           = "fr-FR";
+                      pending("another locale", [&](ms::LimitEntry& e) { e.observe(screen, french); });
+                      pending("a limit moving", [&](ms::LimitEntry& e) { e.observe(screen, at(1100, moveable)); });
+                      pending("the pair unbound", [&](ms::LimitEntry& e) { e.observe(screen, at(1100, {})); });
+                      pending("a redeclaration", [&](ms::LimitEntry& e) { e.observe(rescaledScreen, at(1100)); });
+                      // The same, where nothing sees the change before the key comes up.
+                      ms::LimitContext released = french;
+                      released.nowMs            = 1200;
+                      for (const auto& [what, owner, context] :
+                           {std::tuple{"locale", &screen, released},
+                            std::tuple{"limit", &screen, at(1200, moveable)},
+                            std::tuple{"declaration", &rescaledScreen, at(1200)}}) {
+                          ms::LimitEntry entry;
+                          entry.keyDown(screen, "pressure", 1, at(1000));
+                          static_cast<void>(entry.keyUp(*owner, "pressure", 1, context));
+                          checks.expect(!entry.view().editing, std::format("a {} changed by the release opens nothing", what));
+                      }
+
                       ms::LimitEntry dragged;
                       dragged.pointerDown(screen, on(ms::LimitPart::High, 200), at(1000));
                       static_cast<void>(dragged.keyUp(screen, "", 0, at(1010)));

@@ -178,10 +178,8 @@ public:
         if (!onDisplay(owner, focused, context, ineligible)) {
             return;
         }
-        press_         = Press::KeyOpen;
-        pending_       = owner.find(focused)->id;
-        pendingScreen_ = owner.id;
-        side_          = side;
+        capture(owner, focused, side, context);
+        press_ = Press::KeyOpen;
     }
 
     /// The commit key came up and the keyboard confirms part `part` of `confirmedNode`: empty where it confirms
@@ -202,8 +200,12 @@ public:
             return std::nullopt;
         }
         if (pressed == Press::KeyOpen) {
-            if (confirmedNode == pending_ && owner.id == pendingScreen_ && open(owner, confirmedNode, side, context, ineligible)) {
+            // The guard above has held the snapshot taken at the press: this opens what was pressed, or nothing.
+            if (confirmedNode == nodeId_) {
+                begin(context.nowMs);
                 keyed_ = true;
+            } else {
+                cancel();
             }
             return std::nullopt;
         }
@@ -302,7 +304,7 @@ public:
     /// it loses the input altogether.
     void focusChanged(std::string_view focused, std::uint32_t part) noexcept {
         const bool same = part == static_cast<std::uint32_t>(side_);
-        if (press_ == Press::KeyOpen && (focused != pending_ || !same)) {
+        if (press_ == Press::KeyOpen && (focused != nodeId_ || !same)) {
             press_ = Press::None;
         }
         if (!editing_) {
@@ -329,15 +331,13 @@ public:
         spec_     = {};
         nodeId_   = {};
         screenId_ = {};
-        pending_  = {};
-        pendingScreen_ = {};
         locale_.fill('\0');
         localeLength_ = 0;
     }
 
     /// The node being edited, empty for none.
     [[nodiscard]] std::string_view node() const noexcept {
-        return nodeId_;
+        return editing_ ? nodeId_ : std::string_view{};
     }
 
     /// What the next frame draws.
@@ -402,22 +402,38 @@ private:
         if (!onDisplay(owner, nodeId, context, ineligible)) {
             return false;
         }
-        const LimitSpec* const spec = specOf(owner, nodeId);
+        capture(owner, nodeId, side, context);
+        begin(context.nowMs);
+        return true;
+    }
+
+    /// What an edit of `side` of `nodeId`, which `onDisplay()` has accepted, stands on: the declaration, the screen,
+    /// the locale and the pair in force. A pending press holds it as a live edit does, and both are compared alike.
+    void capture(const ScreenPackage& owner, std::string_view nodeId, LimitSide side, const LimitContext& context) noexcept {
         const LimitSlot* const slot = pairOf(context, nodeId);
         cancel();
-        editing_  = true;
-        spec_     = *spec;
+        spec_     = *specOf(owner, nodeId);
         screenId_ = owner.id;
         nodeId_   = owner.find(nodeId)->id;
         side_     = side;
         low_      = slot->low;
         high_     = slot->high;
-        proposed_ = held();
         std::ranges::copy(context.locale, locale_.begin());
         localeLength_ = context.locale.size();
-        stagedMs_     = context.nowMs;
         lastInputMs_  = context.nowMs;
-        return true;
+    }
+
+    /// Opens the edit of what was captured, proposing the value in force.
+    void begin(std::uint64_t nowMs) noexcept {
+        editing_     = true;
+        proposed_    = held();
+        stagedMs_    = nowMs;
+        lastInputMs_ = nowMs;
+    }
+
+    /// Whether anything stands on a snapshot: an edit, or a press that will open one.
+    [[nodiscard]] bool standing() const noexcept {
+        return editing_ || press_ == Press::KeyOpen;
     }
 
     /// Whether `nodeId` is an editor shown, answering and holding a pair it can show.
@@ -435,7 +451,7 @@ private:
 
     /// Cancels an edit met by a call for another screen than the one it was made on.
     void dropIfForeign(const ScreenPackage& owner) noexcept {
-        if (editing_ && owner.id != screenId_) {
+        if (standing() && owner.id != screenId_) {
             cancel();
         }
         dropIfRedeclared(owner);
@@ -444,7 +460,7 @@ private:
     /// Cancels an edit whose own screen no longer declares the editor as it was when the edit started: a value
     /// proposed against another range, unit or source is not that editor's.
     void dropIfRedeclared(const ScreenPackage& owner) noexcept {
-        if (!editing_ || owner.id != screenId_) {
+        if (!standing() || owner.id != screenId_) {
             return;
         }
         const LimitSpec* const spec = specOf(owner, nodeId_);
@@ -478,11 +494,11 @@ private:
         }
     }
 
-    /// Cancels what no longer stands: another screen or locale, a layer, a transition, a clock gone back, a disabled
-    /// control, an edit left alone too long, or either limit moved under it.
+    /// Cancels what no longer stands, an edit or a press that would open one: another screen or locale, a layer, a
+    /// transition, a clock gone back, a disabled control, one left alone too long, or either limit moved under it.
     void guard(const LimitContext& context, Ineligible ineligible) noexcept {
         bool stale = false;
-        if (editing_) {
+        if (standing()) {
             const LimitSlot* const slot = pairOf(context, nodeId_);
             stale = context.screen != screenId_ || !context.layer.empty() || context.moving || context.nowMs < lastMs_
                     || context.locale != locale() || std::ranges::contains(ineligible, nodeId_)
@@ -490,11 +506,6 @@ private:
         }
         if (stale) {
             cancel();
-        }
-        if (press_ == Press::KeyOpen
-            && (context.screen != pendingScreen_ || !context.layer.empty() || context.moving || context.nowMs < lastMs_
-                || std::ranges::contains(ineligible, pending_))) {
-            press_ = Press::None;
         }
         lastMs_ = context.nowMs;
     }
@@ -538,8 +549,6 @@ private:
     LimitSpec                 spec_{};
     std::string_view          screenId_{};
     std::string_view          nodeId_{};
-    std::string_view          pending_{};  ///< the editor a key press is opening, in the package's storage
-    std::string_view          pendingScreen_{};
     bool                      keyed_{false};  ///< the keyboard focus has been on the edit since the pointer last was
     std::int64_t              proposed_{0};
     std::int64_t              low_{0};     ///< the pair in force when the edit began

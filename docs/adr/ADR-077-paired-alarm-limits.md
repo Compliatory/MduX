@@ -50,7 +50,8 @@ pair is refused, what an edit that meets the other limit does, how a change is a
    force and shows the refusal's word and an outlined mark; a stepped one keeps the proposal before the step. Neither
    can be confirmed until a valid value is proposed.
 6. **An edit starts only on an editor on display** and bound: its package is the shown screen, no modal layer is open
-   and nothing is moving, and a commit key must have gone down under the same conditions. **Every doubt cancels** and
+   and nothing is moving, and a commit key must have gone down under the same conditions. A press that will open an
+   edit holds what a live edit holds (declaration, screen, locale, both limits) and is dropped by the same changes. **Every doubt cancels** and
    changes neither limit: cancel, `Back`, a cancelled pointer, a dropped batch, a drag released off its track, focus
    moved to another control or to the other limit, focus lost by a keyboard edit, the editor declared otherwise (range,
    unit, source), a press elsewhere, another screen or locale, a modal layer, a running transition, a disabled control,
