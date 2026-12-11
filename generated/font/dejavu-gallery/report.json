@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "fee49cc7ad014a4c27b940e49f2826c44a149e76825f6e02f24bb0c71cbba801"
+      "sha256": "4d5956e815cfa885bfb4417e286be7e673fd44ab098f14157f0acc4a951a9ff6"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "fae920275f7dde4b9ee65157b9994f95c2a10d6d7c85801ddf214258c3bfb2e1"
+      "sha256": "d87d1d1735574fc531bf0c6b9f420280fbf1713e032f909f5fd5b0e965eaebab"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "6116384b1366d683c237647fd8f725b453a1b1d1527d1170b0ace7937aa3cbfc"
+      "sha256": "552c545ca202e1541b8fccad937737400d4a9b694b2e9737910a14c9031b00c7"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "250741b32e2bb037300e11b338a1c605ce173e485d4192dc95f444049bdd7677"
+      "sha256": "99a7c7e4aedffd4508d598bec1ac6ffa8c4b8406ad198f6f13fe968e8372dd9d"
     }
   ],
   "options": {
@@ -1164,6 +1164,7 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
+          "text:gallery-ru-ru/STR-GA-PAGE-MENUS",
           "text:gallery-ru-ru/calendar.field"
         ]
       },
@@ -1476,6 +1477,7 @@
           "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
           "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-MENUS",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1712,6 +1714,7 @@
           "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-MENUS",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -2032,6 +2035,7 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-ALARM-1",
+          "text:gallery-ru-ru/STR-GA-PAGE-MENUS",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",

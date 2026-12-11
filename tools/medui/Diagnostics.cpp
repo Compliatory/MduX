@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 72> table{
+constexpr std::array<CodeInfo, 73> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -213,7 +213,7 @@ constexpr std::array<CodeInfo, 72> table{
          Severity::Error,
          "a list has a length its component does not take",
          "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a "
-         "Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Table has one column_kinds per column, one template "
+         "Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Menu has one target per item; a Table has one column_kinds per column, one template "
          "per Numeric column, and only the word lists its cells use, of at most thirty-two keys. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
      {Code::DuplicateListMember,
@@ -270,7 +270,7 @@ constexpr std::array<CodeInfo, 72> table{
          Severity::Error,
          "a count above the limit the implementation declares",
          "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page "
-         "and 6 columns, or raise [budget]. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract"},
+         "and 6 columns, or raise [budget]; give a Menu at most 32 items. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract"},
      {Code::PayloadNotEncodable,
          "MDUX-X014",
          Severity::Error,
@@ -419,7 +419,12 @@ constexpr std::array<CodeInfo, 72> table{
          "MDUX-X041",
          Severity::Error,
          "a keyboard types into a field that is on a page the keyboard is not on",
-         "put the keyboard and its target field on the same page, or both outside the Tabs or Pager. A local extension of this compiler (ADR-070), not part of the shared contract"}
+         "put the keyboard and its target field on the same page, or both outside the Tabs or Pager. A local extension of this compiler (ADR-070), not part of the shared contract"},
+     {Code::NavigationTargetNotInGraph,
+         "MDUX-X042",
+         Severity::Error,
+         "a Menu item's target is not a screen of the product's navigation graph",
+         "list the screen under the product's `screens` or `layers`, or change the item's target (a Menu on a layer may only name screens). A local extension of this compiler (ADR-071), not part of the shared contract"}
      }
 };
 

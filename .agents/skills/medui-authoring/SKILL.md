@@ -261,6 +261,7 @@ Screen NeuroSense500 {
 | `Card` *(local extension)* | `id`, `width`, `height`, `background` | `title`, `border`, `spacing`, `position`, `requirement` |
 | `Tabs` *(local extension)* | `id`, `width`, `height`, `tabs`, `source` | `position`, `requirement` |
 | `Pager` *(local extension)* | `id`, `width`, `height`, `pages`, `source` | `position`, `requirement` |
+| `Menu` *(local extension)* | `id`, `width`, `height`, `items`, `targets` | `position`, `requirement` |
 
 ### `ParameterTile`
 
@@ -444,6 +445,14 @@ not wrap. A screen holds one `Tabs` or `Pager` (`MDUX-X040`). A hidden page may 
 see or be able to reach: a safety-critical node, a measured or alarmed value, or an alarm region (`MDUX-X039`), nor an
 on-screen key typing into another page (`MDUX-X041`). The committed examples are `recipes/screen/grouping-panel/` and
 `recipes/screen/pager-panel/`.
+
+## Menus (local extension, ADR-071)
+
+`Menu` takes `items` (text keys) and `targets` (`screen("...")`), one target per item (`MDUX-X005`), at most 32
+(`MDUX-X013`), each reading differently (`MDUX-X006`). Every target must be a screen of the product (`MDUX-X042`); a
+submenu is a screen holding another `Menu`. A row is 56 px; where the items do not all fit the menu pages them, with
+the pager's strip below, and the host binds the page (`PageBinding`, unbound shows the first). `requirement` is
+optional. The committed example is `recipes/screen/gallery-menus/`.
 
 ## Dialogs (local extensions, ADR-061)
 

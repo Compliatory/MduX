@@ -22,6 +22,102 @@
       "target": "gallery-message"
     },
     {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-pages",
+      "requirement": "",
+      "target": "gallery-layout",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-pages",
+      "requirement": "",
+      "target": "gallery-actions",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-pages",
+      "requirement": "",
+      "target": "gallery-choice",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-pages",
+      "requirement": "",
+      "target": "gallery-selection",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-pages",
+      "requirement": "",
+      "target": "gallery-range",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-entry",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-date",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-readings",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-indicators",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-charts",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-tables",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "requirement": "",
+      "target": "gallery-content",
+      "traceOptional": true
+    },
+    {
       "action": "Previous",
       "from": "gallery-shell",
       "nodeId": "page-previous",
@@ -75,7 +171,7 @@
         "x": 32,
         "y": 320
       },
-      "sha256": "8a93c1fffbd70d5070aa1ee2fbc3f8e1d585d1da9c874ed84dceda65ecd0876b"
+      "sha256": "7d37f83ac4795a9d15494c7204ab619a7a416504149a5d40203aed904aa384bd"
     },
     {
       "extent": {
@@ -91,7 +187,7 @@
         "x": 32,
         "y": 320
       },
-      "sha256": "49f6fbbb372e167c9ffd6a619e8c639d544c18e3ae13ad9528f2da1ebe20522d"
+      "sha256": "eb248970f10fbd4b8cb8631870ee26babb05cc0598022d7dc1efd45418f36ce2"
     },
     {
       "extent": {
@@ -107,7 +203,67 @@
         "x": 32,
         "y": 320
       },
-      "sha256": "1240a2cbcc7dee7c509300f2b6fe581c4853214e72fa49209d48b90b86a5f8b1"
+      "sha256": "28bce2827b42eef8d25e70d2dd2f6dcb4dd9eb305f0e6fb5673691d6a6328639"
+    }
+  ],
+  "menus": [
+    {
+      "from": "gallery-menus",
+      "nodeId": "menu-pages",
+      "reachable": [
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-menus",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-streaming",
+        "gallery-tables"
+      ],
+      "targets": [
+        "gallery-layout",
+        "gallery-actions",
+        "gallery-choice",
+        "gallery-selection",
+        "gallery-range"
+      ]
+    },
+    {
+      "from": "gallery-menus",
+      "nodeId": "menu-more",
+      "reachable": [
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-menus",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-streaming",
+        "gallery-tables"
+      ],
+      "targets": [
+        "gallery-entry",
+        "gallery-date",
+        "gallery-readings",
+        "gallery-indicators",
+        "gallery-charts",
+        "gallery-tables",
+        "gallery-content"
+      ]
     }
   ],
   "pagers": [
@@ -126,23 +282,23 @@
   "screens": [
     {
       "id": "gallery-layout",
-      "sha256": "06a1f3819ff4743d1b93eddff71588400ad0944a87789ca596cacc33a54edba7"
+      "sha256": "aeb2518579a37c6a76586a1936f112dcc76079349d377432e2a806b9a2286d08"
     },
     {
       "id": "gallery-actions",
-      "sha256": "57a293b0779fef3dd711440643fa1c3fc0a56cfd77c42544be5bc7d73e5654a7"
+      "sha256": "e0a929cd529620e531fbb1b1452305c84a2cf82a533d9ef3ff4372b9899883e8"
     },
     {
       "id": "gallery-choice",
-      "sha256": "27fc56368416ceb646d0206c8ad91266fe128d45e21dd12b6124e2e2c08bf340"
+      "sha256": "2a7689732eb34115f3f701e3443fb8c8d969066419943b467ce7a9dc8da21db0"
     },
     {
       "id": "gallery-selection",
-      "sha256": "40a85f5f129253ac5f0387d4dacf571b9f9f491a17fc9efe9c4fe933ef247d12"
+      "sha256": "554b0c35f4bb34e94891c2eda1bbf50bfa8a9e22f126e4ca10d4afd1073d0250"
     },
     {
       "id": "gallery-range",
-      "sha256": "affb980ccd0c9ec18aeb0d51d49dc424c387331ab450b12d5e5f24e6fde3e727"
+      "sha256": "d5eeb7fe7382e85804204d6224a37043ebe897f81f7e1ddd14ea282e3df3bf42"
     },
     {
       "id": "gallery-entry",
@@ -150,23 +306,23 @@
     },
     {
       "id": "gallery-date",
-      "sha256": "30f1194809c961210ef4f57f1891e6d98237cfe1e30a63f06c662365c23a8e06"
+      "sha256": "299c2ad2f9365cc5d199054217728496817d3ca3ddb72a362d4b444df83a4250"
     },
     {
       "id": "gallery-readings",
-      "sha256": "7d8c10ca258bb3dd0a748aeb67c99a9b42ea59032ef0b5471bd296e026f1095a"
+      "sha256": "52fcbc478b8dccc8d774bb332e47a538017cacb651f5629946694eb81689f89c"
     },
     {
       "id": "gallery-indicators",
-      "sha256": "09f7f08259c5db92eb5c47609165cfa16472bb3603e75714eb8674028078038f"
+      "sha256": "85443eca086099e1e3d2fcbdef134e870e51fb17f70bff8503896ad9172b6284"
     },
     {
       "id": "gallery-charts",
-      "sha256": "2408b167680b0ed641b7ee0f1f875e0092b0a511f71a1dc7f969fdd49f349ba2"
+      "sha256": "74662e2ba57a1773471dda3ea8e0d836f5fa2f6f55dc4a9fec0e82bd9c20dbe9"
     },
     {
       "id": "gallery-tables",
-      "sha256": "3044fbc93dbbef20723abc48caf9bf2a03d1d808e8846bb4ae67a796855a615c"
+      "sha256": "c13fde71908f64d29f9af3f5923caa9664e10e939e35d933e497f1ad4e2ce8a1"
     },
     {
       "id": "gallery-content",
@@ -174,15 +330,19 @@
     },
     {
       "id": "gallery-marks",
-      "sha256": "6d8d84e75f28c98982e151a8d85055d036f3992244bc1f30d7a310d9767c2a34"
+      "sha256": "bd0cbe84ce55d51566ec6816ec47805fc6710e7ad0a1914a1d1047e202a01def"
     },
     {
       "id": "gallery-streaming",
-      "sha256": "70c0babb7da92a0c8bc8f34ab1fb6c29f96ee036173b7cb13fdfb27bcac97508"
+      "sha256": "ba2640a9fe078515eb657262e9f57d0797323c7abc93a955ef6f53d9e22153a8"
+    },
+    {
+      "id": "gallery-menus",
+      "sha256": "824d851b7a7d0fdc63cef5730d6495038767569c5e7927a26b39e53f6bd5712c"
     },
     {
       "id": "gallery-shell",
-      "sha256": "788eb9bb1b3ae2616eee7c6b06e48be590da51a3b7488a336875a58c3b8b0f0e"
+      "sha256": "e09a254176ca09c840ced9804ce002365530de609b22cc69e182c30fa53957bc"
     }
   ],
   "start": "gallery-layout",

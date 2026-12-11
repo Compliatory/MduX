@@ -57,7 +57,7 @@ public:
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
                 selections_.push_back(mdux::medui::SelectionSlot{.nodeId = node.id});
             }
-            if (std::holds_alternative<mdux::medui::PagedSpec>(node.payload)) {
+            if (std::holds_alternative<mdux::medui::PagedSpec>(node.payload) || std::holds_alternative<mdux::medui::MenuSpec>(node.payload)) {
                 pagedNodes_.push_back(node.id);
             }
             if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
@@ -159,6 +159,11 @@ public:
         } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node->payload)) {
             // A tab or page index from zero; `none` takes the binding away, so no page is shown.
             if (bound.hasValue && (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::pageCount(*paged))) {
+                return false;
+            }
+            showPage(node->id, bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt);
+        } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node->payload)) {
+            if (bound.hasValue && (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::menuPages(*menu))) {
                 return false;
             }
             showPage(node->id, bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt);
@@ -297,6 +302,24 @@ public:
                 number = part == "forward" ? 1U : 0U;
             } else if (!numbered) {
                 return std::nullopt;
+            }
+            area = ms::controlPressArea(*node, number);
+        } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node->payload)) {
+            // An item by its index, which is nowhere while another page is shown; the buttons as `back` and `forward`.
+            const auto          shown = std::ranges::find(pages_, node->id, &ms::PageSlot::nodeId);
+            const std::uint32_t page  = shown == pages_.end() ? 0U : shown->page;
+            if (menu->rows == 0) {
+                return std::nullopt;
+            }
+            if (part == "back" || part == "forward") {
+                if (!ms::menuPaged(*menu)) {
+                    return std::nullopt;
+                }
+                number = menu->rows + (part == "forward" ? 1U : 0U);
+            } else if (!numbered || number >= menu->itemKeys.size() || number / menu->rows != page) {
+                return std::nullopt;
+            } else {
+                number %= menu->rows;
             }
             area = ms::controlPressArea(*node, number);
         } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
@@ -948,6 +971,18 @@ private:
             } else if (const auto slot = std::ranges::find(pages_, node->id, &ms::PageSlot::nodeId); slot != pages_.end()) {
                 // A step past either end is refused by `pagerPage()` and moves nothing.
                 if (const auto next = ms::pagerPage(*paged, slot->page, action.command == ms::SelectionCommand::NextPage)) {
+                    showPage(node->id, *next);
+                }
+            }
+            return;
+        }
+        if (const auto* menu = std::get_if<ms::MenuSpec>(&node->payload)) {
+            // A row leads to a screen, which is the product's to follow; the two buttons turn the menu's page, and a
+            // step past either end is refused by `menuPage()` and moves nothing. An unbound menu shows its first.
+            if (!action.navigation.declared()) {
+                const auto          slot = std::ranges::find(pages_, node->id, &ms::PageSlot::nodeId);
+                const std::uint32_t page = slot == pages_.end() ? 0U : slot->page;
+                if (const auto next = ms::menuPage(*menu, page, action.command == ms::SelectionCommand::NextPage)) {
                     showPage(node->id, *next);
                 }
             }

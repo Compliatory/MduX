@@ -277,6 +277,11 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (isTable(node.kind) || node.kind == "Pager") {
         return part == "back" || part == "forward";
     }
+    // A menu's items by their index, and its two paging buttons (#534).
+    if (node.kind == "Menu") {
+        const auto item = parseU32(part);
+        return part == "back" || part == "forward" || (item.has_value() && *item < node.entries);
+    }
     // A date control's parts are named by what they do (#489): the locale decides which column a field is in.
     if (node.kind == "DatePicker") {
         return part == "day-up" || part == "day-down" || part == "month-up" || part == "month-down" || part == "year-up" || part == "year-down";
@@ -345,6 +350,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (isPaged(node.kind)) {
         return *value >= 0 && *value < static_cast<std::int64_t>(node.entries) ? value : std::nullopt;
     }
+    if (node.kind == "Menu") {
+        return *value >= 0 && *value <= node.maximum ? value : std::nullopt;
+    }
     if (node.kind == "Slider" || node.kind == "Stepper") {
         const bool onGrid = node.step > 0 && *value >= node.minimum && *value <= node.maximum && (*value - node.minimum) % node.step == 0;
         return onGrid ? value : std::nullopt;
@@ -356,7 +364,8 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 /// The controls a `bind` or `expect value` may name. A `RangeSlider` holds two limits, which one value
 /// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
-    return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Slider"
+    return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
+           || kind == "Slider"
            || kind == "Stepper";
 }
 
@@ -607,8 +616,10 @@ std::optional<Script> parseScript(std::string_view              text,
                 }
                 if (f.size() == 4) {
                     // Located at replay: where a row is depends on the page and on whether a list is open.
-                    // Over a product only a dialog's answers are named, whose places no state moves.
-                    if (!hasPart(*node, f[3]) || (overProduct && !isDialog(node->kind))) {
+                    // Over a product only a dialog's answers and the items of a menu that does not page are named:
+                    // no state moves the place of either.
+                    const bool unpagedItem = node->kind == "Menu" && node->maximum == 0 && f[3] != "back" && f[3] != "forward";
+                    if (!hasPart(*node, f[3]) || (overProduct && !isDialog(node->kind) && !unpagedItem)) {
                         report(diagnostics, scriptPath, lineNo, unknownTarget,
                                std::format("'{}' is a {}, which has no part '{}'", f[2], node->kind, f[3]));
                         return std::nullopt;

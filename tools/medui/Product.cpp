@@ -61,6 +61,7 @@ struct Edge {
     ms::NavigationSpec navigation;
     std::string        target;
     std::string        requirement;
+    bool               menu{false};  ///< a `Menu`'s item (#534), or the `Back` answering a layer one opened: need not be traced
 };
 
 [[nodiscard]] json::Value text(std::string_view value) {
@@ -80,6 +81,13 @@ void put(json::Value& object, std::string key, json::Value value) {
     }
     return json::Value::array(std::move(elements));
 }
+
+/// A `Menu` of a screen and where its items lead, in item order (#534).
+struct Menu {
+    std::string              from;
+    std::string              nodeId;
+    std::vector<std::string> targets{};
+};
 
 struct PagerDecl {
     std::string              id;
@@ -231,6 +239,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<json::Value> screenRows;
     std::vector<std::string> layerIds;
     std::vector<Edge>        answers;  ///< one `Back` per dialog (#533): any answer closes the layer
+    std::vector<Menu>        menus;
     std::vector<Placed>      placed;
     std::set<std::string>    critical;  ///< screens, frame and layers holding a CriticalButton
     std::set<std::string>    moving;    ///< those with a node that declares a transition
@@ -336,6 +345,24 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                        .requirement = std::string{dialog->requirement}});
                 }
             }
+            // One edge per menu item (#534): the item is a way from this screen exactly as a `navigate:` button is.
+            if (const auto* menu = std::get_if<ms::MenuSpec>(&payload)) {
+                Menu& listed = menus.emplace_back(Menu{.from = screen, .nodeId = std::string{node.id}});
+                for (const std::string_view target : menu->targets) {
+                    listed.targets.emplace_back(target);
+                    const bool known = std::ranges::any_of(edges, [&](const Edge& edge) {
+                        return edge.from == screen && edge.nodeId == node.id && edge.target == target;
+                    });
+                    if (!known) {
+                        edges.push_back({.from        = screen,
+                                         .nodeId      = std::string{node.id},
+                                         .navigation  = {.action = ms::NavigationAction::Show},
+                                         .target      = std::string{target},
+                                         .requirement = std::string{menu->requirement},
+                                         .menu        = true});
+                    }
+                }
+            }
             if (navigation.declared()) {
                 edges.push_back({.from        = screen,
                                  .nodeId      = std::string{node.id},
@@ -369,6 +396,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                 answer.navigation.transition = edge.navigation.transition;
                 if (inherits) {
                     answer.requirement = edge.requirement;
+                    // A menu need not be traced, so neither need the answer to what it opened.
+                    answer.menu = edge.menu && edge.requirement.empty();
                 }
             } else if (edge.navigation.transition != first->navigation.transition || (inherits && edge.requirement != first->requirement)) {
                 fail(diagnostics,
@@ -417,12 +446,14 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         }
     }
     for (const Edge& edge : edges) {
+        // A menu's item that names no node of the graph is its own diagnostic (#534).
+        const bool item = edge.menu && edge.navigation.action == ms::NavigationAction::Show;
         if (isLayer(edge.from)) {
             const bool fits = edge.navigation.action == ms::NavigationAction::Back
                               || (edge.navigation.action == ms::NavigationAction::Show && known(edge.target));
             if (!fits) {
                 fail(diagnostics,
-                     Code::NavigationTargetUnknown,
+                     item ? Code::NavigationTargetNotInGraph : Code::NavigationTargetUnknown,
                      file,
                      std::format("'{}' of layer '{}' may only go Back or to a screen of the product", edge.nodeId, edge.from));
             }
@@ -430,7 +461,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         }
         if (edge.navigation.action == ms::NavigationAction::Show && !known(edge.target) && !isLayer(edge.target)) {
             fail(diagnostics,
-                 Code::NavigationTargetUnknown,
+                 item ? Code::NavigationTargetNotInGraph : Code::NavigationTargetUnknown,
                  file,
                  std::format("'{}' of screen '{}' navigates to '{}', which the product does not hold", edge.nodeId, edge.from, edge.target));
         }
@@ -560,6 +591,9 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             put(row, "transitionEasing", text(ms::toWire(edge.navigation.transition.easing)));
             put(row, "transitionKind", text(ms::toWire(edge.navigation.transition.kind)));
         }
+        if (edge.menu) {
+            put(row, "traceOptional", json::Value::boolean(true));
+        }
         edgeRows.push_back(std::move(row));
     }
 
@@ -594,6 +628,24 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     put(product, "id", text(id));
     put(product, "kind", text("product"));
     put(product, "layers", json::Value::array(std::move(layerDigests)));
+    // Every screen reachable from each menu (#534): where its items lead, and what following on from there reaches
+    // over any compiled way but `Back`. Present only in a product with a menu.
+    if (!menus.empty()) {
+        std::vector<json::Value> menuRows;
+        for (const Menu& menu : menus) {
+            std::set<std::string> reachable;
+            for (const std::string& target : menu.targets) {
+                reachable.merge(reach(target, ring, frame, edges, pagers));
+            }
+            json::Value row = json::Value::emptyObject();
+            put(row, "from", text(menu.from));
+            put(row, "nodeId", text(menu.nodeId));
+            put(row, "reachable", names(std::vector<std::string>(reachable.begin(), reachable.end())));
+            put(row, "targets", names(menu.targets));
+            menuRows.push_back(std::move(row));
+        }
+        put(product, "menus", json::Value::array(std::move(menuRows)));
+    }
     put(product, "pagers", json::Value::array(std::move(pagerValues)));
     put(product, "schemaVersion", json::Value::unsignedInteger(evidence::kSchemaVersion));
     put(product, "screens", json::Value::array(std::move(screenRows)));
@@ -681,7 +733,8 @@ void ProductDocument::seal() {
                           .action      = ms::navigationActionFromWire(edge[2]).value_or(ms::NavigationAction::Unspecified),
                           .target      = edge[3],
                           .requirement = edge[4],
-                          .transition  = transitions[index]});
+                          .transition  = transitions[index],
+                          .traceOptional = traceOptional[index]});
     }
 }
 
@@ -761,6 +814,8 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
     for (const json::Value& row : edges->elements()) {
         product.edgeNames.push_back({member(row, "from"), member(row, "nodeId"), member(row, "action"), member(row, "target"), member(row, "requirement")});
         product.transitions.push_back(readTransition(row));
+        const json::Value* optional = row.find("traceOptional");
+        product.traceOptional.push_back(optional != nullptr && optional->asBool().value_or(false));
     }
     product.seal();
     if (!product.package().consistent()) {

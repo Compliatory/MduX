@@ -124,6 +124,8 @@ template <typename Enum, typename Name>
             return "TextKey";
         case FieldDomain::TextKeyList:
             return "TextKeyList";
+        case FieldDomain::ScreenRefList:
+            return "ScreenRefList";
         case FieldDomain::ColorToken:
             return "ColorToken";
         case FieldDomain::ColorTokenList:
@@ -225,6 +227,8 @@ template <typename Enum, typename Name>
             return "t(\"STR-KEY\")";
         case FieldDomain::TextKeyList:
             return "a non-empty list of t(\"STR-KEY\") values";
+        case FieldDomain::ScreenRefList:
+            return "a non-empty list of screen(\"SCREEN-ID\") values, one per item";
         case FieldDomain::ColorToken:
             return "Theme.Colors.<Token>";
         case FieldDomain::ColorTokenList:
@@ -899,7 +903,7 @@ constexpr std::string_view scalarMarkText = "the governed runtime draws a fill a
 constexpr std::string_view alarmPriorityMark = "the governed runtime writes each priority as its own word beside a distinct number of bars (ADR-062); two "
                                               "priority words or messages that draw the same text are MDUX-X006";
 
-constexpr std::array<StateCarrier, 69> stateCarriers{
+constexpr std::array<StateCarrier, 71> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -928,6 +932,8 @@ constexpr std::array<StateCarrier, 69> stateCarriers{
      {"Tabs", interaction, "shape", markCheck},
      {"Pager", ownValue, "shape", pagedMark},
      {"Pager", interaction, "shape", markCheck},
+     {"Menu", ownValue, "shape", pagedMark},
+     {"Menu", interaction, "shape", markCheck},
      {"Dialog", interaction, "shape", markCheck},
      {"MessageBox", interaction, "shape", markCheck},
      {"Dropdown", ownValue, "keyed-text", "MDUX-X006: no two options draw the same text in any approved locale (ADR-043)"},
@@ -988,7 +994,7 @@ constexpr std::string_view rangeControl  = "a value in doubt is left unbound (AD
 constexpr std::string_view pageControl   = "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 57> qualityApplicability{
+constexpr std::array<QualityApplicability, 58> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1027,6 +1033,7 @@ constexpr std::array<QualityApplicability, 57> qualityApplicability{
     {"Card", "excluded", staticContent},
     {"Tabs", "excluded", pageControl},
     {"Pager", "excluded", pageControl},
+    {"Menu", "excluded", actionOnly},
     {"Dialog", "excluded", actionOnly},
     {"MessageBox", "excluded", actionOnly},
     {"Keyboard", "excluded", actionOnly},
@@ -1096,7 +1103,7 @@ constexpr std::array<QualityApplicability, 57> qualityApplicability{
             || component.name == "ActivityIndicator" || mdux::medui::chartKindFromWire(component.name) || mdux::medui::tableKindFromWire(component.name)
             || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || mdux::medui::alarmKindFromWire(component.name) || component.name == "ParameterTile" || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
-            || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name)) {
+            || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

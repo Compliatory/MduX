@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Menu over the compiled navigation graph (#534, ADR-071)
+
+- `Menu` is a local extension: items and `screen("...")` targets, index for index, paged by whole pages where they do
+  not all fit. A target the product does not contain is refused (`MDUX-X042`).
+- Every menu item is an edge of the product's graph, and `product.json` lists the screens reachable from each menu.
+- A menu's page is bound with `PageBinding`; `menuPage()` refuses a step past either end.
+- Scenarios press a menu's items and paging buttons, over a screen or a product. The component gallery gains a page.
+
 ### Card, Tabs and Pager (#532, ADR-070)
 
 - Three local extensions. `Card` is a framed container with a ground, an optional title and border. `Tabs` and `Pager`

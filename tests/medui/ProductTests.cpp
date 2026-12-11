@@ -165,6 +165,57 @@ const mdux::spec::Register graphs{
         });
     }};
 
+/// A product whose home holds a menu of two items, with `second` as its second target; and its product.json.
+[[nodiscard]] std::pair<std::vector<std::string>, std::string> menuCodes(std::string_view second) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    static constexpr std::array<std::string_view, 2> words{"STR-A", "STR-B"};
+    const std::array<std::string_view, 2>            targets{"setup", second};
+    const std::array<ms::CompiledNode, 1>            home{
+        ms::CompiledNode{.id = "menu", .bounds = {.x = 0, .y = 0, .width = 320, .height = 112}, .payload = ms::MenuSpec{.itemKeys = words, .targets = targets, .rows = 2}}};
+    std::map<std::string, std::string> files;
+    files["home.json"] = tools::writePackage(ms::ScreenPackage{.id = "home", .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = home, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    const std::array back{Link{ms::NavigationAction::Back}};
+    files["setup.json"] = screenBytes("setup", back);
+    files["trend.json"] = screenBytes("trend", back);
+    const std::string recipe =
+        "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\", \"setup.json\", \"trend.json\"]\nterminal = []\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto bytes = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{bytes.begin(), bytes.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (!outputs.has_value()) {
+        return {codes, {}};
+    }
+    std::vector<cli::Diagnostic> read;
+    const auto                   product = tools::readProduct(outputs->productJson, "product.json", read);
+    codes.push_back(product.has_value() && product->package().consistent() ? "compiled" : "unreadable");
+    return {codes, outputs->productJson};
+}
+
+const mdux::spec::Register menuEdges{
+    "Every menu target is an edge of the graph, and the graph lists what each menu reaches",
+    "unit",
+    [] {
+        return scenario("medui-product-menus", [](mdux::spec::Checks& checks) {
+            const auto [codes, json] = menuCodes("trend");
+            checks.expect(codes == std::vector<std::string>{"compiled"}, "a menu whose targets are screens compiles, without a requirement");
+            checks.expect(json.contains("\"menus\"") && json.contains("\"reachable\"") && json.contains("\"traceOptional\""),
+                          "the artifact lists the screens reachable from the menu");
+            const auto refused = menuCodes("nowhere").first;
+            checks.expect(std::ranges::find(refused, "MDUX-X042") != refused.end(), "a target the graph does not contain");
+        });
+    }};
+
 /// A layer holding one dialog, `top` pixels down, with the same home screen as `layerCodes()`.
 [[nodiscard]] std::string dialogBytes(std::string_view id, std::int32_t top) {
     static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};

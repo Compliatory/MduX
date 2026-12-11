@@ -22,6 +22,7 @@ screens  = [
     "generated/screen/gallery-content/package.json",
     "generated/screen/gallery-marks/package.json",
     "generated/screen/gallery-streaming/package.json",
+    "generated/screen/gallery-menus/package.json",
 ]
 layers   = [
     "generated/screen/gallery-notice/package.json",

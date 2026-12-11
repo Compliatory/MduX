@@ -110,6 +110,8 @@ enum class FieldDomain : std::uint8_t {
     DialogButtonsName,
     /// Local extension (#532): `Theme.Stroke.<Token>`, a governed stroke width.
     StrokeToken,
+    /// Local extension (#534): `[screen("ID"), ...]`, one screen per item of a `Menu`.
+    ScreenRefList,
 };
 
 /// One field admitted by a component and the value form that field accepts.

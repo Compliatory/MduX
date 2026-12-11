@@ -1,0 +1,42 @@
+// Menus (#534, ADR-071). Each item leads to one screen of the gallery's compiled navigation graph; the second
+// menu holds more items than it shows, and pages by whole pages.
+Screen GalleryMenus {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: menu-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-MENU");
+        color: Theme.Colors.Title;
+    }
+
+    Row {
+        id: menus;
+        height: 280px;
+        spacing: 32px;
+
+        Menu {
+            id: menu-pages;
+            width: 320px;
+            height: 280px;
+            items: [t("STR-GA-PAGE-LAYOUT"), t("STR-GA-PAGE-ACTIONS"), t("STR-GA-PAGE-CHOICE"), t("STR-GA-PAGE-SELECTION"), t("STR-GA-PAGE-RANGE")];
+            targets: [screen("gallery-layout"), screen("gallery-actions"), screen("gallery-choice"), screen("gallery-selection"), screen("gallery-range")];
+        }
+
+        Menu {
+            id: menu-more;
+            width: 320px;
+            height: 224px;
+            items: [t("STR-GA-PAGE-ENTRY"), t("STR-GA-PAGE-DATE"), t("STR-GA-PAGE-READINGS"), t("STR-GA-PAGE-INDICATORS"), t("STR-GA-PAGE-CHARTS"), t("STR-GA-PAGE-TABLES"), t("STR-GA-PAGE-CONTENT")];
+            targets: [screen("gallery-entry"), screen("gallery-date"), screen("gallery-readings"), screen("gallery-indicators"), screen("gallery-charts"), screen("gallery-tables"), screen("gallery-content")];
+        }
+    }
+}

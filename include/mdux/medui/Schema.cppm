@@ -189,6 +189,8 @@ enum class SchemaError : std::uint8_t {
     PagedInconsistent,            ///< a Tabs or Pager whose kind, keys, page count and source do not agree
     PagedTooSmall,                ///< a Tabs or Pager too small for its strip and any content
     PageGuardInconsistent,        ///< a node placed in a page that no Tabs or Pager has, or that may not be hidden
+    MenuInconsistent,             ///< a Menu whose items, targets and rows do not agree (#534)
+    MenuTooSmall,                 ///< a Menu too small for one row, or for its paging strip
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
     ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
@@ -377,6 +379,10 @@ enum class SchemaError : std::uint8_t {
             return "a Tabs or Pager is too small for its strip and any content";
         case SchemaError::PageGuardInconsistent:
             return "a node is in a page no Tabs or Pager has, or one that may not be hidden";
+        case SchemaError::MenuInconsistent:
+            return "a Menu's items, targets and rows do not agree";
+        case SchemaError::MenuTooSmall:
+            return "a Menu is too small for one row, or for its paging strip";
         case SchemaError::AlarmInconsistent:
             return "an alarm component's kind, rows, messages and requirement do not agree";
         case SchemaError::AlarmTooSmall:
@@ -4509,6 +4515,55 @@ inline constexpr std::int32_t pagerTrackInset  = 8;
     return pagerTrack(bounds).width >= static_cast<std::int32_t>(4 * pageCount(spec));
 }
 
+// Menus (#534, ADR-071). A `Menu` is a list of items, each leading to one screen of the product's compiled
+// navigation graph. It pages by whole pages and refuses at either end (ADR-047); the strip is the `Pager`'s.
+
+inline constexpr std::int32_t menuRowHeight = pagedStripHeight;  ///< one item
+inline constexpr std::size_t  maxMenuItems  = 32;
+
+struct MenuSpec {
+    std::span<const std::string_view> itemKeys{};  ///< one word per item
+    std::span<const std::string_view> targets{};   ///< one screen id per item, a node of the navigation graph
+    std::uint8_t                      rows{0};     ///< items on a page, from the node's height (`menuRows()`)
+    std::string_view                  requirement{};  ///< optional: a menu changes the screen, not device state
+
+    [[nodiscard]] constexpr bool operator==(const MenuSpec& other) const noexcept {
+        return rows == other.rows && requirement == other.requirement && std::ranges::equal(itemKeys, other.itemKeys)
+               && std::ranges::equal(targets, other.targets);
+    }
+};
+
+/// How many items a menu of `items` in a node `height` tall shows at once: all of them, or else as many as fit
+/// above the paging strip. 0 where not even one does.
+[[nodiscard]] constexpr std::size_t menuRows(std::size_t items, std::int32_t height) noexcept {
+    if (height >= 0 && static_cast<std::size_t>(height / menuRowHeight) >= items) {
+        return items;
+    }
+    return height < pagedStripHeight ? 0U : static_cast<std::size_t>((height - pagedStripHeight) / menuRowHeight);
+}
+
+[[nodiscard]] constexpr bool menuPaged(const MenuSpec& spec) noexcept {
+    return spec.rows > 0 && spec.itemKeys.size() > spec.rows;
+}
+
+/// The number of pages; one for a menu that shows every item.
+[[nodiscard]] constexpr std::size_t menuPages(const MenuSpec& spec) noexcept {
+    return spec.rows == 0 ? 0U : (spec.itemKeys.size() + spec.rows - 1U) / spec.rows;
+}
+
+/// Row `row` of a page, which holds item `page * rows + row`.
+[[nodiscard]] constexpr NodeRect menuRow(NodeRect bounds, std::size_t row) noexcept {
+    return {.x = bounds.x, .y = bounds.y + static_cast<std::int32_t>(row) * menuRowHeight, .width = bounds.width, .height = menuRowHeight};
+}
+
+/// Whether the node holds its rows, and its two paging buttons and track where it pages.
+[[nodiscard]] constexpr bool menuFits(const MenuSpec& spec, NodeRect bounds) noexcept {
+    if (spec.rows == 0 || bounds.width < leastTabWidth) {
+        return false;
+    }
+    return !menuPaged(spec) || pagerTrack(bounds).width >= static_cast<std::int32_t>(4 * menuPages(spec));
+}
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -4541,7 +4596,8 @@ using NodePayload = std::variant<PanelSpec,
                                  AlarmSpec,
                                  ParameterTileSpec,
                                  CardSpec,
-                                 PagedSpec>;
+                                 PagedSpec,
+                                 MenuSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4645,6 +4701,10 @@ struct FaceLook {
     if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
         return paged->kind == PagedKind::Tabs ? paged->tabKeys.size() : 2U;
     }
+    // One per row of the page shown, then the paging buttons, back then forward (#534).
+    if (const auto* menu = std::get_if<MenuSpec>(&payload)) {
+        return menu->rows + (menuPaged(*menu) ? 2U : 0U);
+    }
     // A paged table's two buttons, back then forward (#492).
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return 2;
@@ -4671,6 +4731,9 @@ struct FaceLook {
     }
     if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
         return paged->kind == PagedKind::Tabs ? tabCell(*paged, bounds, part) : pagerButton(bounds, part == 1);
+    }
+    if (const auto* menu = std::get_if<MenuSpec>(&payload)) {
+        return part < menu->rows ? menuRow(bounds, part) : pagerButton(bounds, part != menu->rows);
     }
     if (const auto* table = std::get_if<TableSpec>(&payload); table != nullptr && tablePaged(*table)) {
         return tableButton(bounds, part == 1);
@@ -4757,7 +4820,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
-           || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload);
+           || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4825,6 +4888,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<CardSpec>(node.payload)) {
         return "Card";
+    }
+    if (std::holds_alternative<MenuSpec>(node.payload)) {
+        return "Menu";
     }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
@@ -4904,7 +4970,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 33, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 34, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -4990,6 +5056,9 @@ static_assert(std::variant_size_v<NodePayload> == 33, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<TableSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<MenuSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -5504,6 +5573,21 @@ template <typename Member>
     if (const auto* spec = std::get_if<CardSpec>(&payload)) {
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<MenuSpec>(&payload)) {
+        if (spec->itemKeys.empty() || spec->itemKeys.size() > maxMenuItems || spec->targets.size() != spec->itemKeys.size() || spec->rows == 0
+            || spec->rows > spec->itemKeys.size()) {
+            return mdux::core::err(SchemaError::MenuInconsistent);
+        }
+        for (std::size_t item = 0; item < spec->itemKeys.size(); ++item) {
+            if (const auto named = require(spec->itemKeys[item]); !named.has_value()) {
+                return named;
+            }
+            if (const auto named = require(spec->targets[item]); !named.has_value()) {
+                return named;
+            }
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<PagedSpec>(&payload)) {
         const bool        tabs  = spec->kind == PagedKind::Tabs;
         const std::size_t count = pageCount(*spec);
@@ -5980,7 +6064,8 @@ template <typename Member>
            || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
-           || (std::holds_alternative<PagedSpec>(payload) && std::get_if<PagedSpec>(&payload)->kind == PagedKind::Tabs);
+           || (std::holds_alternative<PagedSpec>(payload) && std::get_if<PagedSpec>(&payload)->kind == PagedKind::Tabs)
+           || std::holds_alternative<MenuSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -6293,6 +6378,14 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             return err(SchemaError::DialogTooSmall);
         }
 
+        if (const auto* menu = std::get_if<MenuSpec>(&payload); menu != nullptr && validatePayload(payload).has_value()) {
+            if (menu->rows != menuRows(menu->itemKeys.size(), node.bounds.height)) {
+                return err(SchemaError::MenuInconsistent);
+            }
+            if (!menuFits(*menu, node.bounds)) {
+                return err(SchemaError::MenuTooSmall);
+            }
+        }
         if (const auto* card = std::get_if<CardSpec>(&payload); card != nullptr && !cardFits(*card, node.bounds)) {
             return err(SchemaError::CardTooSmall);
         }

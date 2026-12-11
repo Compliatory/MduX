@@ -478,6 +478,10 @@
     {
       "entry": "MDUX-X041",
       "proposal": "A2-DRAFT-D1"
+    },
+    {
+      "entry": "MDUX-X042",
+      "proposal": "A2-DRAFT-D3"
     }
   ],
   "components": [
@@ -5263,11 +5267,6 @@
       }
     },
     {
-      "name": "Menu",
-      "status": "proposed",
-      "workstream": "D3"
-    },
-    {
       "name": "Drawer",
       "status": "proposed",
       "workstream": "D3"
@@ -5859,6 +5858,92 @@
           "status": "met",
           "evidence": [
             "software_development_file/records/grouping-panels-and-pagers.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Menu",
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D3",
+      "workstream": "D3",
+      "issue": 534,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/MenuTests.cpp",
+            "tests/medui/ProductTests.cpp"
+          ],
+          "note": "items and targets are fixed at build time; every target is an edge of the compiled graph"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer, focus and a replayed navigation are covered; no usability evaluation, and nothing checks a label against its target"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "shows no bound value, and no state of an item is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/menus-and-drawers.json"
           ]
         }
       }

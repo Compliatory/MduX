@@ -9,7 +9,7 @@
 // Compliance: ADR-004 Trust zones in C++ (governed zone: std only)
 // Compliance: ADR-058 Deterministic animation
 // Compliance: ADR-059 Screens, layers and navigation
-// LLM: Read ADR-059 first. A press only moves where a compiled edge allows it: `follow()` matches the press against
+// LLM: Read ADR-059 first, then ADR-071 for a `Menu`'s edges. A press only moves where a compiled edge allows it: `follow()` matches the press against
 //      `ProductPackage::edges`, never against the screen's name alone, and refuses while a screen change runs.
 
 export module mdux.medui.navigation;
@@ -34,6 +34,8 @@ struct NavigationEdge {
     std::string_view target{};  ///< `Show` only
     std::string_view requirement{};
     TransitionSpec   transition{};
+    /// A `Menu`'s item (#534), or the `Back` of a layer one opened: navigation that need not be traced.
+    bool             traceOptional{false};
 
     [[nodiscard]] constexpr bool operator==(const NavigationEdge&) const noexcept = default;
 };
@@ -158,7 +160,7 @@ struct ProductPackage {
             const bool actionFits = !fromLayer || edge.action == NavigationAction::Back
                                     || (edge.action == NavigationAction::Show && !isLayer(edge.target));
             return (fromLayer || indexOf(edge.from) < screens.size() || (!frame.empty() && edge.from == frame)) && !edge.nodeId.empty()
-                   && !edge.requirement.empty() && edge.action != NavigationAction::Unspecified && actionFits
+                   && (!edge.requirement.empty() || edge.traceOptional) && edge.action != NavigationAction::Unspecified && actionFits
                    && (edge.action == NavigationAction::Show ? (indexOf(edge.target) < screens.size() || isLayer(edge.target))
                                                              : edge.target.empty())
                    && transitionConsistent(edge.transition);
