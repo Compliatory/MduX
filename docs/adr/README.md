@@ -76,6 +76,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-071](ADR-071-menus-over-the-navigation-graph.md) | Menus over the compiled navigation graph | **Proposed** | 2026-12-11 |
 | [ADR-072](ADR-072-drawers-at-a-logical-edge.md) | Drawers at a logical edge | **Proposed** | 2026-12-11 |
 | [ADR-073](ADR-073-guided-flows.md) | Wizards and checklists, forward only from a completed step | **Proposed** | 2026-12-11 |
+| [ADR-074](ADR-074-transient-notices-restricted-to-non-safety-information.md) | Transient notices restricted to non-safety information | **Proposed** | 2026-12-11 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |

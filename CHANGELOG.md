@@ -35,6 +35,17 @@ because the history is unavailable.
 - `mdux-verify-ui` checks every step current, with the forward button refused and offered, and each item unchecked and
   checked; the component gallery gains a page, and `flow-panel-procedure` replays a procedure.
 
+### Toast, transient notices over a bounded queue (#536, ADR-074)
+
+- `Toast` is a local extension: a closed set of notices, selected by index, posted into a `NoticeQueue` over
+  caller-owned storage and each shown for its declared duration of injected time, with an optional fade.
+- It carries no safety information: one annotated `@safety_critical` or declaring a `requirement` is refused
+  (`MDUX-X044`).
+- A full queue drops the newest notice and counts it; an index outside the set is refused.
+- It lies only over static, unverified content in an `Overlay` and takes no input (`MDUX-X010`, `MDUX-X045`).
+- Scenarios post with `bind` and read `expect value` and the new `expect dropped`; the preview takes a `notices`
+  fixture; the component gallery gains a page.
+
 ### Drawer on a logical edge (#534, ADR-072)
 
 - `Drawer` is a local extension: content at the `Start` or `End` edge of an `Overlay`, opened and closed by the host,

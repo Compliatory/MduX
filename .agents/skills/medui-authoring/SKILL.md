@@ -463,6 +463,16 @@ child of an `Overlay`, with nothing painted over it and clear of every node of t
 opens it with a `PageSlot` at page 0; while open, a press elsewhere asks to close it and only a `CriticalButton`
 beneath still resolves. Committed examples: `recipes/screen/drawer-panel/` and `recipes/screen/gallery-drawers/`.
 
+## Transient notices (local extension, ADR-074)
+
+`Toast` takes `width`, `height`, `messages` (1 to 16 distinct text keys), `source`, `queue` (1 to 8) and `duration`
+(2000 to 60000 ms in steps of 20), and optionally `transition: Fade`, `fade_duration` and `easing` together. It is
+**never** for safety information: `@safety_critical` or `requirement` on it is `MDUX-X044`; use `AlarmBanner` or
+`AlarmList`. It is the screen's only one, an unpositioned child of an `Overlay`, with nothing drawn over it
+(`MDUX-X045`), and it shares pixels only with static, unverified content (`MDUX-X010`). The host posts into a
+`NoticeQueue`; a full queue drops the newest and counts it. Committed examples: `recipes/screen/toast-panel/` and
+`recipes/screen/gallery-toasts/`.
+
 ## Guided flows (local extension, ADR-073)
 
 `Wizard` takes `width`, `height`, `steps` (2 to 8 text keys), `source` and `requirement`, optionally `spacing` and a

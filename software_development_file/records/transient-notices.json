@@ -3,8 +3,9 @@
   "pattern": "transient-notices",
   "title": "Transient notices carry no safety information",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-074-transient-notices-restricted-to-non-safety-information.md",
     "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
   ],
   "components": [
@@ -16,9 +17,27 @@
   "requirements": [
     {
       "id": "REQ-IP-TOAST-01",
-      "title": "A Toast that is safety-critical or traced to a requirement shall be refused, and a full queue shall count what it drops.",
+      "title": "A Toast that is annotated safety-critical or traced to a requirement shall be refused at build time.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: semantic and binding cases of A2-DRAFT-D5."
+      "verification_intent": "Compile refusals."
+    },
+    {
+      "id": "REQ-IP-TOAST-02",
+      "title": "A notice queue shall hold no more than its declared length, drop the newest notice when full and count it, and refuse a message outside the closed set.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Queue cases and a replayed overfilled queue."
+    },
+    {
+      "id": "REQ-IP-TOAST-03",
+      "title": "A notice shall be shown and expire from injected time alone.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Queue, fade and replayed scenario cases."
+    },
+    {
+      "id": "REQ-IP-TOAST-04",
+      "title": "A notice shall lie over no control, live value, verified node or alarm region.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile and schema refusals."
     }
   ],
   "hazards": [
@@ -28,16 +47,72 @@
       "controlled_by": [
         "REQ-IP-TOAST-01"
       ]
+    },
+    {
+      "id": "HAZ-IP-TOAST-02",
+      "description": "A burst of notices exhausts memory, or a notice is lost without a trace.",
+      "controlled_by": [
+        "REQ-IP-TOAST-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-TOAST-03",
+      "description": "A notice hides a control, a live value or an alarm.",
+      "controlled_by": [
+        "REQ-IP-TOAST-04"
+      ]
+    },
+    {
+      "id": "HAZ-IP-TOAST-04",
+      "description": "A notice stays, or leaves early, because the display follows a clock the test cannot set.",
+      "controlled_by": [
+        "REQ-IP-TOAST-03"
+      ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-TOAST-05",
+      "description": "A message's words are safety information although the node declares none. Open: nothing reads the words; it is a review item."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-TOAST-01",
       "requirement_id": "REQ-IP-TOAST-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+        "tests/medui/ToastCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TOAST-02",
+      "requirement_id": "REQ-IP-TOAST-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ToastTests.cpp",
+        "generated/scenario/toast-panel-queue/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TOAST-03",
+      "requirement_id": "REQ-IP-TOAST-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ToastTests.cpp",
+        "generated/scenario/toast-panel-queue/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TOAST-04",
+      "requirement_id": "REQ-IP-TOAST-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ToastCompileTests.cpp",
+        "tests/medui/ToastTests.cpp"
       ],
       "passed": false
     }
