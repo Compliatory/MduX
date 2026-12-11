@@ -766,7 +766,35 @@ const mdux::spec::Register screenLockAllocatesNothing{
             .When("it is drawn locked and open, and held to unlock through the gate", [] {})
             .Then("no operator new is called",
                   [] {
-                      mdux::spec::Checks checks;
+                      mdux::spec::Checks                       checks;
+                      static const mdux::font::FontPackage     font = printableFont();
+                      static const std::array<std::byte, 18>   records{std::byte{2}, {}, {}, {}, {}, {}, std::byte{2}, {}, {}, {}, {}, {}, std::byte{2}};
+                      static const mdux::text::TextPackage     text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-lock-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          for (const auto& [id, offset] : {std::pair{"STR-A", 0U}, std::pair{"STR-LOCK-LOCKED", 6U}, std::pair{"STR-LOCK-RELEASE", 12U}}) {
+                              built.runs.push_back(mdux::text::TextRun{
+                                  .id = id, .byteOffset = offset, .byteLength = 6, .sha256 = mdux::evidence::sha256(std::span{records}.subspan(offset, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
                       static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
                           .id      = "guard",
                           .bounds  = {0, 0, 320, 160},
@@ -777,18 +805,21 @@ const mdux::spec::Register screenLockAllocatesNothing{
                                                         .unlock      = ms::UnlockGesture::HoldToUnlock,
                                                         .holdMs      = 2000}}};
                       static constexpr mdux::draw::DrawBudget lockBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
-                      const ms::ScreenPackage lockScreen{.id            = "noheap-lock",
-                                                         .schemaVersion = mdux::evidence::kSchemaVersion,
-                                                         .surfaceWidth  = 320,
-                                                         .surfaceHeight = 160,
-                                                         .nodes         = nodes,
-                                                         .budget        = lockBudget};
+                      const ms::ScreenPackage lockScreen{.id                   = "noheap-lock",
+                                                         .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                         .surfaceWidth         = 320,
+                                                         .surfaceHeight        = 160,
+                                                         .approvedTextPackages = approvals,
+                                                         .nodes                = nodes,
+                                                         .budget               = lockBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(lockScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
                       static std::array<mdux::draw::UiVertex, 2048>  vertices{};
                       static std::array<mdux::draw::Index, 3072>     indices{};
                       static std::array<mdux::draw::DrawCommand, 32> commands{};
                       auto list = mdux::draw::DrawList::create(vertices, indices, commands, lockBudget);
-                      checks.expect(list.has_value(), "the fixture binds");
-                      if (!list.has_value()) {
+                      checks.expect(textBound.has_value() && list.has_value(), "the fixture binds");
+                      if (!textBound.has_value() || !list.has_value()) {
                           checks.raise();
                           return;
                       }
@@ -799,10 +830,22 @@ const mdux::spec::Register screenLockAllocatesNothing{
                       std::size_t refused = 0;
                       const auto  draw    = [&](const ms::LockBinding& locks) {
                           list->reset();
-                          const auto drawn = ms::render(lockScreen, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(lockScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks, gate.view());
                           refused += drawn.has_value() ? 0U : 1U;
                       };
+                      list->reset();
+                      const auto wordless = ms::render(lockScreen, *list);
+                      checks.expect(!wordless.has_value() && wordless.error() == ms::ScreenError::LockTextUnbound && list->vertices().empty(),
+                                    "a locked screen without its words is refused whole");
+                      slots[0].locked   = false;
+                      const auto opened = ms::LockBinding::create(lockScreen, slots);
+                      list->reset();
+                      checks.expect(opened.has_value()
+                                        && ms::render(lockScreen, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                      {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *opened)
+                                               .has_value(),
+                                    "an open one draws nothing and needs none");
                       const std::size_t before = allocations();
                       for (std::uint64_t pass = 0; pass < 4; ++pass) {
                           const std::uint64_t now = pass * 20'000;

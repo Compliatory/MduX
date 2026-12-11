@@ -2242,6 +2242,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "two lock slots name the same node";
         case ScreenError::LockViewMismatch:
             return "an unlock view shows a phase this screen's ScreenLock has no gesture for";
+        case ScreenError::LockTextUnbound:
+            return "a locked ScreenLock has no bound text to say that it is locked or how to unlock it";
         case ScreenError::UnimplementedEvent:
             return "a pressed CriticalButton names no member of the closed system-event set";
         case ScreenError::UntracedCriticalControl:
@@ -3848,6 +3850,10 @@ namespace {
                                                              const LockView&       view,
                                                              const ThemeBinding&   theme,
                                                              FrameStats&           stats) noexcept {
+    // A face without its words reads as a dead screen: neither that it is locked nor what to do (ADR-083).
+    if (!text.bound()) {
+        return mdux::core::err(ScreenError::LockTextUnbound);
+    }
     const auto refusal = [](ThemeError error) noexcept {
         return mdux::core::err(error == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
     };
@@ -3904,9 +3910,6 @@ namespace {
                 return drawn;
             }
         }
-    }
-    if (!text.bound()) {
-        return {};  // the symbol and the gesture area still say that the screen is locked
     }
     if (const auto drawn = recordWord(list, text, facing(node, lockStateArea(node.bounds)), lockStateKey(spec.mode), *ink, stats, node.mirrored, false);
         !drawn.has_value()) {

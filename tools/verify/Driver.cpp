@@ -2450,13 +2450,20 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
                                 && limitSlots(screen).empty() && values.durations.empty()
                                        ? mdux::medui::TextBinding{}
                                        : words;
+            // A mark is a node's, and a locked lock without text is refused (ADR-083): these frames hold it open, where
+            // it draws nothing.
+            const mdux::medui::CompiledNode* const guard = mdux::medui::lockNode(screen);
+            const mdux::medui::LockSlot            openSlot[]{{.nodeId = guard == nullptr ? std::string_view{} : guard->id, .locked = false}};
+            const auto                             opened = mdux::medui::LockBinding::create(screen, std::span{openSlot}.first(guard == nullptr ? 0U : 1U))
+                                                                .value_or(mdux::medui::LockBinding{});
             const mdux::medui::QuantityView entry   = localised(values.quantity, words);
             const auto                      pairs   = limitSlots(screen, values.limit.slot);
             const auto                      limited = mdux::medui::LimitBinding::create(screen, pairs).value_or(mdux::medui::LimitBinding{});
             base->reset();
             const bool unmarkedDrawn =
                 renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
-                            {}, values.confirm, {}, entry, limited, values.limit.view, {}, {}, timed)
+                            {}, values.confirm, {}, entry, limited, values.limit.view, {}, {}, timed,
+                            {}, opened)
                     .has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
@@ -2466,7 +2473,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             marked->reset();
             const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
                                            ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry, limited,
-                                           values.limit.view, {}, {}, timed);
+                                           values.limit.view, {}, {}, timed, {}, opened);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));

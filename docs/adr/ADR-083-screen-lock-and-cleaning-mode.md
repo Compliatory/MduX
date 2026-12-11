@@ -63,12 +63,13 @@ the locked state, whether a critical control stays operable, what stays visible,
    rule is a never-cover rule in the other direction too: nothing may be drawn over the lock, popups, drawers and
    notices included; a container's own ground painted before it is the one exception. A screen holds one.
 6. **On a product** (ADR-059), a lock is on the frame, or on the only screen of a product with one; never on a layer
-   (`MDUX-X064`). A locked lock in a binding suppresses every package that binding is passed with, which is how a
+   and never on both (`MDUX-X064`), since a `LockBinding` names one package and one of the two would stay locked. A locked lock in a binding suppresses every package that binding is passed with, which is how a
    frame's lock covers the screen and any layer.
 7. **The face.** `Lock` is drawn on `Theme.Colors.Neutral`, `Cleaning` on `Theme.Colors.PrimaryAction`, each with its
    own symbol and its own word (`STR-LOCK-LOCKED`, `STR-LOCK-CLEANING`), so colour is never the only carrier
    (ADR-034); the words may not draw the same text (`MDUX-X066`). Below them the author's label and the gesture area:
-   a bar that fills for a hold, a thumb on a track for a slide. Open, the node draws nothing. A golden cannot pin a
+   a bar that fills for a hold, a thumb on a track for a slide. Open, the node draws nothing. Locked with no text bound, `render()` refuses the
+   frame (`LockTextUnbound`): a face without its words reads as a dead screen. A golden cannot pin a
    node that draws nothing while open, so `@safety_critical` is refused on it; its `requirement` traces it.
 8. **A hold.** One contact on the gesture area, or the commit key, held for `hold`. `advance()` alone makes it ready,
    and the label then reads `STR-LOCK-RELEASE`. The release asks to unlock only within 2000 ms of becoming ready.

@@ -574,6 +574,17 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             }
         }
     }
+    // One lock a product (ADR-083): a `LockBinding` names one package, so with a lock on the frame and another on the
+    // screen one of the two is always taken for locked and nothing can ever be pressed.
+    for (const Placed& lock : placed) {
+        if (lock.lock && lock.screen != frame
+            && std::ranges::any_of(placed, [&](const Placed& other) { return other.lock && other.screen == frame; })) {
+            fail(diagnostics,
+                 Code::ScreenLockMisplaced,
+                 file,
+                 std::format("the screen '{}' and the frame '{}' both hold a ScreenLock, which no binding can open together", lock.screen, frame));
+        }
+    }
     // A lock on the frame (ADR-083): the frame and a screen are composed in no fixed order, so no screen draws, nor
     // opens a list, where the frame has its lock.
     for (const Placed& lock : placed) {
