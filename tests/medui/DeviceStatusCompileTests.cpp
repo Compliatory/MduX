@@ -11,6 +11,7 @@
 
 import std;
 import speclab;
+import mdux.icon.schema;
 import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.input;
@@ -59,7 +60,7 @@ struct Compiled {
     }
 };
 
-[[nodiscard]] Compiled compile(const std::string& source, bool icons = true) {
+[[nodiscard]] Compiled compile(const std::string& source, bool icons = true, const std::string& symbolPackage = {}) {
     std::string recipe = std::format("[package]\nid = \"device-probe\"\nsource = \"{}\"\nsurfaceWidth = 800\nsurfaceHeight = 600\n\n", probeSource);
     recipe += "[viewing]\ndistanceMillimetres = 700\n\n[panel]\npixelPitchMicrometres = 420\n\n"
               "[budget]\nmaxVertices = 32768\nmaxIndices = 49152\nmaxCommands = 1024\n\n[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n"
@@ -76,6 +77,10 @@ struct Compiled {
     const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
         if (path.generic_string().ends_with(probeSource)) {
             const auto view = std::as_bytes(std::span{source});
+            return std::vector<std::byte>{view.begin(), view.end()};
+        }
+        if (!symbolPackage.empty() && path.generic_string().ends_with("generated/icon/ui-symbols/package.json")) {
+            const auto view = std::as_bytes(std::span{symbolPackage});
             return std::vector<std::byte>{view.begin(), view.end()};
         }
         return md::readFile(path);
@@ -185,6 +190,47 @@ const mdux::spec::Register deviceStatusIndistinct{
                       probe.states = R"(t("STR-GA-MAINS-ON"), t("STR-GA-MAINS-ON"))";
                       const Compiled sameKey = compile(probe.source());
                       checks.expect(!sameKey.outputs.has_value(), std::format("one word for two states is refused: {}", sameKey.first()));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// The committed symbol package with `mains-off` redrawn as `mains-on`, each of its rectangles cut into rows.
+[[nodiscard]] std::string redrawnSymbols() {
+    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / "generated/icon/ui-symbols/package.json", std::ios::binary};
+    std::ostringstream buffer;
+    buffer << in.rdbuf();
+    auto package = mdux::icon::IconPackage::parse(buffer.str());
+    Assertions::require(package.has_value(), "the committed symbol package parses");
+    const auto on  = std::ranges::find(package->symbols, std::string{"mains-on"}, &mdux::icon::Symbol::id);
+    const auto off = std::ranges::find(package->symbols, std::string{"mains-off"}, &mdux::icon::Symbol::id);
+    Assertions::require(on != package->symbols.end() && off != package->symbols.end(), "both symbols are in it");
+    off->rects.clear();
+    for (const auto& rect : on->rects) {
+        for (std::uint16_t row = 0; row < rect.height; ++row) {
+            off->rects.push_back({.x = rect.x, .y = static_cast<std::uint16_t>(rect.y + row), .width = rect.width, .height = 1});
+        }
+    }
+    const auto written = package->write();
+    Assertions::require(written.has_value(), "the redrawn package is written");
+    return *written;
+}
+
+const mdux::spec::Register deviceStatusOneDrawing{
+    "device-status-two-ids-one-drawing",
+    "evidence-unit",
+    [] {
+        return speclab::Test("device-status-two-ids-one-drawing")
+            .Given("two symbol ids whose rectangles differ and whose pixels do not", [] {})
+            .When("a DeviceStatus names both", [] {})
+            .Then("the compiler refuses it with the code for the tints it declares",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::string  symbols = redrawnSymbols();
+                      Probe              probe;
+                      refused(checks, compile(probe.source(), true, symbols), "MDUX-X002", "one drawing in two tints");
+                      probe.colors.clear();
+                      refused(checks, compile(probe.source(), true, symbols), "MDUX-X057", "one drawing on one face");
                       checks.raise();
                   })
             .Execute();

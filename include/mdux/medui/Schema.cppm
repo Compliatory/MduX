@@ -3790,6 +3790,60 @@ inline constexpr std::string_view deviceStatusNeutralToken = "Theme.Colors.Neutr
                     .height = symbol.height};
 }
 
+/// Whether every rectangle of `symbol` has an extent and lies inside its own box, and the box is one a baked
+/// symbol may have. `deviceStatusSymbolsLookAlike()` reads only a symbol this accepts.
+[[nodiscard]] constexpr bool deviceStatusSymbolInGrid(const DeviceStatusSymbol& symbol) noexcept {
+    if (symbol.width == 0 || symbol.height == 0 || symbol.width > maxIconExtent || symbol.height > maxIconExtent || symbol.rects.empty()
+        || symbol.rects.size() > maxIconRects) {
+        return false;
+    }
+    for (const IconRect& rect : symbol.rects) {
+        if (rect.width == 0 || rect.height == 0 || rect.x + rect.width > symbol.width || rect.y + rect.height > symbol.height) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * @brief Whether two states' symbols can put the same picture on the screen (#546, ADR-081).
+ *
+ * Covered pixels are compared, never the rectangle lists: one drawing can be cut into rectangles in many ways, listed
+ * in any order and overlapped. Each drawing is aligned on its own ink, so that a margin or a larger box around it is
+ * not a difference. Both layouts are compared, because the right-to-left one reflects a `directional` symbol.
+ *
+ * Both symbols must pass `deviceStatusSymbolInGrid()`; one that does not is reported as alike, which refuses it.
+ * Bounded: at most `maxIconRects` rectangles of `maxIconExtent` rows each, on the stack.
+ */
+[[nodiscard]] constexpr bool deviceStatusSymbolsLookAlike(const DeviceStatusSymbol& first, const DeviceStatusSymbol& second) noexcept {
+    if (!deviceStatusSymbolInGrid(first) || !deviceStatusSymbolInGrid(second)) {
+        return true;
+    }
+    using Ink = std::array<std::uint64_t, static_cast<std::size_t>(maxIconExtent)>;
+    static_assert(maxIconExtent <= 64, "a row of ink is one 64-bit word");
+    const auto inkOf = [](const DeviceStatusSymbol& symbol, bool reflected) noexcept {
+        const auto left = [&](const IconRect& rect) noexcept {
+            return reflected ? symbol.width - rect.x - rect.width : static_cast<int>(rect.x);
+        };
+        int minX = maxIconExtent;
+        int minY = maxIconExtent;
+        for (const IconRect& rect : symbol.rects) {
+            minX = std::min(minX, left(rect));
+            minY = std::min(minY, static_cast<int>(rect.y));
+        }
+        Ink ink{};
+        for (const IconRect& rect : symbol.rects) {
+            const std::uint64_t run  = rect.width >= 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << rect.width) - 1U;
+            const std::uint64_t bits = run << (left(rect) - minX);
+            for (int row = rect.y - minY; row < rect.y - minY + rect.height; ++row) {
+                ink[static_cast<std::size_t>(row)] |= bits;
+            }
+        }
+        return ink;
+    };
+    return inkOf(first, false) == inkOf(second, false) || inkOf(first, first.directional) == inkOf(second, second.directional);
+}
+
 /// The most keys one `ButtonGroup` may carry.
 inline constexpr std::size_t maxButtonGroupKeys = 32;
 /// The gap kept between a key's face and the edge of its cell, so neighbouring keys read as two.
@@ -7421,11 +7475,17 @@ template <typename Member>
             if (symbol.rects.empty()) {
                 return mdux::core::err(SchemaError::EmptyIcon);
             }
+            if (symbol.width > maxIconExtent || symbol.height > maxIconExtent || symbol.rects.size() > maxIconRects) {
+                return mdux::core::err(SchemaError::IconTooLarge);
+            }
+            // Rejected before any pixel of it is compared.
+            if (!deviceStatusSymbolInGrid(symbol)) {
+                return mdux::core::err(SchemaError::IconGeometryOutsideNode);
+            }
             for (std::size_t earlier = 0; earlier < state; ++earlier) {
                 const DeviceStatusSymbol& other = spec->symbols[earlier];
-                // The geometry, not the id: two ids of one picture tell the operator nothing apart.
-                if (spec->stateKeys[earlier] == spec->stateKeys[state]
-                    || (other.width == symbol.width && other.height == symbol.height && std::ranges::equal(other.rects, symbol.rects))) {
+                // The picture, not the id: two ids of one picture tell the operator nothing apart.
+                if (spec->stateKeys[earlier] == spec->stateKeys[state] || deviceStatusSymbolsLookAlike(other, symbol)) {
                     return mdux::core::err(SchemaError::IndistinctDeviceStates);
                 }
             }

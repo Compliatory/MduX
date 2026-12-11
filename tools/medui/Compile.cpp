@@ -2205,8 +2205,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                            .width  = static_cast<std::int32_t>(node.bounds.width),
                                            .height = static_cast<std::int32_t>(node.bounds.height)};
         const mdux::medui::NodeRect area = mdux::medui::deviceStatusIconArea(bounds);
+        std::vector<mdux::medui::DeviceStatusSymbol> chosen;
         for (const auto& element : icons->value->list) {
-            if (element != nullptr && iconButtonSymbol(symbols, element->text, bounds, mdux::medui::LabelPlacement::End) == nullptr) {
+            const mdux::icon::Symbol* const symbol =
+                element == nullptr ? nullptr : iconButtonSymbol(symbols, element->text, bounds, mdux::medui::LabelPlacement::End);
+            if (element != nullptr && symbol == nullptr) {
                 diagnostics.push_back(diagnose(Code::IconSizeUnbaked,
                                                recipe.source,
                                                element->position.line,
@@ -2217,6 +2220,41 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                            area.height,
                                                            element->text),
                                                "make the node taller, or add a smaller bitmap to the symbol recipe"));
+                return std::nullopt;
+            }
+            if (symbol != nullptr) {
+                chosen.push_back({.iconId      = element->text,
+                                  .directional = symbol->directional,
+                                  .width       = static_cast<std::uint16_t>(symbol->width),
+                                  .height      = static_cast<std::uint16_t>(symbol->height),
+                                  .rects       = symbol->rects});
+            }
+        }
+        // Two ids can name one picture (ADR-081). One id used twice was reported by semantic analysis.
+        const auto colors = std::ranges::find(node.source.fields, std::string_view{"colors"}, &ast::Field::name);
+        const auto tintOf = [&](std::size_t state) -> std::string_view {
+            if (colors == node.source.fields.end() || colors->value == nullptr || state >= colors->value->list.size()
+                || colors->value->list[state] == nullptr) {
+                return {};
+            }
+            return colors->value->list[state]->text;
+        };
+        for (std::size_t later = 1; later < chosen.size(); ++later) {
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (!mdux::medui::deviceStatusSymbolsLookAlike(chosen[earlier], chosen[later])) {
+                    continue;
+                }
+                diagnostics.push_back(diagnose(tintOf(earlier) != tintOf(later) ? Code::ColorOnlyState : Code::DeviceStatesNotDistinct,
+                                               recipe.source,
+                                               node.source.position.line,
+                                               node.source.position.column,
+                                               std::format("DeviceStatus '{}': states {} and {} draw the same picture, '{}' and '{}'",
+                                                           node.id,
+                                                           earlier,
+                                                           later,
+                                                           chosen[earlier].iconId,
+                                                           chosen[later].iconId),
+                                               "give each state a symbol of its own drawing"));
                 return std::nullopt;
             }
         }

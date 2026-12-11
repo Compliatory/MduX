@@ -44,7 +44,8 @@ status draws, whether a kind fixes a minimum state list, what makes two states d
    is drawn over it. This is deliberately stricter than ADR-031's default, which marks a value and keeps it: a marked
    "battery full" still reads as a full battery.
 5. **Distinctness.** Two states may not share a text key, draw the same text in an approved locale, or share a symbol
-   drawing. The compiler refuses with `MDUX-X002` when their tints differ and `MDUX-X057` otherwise, and `validate()`
+   drawing. A drawing is the pixels a symbol covers, not its rectangle list: it is compared aligned on its ink, in both
+   the left-to-right and the right-to-left arrangement. The compiler refuses with `MDUX-X002` when their tints differ and `MDUX-X057` otherwise, and `validate()`
    refuses a package with a repeated key or drawing.
 6. **`colors` is optional.** Without it every state is on the neutral face and is told apart by symbol and word.
 7. **Layout.** A square symbol area at the start of the node, the word in the rest, as an `IconButton` with

@@ -217,9 +217,57 @@ const mdux::spec::Register deviceStatusRefused{
     }
     ms::ScreenPackage screen = panel();
     screen.nodes             = held;
+    // The right-to-left copy of the nodes would no longer be their reflection, which is refused for its own sake.
+    screen.mirroredNodes     = {};
     const auto result        = screen.validate();
     return result.has_value() ? std::nullopt : std::optional{result.error()};
 }
+
+const mdux::spec::Register deviceStatusSameDrawing{
+    "device-status-one-drawing-cut-two-ways",
+    "evidence-unit",
+    [] {
+        return speclab::Test("device-status-one-drawing-cut-two-ways")
+            .Given("symbols whose rectangle lists differ while their pixels do not", [] {})
+            .When("a package using two of them is validated", [] {})
+            .Then("it is refused, and a drawing that differs by one pixel is not",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto&        spec = specOf("device-battery");
+                      // An L of two bars; the same L cut the other way, reordered with an overlap, and moved inside a
+                      // larger box.
+                      static constexpr std::array<ms::IconRect, 2> ell{{{0, 0, 2, 8}, {2, 6, 6, 2}}};
+                      static constexpr std::array<ms::IconRect, 2> recut{{{0, 0, 2, 6}, {0, 6, 8, 2}}};
+                      static constexpr std::array<ms::IconRect, 3> overlapped{{{2, 6, 6, 2}, {0, 6, 4, 2}, {0, 0, 2, 8}}};
+                      static constexpr std::array<ms::IconRect, 2> moved{{{4, 3, 2, 8}, {6, 9, 6, 2}}};
+                      static constexpr std::array<ms::IconRect, 3> dotted{{{0, 0, 2, 8}, {2, 6, 6, 2}, {7, 0, 1, 1}}};
+                      static constexpr std::array<ms::IconRect, 2> mirrored{{{6, 0, 2, 8}, {0, 6, 6, 2}}};
+                      const auto                                   with = [&](std::span<const ms::IconRect> other, std::uint16_t side, bool turned) {
+                          std::array<ms::DeviceStatusSymbol, 3> symbols{spec.symbols[0], spec.symbols[1], spec.symbols[2]};
+                          symbols[0].rects  = ell;
+                          symbols[0].width  = 8;
+                          symbols[0].height = 8;
+                          symbols[0].directional = false;
+                          symbols[2].rects  = other;
+                          symbols[2].width  = side;
+                          symbols[2].height = side;
+                          symbols[2].directional = turned;
+                          return validated([&](ms::CompiledNode&, ms::DeviceStatusSpec& s) { s.symbols = symbols; });
+                      };
+                      constexpr auto alike = ms::SchemaError::IndistinctDeviceStates;
+                      checks.expect(with(recut, 8, false) == alike, "cut the other way");
+                      checks.expect(with(overlapped, 8, false) == alike, "reordered and overlapped");
+                      checks.expect(with(moved, 12, false) == alike, "moved inside a larger box");
+                      checks.expect(!with(dotted, 8, false).has_value(), "one more pixel");
+                      checks.expect(!with(mirrored, 8, false).has_value(), "a mirror image that is never reflected");
+                      checks.expect(with(mirrored, 8, true) == alike, "a mirror image that the right-to-left layout reflects onto it");
+                      static constexpr std::array<ms::IconRect, 1> outside{{{0, 0, 65535, 65535}}};
+                      checks.expect(with(outside, 8, false) == ms::SchemaError::IconGeometryOutsideNode, "a rectangle outside its box");
+                      checks.expect(with(ell, 65, false) == ms::SchemaError::IconTooLarge, "a box past the largest symbol");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register deviceStatusMalformed{
     "device-status-malformed-package",
@@ -243,7 +291,9 @@ const mdux::spec::Register deviceStatusMalformed{
                                         == ms::SchemaError::IndistinctDeviceStates,
                                     "one word for two states");
                       std::array<ms::DeviceStatusSymbol, 3> symbols{spec.symbols[0], spec.symbols[1], spec.symbols[2]};
-                      symbols[2].rects = symbols[0].rects;
+                      symbols[2].rects  = symbols[0].rects;
+                      symbols[2].width  = symbols[0].width;
+                      symbols[2].height = symbols[0].height;
                       checks.expect(validated([&](ms::CompiledNode&, ms::DeviceStatusSpec& s) { s.symbols = symbols; })
                                         == ms::SchemaError::IndistinctDeviceStates,
                                     "one drawing for two states");
