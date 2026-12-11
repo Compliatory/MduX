@@ -271,6 +271,10 @@ a missing sample is a BINDING member of its own, never interpolated. The time ax
 locale by F10's templates. Cases follow C4, plus `trend-gap-drawn-as-gap` and
 `trend-marker-outside-span` (refused).
 
+**Implementation note (MduX, [ADR-079](../../adr/ADR-079-trend-charts.md), #544).** Shipped as a local extension, a
+fourth chart kind with its own binding. It also requires `time_format`, `max_interval` and `axis_color`, which this
+draft did not name and which the shared contract would need. Local diagnostic `MDUX-X056`.
+
 ---
 
 ## A2-DRAFT-E9 — Time-critical displays (R5)

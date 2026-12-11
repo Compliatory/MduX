@@ -3,8 +3,9 @@
   "pattern": "trend-charts",
   "title": "Trends draw gaps as gaps with locale-formatted time",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-079-trend-charts.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -18,7 +19,25 @@
       "id": "REQ-IP-TREND-01",
       "title": "A missing sample shall never be interpolated, and a marker outside the time span shall be refused.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: cases of A2-DRAFT-E8."
+      "verification_intent": "Runtime cases and the screen verifier."
+    },
+    {
+      "id": "REQ-IP-TREND-02",
+      "title": "A non-finite or unstated sample, time running backwards and any sample or event outside the span shall refuse the frame.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Binding cases."
+    },
+    {
+      "id": "REQ-IP-TREND-03",
+      "title": "Each time label and date shall be formatted for the locale from the instant the host states, and the time axis shall not be mirrored.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile, schema and verifier cases."
+    },
+    {
+      "id": "REQ-IP-TREND-04",
+      "title": "An event shall be shown by shape and words, apart from the data, and kinds shall not draw the same words.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile refusals and the screen verifier."
     }
   ],
   "hazards": [
@@ -28,16 +47,75 @@
       "controlled_by": [
         "REQ-IP-TREND-01"
       ]
+    },
+    {
+      "id": "HAZ-IP-TREND-02",
+      "description": "A value or an event is read at a time other than its own.",
+      "controlled_by": [
+        "REQ-IP-TREND-02",
+        "REQ-IP-TREND-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-TREND-03",
+      "description": "An event marker is read as data, or one kind of event as another.",
+      "controlled_by": [
+        "REQ-IP-TREND-04"
+      ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-TREND-04",
+      "description": "The layout, symbols, spans, join intervals and label formats are unvalidated. Open: clinical and usability review."
+    },
+    {
+      "id": "HAZ-IP-TREND-05",
+      "description": "The host supplies true instants and civil times, states missing data as missing, trims its history and states data quality when the history stops. Open: a host obligation."
+    },
+    {
+      "id": "HAZ-IP-TREND-06",
+      "description": "A change of UTC offset inside the span labels earlier times in the later offset, and a value beyond the y range is drawn at the rail without a mark. Open."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-TREND-01",
       "requirement_id": "REQ-IP-TREND-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/TrendTests.cpp",
+        "generated/screen/trend-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TREND-02",
+      "requirement_id": "REQ-IP-TREND-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TrendTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TREND-03",
+      "requirement_id": "REQ-IP-TREND-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TrendTests.cpp",
+        "tests/medui/TrendCompileTests.cpp",
+        "generated/screen/trend-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TREND-04",
+      "requirement_id": "REQ-IP-TREND-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/TrendCompileTests.cpp",
+        "generated/screen/trend-panel/verification.json"
       ],
       "passed": false
     }

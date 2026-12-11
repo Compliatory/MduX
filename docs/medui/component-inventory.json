@@ -534,6 +534,10 @@
     {
       "entry": "MDUX-X055",
       "proposal": "A2-DRAFT-E7"
+    },
+    {
+      "entry": "MDUX-X056",
+      "proposal": "A2-DRAFT-E8"
     }
   ],
   "components": [
@@ -6227,8 +6231,94 @@
     },
     {
       "name": "TrendChart",
-      "status": "proposed",
-      "workstream": "E8"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E8",
+      "workstream": "E8",
+      "issue": 544,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/TrendTests.cpp"
+          ],
+          "note": "unstated, non-finite, unordered and out-of-span samples and events refuse the frame; a gap is never joined; a finite value beyond the range is drawn at the rail"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "gaps, markers, symbols, time labels and the date are verified (VUI025); no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/trend-panel/goldens.json",
+            "generated/screen/trend-panel/verification.json",
+            "generated/screen/gallery-charts/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tools/medui/TextBudget.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "times, dates and markers measured per approved locale; the time axis is never mirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a history"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/trend-charts.json"
+          ]
+        }
+      }
     },
     {
       "name": "Timer",
