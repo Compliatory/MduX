@@ -440,7 +440,10 @@ private:
 
         if (event.kind == KeyKind::Down && event.repeat) {
             outcome.taken = outcome.taken || unseen;
-            if (locked_ && !commit) {
+            // Only the repeat of the key that is holding the lock leaves an attempt standing: a commit key repeating
+            // under a pointer's gesture is another key, whether or not its press was seen.
+            const bool holding = commit && phase_ != LockPhase::Idle && source_ == Source::Key;
+            if (locked_ && !holding) {
                 abandon(nowMs);
             }
         } else if (event.kind == KeyKind::Down) {

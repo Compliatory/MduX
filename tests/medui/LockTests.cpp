@@ -348,6 +348,9 @@ const mdux::spec::Register lockHolds{
                       during("a redeclaration", [](Host& h) { h.screen = &sliding; h.advance(200); h.screen = &holding; });
                       during("the host opening the lock", [](Host& h) { h.slots[0].locked = false; h.advance(200); h.slots[0].locked = true; });
                       during("another key", [](Host& h) { h.key(ms::KeyKind::Down, 200, ms::KeyCode::Back); });
+                      during("a commit key repeating unseen", [](Host& h) {
+                          h.send(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit, .repeat = true}, 200);
+                      });
                       during("text", [](Host& h) { h.send(ms::TextEvent{.scalar = U'a'}, 200); });
                       during("the commit key", [](Host& h) { h.key(ms::KeyKind::Down, 200); h.key(ms::KeyKind::Up, 300); });
                       during("focus lost", [](Host& h) { h.gate.focusLost(); });
