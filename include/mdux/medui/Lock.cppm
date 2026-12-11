@@ -69,6 +69,10 @@ struct LockOutcome {
  * - a key that was down under the lock is taken, its repeats and releases included, until every key of its code is up;
  * - on a screen with a lock, a release or a repeat of a press the gate never saw is taken.
  *
+ * A screen compiled for a role (#550) that the host does not state, or states another, is taken whole: every event is
+ * consumed and any attempt ends, as under a lock, but no gesture begins or continues and no `UnlockRequest` is yielded,
+ * even if the lock's own slot is open.
+ *
  * A pointer `Cancel` forgets every contact (and is handed on once open, so the host can cancel too); `focusLost()`
  * forgets contacts and keys. A host whose platform can lose a release must report one of them. `advance()` is called
  * once a frame, after the input.
@@ -223,6 +227,10 @@ private:
 
     /// Reads whether the owner is locked, and ends an attempt that no longer stands.
     void sync(const ScreenPackage& owner, const LockBinding& locks, const LockContext& context, std::uint64_t nowMs) noexcept {
+        // A role variant offered to a host that states no role, or another one, is refused whole (#550, ADR-085). That is not
+        // an engaged lock: it takes every event, as a lock does, but no gesture may begin or go on under it, so it can
+        // never yield an unlock request, whatever the lock's own slot says.
+        refused_          = roleRefused(owner, locks);
         const bool locked = suppressedByLock(owner, locks);
         if (locked) {
             // What is down under the lock, pressed before it engaged or not, stays the lock's until it is released.
@@ -237,7 +245,7 @@ private:
         if (phase_ != LockPhase::Idle) {
             const CompiledNode* const   node = lockNode(owner);
             const ScreenLockSpec* const spec = specOf(node);
-            if (!locked || context.moving || nowMs < lastMs_ || conditionsOf(context) != conditions_ || spec == nullptr
+            if (!locked || refused_ || context.moving || nowMs < lastMs_ || conditionsOf(context) != conditions_ || spec == nullptr
                 || lockOf(owner, *node, *spec) != lock_) {
                 abandon(nowMs);
             }
@@ -269,7 +277,7 @@ private:
     void begin(const ScreenPackage& owner, const LockContext& context, Source source, std::int32_t x, std::uint64_t nowMs) noexcept {
         const CompiledNode* const   node = lockNode(owner);
         const ScreenLockSpec* const spec = specOf(node);
-        if (spec == nullptr || context.moving || (owner.id != context.screen && owner.id != context.frame)) {
+        if (refused_ || spec == nullptr || context.moving || (owner.id != context.screen && owner.id != context.frame)) {
             return;
         }
         if (spec->unlock == UnlockGesture::SlideToUnlock) {
@@ -481,6 +489,7 @@ private:
     LockPhase     phase_{LockPhase::Idle};
     Source        source_{Source::Pointer};
     bool          locked_{false};
+    bool          refused_{false};  ///< the role the host states is not the package's: taken, never a gesture (#550)
     bool          mirrored_{false};
     bool          dragged_{false};
     bool          pointerStale_{false};  ///< a contact that was down under the lock may still be down
