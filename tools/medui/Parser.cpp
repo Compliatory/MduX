@@ -725,6 +725,48 @@ private:
                 }
                 return value;
             }
+            if (word == "region" && peekIs(TokenKind::LParen)) {
+                static_cast<void>(advance());  // 'region'
+                static_cast<void>(advance());  // '('
+                value->kind = ast::ValueKind::Region;
+                // Read member by member rather than as values: `Xpx, Ypx` read as one value is a position.
+                const auto quoted = [this, &value](std::string_view what) {
+                    const ast::Position at    = position();
+                    const Token*        token = expect(TokenKind::String, what);
+                    if (token == nullptr) {
+                        return false;
+                    }
+                    auto element      = std::make_shared<ast::Value>();
+                    element->kind     = ast::ValueKind::String;
+                    element->position = at;
+                    element->text     = token->text;
+                    value->list.push_back(std::move(element));
+                    return true;
+                };
+                if (!quoted("a region's ID, as region(\"STR-ID\", Xpx, Ypx, Wpx, Hpx, \"REQUIREMENT\")")) {
+                    return nullptr;
+                }
+                for (std::size_t argument = 0; argument < 4; ++argument) {
+                    if (expect(TokenKind::Comma, "',' between a region's ID, position and size") == nullptr) {
+                        return nullptr;
+                    }
+                    const ast::Position               at     = position();
+                    const std::optional<std::int64_t> pixels = parsePixels();
+                    if (!pixels) {
+                        return nullptr;
+                    }
+                    auto element      = std::make_shared<ast::Value>();
+                    element->kind     = ast::ValueKind::Size;
+                    element->position = at;
+                    element->size     = ast::Size{.fill = false, .pixels = *pixels, .position = at};
+                    value->list.push_back(std::move(element));
+                }
+                if (expect(TokenKind::Comma, "',' before a region's requirement") == nullptr || !quoted("a region's requirement, a quoted identifier")
+                    || expect(TokenKind::RParen, "')' closing region(") == nullptr) {
+                    return nullptr;
+                }
+                return value;
+            }
             if (word == "Fill") {
                 static_cast<void>(advance());
                 value->kind = ast::ValueKind::Size;

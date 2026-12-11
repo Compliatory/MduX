@@ -222,6 +222,9 @@ struct TextTargets {
     /// The unlock states of a `ScreenLock` that write another word than the rest frame (#548). Their frames follow
     /// `limitViews`'.
     std::vector<mdux::medui::LockView> lockViews;
+    /// Each region of each `RegionSelector` selected (#549), for the name written under the picture. Their frames
+    /// follow `lockViews`'.
+    std::vector<mdux::medui::ChoiceSlot> regionViews;
 };
 
 /**

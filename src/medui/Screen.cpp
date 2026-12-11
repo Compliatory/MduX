@@ -953,7 +953,17 @@ mdux::core::Result<ChoiceBinding, ScreenError> ChoiceBinding::create(const Scree
             return mdux::core::err(ScreenError::UnknownChoiceNode);
         }
         const NodePayload payload = node->payload;
-        const auto*       choice  = std::get_if<ChoiceSpec>(&payload);
+        // A `RegionSelector`'s selected region is bound as a choice among its list (#549).
+        if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload); selector != nullptr) {
+            if (!slot.checked.empty()) {
+                return mdux::core::err(ScreenError::ChecklistLength);
+            }
+            if (slot.value >= selector->regions.size()) {
+                return mdux::core::err(ScreenError::ChoiceOutOfRange);
+            }
+            continue;
+        }
+        const auto* choice = std::get_if<ChoiceSpec>(&payload);
         if (choice == nullptr) {
             return mdux::core::err(ScreenError::UnknownChoiceNode);
         }
@@ -4473,6 +4483,95 @@ namespace {
     return recordPagerStrip(list, node, std::optional{page}, menuPages(spec), ink, stats);
 }
 
+/// Whether the bound image is the one this selector's screen approved for it, at the size the node draws it.
+[[nodiscard]] bool regionImageShown(const ScreenPackage& screen, const CompiledNode& node, const RegionSelectorSpec& spec, const ImageBinding& image) noexcept {
+    if (!image.bound()) {
+        return false;
+    }
+    const NodeRect picture = regionImageArea(node.bounds);
+    return std::ranges::any_of(screen.approvedImagePackages, [&](const ImagePackageApproval& approval) noexcept {
+        return approval.packageId == spec.image && image.matches(approval) && approval.width == static_cast<std::uint32_t>(picture.width)
+               && approval.height == static_cast<std::uint32_t>(picture.height);
+    });
+}
+
+/// `area` less `inset` pixels on every side.
+[[nodiscard]] constexpr NodeRect shrunk(const NodeRect& area, std::int32_t inset) noexcept {
+    return {.x = area.x + inset, .y = area.y + inset, .width = area.width - 2 * inset, .height = area.height - 2 * inset};
+}
+
+/// The picture, the regions' outlines, the selection and its name (#549). Every mark is in the title colour edged
+/// with the ground's, so that one of the two stands clear of whatever the picture holds there. `slot` is the
+/// selection; with none no region is marked and the band under the picture is empty.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordRegionSelector(mdux::draw::DrawList&     list,
+                                                                       const CompiledNode&       node,
+                                                                       const RegionSelectorSpec& spec,
+                                                                       const ChoiceSlot*         slot,
+                                                                       const TextBinding&        text,
+                                                                       const ThemeBinding&       theme,
+                                                                       FrameStats&               stats) noexcept {
+    const auto ground = theme.resolve(unshownTabToken);
+    const auto edge   = theme.resolve(faceBorderToken);
+    if (!ground.has_value() || !edge.has_value()) {
+        const ThemeError error = !ground.has_value() ? ground.error() : edge.error();
+        return mdux::core::err(error == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 under = quantise(*ground);
+    const mdux::core::ColorRgba8 over  = quantise(*edge);
+    const auto                   ink   = theme.inkOnFace(under);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    // Proved by `ChoiceBinding::create()`, and checked again because it indexes a region.
+    if (slot != nullptr && slot->value >= spec.regions.size()) {
+        return mdux::core::err(ScreenError::ChoiceOutOfRange);
+    }
+    const auto exhausted = [] noexcept {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    };
+    if (!list.addRect(toRect(regionImageArea(node.bounds)),
+                      mdux::core::ColorRgba8{255, 255, 255, 255},
+                      mdux::draw::DrawMode::SampledRgba,
+                      mdux::draw::UvRect{.u0 = 0.0F, .v0 = 0.0F, .u1 = 1.0F, .v1 = 1.0F})
+             .has_value()
+        || !list.addSolidRect(toRect(regionCaptionArea(node.bounds)), under).has_value()) {
+        return exhausted();
+    }
+    stats.rects += 2;
+    for (std::size_t index = 0; index < spec.regions.size() && index < maxRegions; ++index) {
+        const NodeRect area = regionArea(spec, node.bounds, index);
+        if (!list.addBorder(toRect(area), 0, 1, under).has_value() || !list.addBorder(toRect(shrunk(area, 1)), 0, 1, over).has_value()) {
+            return exhausted();
+        }
+        stats.rects += 2;
+    }
+    if (slot == nullptr) {
+        return {};
+    }
+    // The selected region (ADR-034: shape and a name, not a tint): a thick ring and a block in each of its corners.
+    const NodeRect ring = shrunk(regionArea(spec, node.bounds, slot->value), regionSelectInset);
+    if (!list.addBorder(toRect(ring), 0, 5, under).has_value() || !list.addBorder(toRect(shrunk(ring, 1)), 0, 3, over).has_value()) {
+        return exhausted();
+    }
+    stats.rects += 2;
+    for (const bool right : {false, true}) {
+        for (const bool bottom : {false, true}) {
+            const NodeRect corner{.x      = right ? ring.x + ring.width - regionCornerSide : ring.x,
+                                  .y      = bottom ? ring.y + ring.height - regionCornerSide : ring.y,
+                                  .width  = regionCornerSide,
+                                  .height = regionCornerSide};
+            if (!list.addSolidRect(toRect(corner), under).has_value() || !list.addSolidRect(toRect(shrunk(corner, 1)), over).has_value()) {
+                return exhausted();
+            }
+            stats.rects += 2;
+        }
+    }
+    if (!text.bound()) {
+        return {};
+    }
+    return recordWord(list, text, regionCaptionArea(node.bounds), spec.regions[slot->value].textKey, *ink, stats, false, true);
+}
+
 /// A `Drawer`'s ground, which covers what lies beneath it, and its outline (#534, ADR-072).
 [[nodiscard]] mdux::core::ResultVoid<ScreenError>
 recordDrawer(mdux::draw::DrawList& list, const CompiledNode& node, const ThemeBinding& theme, FrameStats& stats) noexcept {
@@ -4608,9 +4707,13 @@ public:
                     return strike(neutral, 0xFF);
                 });
             case InteractionState::Focused:
-                return outline(primary, heavy);
+                return halo().and_then([&] {
+                    return outline(primary, heavy);
+                });
             case InteractionState::Pressed:
-                return scrim(primary, 0x66).and_then([&] {
+                return halo().and_then([&] {
+                    return scrim(primary, 0x66);
+                }).and_then([&] {
                     return outline(primary, light);
                 });
             case InteractionState::Selected:
@@ -4675,6 +4778,20 @@ private:
         }
         ++recorded_;
         return {};
+    }
+
+    /// A `RegionSelector`'s regions lie over a picture, against whose pixels no mark colour can be chosen, so a
+    /// focus or press first lays a band of the ground's own colour for the mark to be seen on (#549). Nothing on
+    /// any other node.
+    [[nodiscard]] mdux::core::ResultVoid<ScreenError> halo() noexcept {
+        if (!std::holds_alternative<RegionSelectorSpec>(payload_)) {
+            return {};
+        }
+        const auto colour = stateColour(theme_, unshownTabToken, 0xFF);
+        if (!colour.has_value()) {
+            return mdux::core::err(colour.error());
+        }
+        return lift(list_.addBorder(rect_, radius(), regionHaloWidth, *colour));
     }
 
     [[nodiscard]] mdux::core::ResultVoid<ScreenError> scrim(std::string_view token, std::uint8_t alpha) noexcept {
@@ -4769,6 +4886,8 @@ private:
             visit(faceBorderToken);
         } else if (const auto* card = std::get_if<CardSpec>(&payload_)) {
             visit(card->colorToken);
+        } else if (std::holds_alternative<RegionSelectorSpec>(payload_)) {
+            visit(unshownTabToken);  // the halo a focus or press mark is drawn on (#549)
         } else if (const auto* choice = std::get_if<ChoiceSpec>(&payload_)) {
             visit(choice->colorToken);
         } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
@@ -6170,6 +6289,27 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                 return refuse(ScreenError::BudgetExhausted);
             }
             ++stats.rects;
+            ++stats.steps;
+            continue;
+        }
+
+        // A `RegionSelector` (#549, ADR-084): the picture, an outline round every region, a heavier mark on the
+        // selected one and its name under the picture. Nothing is mirrored: a side of the body stays where the
+        // picture puts it (ADR-056). Without the picture nothing is drawn, and nothing is pressed either.
+        if (const auto* selector = std::get_if<RegionSelectorSpec>(&node.payload); selector != nullptr) {
+            if (!image.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            if (!regionImageShown(screen, node, *selector, image)) {
+                return refuse(ScreenError::ImageNotApproved);
+            }
+            if (const auto failed = recordRegionSelector(list, node, *selector, choices.find(node.id), text, theme, stats); !failed.has_value()) {
+                return refuse(failed.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
             ++stats.steps;
             continue;
         }
@@ -7871,11 +8011,16 @@ template <typename Visible>
                                KeyboardOperator::Ineligible ineligible,
                                const SelectionBinding&      selections,
                                const TableBinding&          tables,
-                               const PageBinding&           pages) noexcept {
+                               const PageBinding&           pages,
+                               const ImageBinding&          image) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
     const bool          control = hasInteraction(payload) && !pointerOnly(payload);
     if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible) || !nodeShown(screen, node, pages) || beneathDrawer(screen, node, pages)) {
+        return false;
+    }
+    // A selector whose picture is not shown has no region to choose (#549).
+    if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload); selector != nullptr && !regionImageShown(screen, node, *selector, image)) {
         return false;
     }
     // An unbound pager has nowhere to go from, so its buttons are not stops (#532).
@@ -7927,10 +8072,11 @@ template <typename Visible>
                                          KeyboardOperator::Ineligible ineligible,
                                          const SelectionBinding&      selections,
                                          const TableBinding&          tables,
-                                         const PageBinding&           pages) noexcept {
+                                         const PageBinding&           pages,
+                                         const ImageBinding&          image) noexcept {
     for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
         if (!id.empty() && screen.nodes[index].id == id) {
-            return isFocusable(screen, index, option, ineligible, selections, tables, pages) ? index : screen.nodes.size();
+            return isFocusable(screen, index, option, ineligible, selections, tables, pages, image) ? index : screen.nodes.size();
         }
     }
     return screen.nodes.size();
@@ -8041,6 +8187,22 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
             return mdux::core::err(ScreenError::UntracedCriticalControl);
         }
         return PressAction{.nodeId = node.id, .requirement = confirm->requirement, .confirm = confirm->mode};
+    }
+
+    // A region of a `RegionSelector` (#549): its own ID and requirement travel with the press.
+    if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload); selector != nullptr) {
+        if (option >= selector->regions.size()) {
+            return std::optional<PressAction>{};
+        }
+        const RegionHit& region = selector->regions[option];
+        if (region.requirement.empty() || region.textKey.empty()) {
+            return mdux::core::err(ScreenError::UntracedControl);
+        }
+        return PressAction{.nodeId      = node.id,
+                           .requirement = region.requirement,
+                           .source      = selector->source,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .region      = region.textKey};
     }
 
     if (const auto* choice = std::get_if<ChoiceSpec>(&payload); choice != nullptr) {
@@ -8287,7 +8449,8 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const S
                                                                          const KeyboardView&     keyboards,
                                                                          const DateTimeBinding&  dates,
                                                                          const MotionView&       motion,
-                                                                         const PageBinding&      pages) noexcept {
+                                                                         const PageBinding&      pages,
+                                                                         const ImageBinding&     image) noexcept {
     // A locked screen takes no press, a `CriticalButton` included (#548, ADR-083).
     if (suppressedByLock(screen, locks)) {
         return std::optional<PressAction>{};
@@ -8478,6 +8641,18 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const S
             }
             return std::optional<PressAction>{};
         }
+        if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload); selector != nullptr) {
+            // With no picture in view nothing was drawn, so nothing is pressed (#549). The regions do not overlap,
+            // so at most one holds the point; between them, and on the caption, there is no region.
+            if (regionImageShown(screen, node, *selector, image)) {
+                for (std::size_t region = 0; region < selector->regions.size() && region < maxRegions; ++region) {
+                    if (covers(regionArea(*selector, node.bounds, region), x, y)) {
+                        return actionOf(node, region, std::nullopt, selections);
+                    }
+                }
+            }
+            return std::optional<PressAction>{};
+        }
         if (const auto* choice = std::get_if<ChoiceSpec>(&payload); choice != nullptr) {
             // The cells partition the node, so one of them holds a point the node holds.
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {
@@ -8616,7 +8791,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
             continue;
         }
         const ScreenPackage& package = *candidate.package;
-        if (isFocusable(package, candidate.index, candidate.part, ineligible, candidate.beneath ? SelectionBinding{} : selections, tables, pages)) {
+        if (isFocusable(package, candidate.index, candidate.part, ineligible, candidate.beneath ? SelectionBinding{} : selections, tables, pages, image_)) {
             take(package.nodes[candidate.index].id, candidate.part, candidate.beneath);
             return;
         }
@@ -8643,7 +8818,7 @@ void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible inelig
         const std::size_t wanted = forward ? (from + step) % groups : (from + groups - step % groups) % groups;
         bool              taken  = false;
         forEachStop(screen, beneath_, [&](const Stop& stop) {
-            if (!stop.beneath && stop.group == wanted && isFocusable(*stop.package, stop.index, stop.part, ineligible, selections, tables, pages)) {
+            if (!stop.beneath && stop.group == wanted && isFocusable(*stop.package, stop.index, stop.part, ineligible, selections, tables, pages, image_)) {
                 take(stop.package->nodes[stop.index].id, stop.part, false);
                 taken = true;
             }
@@ -8740,7 +8915,7 @@ void KeyboardOperator::closeLayer(const ScreenPackage&    screen,
         marked_ = {};
         return;
     }
-    if (const std::size_t index = focusableIndex(screen, marked_, markedOption_, ineligible, selections, tables, pages); index < screen.nodes.size()) {
+    if (const std::size_t index = focusableIndex(screen, marked_, markedOption_, ineligible, selections, tables, pages, image_); index < screen.nodes.size()) {
         take(screen.nodes[index].id, markedOption_, false);
     }
     marked_ = {};
@@ -8823,7 +8998,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
                 }
                 position = forward ? position + 1 : position - 1;
                 const std::size_t part = (position + stops - 1) % stops;
-                if (focusableIndex(screen, focused_, part, ineligible, selections, tables, pages) < screen.nodes.size()) {
+                if (focusableIndex(screen, focused_, part, ineligible, selections, tables, pages, image_) < screen.nodes.size()) {
                     take(node->id, part, false);
                     return;
                 }
@@ -8841,7 +9016,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
                 break;
             }
             at = next;
-            if (const std::size_t index = focusableIndex(screen, table[at].nodeId, table[at].part, ineligible, selections, tables, pages); index < screen.nodes.size()) {
+            if (const std::size_t index = focusableIndex(screen, table[at].nodeId, table[at].part, ineligible, selections, tables, pages, image_); index < screen.nodes.size()) {
                 take(screen.nodes[index].id, table[at].part, false);
                 return;
             }
@@ -8853,7 +9028,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
         const bool leaving = !onBeneath_;
         bool       taken   = false;
         forEachStop(screen, beneath_, [&](const Stop& stop) {
-            if (stop.beneath == leaving && isFocusable(*stop.package, stop.index, stop.part, ineligible, leaving ? SelectionBinding{} : selections, tables, pages)) {
+            if (stop.beneath == leaving && isFocusable(*stop.package, stop.index, stop.part, ineligible, leaving ? SelectionBinding{} : selections, tables, pages, image_)) {
                 take(stop.package->nodes[stop.index].id, stop.part, stop.beneath);
                 taken = true;
             }
@@ -8905,7 +9080,7 @@ void KeyboardOperator::focus(const ScreenPackage&    screen,
     if (locked(screen, locks)) {
         return;
     }
-    if (!nodeId.empty() && nodeId == focused_ && !onBeneath_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables, pages) < screen.nodes.size()) {
+    if (!nodeId.empty() && nodeId == focused_ && !onBeneath_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables, pages, image_) < screen.nodes.size()) {
         return;  // already there: the option and the arm stand
     }
     std::string_view target{};
@@ -8913,7 +9088,7 @@ void KeyboardOperator::focus(const ScreenPackage&    screen,
     if (const CompiledNode* node = screen.find(nodeId); node != nullptr) {
         // The first option a pointer can reach.
         for (std::size_t candidate = 0; candidate < stopsOf(*node) && target.empty(); ++candidate) {
-            if (focusableIndex(screen, nodeId, candidate, ineligible, selections, tables, pages) < screen.nodes.size()) {
+            if (focusableIndex(screen, nodeId, candidate, ineligible, selections, tables, pages, image_) < screen.nodes.size()) {
                 target = node->id;
                 option = candidate;
             }
@@ -8976,7 +9151,7 @@ void KeyboardOperator::revalidate(const ScreenPackage&    screen,
     }
     const ScreenPackage& package = owner(screen);
     if (!focused_.empty()
-        && focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages) == package.nodes.size()) {
+        && focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages, image_) == package.nodes.size()) {
         blur();
     }
 }
@@ -9001,7 +9176,7 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
     }
     revalidate(screen, locks, ineligible, selections, tables, pages);
     const ScreenPackage& package = owner(screen);
-    const std::size_t    index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages);
+    const std::size_t    index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages, image_);
     if (index == package.nodes.size()) {
         return std::nullopt;
     }
@@ -9043,7 +9218,7 @@ mdux::core::Result<std::optional<PressAction>, ScreenError> KeyboardOperator::en
     revalidate(screen, locks, ineligible, selections, tables, pages);
     const std::string_view armed = std::exchange(armed_, {});
     const ScreenPackage&   package = owner(screen);
-    const std::size_t      index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages);
+    const std::size_t      index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages, image_);
     if (event.modified || armed.empty() || armed != focused_ || index == package.nodes.size()) {
         return std::optional<PressAction>{};
     }

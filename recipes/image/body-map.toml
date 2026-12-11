@@ -1,0 +1,7 @@
+# The demonstration picture of the RegionSelector (#549): a schematic front view, the patient's right on the
+# viewer's left. Authored by recipes/image/body-map/generate-body-map.cpp.
+
+[package]
+id      = "body-map"
+source  = "recipes/image/body-map/body-map.qoi"
+sidecar = "pixels.rgba"

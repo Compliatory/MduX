@@ -177,7 +177,22 @@ struct Renderers {
         const auto gallery = static_cast<std::size_t>(mx::GalleryFace::Gallery);
         const auto entry   = static_cast<std::size_t>(mx::GalleryFace::Entry);
         const auto mixed   = static_cast<std::size_t>(mx::GalleryFace::Content);
-        return take(face("dejavu-gallery", budget), shell) && take(face("dejavu-gallery", app.layerBudget()), layer) && take(face("dejavu-gallery", budget), pages[gallery])
+        // The gallery face draws the marks page, whose `RegionSelector` is over the picture (#549).
+        const mx::GalleryFont* const body = assets.font("dejavu-gallery");
+        if (body == nullptr) {
+            return false;
+        }
+        return take(face("dejavu-gallery", budget), shell) && take(face("dejavu-gallery", app.layerBudget()), layer)
+               && take(rnd::UiRenderer::createWithAtlases(context,
+                                                          shader,
+                                                          budget,
+                                                          body->atlas,
+                                                          body->package.atlas.width,
+                                                          body->package.atlas.height * body->package.atlas.pageCount,
+                                                          gallery_image_pixels(),
+                                                          assets.image.width,
+                                                          assets.image.height),
+                       pages[gallery])
                && take(face("dejavu-entry", budget), pages[entry])
                && take(rnd::UiRenderer::createWithAtlases(context,
                                                           shader,

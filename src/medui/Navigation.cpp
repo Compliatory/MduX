@@ -197,16 +197,17 @@ mdux::core::Result<std::optional<RoutedPress>, NavigationError> resolveProductPr
                                                                                     std::uint64_t        nowMs,
                                                                                     const LockBinding&   locks,
                                                                                     bool                 reducedMotion,
-                                                                                    const PageBinding&   pages) noexcept {
+                                                                                    const PageBinding&   pages,
+                                                                                    const ImageBinding&  image) noexcept {
     const bool layered = !navigator.layer().empty();
     // A lock on the screen, the frame or the layer takes the whole display (#548, ADR-083).
     if (suppressedByLock(screen, locks) || (frame != nullptr && suppressedByLock(*frame, locks))
         || (layered && layer != nullptr && suppressedByLock(*layer, locks))) {
         return std::optional<RoutedPress>{};
     }
-    const auto at = [x, y, &pages, &locks](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
+    const auto at = [x, y, &pages, &locks, &image](const ScreenPackage& package, bool onFrame) -> std::optional<RoutedPress> {
         // The binding names one screen; the frame and a layer are resolved with no page shown.
-        const auto resolved = resolvePress(package, x, y, locks, {}, {}, {}, {}, {}, pages.approvedBy(package) ? pages : PageBinding{});
+        const auto resolved = resolvePress(package, x, y, locks, {}, {}, {}, {}, {}, pages.approvedBy(package) ? pages : PageBinding{}, image);
         if (!resolved.has_value() || !resolved->has_value()) {
             return std::nullopt;
         }

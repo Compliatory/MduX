@@ -328,6 +328,12 @@ constexpr std::array switchFields{field("id", true, Identifier),
                                   field("requirement", true, String),
                                   field("color", true, ColorToken),
                                   field("position", false, Point)};
+// A region selector (#549, A2-DRAFT-E13): a baked image under a closed list of named, traced hit regions.
+constexpr std::array regionSelectorFields{field("id", true, Identifier),     field("width", true, Size),
+                                          field("height", true, Size),       field("image", true, ImageRef),
+                                          field("source", true, String),     field("requirement", true, String),
+                                          field("regions", true, RegionList), field("position", false, Point)};
+
 constexpr std::array radioGroupFields{field("id", true, Identifier),
                                       field("width", true, Size),
                                       field("height", true, Size),
@@ -715,7 +721,7 @@ constexpr std::array sweepWaveformFields{field("id", true, Identifier),
                                          field("unit", false, UnitRef),
                                          field("amplitude_min", false, Quantity)};
 
-constexpr std::array<ComponentRule, 73> componentRules{
+constexpr std::array<ComponentRule, 74> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -758,6 +764,7 @@ constexpr std::array<ComponentRule, 73> componentRules{
      {"Checklist", checklistFields},
      {"Switch", switchFields},
      {"RadioGroup", radioGroupFields},
+     {"RegionSelector", regionSelectorFields},
      {"SegmentedControl", segmentedFields},
      {"ToggleButton", checkboxFields},
      {"Slider", sliderFields},
@@ -869,6 +876,10 @@ constexpr std::int64_t maxWritten = 65535;
             return listContains(value, ast::ValueKind::Zone) && std::ranges::all_of(value.list, [](const std::shared_ptr<ast::Value>& zone) {
                        return zone->list.size() == 3 && ast::quantityOf(*zone->list[0]).has_value() && ast::quantityOf(*zone->list[1]).has_value()
                               && zone->list[2]->kind == ast::ValueKind::ColorToken;
+                   });
+        case RegionList:
+            return listContains(value, ast::ValueKind::Region) && std::ranges::all_of(value.list, [](const std::shared_ptr<ast::Value>& region) {
+                       return region->list.size() == 6;
                    });
         case CellKindList:
             return listContains(value, ast::ValueKind::Identifier);
@@ -1115,6 +1126,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "a date YYYY-MM-DD that exists";
         case ZoneList:
             return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>)";
+        case RegionList:
+            return "a non-empty list of region(\"ID\", Xpx, Ypx, Wpx, Hpx, \"REQUIREMENT\")";
         case CellKindList:
             return "a non-empty list of cell kinds";
         case StringList:
@@ -1782,6 +1795,81 @@ private:
         }
         for (const std::shared_ptr<ast::Value>& zone : value.list) {
             analyzeColor(*zone->list[2], ColorToken);
+        }
+    }
+
+    /// A `regions:` list (#549, ADR-084), as far as the source alone decides it: every region has an ID and a
+    /// requirement of its own, one ID names one region, and no two regions share a pixel. Whether each lies inside
+    /// its image takes the image's extent, which the compile has and this does not.
+    void analyzeRegionList(const ast::Field& field, const ast::Value& value) {
+        if (!matches(value, RegionList)) {
+            report(Code::FieldValueKind, value.position, std::format("field '{}' requires {}", field.name, describe(RegionList)));
+            return;
+        }
+        if (value.list.size() > mdux::medui::maxRegions) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   value.position,
+                   std::format("'{}' lists {} regions; the limit is {}", field.name, value.list.size(), mdux::medui::maxRegions));
+            return;
+        }
+        std::vector<std::pair<std::string_view, mdux::medui::RegionHit>> accepted;
+        for (const std::shared_ptr<ast::Value>& element : value.list) {
+            const ast::Value& id          = *element->list[0];
+            const ast::Value& requirement = *element->list[5];
+            bool              usable      = true;
+            for (const ast::Value* name : {&id, &requirement}) {
+                if (isBlankString(name->text)) {
+                    report(Code::FieldValueKind, name->position, "a region needs an ID and a requirement that are not blank");
+                    usable = false;
+                }
+            }
+            // The ID is also the key of the region's name (ADR-084).
+            if (!isBlankString(id.text)) {
+                ast::Value key = id;
+                key.kind       = ast::ValueKind::TextKey;
+                analyzeTextKey(key, false);
+            }
+            std::array<std::int64_t, 4> extent{};
+            for (std::size_t member = 0; member < extent.size(); ++member) {
+                const ast::Value& written = *element->list[member + 1];
+                extent[member]            = written.size.pixels;
+                if (extent[member] > mdux::medui::maxRegionCoordinate) {
+                    report(Code::DeclaredBoundExceedsLimit,
+                           written.position,
+                           std::format("{}px is above the {}px a region's coordinate may reach", extent[member], mdux::medui::maxRegionCoordinate));
+                    usable = false;
+                }
+            }
+            if (!usable) {
+                continue;
+            }
+            if (extent[2] < mdux::medui::regionMinimumExtent || extent[3] < mdux::medui::regionMinimumExtent) {
+                report(Code::RegionTooSmall,
+                       element->position,
+                       std::format("region '{}' is {}x{}; the least a region's outlines fit in is {}x{}",
+                                   id.text,
+                                   extent[2],
+                                   extent[3],
+                                   mdux::medui::regionMinimumExtent,
+                                   mdux::medui::regionMinimumExtent));
+                continue;
+            }
+            const mdux::medui::RegionHit region{.textKey = id.text,
+                                                .x       = static_cast<std::int32_t>(extent[0]),
+                                                .y       = static_cast<std::int32_t>(extent[1]),
+                                                .width   = static_cast<std::int32_t>(extent[2]),
+                                                .height  = static_cast<std::int32_t>(extent[3])};
+            if (std::ranges::any_of(accepted, [&](const auto& earlier) { return earlier.first == id.text; })) {
+                report(Code::DuplicateListMember, id.position, std::format("'{}' names the region '{}' twice", field.name, id.text));
+                continue;
+            }
+            for (const auto& [earlierId, earlier] : accepted) {
+                if (mdux::medui::regionsOverlap(earlier, region)) {
+                    report(Code::OverlappingRegions, element->position, std::format("regions '{}' and '{}' share pixels", earlierId, id.text));
+                    break;
+                }
+            }
+            accepted.emplace_back(id.text, region);
         }
     }
 
@@ -3007,6 +3095,8 @@ private:
                     analyzeColor(*fieldValue.value, fieldRule->domain);
                 } else if (fieldRule->domain == ZoneList) {
                     analyzeZoneList(fieldValue, *fieldValue.value);
+                } else if (fieldRule->domain == RegionList) {
+                    analyzeRegionList(fieldValue, *fieldValue.value);
                 } else if (fieldRule->domain == String && fieldValue.value->kind == ast::ValueKind::String && isBlankString(fieldValue.value->text)) {
                     // MEDUI-DEC-014: an empty or blank quoted string is a value of the wrong kind,
                     // reported once at the value. It counts as present, so nothing else is said of it.

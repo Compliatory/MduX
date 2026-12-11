@@ -771,6 +771,11 @@ public:
         return isBound;
     }
 
+    /// Whether `other` retains the same image identity, or both are unbound.
+    [[nodiscard]] constexpr bool sameImageAs(const ImageBinding& other) const noexcept {
+        return isBound == other.isBound && packageSha256 == other.packageSha256 && width == other.width && height == other.height;
+    }
+
     /// Whether one screen approval is the immutable identity retained by this binding.
     [[nodiscard]] constexpr bool matches(const ImagePackageApproval& candidate) const noexcept {
         return isBound && candidate.packageSha256 == packageSha256 && candidate.width == width && candidate.height == height;
@@ -3274,6 +3279,9 @@ struct PressAction {
     /// On a `LimitEditor` pressed by a pointer (#542). Absent for a keyboard activation, which names the node and,
     /// in `option`, the limit.
     std::optional<LimitPress> limit{};
+    /// On a `RegionSelector` (#549), the ID of the region pressed; `option` is its position and `requirement` is the
+    /// region's own, not the control's. Empty otherwise.
+    std::string_view region{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };
@@ -3325,6 +3333,10 @@ struct PressAction {
 ///
 /// `locks` is the screen's lock (#548). While it is locked, a `CriticalButton` included, nothing resolves; a screen with
 /// a `ScreenLock` and no binding that opens it is locked. The unlock gesture is `mdux.medui.lock`'s and is not a press.
+///
+/// `image` is the baked image the screen draws. A `RegionSelector` (#549) resolves only while it is bound and is the
+/// one the screen approved: without it the picture is not drawn, and a press on an unseen picture would name a
+/// site nobody looked at. Pass the binding `render()` is given.
 [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError> resolvePress(const ScreenPackage&    screen,
                                                                                        std::int32_t            x,
                                                                                        std::int32_t            y,
@@ -3334,7 +3346,8 @@ struct PressAction {
                                                                                        const KeyboardView&     keyboards  = {},
                                                                                        const DateTimeBinding&  dates      = {},
                                                                                        const MotionView&       motion     = {},
-                                                                                       const PageBinding&      pages      = {}) noexcept;
+                                                                                       const PageBinding&      pages      = {},
+                                                                                       const ImageBinding&     image      = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -3495,6 +3508,16 @@ public:
     /// The focused option of a `RadioGroup` or `SegmentedControl`; 0 for any other node or none.
     [[nodiscard]] constexpr std::uint32_t focusedOption() const noexcept {
         return option_;
+    }
+
+    /// The baked image the screen draws, as `resolvePress()` takes it: a `RegionSelector`'s regions are stops only
+    /// while it is bound and approved (#549), so a host calls this before `enter()`. A change of image drops what was
+    /// armed. The binding holds values only, never a view into the caller's pixels.
+    void showImage(const ImageBinding& image) noexcept {
+        if (!image_.sameImageAs(image)) {
+            armed_ = {};
+        }
+        image_ = image;
     }
 
     /// Takes the screen's initial focus, or none. Drops what was engaged or armed.
@@ -3722,6 +3745,7 @@ private:
     std::optional<std::int64_t> baselineUpper_{};  ///< and its upper bound: either one moving drops what was staged
     std::int64_t     low_{0};       ///< the staged value's bounds: a RangeSlider's limits never cross
     std::int64_t     high_{0};
+    ImageBinding image_{};  ///< what `showImage()` was last given (#549)
 };
 
 }  // namespace mdux::medui

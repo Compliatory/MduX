@@ -270,7 +270,8 @@ struct RoutedPress {
  * Inside an open layer's extent only the layer is resolved. Outside it, a control beneath is reached only when it is a
  * `CriticalButton` (`BeneathLayer` otherwise), and nothing is reached while a change is drawn (`Running`). Nothing
  * under the coordinate is not an error. While `locks` suppresses the screen, the frame or the open layer (#548),
- * nothing is reached at all. `frame` and `layer` may be null; the packages are the arrangement drawn. `reducedMotion` is the host's setting, as given to `view()`.
+ * nothing is reached at all. A `RegionSelector` is reached only
+ * where `image` is the picture the package that holds it approved (#549). `frame` and `layer` may be null; the packages are the arrangement drawn. `reducedMotion` is the host's setting, as given to `view()`.
  */
 [[nodiscard]] mdux::core::Result<std::optional<RoutedPress>, NavigationError> resolveProductPress(const Navigator&     navigator,
                                                                                                   const ScreenPackage* frame,
@@ -282,6 +283,7 @@ struct RoutedPress {
                                                                                                   std::uint64_t        nowMs,
                                                                                                   const LockBinding&   locks,
                                                                                                   bool                 reducedMotion = false,
-                                                                                                  const PageBinding&   pages         = {}) noexcept;
+                                                                                                  const PageBinding&   pages         = {},
+                                                                                                  const ImageBinding&  image         = {}) noexcept;
 
 }  // namespace mdux::medui

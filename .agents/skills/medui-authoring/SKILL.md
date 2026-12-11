@@ -467,6 +467,19 @@ a `CriticalButton` included. The host holds the state (`LockBinding`), unbound m
 package that call is given, and to `render()`. No input call defaults it; without a lock, `LockBinding::unbound()`. The committed examples are
 `recipes/screen/lock-panel/` and `recipes/screen/lock-cleaning-panel/`.
 
+## Region selector (local extension, ADR-084)
+
+`RegionSelector` is a baked picture with a closed set of named, traced hit regions. It takes `width`, `height`,
+`image: img("...")`, `source`, `requirement` and `regions: [region("KEY", x, y, width, height, "REQ"), ...]` (at
+most 16). `width` is the picture's width and `height` the picture's height plus 32 px, where the selected region's name
+is drawn. The first member of a region is a text key written as a string: it names the region and is what a press
+reports, with the region's requirement. Rectangles are in picture pixels, at least 32 px a side and the touch
+profile's minimum (`MDUX-X070`, `MDUX-X015`), inside the picture (`MDUX-X068`) and never sharing a pixel
+(`MDUX-X067`); names must differ in every locale (`MDUX-X069`). Neither the picture nor a region is mirrored in a
+right-to-left arrangement. The host binds the selected index with `ChoiceBinding` (unbound shows none) and passes the
+`ImageBinding` to `render()`, `resolvePress()`, `resolveProductPress()` and `KeyboardOperator::showImage()`: without it
+nothing is drawn and nothing answers. The committed example is `recipes/screen/region-panel/`.
+
 ## Tables and lists (local extensions, ADR-047)
 
 `Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one

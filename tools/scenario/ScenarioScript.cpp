@@ -284,6 +284,12 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
         const auto item = parseU32(part);
         return part == "back" || part == "forward" || (item.has_value() && *item < node.entries);
     }
+    // A region by its index (#549); `<index>-off` is the point just past its right edge, and `caption` the band the
+    // selected region's name is drawn in, neither of which may be in any region.
+    if (node.kind == "RegionSelector") {
+        const auto region = parseU32(part.ends_with("-off") ? part.substr(0, part.size() - 4) : part);
+        return part == "caption" || (region.has_value() && *region < node.entries);
+    }
     // Where an unlock gesture starts, and along a slide's track (#548).
     if (node.kind == "ScreenLock") {
         return part == "handle" || (node.entries != 0 && (part == "middle" || part == "end"));
@@ -403,7 +409,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
            || kind == "Drawer" || kind == "Toast" || kind == "Slider" || ms::durationKindFromWire(kind).has_value()
-           || kind == "Stepper" || kind == "QuantityInput" || kind == "LimitEditor" || kind == "ScreenLock";
+           || kind == "Stepper" || kind == "QuantityInput" || kind == "LimitEditor" || kind == "ScreenLock" || kind == "RegionSelector";
 }
 
 }  // namespace

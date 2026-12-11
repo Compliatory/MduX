@@ -1,0 +1,13 @@
+# The region-panel's scenario (#549, ADR-084), compiled and verified as the endoscope monitor's scenarios are.
+# `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/region-panel-gestures/.
+
+[package]
+id     = "region-panel-gestures"
+source = "recipes/scenario/region-panel-gestures/gestures.scenario"
+screen = "region-panel"

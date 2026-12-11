@@ -2,43 +2,51 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-marks/GalleryMarks.medui",
-      "sha256": "d731d00159bc17c7dbc834bbc436d4fd3dbad6e5a3d52936fae49009a36147a3"
+      "sha256": "72721d537d84f2ad2d9888dbd38ea773c290ed941199c6283f59b5e11113c94c"
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
-      "sha256": "84a91e8c11a4f130b23787e6d6046815bd9c1f0ca83d13b5e373b95b017c5344"
+      "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
     },
     {
       "path": "generated/text/gallery-en-us/package.json",
-      "sha256": "67e8da2de1a79c725db2daf26d7797d7145b2f55d9612ea146d9ed890b121297"
+      "sha256": "d485a54aa4eb4f2f4f374bb0618354854fcd0f2c009b54a693a0b3443ba10fca"
     },
     {
       "path": "generated/text/gallery-en-us/runs.bin",
-      "sha256": "1ab6dd58485079d7d33ec8f57ab7330d6101dd7a3e66cac53e85468d75c8e86b"
+      "sha256": "fe46978357af78cc07927891cf6c34f10695d0b78a07459ad5bd9b0baf7e8a62"
     },
     {
       "path": "generated/text/gallery-fr-fr/package.json",
-      "sha256": "c0db1ec2b0252446451be7f85b34788dbb0704178ca872e19125aba61837b9c4"
+      "sha256": "a36865f2f2cd6e9f309879beb52f0bf67b913d6dccf3fd6c8d5d23b95a2a199c"
     },
     {
       "path": "generated/text/gallery-fr-fr/runs.bin",
-      "sha256": "3122fd70f24f9fd552005789f37dfda35f8909875c409da75c3d5e1913158564"
+      "sha256": "3afbdf572415ddd3733fd5dfb846240ed327d59aef9056d32bba812cdd264126"
     },
     {
       "path": "generated/text/gallery-ru-ru/package.json",
-      "sha256": "d94b3374133eefaff5124439c2170e349335c56aa4f55aef43010b90a08f3de2"
+      "sha256": "f865f405e27b0e470ecd2b204d6ba1761694ec1be5b791233700e98568b87afe"
     },
     {
       "path": "generated/text/gallery-ru-ru/runs.bin",
-      "sha256": "b83e876f7a5a08c7dd96060f51485c160d972d429ea1f2987b49739d9fa73747"
+      "sha256": "9280a68710cd13e4050f6c5cb33f7c6e5b2650382843ff4dd34f8dd0ea60699f"
     },
     {
       "path": "generated/text/gallery-vi-vn/package.json",
-      "sha256": "969c4ba7ebdcc6d5ffdcb00466440f2fd270acf68cc507c7c54b85eb1d7d557e"
+      "sha256": "ed9aa19b361863c0f53f5c89cf014172f4b423089123b5e6205f54277ab87d15"
     },
     {
       "path": "generated/text/gallery-vi-vn/runs.bin",
-      "sha256": "d960bd62279efef633734ac73c12ca27a8428a18ecab68178b7d5be2bf57add8"
+      "sha256": "ac743b520a0b1b99a801b150255ef6c8f0f897c74de509b9766e78838cc022d0"
+    },
+    {
+      "path": "generated/image/brand-mark/package.json",
+      "sha256": "f778b0361c8fd93b577094e505a328115f6d306451da0648c7e63d81e722eb22"
+    },
+    {
+      "path": "generated/image/brand-mark/pixels.rgba",
+      "sha256": "f94113d65f2c6ee6e4c101b025ce60b69db3553152f1ca34048f85c25c8bdb9e"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -108,7 +116,9 @@
     ],
     "fontPackage": "generated/font/dejavu-gallery/package.json",
     "id": "gallery-marks",
-    "imagePackages": [],
+    "imagePackages": [
+      "generated/image/brand-mark/package.json"
+    ],
     "numericTemplates": [],
     "panel": {
       "pixelPitchMicrometres": 420
@@ -133,6 +143,13 @@
       "generated/theme/dark/package.json",
       "generated/theme/high-contrast/package.json"
     ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
     "verification": {
       "locales": [
         "en-US",
@@ -154,20 +171,20 @@
     },
     {
       "path": "package.json",
-      "sha256": "296c98998de0da159d99a217a2b90b73fdd5326255f832aa3b324c9d0eda6243"
+      "sha256": "a4db98a4e6980d6b34b5e2d4e577e93d1baa7b1ca3386468f4af3aa1e672b589"
     },
     {
       "path": "states.json",
-      "sha256": "d36ded7686f149faea7625381bc0d61ac50f678ae69037e0bc5718173d6abdce"
+      "sha256": "f0d6c5d9088dee1d07bbf1b91ecbc22b034f864fa5367be84743d0a8675d1a3a"
     },
     {
       "path": "verification.json",
-      "sha256": "82aacd6b1afa1fbed857489d25f549d64e778c3492498213c4bb53c215a13df8"
+      "sha256": "868f6426580b505a51a115cd2178e3c633f6a91ee5c30efabf90b3f435a1e6f2"
     }
   ],
   "recipe": {
     "path": "recipes/screen/gallery-marks.toml",
-    "sha256": "bb3714c026a059d764a13bf6242185c11289308375166843fb206338118aea16"
+    "sha256": "0b8976952b6eac1a9e4d1c3d74bd4986c030ed5801f6175ffe3ac6a18c15abca"
   },
   "schemaVersion": 1,
   "stages": [

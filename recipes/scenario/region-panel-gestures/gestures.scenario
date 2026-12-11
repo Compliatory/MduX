@@ -1,0 +1,83 @@
+scenario region-panel-gestures
+screen region-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-RP-SITE SRS-RP-ARM-RIGHT SRS-RP-ARM-LEFT SRS-RP-CHEST SRS-RP-ABDOMEN
+
+advance
+capture unbound
+
+# Region 0, arm-right.
+pointer down site 0
+pointer up site 0
+advance
+expect value site 0
+expect activations site 1
+capture arm-right
+
+# Region 1, arm-left.
+pointer down site 1
+pointer up site 1
+advance
+expect value site 1
+expect activations site 2
+capture arm-left
+
+# Region 2, chest.
+pointer down site 2
+pointer up site 2
+advance
+expect value site 2
+expect activations site 3
+capture chest
+
+# Region 3, abdomen.
+pointer down site 3
+pointer up site 3
+advance
+expect value site 3
+expect activations site 4
+capture abdomen
+
+# Between regions, and on the name below the picture: no region, so nothing changes.
+pointer down site 0-off
+pointer up site 0-off
+pointer down site caption
+pointer up site caption
+advance
+expect value site 3
+expect activations site 4
+
+# A press released on another region, and one released off every region, activate nothing.
+pointer down site 0
+pointer up site 1
+advance
+pointer down site 1
+pointer up site 1-off
+advance
+expect value site 3
+expect activations site 4
+
+# A cancelled pointer.
+pointer down site 2
+pointer cancel
+advance
+expect value site 3
+expect activations site 4
+
+# From the keyboard: each region is one stop, in the order of the list.
+key down FocusNext
+key up FocusNext
+key down Commit
+key up Commit
+advance
+expect activations site 5
+expect value site 0
+key down FocusNext
+key up FocusNext
+key down Commit
+key up Commit
+advance
+expect value site 1
+expect activations site 6
+capture keyboard

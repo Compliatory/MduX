@@ -126,7 +126,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | `statuses` | StatusIndicator or DeviceStatus node ID | nonnegative state index; `null` leaves a DeviceStatus unbound |
 | `messages` | Message node ID | one integer per slot of the message, in the order the text package declares them |
 | `dates` | DatePicker, TimePicker or Calendar node ID | a date as `YYYYMMDD`, a time as `HHMM`, or null for no value |
-| `choices` | Checkbox, Switch, RadioGroup, SegmentedControl, ToggleButton or Checklist node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl; for a Checklist one `true`, `false` or `null` per item, or `null` for no binding |
+| `choices` | Checkbox, Switch, RadioGroup, SegmentedControl, ToggleButton, Checklist or RegionSelector node ID | `0` or `1` for off or on; the option's position for a RadioGroup or SegmentedControl; for a Checklist one `true`, `false` or `null` per item, or `null` for no binding; the selected region's position for a RegionSelector, or `null` for none |
 | `ranges` | Slider, Stepper or RangeSlider node ID | `{"value": n}`, with `"upper": n` for a RangeSlider; integers in counts of the control's last fraction digit |
 | `selections` | Dropdown, WheelPicker or OptionList node ID | `{"selected": [indices]}`, or `null` for no selection, with optional `"first"` (the page) and `"open"` (a Dropdown) |
 | `scalars` | ProgressBar, Bar or ArcGauge node ID | `{"value": n}`, a fixed-point integer in the indicator's units, or `null` for no value |

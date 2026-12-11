@@ -194,6 +194,8 @@ template <typename Enum, typename Name>
             return "EasingName";
         case FieldDomain::ZoneList:
             return "ZoneList";
+        case FieldDomain::RegionList:
+            return "RegionList";
         case FieldDomain::Degrees:
             return "Degrees";
         case FieldDomain::ScaleShapeName:
@@ -331,6 +333,9 @@ template <typename Enum, typename Name>
             return "N ms, N s, N min or N h, with N a positive integer";
         case FieldDomain::ZoneList:
             return "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>), disjoint half-open intervals";
+        case FieldDomain::RegionList:
+            return "a non-empty list of at most 16 region(\"ID\", Xpx, Ypx, Wpx, Hpx, \"REQUIREMENT\"): distinct IDs, rectangles in pixels of the image, "
+                   "at least 32px each way, inside it and sharing no pixel";
         case FieldDomain::Degrees:
             return "a whole number of degrees, clockwise from the positive x axis";
         case FieldDomain::ScaleShapeName:
@@ -954,7 +959,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 97> stateCarriers{
+constexpr std::array<StateCarrier, 100> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -1005,6 +1010,9 @@ constexpr std::array<StateCarrier, 97> stateCarriers{
      {"Switch", ownStates, "keyed-text", choiceTextCheck},
      {"Switch", ownValue, "shape", valueMark},
      {"Switch", interaction, "shape", markCheck},
+     {"RegionSelector", ownValue, "shape", "the selected region gains a ring and corner blocks, not a tint alone (ADR-084); not a source check"},
+     {"RegionSelector", ownValue, "keyed-text", "MDUX-X069: no two region names draw the same text in any approved locale (ADR-084)"},
+     {"RegionSelector", interaction, "shape", markCheck},
      {"RadioGroup", ownValue, "shape", valueMark},
      {"RadioGroup", interaction, "shape", markCheck},
      {"SegmentedControl", ownValue, "shape", valueMark},
@@ -1072,7 +1080,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 73> qualityApplicability{
+constexpr std::array<QualityApplicability, 74> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1105,6 +1113,7 @@ constexpr std::array<QualityApplicability, 73> qualityApplicability{
     {"Overlay", "excluded", staticContent},
     {"Label", "excluded", staticContent},
     {"Image", "excluded", staticContent},
+    {"RegionSelector", "excluded", choiceControl},
     {"Paragraph", "excluded", staticContent},
     {"Divider", "excluded", staticContent},
     {"Icon", "excluded", staticContent},
@@ -1198,7 +1207,7 @@ constexpr std::array<QualityApplicability, 73> qualityApplicability{
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
             || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer"
             || component.name == "Toast" || component.name == "SweepWaveform"
-            || component.name == "PatientBanner" || component.name == "ScreenLock") {
+            || component.name == "PatientBanner" || component.name == "ScreenLock" || component.name == "RegionSelector") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));

@@ -254,6 +254,10 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             for (const ms::PatientColumn& column : banner->columns) {
                 here += run(ms::patientCaptionKey(column.field));
             }
+        } else if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&node.payload)) {
+            for (const ms::RegionHit& region : selector->regions) {
+                here = std::max(here, run(region.textKey));  // the selected region's name, one at a time
+            }
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
             // A switch writes the one word of its value; every other choice writes each option's.
             here = choice->kind == ms::ChoiceKind::Switch ? widest(choice->keys) : sum(choice->keys);
@@ -2151,15 +2155,88 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             return std::nullopt;
         }
     }
+    // A `RegionSelector`'s image is approved and sized as an `Image`'s is, above its caption band, and every region
+    // lies inside it (#549). Collected rather than stopping at the first, so one compile names them all.
+    for (const ResolvedNode& node : layout.nodes) {
+        if (node.component != "RegionSelector") {
+            continue;
+        }
+        const auto field = [&node](std::string_view name) -> const ast::Value* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() ? nullptr : found->value.get();
+        };
+        const ast::Value* const image   = field("image");
+        const ast::Value* const regions = field("regions");
+        if (image == nullptr || regions == nullptr) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::format("RegionSelector '{}' reached layout incomplete", node.id));
+            return std::nullopt;
+        }
+        const auto approval = std::ranges::find(imageApprovals, std::string_view{image->text}, &ms::ImagePackageApproval::packageId);
+        if (approval == imageApprovals.end()) {
+            report(diagnostics,
+                   Code::RecipeMissingMember,
+                   std::string{recipePath},
+                   0,
+                   std::format("RegionSelector '{}' names '{}', which [images] does not approve", node.id, image->text));
+            return std::nullopt;
+        }
+        const std::int64_t width  = approval->width;
+        const std::int64_t height = approval->height;
+        if (node.bounds.width != width || node.bounds.height != height + ms::regionCaptionHeight) {
+            diagnostics.push_back(diagnose(Code::ImageSizeMismatch,
+                                           recipe.source,
+                                           image->position.line,
+                                           image->position.column,
+                                           std::format("RegionSelector '{}' resolves to {}x{}, but package '{}' is intrinsically {}x{} and the selected region's "
+                                                       "name takes {}px below it",
+                                                       node.id,
+                                                       node.bounds.width,
+                                                       node.bounds.height,
+                                                       image->text,
+                                                       width,
+                                                       height,
+                                                       ms::regionCaptionHeight),
+                                           std::format("declare width: {}px; height: {}px;", width, height + ms::regionCaptionHeight)));
+            return std::nullopt;
+        }
+        bool inside = true;
+        for (const std::shared_ptr<ast::Value>& region : regions->list) {
+            const std::int64_t x      = region->list[1]->size.pixels;
+            const std::int64_t y      = region->list[2]->size.pixels;
+            const std::int64_t across = region->list[3]->size.pixels;
+            const std::int64_t down   = region->list[4]->size.pixels;
+            // Subtracted from the extent: the written numbers are not trusted to add.
+            if (x > width || y > height || across > width - x || down > height - y) {
+                diagnostics.push_back(diagnose(Code::RegionOutsideImage,
+                                               recipe.source,
+                                               region->position.line,
+                                               region->position.column,
+                                               std::format("RegionSelector '{}': region '{}' at {},{} sized {}x{} leaves the {}x{} image '{}'",
+                                                           node.id,
+                                                           region->list[0]->text,
+                                                           x,
+                                                           y,
+                                                           across,
+                                                           down,
+                                                           width,
+                                                           height,
+                                                           image->text)));
+                inside = false;
+            }
+        }
+        if (!inside) {
+            return std::nullopt;
+        }
+    }
     const bool hasImage = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return node.component == "Image";
+        return node.component == "Image" || node.component == "RegionSelector";
     });
     if (!hasImage && !imageApprovals.empty()) {
         report(diagnostics,
                Code::RecipeMissingMember,
                std::string{recipePath},
                0,
-               "this screen carries no Image, so its recipe must not declare an [images] table");
+               "this screen carries no Image or RegionSelector, so its recipe must not declare an [images] table");
         return std::nullopt;
     }
 

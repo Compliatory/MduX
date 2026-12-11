@@ -32,6 +32,9 @@ names           = ["GA_NAME", "GA_NAME", "GA_NAME", "GA_NAME", "GA_ID", "GA_ID",
 firstCodePoints = [32, 44, 65, 97, 45, 48, 65]
 lastCodePoints  = [32, 46, 90, 122, 45, 57, 90]
 
+[images]
+packages = ["generated/image/brand-mark/package.json"]
+
 [themes]
 packages = [
     "generated/theme/light/package.json",
@@ -49,6 +52,9 @@ safetyCriticalCentiRatio = 455
 # product, and the minima are provisional.
 [panel]
 pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
 
 [viewing]
 distanceMillimetres = 700

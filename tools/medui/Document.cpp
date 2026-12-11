@@ -193,7 +193,8 @@ Value valueDocument(const ast::Value& value) {
             put(row, "items", Value::array(std::move(items)));
             break;
         }
-        case ast::ValueKind::Zone: {
+        case ast::ValueKind::Zone:
+        case ast::ValueKind::Region: {
             std::vector<Value> items;
             items.reserve(value.list.size());
             for (const auto& item : value.list) {
@@ -202,7 +203,7 @@ Value valueDocument(const ast::Value& value) {
                 }
                 items.push_back(valueDocument(*item));
             }
-            put(row, "kind", Value::string("Zone"));
+            put(row, "kind", Value::string(value.kind == ast::ValueKind::Zone ? "Zone" : "Region"));
             put(row, "items", Value::array(std::move(items)));
             break;
         }
@@ -325,6 +326,20 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
         for (std::size_t i = 0; i < rows.size(); ++i) {
             value->list.push_back(readValue(rows[i], std::format("{}.items[{}]", path, i)));
         }
+    } else if (kind == "Region") {
+        exactMembers(document, {"kind", "items"}, path);
+        value->kind     = ast::ValueKind::Region;
+        const auto rows = elements(member(document, "items", path), path + ".items");
+        if (rows.size() != 6) {
+            refuse(path + ".items", "a region is an ID, a position, a size and a requirement");
+        }
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            value->list.push_back(readValue(rows[i], std::format("{}.items[{}]", path, i)));
+            const bool name = i == 0 || i == 5;
+            if (value->list[i]->kind != (name ? ast::ValueKind::String : ast::ValueKind::Size) || (!name && value->list[i]->size.fill)) {
+                refuse(std::format("{}.items[{}]", path, i), name ? "expected a String" : "expected a pixel Size");
+            }
+        }
     } else if (kind == "List") {
         exactMembers(document, {"kind", "items"}, path);
         value->kind     = ast::ValueKind::List;
@@ -386,6 +401,7 @@ bool sameValue(const std::shared_ptr<ast::Value>& a, const std::shared_ptr<ast::
             return a->number == b->number && a->text == b->text;
         case ast::ValueKind::List:
         case ast::ValueKind::Zone:
+        case ast::ValueKind::Region:
             return std::ranges::equal(a->list, b->list, sameValue);
         case ast::ValueKind::String:
         case ast::ValueKind::TextKey:

@@ -168,7 +168,8 @@ void appendValue(std::string& out, const ast::Value& value) {
             appendList(out, value.list);
             return;
         case ast::ValueKind::Zone:
-            out += "zone(";
+        case ast::ValueKind::Region:
+            out += value.kind == ast::ValueKind::Zone ? "zone(" : "region(";
             for (std::size_t index = 0; index < value.list.size(); ++index) {
                 if (index > 0) {
                     out += ", ";

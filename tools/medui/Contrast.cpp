@@ -113,7 +113,7 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 56> components{
+    constexpr std::array<std::string_view, 57> components{
         "ConfirmAction", "QuantityInput", "LimitEditor", "SweepWaveform", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "TrendChart", "Table",  "List",
@@ -121,7 +121,8 @@ bool drawsText(std::string_view component) noexcept {
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
         "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox",
-        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus", "PatientBanner", "ScreenLock"};
+        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus", "PatientBanner", "ScreenLock",
+        "RegionSelector"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -320,6 +321,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 for (std::size_t state = 0; state < device->stateKeys.size(); ++state) {
                     face(ms::deviceStatusToken(*device, state));
                 }
+            } else if (std::holds_alternative<ms::RegionSelectorSpec>(node.payload)) {
+                // The selected region's name, on the ground-coloured band under the picture (#549).
+                face(ms::unshownTabToken);
             } else if (std::holds_alternative<ms::PatientBannerSpec>(node.payload)) {
                 // Both faces: the identity confirmed, and the one that says it is not (#547).
                 face(ms::patientConfirmedToken);

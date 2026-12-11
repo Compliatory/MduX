@@ -16,7 +16,7 @@ const fixtureTables = {
     NumericDisplay: "readings", StatusIndicator: "statuses", DeviceStatus: "statuses", PatientBanner: "patients", TextInput: "fields", TextArea: "fields",
     SignalTrace: "signals", SweepWaveform: "sweeps", VulkanViewport: "viewports", Clock: "clock",
     Checkbox: "choices", Switch: "choices", RadioGroup: "choices",
-    SegmentedControl: "choices", ToggleButton: "choices", Checklist: "choices",
+    SegmentedControl: "choices", ToggleButton: "choices", Checklist: "choices", RegionSelector: "choices",
     Slider: "ranges", Stepper: "ranges", RangeSlider: "ranges",
     ProgressBar: "scalars", Bar: "scalars", ArcGauge: "scalars",
     LineChart: "charts", BarChart: "charts", ScatterChart: "charts", TrendChart: "trends",

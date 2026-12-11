@@ -461,6 +461,10 @@ private:
             checkSweep(node);
             return;
         }
+        if (node.source.component == "RegionSelector") {
+            checkRegionSelector(node);
+            return;
+        }
         if (const auto kind = mdux::medui::choiceKindFromWire(node.source.component); kind.has_value()) {
             checkChoice(node, *kind);
             return;
@@ -612,6 +616,24 @@ private:
         boxed.bounds.width  = box.width;
         boxed.bounds.height = box.height;
         return boxed;
+    }
+
+    /// Each region's ID is the key of the name written under the picture when it is selected (#549), so every one
+    /// is budgeted against that band.
+    void checkRegionSelector(const ResolvedNode& node) {
+        const auto field = std::ranges::find(node.source.fields, std::string_view{"regions"}, &ast::Field::name);
+        if (field == node.source.fields.end() || field->value == nullptr) {
+            return;  // MEDUI-E012, already reported
+        }
+        const ResolvedNode caption = boxedIn(node, mdux::medui::regionCaptionArea(rectOf(node)));
+        for (const std::shared_ptr<ast::Value>& region : field->value->list) {
+            if (region == nullptr || region->list.size() != 6) {
+                continue;  // MEDUI-E033, already reported
+            }
+            ast::Value key = *region->list[0];
+            key.kind       = ast::ValueKind::TextKey;
+            keyed(caption, *field, key);
+        }
     }
 
     /// An `IconButton`'s word is drawn beside or below its symbol (#487), so it is budgeted against
@@ -3006,6 +3028,10 @@ bool needsTextBudget(const ast::Screen& screen) {
             }
             // A patient banner writes its captions, its values and its status word (#547).
             if (node.component == "PatientBanner") {
+                return true;
+            }
+            // A region selector's names are its regions' IDs (#549).
+            if (node.component == "RegionSelector") {
                 return true;
             }
             // A date or time control writes its locale's words and digits (#489).

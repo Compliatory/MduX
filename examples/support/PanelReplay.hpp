@@ -114,6 +114,13 @@ public:
         keyboard_.enter(screen, lockBinding(), disabled_, selectionBinding(), tableBinding(), pageBinding());  // the screen's initial focus, or none
     }
 
+    /// The baked picture the screen is drawn with (#549). A `RegionSelector` takes no press and no focus until the
+    /// picture it approved is given here.
+    void showImage(const mdux::medui::ImageBinding& image) {
+        images_ = image;
+        keyboard_.showImage(image);
+    }
+
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
     [[nodiscard]] bool bind(const mdux::medui::ScenarioBind& bound) {
         namespace ms                       = mdux::medui;
@@ -180,6 +187,15 @@ public:
             std::erase_if(choices_, [&](const ms::ChoiceSlot& slot) { return slot.nodeId == node->id; });
             if (bound.hasValue) {
                 if (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::valueCount(*choice)) {
+                    return false;
+                }
+                choices_.push_back(ms::ChoiceSlot{.nodeId = node->id, .value = static_cast<std::uint32_t>(bound.value)});
+            }
+        } else if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&node->payload)) {
+            // The index of the selected region (#549); `none` takes the binding away, and no region is selected.
+            std::erase_if(choices_, [&](const ms::ChoiceSlot& slot) { return slot.nodeId == node->id; });
+            if (bound.hasValue) {
+                if (bound.value < 0 || static_cast<std::size_t>(bound.value) >= selector->regions.size()) {
                     return false;
                 }
                 choices_.push_back(ms::ChoiceSlot{.nodeId = node->id, .value = static_cast<std::uint32_t>(bound.value)});
@@ -414,6 +430,31 @@ public:
             if (number < shown->keys.size()) {
                 area = ms::keyboardCell(*shown, node->bounds, number);
             }
+        } else if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&node->payload)) {
+            // A region is named by its place in the list: where it is depends on the arrangement shown.
+            if (numbered && number < selector->regions.size()) {
+                area = ms::regionArea(*selector, node->bounds, number);
+            } else if (part == "caption") {
+                area = ms::regionCaptionArea(node->bounds);
+            } else if (part.ends_with("-off")) {
+                // The pixel just past a region's right edge, at its middle height; refused where a region holds it.
+                const std::string_view index = part.substr(0, part.size() - 4);
+                std::uint32_t          of    = 0;
+                const auto [stop, bad]       = std::from_chars(index.data(), index.data() + index.size(), of);
+                if (bad == std::errc{} && stop == index.data() + index.size() && of < selector->regions.size()) {
+                    const ms::NodeRect from = ms::regionArea(*selector, node->bounds, of);
+                    const std::int32_t x    = from.x + from.width;
+                    const std::int32_t y    = from.y + from.height / 2;
+                    bool               held = false;
+                    for (std::size_t other = 0; other < selector->regions.size(); ++other) {
+                        const ms::NodeRect each = ms::regionArea(*selector, node->bounds, other);
+                        held = held || (x >= each.x && x < each.x + each.width && y >= each.y && y < each.y + each.height);
+                    }
+                    if (!held) {
+                        area = ms::NodeRect{.x = x, .y = y, .width = 1, .height = 1};
+                    }
+                }
+            }
         } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node->payload)) {
             area = datePart(*node, *date, part);
         } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node->payload); confirm != nullptr) {
@@ -614,7 +655,7 @@ public:
                 const auto             views  = selectionBinding();
                 const auto             tables = tableBinding();
                 const auto             press =
-                    ms::resolvePress(*screen_, pointer->x, pointer->y, lockBinding(), views, tables, keyboardView(), dateBinding(), motion(), pageBinding());
+                    ms::resolvePress(*screen_, pointer->x, pointer->y, lockBinding(), views, tables, keyboardView(), dateBinding(), motion(), pageBinding(), images_);
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
@@ -824,7 +865,8 @@ public:
                                                 keyboardView(),
                                                 dateBinding(),
                                                 motion(),
-                                                pageBinding());
+                                                pageBinding(),
+                                                images_);
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs, ms::lockout(*screen_, lockBinding())); due.has_value()) {
@@ -1589,6 +1631,12 @@ private:
             }
             return;
         }
+        // A press on a region asks for that region (#549); this host selects it.
+        if (std::holds_alternative<ms::RegionSelectorSpec>(node->payload)) {
+            std::erase_if(choices_, [&](const ms::ChoiceSlot& slot) { return slot.nodeId == node->id; });
+            choices_.push_back(ms::ChoiceSlot{.nodeId = node->id, .value = action.option});
+            return;
+        }
         if (std::holds_alternative<ms::KeyboardSpec>(node->payload)) {
             type(*node, action.option, outcome);
             return;
@@ -1730,6 +1778,7 @@ private:
     std::size_t                                postedCount_{0};
     bool                                       reducedMotion_{false};
     mdux::medui::KeyboardOperator           keyboard_{};
+    mdux::medui::ImageBinding               images_{};
     std::uint64_t                           sequence_{0};
 };
 
@@ -1751,10 +1800,12 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
                                                                    std::span<mdux::medui::StepOutcome>  outcomeStorage,
                                                                    const PanelCaptureFn&                captureFn,
                                                                    const PanelObserverFn&               frameObserver = {},
-                                                                   const mdux::text::NumberFormat&      format        = {}) {
+                                                                   const mdux::text::NumberFormat&      format        = {},
+                                                                   const mdux::medui::ImageBinding&     images        = {}) {
     namespace ms = mdux::medui;
 
     PanelHost                                      host{screen, font, locale, format};
+    host.showImage(images);
     std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};

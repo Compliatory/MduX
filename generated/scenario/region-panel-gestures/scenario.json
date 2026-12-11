@@ -1,0 +1,447 @@
+{
+  "captureNames": [
+    "unbound",
+    "arm-right",
+    "arm-left",
+    "chest",
+    "abdomen",
+    "keyboard"
+  ],
+  "id": "region-panel-gestures",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-RP-SITE",
+    "SRS-RP-ARM-RIGHT",
+    "SRS-RP-ARM-LEFT",
+    "SRS-RP-CHEST",
+    "SRS-RP-ABDOMEN"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "region-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "capture",
+      "name": "unbound"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "0",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "arm-right"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "arm-left"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "2",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "2",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 3,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "chest"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "3",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "3",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 3
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "abdomen"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "0-off",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "0-off",
+        "transition": "Up"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "caption",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "caption",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 3
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "1-off",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 3
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "site",
+        "part": "2",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Cancel",
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 3
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 4,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 5,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "site",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 6,
+        "kind": "activations",
+        "node": "site"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "keyboard"
+    }
+  ]
+}

@@ -100,7 +100,9 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
     const bool paged = std::holds_alternative<ms::PagedSpec>(payload);
     // A menu's rows and its two paging buttons (#534).
     const bool menu = std::holds_alternative<ms::MenuSpec>(payload);
-    if (choice || range || group || date || paged || menu || (table != nullptr && ms::tablePaged(*table))) {
+    // A selector's regions are its targets, at the size they are drawn (#549).
+    const bool selector = std::holds_alternative<ms::RegionSelectorSpec>(payload);
+    if (choice || range || group || date || paged || menu || selector || (table != nullptr && ms::tablePaged(*table))) {
         for (std::size_t part = 0; part < ms::controlParts(payload); ++part) {
             add(part, ms::controlPressArea(payload, bounds, part));
         }

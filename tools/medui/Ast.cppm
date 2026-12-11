@@ -78,6 +78,7 @@ enum class ValueKind : std::uint8_t {
     Duration,    ///< `500 ms`, `2 s`, `1 min` or `1 h` (#487): `number` as written, `text` the unit
     List,        ///< `[Bounds, ColorHash]`
     Zone,        ///< `zone(LOW, HIGH, Theme.Colors.<Token>)` (#490): `list` holds the three
+    Region,      ///< `region("ID", Xpx, Ypx, Wpx, Hpx, "REQUIREMENT")` (#549): `list` holds the six
 };
 
 struct Value;
@@ -97,7 +98,7 @@ struct Value {
     Point point{};                     ///< kind == Point
     std::string text;                  ///< String, TextKey, ImageRef, IconRef, UnitRef, KeyboardRef, ScreenRef, ColorToken, Identifier, Decimal
     std::int64_t number{0};            ///< Number
-    std::vector<std::shared_ptr<Value>> list;  ///< List, Zone
+    std::vector<std::shared_ptr<Value>> list;  ///< List, Zone, Region
 };
 
 /// `@safety_critical(cv_check: [Bounds, ColorHash])`, carried unresolved.

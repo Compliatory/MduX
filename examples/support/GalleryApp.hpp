@@ -857,6 +857,7 @@ private:
             }
             image_ = *image;
         }
+        page.host->showImage(image_);
         return true;
     }
 
@@ -967,7 +968,10 @@ private:
                                                     pointer->y,
                                                     rightToLeft(),
                                                     nowMs,
-                                                    mdux::medui::LockBinding::unbound(pages_[page_]->screen));
+                                                    mdux::medui::LockBinding::unbound(pages_[page_]->screen),
+                                                    false,
+                                                    {},
+                                                    image_);
         if (navigator_.region(pointer->x, pointer->y, rightToLeft()) == ms::PressRegion::BeneathLayer) {
             layerLatch_.cancel();
             // The page's own control handles a reachable CriticalButton; every other press beneath is dropped.
