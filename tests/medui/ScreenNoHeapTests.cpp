@@ -26,6 +26,7 @@ import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.generated.screen_timer_panel;
+import mdux.medui.generated.screen_gallery_readings;
 import mdux.medui.generated.screen_trend_panel;
 import mdux.medui.input;
 import mdux.medui.limits;
@@ -2307,6 +2308,65 @@ const mdux::spec::Register durationAllocatesNothing{
                     list.reset();
                     if (durations.has_value()) {
                         const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *durations);
+                        drawn += frame.has_value() ? 1 : 0;
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register deviceStatusAllocatesNothing{
+    "Binding and drawing the committed device statuses allocates nothing (#546)", "noheap", [] {
+        return speclab::Test("screen-device-status-no-allocation")
+            .Given("the committed readings screen with its fr-FR package and a state for five device statuses", [] {})
+            .When("the states are bound, changed, marked stale and drawn over and over", [] {})
+            .Then("frames are drawn and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& panel     = mdux::medui::generated::screen_gallery_readings::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-gallery/package.json"));
+                const std::string        canonical = read("generated/text/gallery-fr-fr/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/gallery-fr-fr/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(panel,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 32768>   vertices{};
+                static std::array<mdux::draw::Index, 49152>      indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, panel.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                std::array slots{ms::StatusSlot{.nodeId = "device-battery", .state = 0},
+                                 ms::StatusSlot{.nodeId = "device-mains", .state = 0},
+                                 ms::StatusSlot{.nodeId = "device-link", .state = 1},
+                                 ms::StatusSlot{.nodeId = "device-signal", .state = 2}};
+                std::array states{ms::StateSlot{.nodeId = "device-mains", .quality = static_cast<std::uint8_t>(ms::DataQuality::Stale)}};
+
+                std::size_t       drawn  = 0;
+                const std::size_t before = allocations();
+                for (std::uint32_t round = 0; round < 3; ++round) {
+                    slots[0].state    = round;
+                    const auto status = ms::StatusBinding::create(panel, slots);
+                    const auto marked = ms::StateBinding::create(panel, states);
+                    list.reset();
+                    if (status.has_value() && marked.has_value()) {
+                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, *status, {}, {}, {}, *marked);
                         drawn += frame.has_value() ? 1 : 0;
                     }
                 }

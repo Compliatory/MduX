@@ -2,7 +2,7 @@
   "approvedIconPackages": [
     {
       "packageId": "ui-symbols",
-      "packageSha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+      "packageSha256": "7a63c2e0733b8902570d5313a0f817fae1a6f0d2805cb23b628903fbebe459ef"
     }
   ],
   "approvedImagePackages": [],
@@ -10,22 +10,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "25d88035da08c4ff39db1741c0c663d03233e118b5587b2498c7dd0c8005a295"
+      "packageSha256": "e2bc951b39a638ff9b126944da827ea8c1ac5ca068fe7cceba9e239144abc20c"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "291db24b1b2867aed2b3d103df2aa04bce2b7d3be78c952ee100cbac2b956a66"
+      "packageSha256": "c8675b332df2e2fe00405163551970d1d73321deb4fe72e92959a0fff777e6ca"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "ef4d1a92d0c916c4a68ba9c711332f8c7d425ad7deb5d042df7322a74ba88015"
+      "packageSha256": "03ece8eb12bcfb6bbf857c5d31d486d6123299183002b424001c7a1f84087fed"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "76a9141dcb4d718da8d632e4099bf7c8a32e1e79bc8fa2d6c5bf6815f0f9987a"
+      "packageSha256": "e3fec009706f7bda2ebffb67986d273ed9c0cfc0316fb63646e9997d58c96768"
     }
   ],
   "approvedThemes": [

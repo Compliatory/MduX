@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/toast-panel/package.json",
-      "sha256": "43ad5b530c8312f22279570d091ecb8abb6ba620f82be68c899d291d6b1ed08f"
+      "sha256": "059cb1b1cbe9caac5c45943fb38c804b5e5b947666ee4200b31fd642e9c28f31"
     }
   ],
   "options": {
@@ -33,7 +33,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "2a94fcd117494683a76e0f274c6e802bcfcacc45623d17d56e8d850251d41c68"
+      "sha256": "681ef657b636eddb20f39881c9d3f9137a8c339ed39b54f5209e4241f6bac2af"
     }
   ],
   "recipe": {

@@ -132,6 +132,7 @@ public:
                || std::holds_alternative<ms::DateTimeSpec>(node->payload) || std::holds_alternative<ms::TextInputSpec>(node->payload)
                || std::holds_alternative<ms::NumericDisplaySpec>(node->payload) || std::holds_alternative<ms::MessageSpec>(node->payload)
                || std::holds_alternative<ms::StatusIndicatorSpec>(node->payload) || std::holds_alternative<ms::ScalarSpec>(node->payload)
+               || std::holds_alternative<ms::DeviceStatusSpec>(node->payload)
                || std::holds_alternative<ms::ChartSpec>(node->payload) || std::holds_alternative<ms::SignalTraceSpec>(node->payload)
                || std::holds_alternative<ms::VulkanViewportSpec>(node->payload) || std::holds_alternative<ms::SweepSpec>(node->payload);
     }
@@ -589,7 +590,7 @@ private:
 
     /// The value a control or a reading starts with. A control not listed starts with none.
     [[nodiscard]] static std::optional<std::int64_t> initialValue(std::string_view nodeId) {
-        static constexpr std::array<std::pair<std::string_view, std::int64_t>, 25> values{
+        static constexpr std::array<std::pair<std::string_view, std::int64_t>, 30> values{
             {
              {"timer", 754000},
              {"countdown", 90000},
@@ -598,6 +599,7 @@ private:
              {"profile", 0b100},   {"items", 0b1001},   {"level", 40},  {"count", 20},    {"turn", 50},         {"appointment", 20261208},
              {"start-time", 1430}, {"month", 20261208}, {"records", 7}, {"channels", 5},  {"temperature", 375}, {"condition", 1},
              {"progress", 40},     {"fill", 85},       {"tabs-demo", 0}, {"pager-demo", 0},
+             {"device-battery", 2}, {"device-mains", 0}, {"device-link", 0}, {"device-signal", 1}, {"device-storage", 0},
              }
         };
         for (const auto& [id, value] : values) {
@@ -624,6 +626,15 @@ private:
             return 16;
         }
         return std::nullopt;
+    }
+
+    /// The states a node's status is one of: a `StatusIndicator`'s or a `DeviceStatus`'s; 0 for any other node.
+    [[nodiscard]] static std::size_t stateCount(const mdux::medui::CompiledNode& node) noexcept {
+        if (const auto* indicator = std::get_if<mdux::medui::StatusIndicatorSpec>(&node.payload)) {
+            return indicator->stateKeys.size();
+        }
+        const auto* device = std::get_if<mdux::medui::DeviceStatusSpec>(&node.payload);
+        return device == nullptr ? 0 : device->stateKeys.size();
     }
 
     void populate(Page& page) {
@@ -654,6 +665,11 @@ private:
                 page.readings.push_back({.nodeId = node.id, .rendering = {}, .value = 0, .values = values});
             } else if (std::holds_alternative<ms::StatusIndicatorSpec>(node.payload)) {
                 page.statuses.push_back({.nodeId = node.id, .state = static_cast<std::uint32_t>(value.value_or(0))});
+            } else if (std::holds_alternative<ms::DeviceStatusSpec>(node.payload)) {
+                // A status nobody reported shows no state, not the first one (ADR-081).
+                if (value) {
+                    page.statuses.push_back({.nodeId = node.id, .state = static_cast<std::uint32_t>(*value)});
+                }
             } else if (std::holds_alternative<ms::ScalarSpec>(node.payload)) {
                 if (value) {
                     page.scalars.push_back({.nodeId = node.id, .value = *value});
@@ -1461,7 +1477,7 @@ private:
                     what       += std::format("={}", slot->value);
                 }
             }
-        } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node->payload)) {
+        } else if (const std::size_t states = stateCount(*node); states != 0) {
             const auto slot = std::ranges::find(page.statuses, node->id, &ms::StatusSlot::nodeId);
             if (how == Change::Unbind) {
                 std::erase_if(page.statuses, [&](const ms::StatusSlot& one) {
@@ -1469,7 +1485,7 @@ private:
                 });
                 what += " unbound";
             } else {
-                const auto count = static_cast<std::uint32_t>(status->stateKeys.size());
+                const auto count = static_cast<std::uint32_t>(states);
                 const auto value = how == Change::Refused        ? count
                                    : slot == page.statuses.end() ? 0U
                                                                  : static_cast<std::uint32_t>(std::int64_t{slot->state} + delta);

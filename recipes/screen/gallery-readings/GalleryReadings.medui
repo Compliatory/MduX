@@ -151,12 +151,26 @@ Screen GalleryReadings {
         color: Theme.Colors.Title;
     }
 
-    Label {
-        id: status-caption;
-        width: 400px;
+    Row {
+        id: status-captions;
         height: 24px;
-        text: t("STR-GA-C-STATUSINDICATOR");
-        color: Theme.Colors.Title;
+        spacing: 16px;
+
+        Label {
+            id: status-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-STATUSINDICATOR");
+            color: Theme.Colors.Title;
+        }
+
+        Label {
+            id: device-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-DEVICESTATUS");
+            color: Theme.Colors.Title;
+        }
     }
 
     StatusIndicator {
@@ -167,6 +181,74 @@ Screen GalleryReadings {
         source: "gallery.condition";
         states: [t("STR-GA-OFF"), t("STR-GA-ON"), t("STR-GA-WAIT"), t("STR-GA-FAULT")];
         colors: [Theme.Colors.Neutral, Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Fault];
+    }
+
+    // Device status (#546, ADR-081): one index selects a state's symbol, word and tint together. `storage`
+    // declares no colours: its states differ by symbol and word alone.
+    Row {
+        id: devices;
+        height: 48px;
+        spacing: 16px;
+
+        @safety_critical(cv_check: [Bounds])
+        DeviceStatus {
+            id: device-battery;
+            width: 240px;
+            height: 48px;
+            kind: Battery;
+            requirement: "SRS-GA-DEVICE-BATTERY";
+            source: "gallery.device.battery";
+            states: [t("STR-GA-BATTERY-FULL"), t("STR-GA-BATTERY-CHARGING"), t("STR-GA-BATTERY-LOW")];
+            icons: [icon("battery-full"), icon("battery-charging"), icon("battery-low")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Neutral, Theme.Colors.Alert];
+        }
+
+        DeviceStatus {
+            id: device-mains;
+            width: 240px;
+            height: 48px;
+            kind: Mains;
+            requirement: "SRS-GA-DEVICE-MAINS";
+            source: "gallery.device.mains";
+            states: [t("STR-GA-MAINS-ON"), t("STR-GA-MAINS-OFF")];
+            icons: [icon("mains-on"), icon("mains-off")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Alert];
+        }
+
+        DeviceStatus {
+            id: device-link;
+            width: 240px;
+            height: 48px;
+            kind: Connectivity;
+            requirement: "SRS-GA-DEVICE-LINK";
+            source: "gallery.device.link";
+            states: [t("STR-GA-LINK-UP"), t("STR-GA-LINK-DOWN")];
+            icons: [icon("link-up"), icon("link-down")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Fault];
+        }
+
+        DeviceStatus {
+            id: device-signal;
+            width: 240px;
+            height: 48px;
+            kind: SignalQuality;
+            requirement: "SRS-GA-DEVICE-SIGNAL";
+            source: "gallery.device.signal";
+            states: [t("STR-GA-SIGNAL-GOOD"), t("STR-GA-SIGNAL-WEAK"), t("STR-GA-SIGNAL-NONE")];
+            icons: [icon("signal-good"), icon("signal-weak"), icon("signal-none")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Fault];
+        }
+
+        DeviceStatus {
+            id: device-storage;
+            width: 240px;
+            height: 48px;
+            kind: Storage;
+            requirement: "SRS-GA-DEVICE-STORAGE";
+            source: "gallery.device.storage";
+            states: [t("STR-GA-STORAGE-FREE"), t("STR-GA-STORAGE-FULL")];
+            icons: [icon("storage-free"), icon("storage-full")];
+        }
     }
 
     Label {

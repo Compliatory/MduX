@@ -5,8 +5,56 @@
       "sha256": "10252f4f477d2b2a1ecda491a16fbf0f72475732482851d99c49f8de93647f76"
     },
     {
+      "path": "recipes/icon/ui-symbols/battery-charging-24.txt",
+      "sha256": "8674c4b31fd4e43fadab24135b57782696465ce338e5f9d5a83ac0530ec5eb13"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/battery-full-24.txt",
+      "sha256": "0653e2cdd0254479c436922e47ded66cdf9a32646a5a8a8a1dc53c82df3bd878"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/battery-low-24.txt",
+      "sha256": "b5b21d33f1fc382200a944fcae3bc396877b2c816d07a1737509988d44af5068"
+    },
+    {
       "path": "recipes/icon/ui-symbols/check-24x22.txt",
       "sha256": "a4a23ac0c64cf819db329258e7452931d11882b85f7d6436c5ca8d820ab8fc81"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/link-down-24.txt",
+      "sha256": "bcd4f89b02ba4102112c0beb141db6edad11a099ef9d3fd43fab60069d68a7d6"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/link-up-24.txt",
+      "sha256": "eb68490537d3016076988519447c183411f74c6c8b52ecd56066790cbf0a9420"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/mains-off-24.txt",
+      "sha256": "b56d0d195a7de2c14276886030cceac9b6f27f602805ecb622ad1e048247c7ef"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/mains-on-24.txt",
+      "sha256": "12802bbcc50577db297f55d4380125c015e666dd3551f4afba56a516e27a0797"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/signal-good-24.txt",
+      "sha256": "06592cb07c5f5e685a4d884d9edb0f903ceabc31b59b714b49d5e985128f57b6"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/signal-none-24.txt",
+      "sha256": "b3cf01030aa67125f36adc90bd878d6b3d9301f1979103c9c01dfc6f57e53986"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/signal-weak-24.txt",
+      "sha256": "ea4ec95454b5f0a322eab9bd766e7e00af987c994a02087ee61e3f3f1611bd2b"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/storage-free-24.txt",
+      "sha256": "631aa872ab1197e76b5fff7f265b568f28a84624bab888f7555a910d97ce1681"
+    },
+    {
+      "path": "recipes/icon/ui-symbols/storage-full-24.txt",
+      "sha256": "4947f03c3b784abe1f17d9c7669a408c1a429a69944adc3c83506bc3736ae585"
     },
     {
       "path": "recipes/icon/ui-symbols/warning-24.txt",
@@ -47,18 +95,102 @@
         "licence": "EUPL-1.2",
         "origin": "original",
         "source": "recipes/icon/ui-symbols/arrow-forward-24x24.txt"
+      },
+      {
+        "directional": false,
+        "id": "battery-full",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/battery-full-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "battery-low",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/battery-low-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "battery-charging",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/battery-charging-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "mains-on",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/mains-on-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "mains-off",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/mains-off-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "link-up",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/link-up-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "link-down",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/link-down-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "signal-good",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/signal-good-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "signal-weak",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/signal-weak-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "signal-none",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/signal-none-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "storage-free",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/storage-free-24.txt"
+      },
+      {
+        "directional": false,
+        "id": "storage-full",
+        "licence": "EUPL-1.2",
+        "origin": "original",
+        "source": "recipes/icon/ui-symbols/storage-full-24.txt"
       }
     ]
   },
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+      "sha256": "7a63c2e0733b8902570d5313a0f817fae1a6f0d2805cb23b628903fbebe459ef"
     }
   ],
   "recipe": {
     "path": "recipes/icon/ui-symbols.toml",
-    "sha256": "29770fda4eff5ec9e26e265732bc262902d2951e42572d5e2a9434ff0ac282ee"
+    "sha256": "8b436b9dbfb24841ea0dffe5f57d58b179e30c340e320e57de276e519b5bde80"
   },
   "schemaVersion": 1,
   "tool": "mdux-iconbake",

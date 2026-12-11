@@ -953,6 +953,7 @@ add_executable(medui_spec
     medui/SweepTests.cpp
     medui/TrendTests.cpp
     medui/DurationTests.cpp
+    medui/DeviceStatusTests.cpp
     medui/WizardTests.cpp
     medui/AlarmTests.cpp
     medui/ParameterTileTests.cpp
@@ -988,6 +989,12 @@ mdux_emit_screen_package(
     OUT_DIR MDUX_TIMER_PANEL_SCREEN_DIR
 )
 
+# DeviceStatusTests draws the committed gallery-readings screen with real fonts (#546). The gallery example emits it
+# too, so the emission is registered here only when the examples are not built.
+if(NOT TARGET emit-screen-gallery-readings)
+    mdux_emit_screen_package(ID gallery-readings)
+endif()
+set(MDUX_GALLERY_READINGS_SCREEN_MODULE ${CMAKE_BINARY_DIR}/mdux_generated/screen/screen_gallery_readings.cppm)
 # Compiling both emitted forms in one binary is #197's acceptance criterion, not incidental. It
 # works because the module form is attached to a named module and the header form is not, so they
 # are distinct entities that can coexist; GeneratedScreenTests then asserts they describe one
@@ -1003,8 +1010,9 @@ target_sources(medui_spec
                 ${MDUX_EMPTY_SCREEN_MODULE}
                 ${MDUX_TREND_PANEL_SCREEN_MODULE}
                 ${MDUX_TIMER_PANEL_SCREEN_MODULE}
+                ${MDUX_GALLERY_READINGS_SCREEN_MODULE}
 )
-add_dependencies(medui_spec emit-screen-every-component emit-screen-empty-screen emit-screen-trend-panel emit-screen-timer-panel)
+add_dependencies(medui_spec emit-screen-every-component emit-screen-empty-screen emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings)
 # AlarmTests binds the committed alarm-panel text, since an active alarm is refused without its words.
 target_compile_definitions(medui_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
@@ -1259,6 +1267,7 @@ add_executable(medui_tools_spec
     medui/SweepCompileTests.cpp
     medui/TrendCompileTests.cpp
     medui/DurationCompileTests.cpp
+    medui/DeviceStatusCompileTests.cpp
     medui/WizardCompileTests.cpp
     medui/AlarmCompileTests.cpp
     medui/ParameterTileCompileTests.cpp
@@ -1522,10 +1531,10 @@ target_sources(medui_noheap_spec
     PRIVATE
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
-            BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR}
-            FILES ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE}
+            BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR} ${CMAKE_BINARY_DIR}/mdux_generated/screen
+            FILES ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE}
 )
-add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel)
+add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings)
 target_compile_definitions(medui_noheap_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 target_link_libraries(medui_noheap_spec PRIVATE MduX::Core speclab::speclab)
