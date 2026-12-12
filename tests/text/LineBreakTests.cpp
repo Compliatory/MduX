@@ -323,6 +323,10 @@ const mdux::spec::Register bakerBreaksEastAsianText{
                       const auto oneLine = lineOf(U"血 120 mmHg", 100);
                       Assertions::require(oneLine.stop == bake::BreakStop::None && oneLine.lines.size() == 1, "the text did not fit on one line");
                       Assertions::require(lineOf(U"血 120 mmHg", 79).stop == bake::BreakStop::WordTooWide, "a value wider than the line was split");
+                      for (const std::u32string_view text : std::initializer_list<std::u32string_view>{U"血圧\n", U"\n血圧", U"\n血", U"血\r\n圧", U"血圧\u2028", U"血圧\u0085", U"血圧\u000B", U"血圧\u000C", U"血圧\u2029"}) {
+                          Assertions::require(lineOf(text, 40).stop == bake::BreakStop::Refused, "a hard break in a wrapped string was accepted: {} characters", text.size());
+                      }
+                      Assertions::require(lineOf(U"", 40).stop == bake::BreakStop::None, "the empty string was refused");
                       Assertions::require(lineOf(U"血\n圧", 40).stop == bake::BreakStop::Refused, "a hard break in a wrapped string was accepted");
                       Assertions::require(lineOf(U"血 １２", 40).stop == bake::BreakStop::Refused, "a full-width number was accepted");
                       Assertions::require(lineOf(U" 血", 40).stop == bake::BreakStop::LeadingSpace, "a leading space was accepted");

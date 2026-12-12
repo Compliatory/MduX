@@ -2978,7 +2978,13 @@ template <typename Width>
         // UAX #14, with no boundary inside a value and its unit offered. A line ends at an allowed boundary, and the
         // spaces before it are dropped, as in the rule below. A hard break is not something a wrapped string may hold.
         const auto opportunities = linebreak::opportunitiesOf({points.data(), points.size()});
-        if (!opportunities.has_value()) {
+        // The boundary after the last character is always mandatory, so a hard break is looked for in the characters themselves:
+        // at the start, the end, between, or alone.
+        const auto hardBreak = [](char32_t point) {
+            const linebreak::Class cls = linebreak::classOf(point);
+            return cls == linebreak::Class::BK || cls == linebreak::Class::CR || cls == linebreak::Class::LF || cls == linebreak::Class::NL;
+        };
+        if (!opportunities.has_value() || std::ranges::any_of(points, hardBreak)) {
             result.stop = BreakCore::Stop::Refused;
             return result;
         }
