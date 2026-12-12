@@ -403,6 +403,8 @@ locale is approved yet ([ADR-052](adr/ADR-052-bidirectional-text-resolved-at-bak
 Arabic letters from the pinned `ArabicShaping.txt`, applies the Tier 2 features of the font's `arab` script, places
 vowel signs and Hebrew points, and admits `ar-SA` as a candidate that the registry reports as not approved
 ([ADR-088](adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md)).
+Since #555 a wrapped string holding an East Asian character is broken by UAX #14 (`mdux.tools.linebreak`), with a value kept
+with its unit; no East Asian script is drawn yet ([ADR-089](adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md)).
 
 `mdux.medui.screen`'s `StatusBinding` (#259) is the third join, and the smallest: a slot names a node
 and a **position in that node's own `states:` list**. The list is closed in the artifact — every key

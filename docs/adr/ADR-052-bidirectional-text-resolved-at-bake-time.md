@@ -29,6 +29,7 @@ around it. The Unicode Bidirectional Algorithm alone does not prevent that: in a
 4. **No directional formatting character is written in a string.** Embeddings, overrides, isolates and marks are
    refused (`TXT026`), so the visual order is a function of the text and the locale alone.
 5. **A value is never split.** A line break or a truncation inside an isolated span is a build error (`TXT048`).
+   [ADR-089](ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md) decision 5 gives East Asian text its own rule.
    The lines of one wrapped run share their right edge.
 6. **Mirrored characters** are drawn as their `Bidi_Mirroring_Glyph` at a right-to-left level; a mirrored character
    that no other character depicts is refused (`TXT049`). The font feature `rtlm` is left to F6, should a chosen

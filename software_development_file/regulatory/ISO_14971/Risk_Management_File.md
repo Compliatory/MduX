@@ -83,6 +83,11 @@ at them rather than copying them:
   mark placement are implemented and tested against one registered face, and what the baker cannot draw is refused;
   the controls remain **proposed and unverified** (native-reader review, the digit shape, screens verified in the
   locale and the direction of increasing values are all outstanding), and no locale is approved.
+- [ADR-089](../../../docs/adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md) —
+  `HAZ-SCRIPT-008` for East Asian text: line breaking follows the Unicode algorithm checked against its conformance
+  file, no boundary is offered inside a value and its unit, and truncation of such text is refused. The control is
+  **proposed and unverified**: no native reader has reviewed it, no East Asian font or locale exists, and a value and its
+  unit in a left-to-right string broken by the space rule are not protected (an open point of the ADR).
 - [ADR-043](../../../docs/adr/ADR-043-selection-from-a-closed-list.md) decision 10 —
   `HAZ-LIST-001` to `HAZ-LIST-005`: an entry chosen that was not meant, a shown selection that is not
   the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed

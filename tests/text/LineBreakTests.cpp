@@ -149,14 +149,14 @@ const mdux::spec::Register canonicalEquivalence{
                           }
                           canonical[static_cast<char32_t>(std::stoul(fields[0], nullptr, 16))] = parts;
                       }
-                      const auto full = [&](this const auto& self, char32_t point) -> std::u32string {
+                      std::function<std::u32string(char32_t)> full = [&](char32_t point) -> std::u32string {
                           const auto found = canonical.find(point);
                           if (found == canonical.end()) {
                               return std::u32string{point};
                           }
                           std::u32string out;
                           for (const char32_t part : found->second) {
-                              out += self(part);
+                              out += full(part);
                           }
                           return out;
                       };

@@ -278,6 +278,9 @@ way:
 - **Arabic and Hebrew (amended by #554).** The repertoire gains the ranges of Arabic letters, signs and punctuation and Hebrew
   letters and points for a right-to-left locale only, together with the Tier 2 features they need, under
   [ADR-088](ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md); in a left-to-right locale they stay `TXT026`.
+- **Line breaking (amended by #555).** UAX #14 is implemented as `mdux.tools.linebreak` and run against all of
+  `LineBreakTest.txt`, and selected only by a string with an East Asian character, under
+  [ADR-089](ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md); Han, Kana and Hangul stay `TXT026`.
 - **Layout tables: the parser skips them.** `GSUB`, `GPOS` and `GDEF` are never read, so no
   substitution, ligature, kerning or mark attachment is applied and every run is identity-shaped.
   That is not a refusal, and it is safe only because the repertoire admits no text that needs those
