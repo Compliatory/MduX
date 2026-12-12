@@ -412,10 +412,7 @@
         "labelKey": "STR-GA-PAGE-PREVIOUS",
         "navigationAction": "Previous",
         "requirement": "SRS-GA-REVIEW",
-        "source": "gallery.page.previous",
-        "transitionDurationMs": 200,
-        "transitionEasing": "EaseInOut",
-        "transitionKind": "Fade"
+        "source": "gallery.page.previous"
       }
     },
     {
@@ -438,10 +435,7 @@
         "labelKey": "STR-GA-PAGE-NEXT",
         "navigationAction": "Next",
         "requirement": "SRS-GA-REVIEW",
-        "source": "gallery.page.next",
-        "transitionDurationMs": 200,
-        "transitionEasing": "EaseInOut",
-        "transitionKind": "Fade"
+        "source": "gallery.page.next"
       }
     },
     {

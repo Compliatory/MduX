@@ -36,6 +36,12 @@
       "title": "Nothing shall be activatable while a transition runs.",
       "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
       "verification_intent": "Presses resolved during and after a transition, and a replayed press during one."
+    },
+    {
+      "id": "REQ-IP-ANIM-04",
+      "title": "No transition shall be declared where a CriticalButton can be on screen.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Refusals at screen and product compile for each way a transition and a critical button can meet."
     }
   ],
   "hazards": [
@@ -60,13 +66,16 @@
       "controlled_by": [
         "REQ-IP-ANIM-02"
       ]
+    },
+    {
+      "id": "HAZ-IP-ANIM-04",
+      "description": "A halt or other critical action is delayed because a CriticalButton takes no press while a transition runs.",
+      "controlled_by": [
+        "REQ-IP-ANIM-04"
+      ]
     }
   ],
   "open_hazards": [
-    {
-      "id": "HAZ-IP-ANIM-04",
-      "description": "A halt or other critical action is delayed by up to 500 ms because a CriticalButton takes no press while a transition runs. Open: whether critical actions stay live during a transition is a maintainer decision."
-    },
     {
       "id": "HAZ-IP-ANIM-05",
       "description": "A still indicator under reduced motion is taken for a stalled activity. Open: no usability review has judged the still face."
@@ -102,6 +111,16 @@
       "evidence_refs": [
         "tests/medui/MotionTests.cpp",
         "generated/scenario/table-panel-paging/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-ANIM-04",
+      "requirement_id": "REQ-IP-ANIM-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/MotionCompileTests.cpp",
+        "tests/medui/ProductTests.cpp"
       ],
       "passed": false
     }

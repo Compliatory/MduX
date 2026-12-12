@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/gallery-actions/package.json",
-      "sha256": "5c4e75ee80efd2801be6ce0d140b657d6cdd6e5b0d229bc71cf04b7d28917e22"
+      "sha256": "50ec9a1f136d3a44b4e34f6da0ba7aac824184d7abe14b36f46899a1ad7f6fe6"
     },
     {
       "path": "generated/screen/gallery-choice/package.json",
@@ -58,7 +58,7 @@
     },
     {
       "path": "generated/screen/gallery-shell/package.json",
-      "sha256": "c9eecc23d0685d13ad3accc4a34217e798a7d266bd9cc5221f3305c3cab85d08"
+      "sha256": "1f96c89d38ba1c206d3ef8cb3936a67e6983fc5ffe73801d2cefc729e73f0f66"
     },
     {
       "path": "generated/screen/gallery-notice/package.json",
@@ -105,7 +105,7 @@
   "outputs": [
     {
       "path": "product.json",
-      "sha256": "01361b79c4e5fea4e29482ae3e12f0a0e14a45e303362a0ccebc4e11f2b3780e"
+      "sha256": "3b100b40744f4535c6fb478e028fbfae2a04a94eebb9d3d9a4188a9cdbd0c633"
     }
   ],
   "recipe": {

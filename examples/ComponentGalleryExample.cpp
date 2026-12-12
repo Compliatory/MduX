@@ -629,10 +629,7 @@ int runCheck(const mx::GalleryAssets& assets) {
     step();
     expect(app->openLayer().empty(), "the dialog closes");
     press(app->shellScreen(), "page-next");
-    expect(app->page() == 1, "the page left is still drawn as the change begins");
-    now += 1000;
-    step();
-    expect(app->page() == 2, "a page change fades and arrives");
+    expect(app->page() == 2, "a page change is immediate: the actions page holds a CriticalButton");
 
     if (passed) {
         std::println("gallery check: every page recorded in every locale, theme and arrangement; the shell, the "

@@ -159,7 +159,8 @@ first day of week baked per locale, and a step that carries, wraps or clamps not
 [ADR-055](docs/adr/ADR-055-date-and-time-entry.md) before touching them or adding a calendar.
 `#531` has added motion: a page `transition` on `Table`, `List` and `OptionList` and a `period` on
 `ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and
-nothing activatable while a transition runs; read
+nothing activatable while a transition runs, so no transition may be declared where a `CriticalButton` can be on
+screen (`MDUX-X037`); read
 [ADR-058](docs/adr/ADR-058-fixed-step-animation-over-injected-time.md) before animating anything.
 `#529` has begun A7: a product recipe names a closed set of screens and `mdux-meduic` bakes their navigation graph,
 which `mdux.medui.navigation` follows and nothing else; read

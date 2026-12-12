@@ -18,6 +18,7 @@ This draft establishes no certification or conformity claim.
 
 - `MDUX-X020`: a `@safety_critical` node moves and no requirement asks for it.
 - `MDUX-X021`: a duration or period outside the closed range.
+- `MDUX-X037`: a transition declared where a `CriticalButton` can be on screen, in a screen or across a product.
 - An unknown easing or transition is the existing closed-set refusal.
 
 ## Conformance cases a claiming consumer must pass

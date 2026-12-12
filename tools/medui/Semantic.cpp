@@ -954,12 +954,33 @@ public:
         for (const ast::Node& node : screen.nodes) {
             analyzeDialogCount(node, dialogs);
         }
+        if (std::ranges::any_of(screen.nodes, [](const ast::Node& node) { return holdsCriticalButton(node); })) {
+            for (const ast::Node& node : screen.nodes) {
+                analyzeCriticalMotion(node);
+            }
+        }
         return SemanticResult{.diagnostics = std::move(diagnostics_)};
     }
 
 private:
     void report(Code code, ast::Position position, std::string message) {
         diagnostics_.push_back(diagnose(code, file_, position.line, position.column, std::move(message)));
+    }
+
+    [[nodiscard]] static bool holdsCriticalButton(const ast::Node& node) {
+        return node.component == "CriticalButton" || std::ranges::any_of(node.children, [](const ast::Node& child) { return holdsCriticalButton(child); });
+    }
+
+    /// Nothing is activatable while a transition runs, so a screen with a CriticalButton declares none (MDUX-X037).
+    void analyzeCriticalMotion(const ast::Node& node) {
+        if (const ast::Field* transition = fieldFor(node, "transition"); transition != nullptr && transition->value != nullptr) {
+            report(Code::CriticalActionMoves,
+                   transition->value->position,
+                   std::format("'transition' on '{}' of a screen with a CriticalButton: the button would take no press while it runs", node.component));
+        }
+        for (const ast::Node& child : node.children) {
+            analyzeCriticalMotion(child);
+        }
     }
 
     /// One dialog a screen: with two, which one a cancel answers would be undefined (MDUX-X032).

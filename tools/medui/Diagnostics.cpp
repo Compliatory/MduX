@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 67> table{
+constexpr std::array<CodeInfo, 68> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -394,7 +394,12 @@ constexpr std::array<CodeInfo, 67> table{
          "MDUX-X036",
          Severity::Error,
          "a source string uses a glossary term and its translation does not use the locale's approved term",
-         "use the glossary's term, or have the glossary changed by whoever answers for clinical wording. A local extension of this compiler (ADR-067), not part of the shared contract"}
+         "use the glossary's term, or have the glossary changed by whoever answers for clinical wording. A local extension of this compiler (ADR-067), not part of the shared contract"},
+     {Code::CriticalActionMoves,
+         "MDUX-X037",
+         Severity::Error,
+         "a transition is declared where a CriticalButton can be on screen, and nothing is activatable while it runs",
+         "remove the transition, or move the CriticalButton to a screen that no transition shows, leaves or turns. A local extension of this compiler (ADR-058), not part of the shared contract"}
      }
 };
 
