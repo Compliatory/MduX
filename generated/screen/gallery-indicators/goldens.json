@@ -15,6 +15,18 @@
   },
   {
     "bounds": {
+      "height": 40,
+      "width": 600,
+      "x": 8,
+      "y": 312
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "ruler"
+  },
+  {
+    "bounds": {
       "height": 64,
       "width": 64,
       "x": 1056,

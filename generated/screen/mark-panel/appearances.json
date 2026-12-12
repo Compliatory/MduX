@@ -1,0 +1,79 @@
+{
+  "id": "mark-panel",
+  "kind": "screen",
+  "runs": [
+    {
+      "direction": "ltr",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "097ee45dea549de47d6ddefceea53092b6d7aca8ba50f6212bc14169266d24c1",
+      "passed": true,
+      "theme": "high-contrast"
+    }
+  ],
+  "schemaVersion": 1
+}

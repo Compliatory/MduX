@@ -287,6 +287,66 @@ mdux::core::Result<std::string, ArtifactError> writeStates(const RunResult& resu
     return *text;
 }
 
+mdux::core::Result<std::string, ArtifactError> writeAppearances(std::span<const AppearanceRun> runs, std::string_view screenId) {
+    std::vector<evj::Value> entries;
+    for (const AppearanceRun& appearance : runs) {
+        const RunResult& result = appearance.result;
+        if (result.state != RunState::Passed && result.state != RunState::ChecksFailed) {
+            return err(ArtifactError::NotRun);
+        }
+        if (result.obligations.empty()) {
+            return err(ArtifactError::NoObligations);
+        }
+        if (result.outcomes.size() != result.obligations.size()) {
+            return err(ArtifactError::OutcomeMismatch);
+        }
+        // One entry per locale scope, in the order the run rendered them.
+        std::vector<std::string> scopes;
+        for (const Outcome& outcome : result.outcomes) {
+            if (std::ranges::find(scopes, outcome.scope) == scopes.end()) {
+                scopes.push_back(outcome.scope);
+            }
+        }
+        for (const std::string& scope : scopes) {
+            std::vector<std::string> lines;
+            std::uint64_t            held = 0;
+            for (const Outcome& outcome : result.outcomes) {
+                if (outcome.scope != scope) {
+                    continue;
+                }
+                const bool isHeld = outcome.finding == mdux::verify::Finding::Held;
+                held += isHeld ? 1U : 0U;
+                lines.push_back(std::format("{}\t{}\t{}\t{}\n", outcome.check, outcome.nodeId, outcome.state, isHeld ? "Held" : "NotHeld"));
+            }
+            std::ranges::sort(lines);
+            std::string text;
+            for (const std::string& line : lines) {
+                text += line;
+            }
+            const auto digest = evidence::toHex(evidence::sha256(std::as_bytes(std::span{text.data(), text.size()})));
+
+            evj::Value entry = evj::Value::emptyObject();
+            if (!put(entry, "direction", evj::Value::string(appearance.direction)) || !put(entry, "held", evj::Value::unsignedInteger(held))
+                || !put(entry, "locale", evj::Value::string(scope)) || !put(entry, "passed", evj::Value::boolean(result.state == RunState::Passed)) || !put(entry, "obligations", evj::Value::unsignedInteger(lines.size()))
+                || !put(entry, "outcomesSha256", evj::Value::string(std::string{digest.data(), digest.size()}))
+                || !put(entry, "theme", evj::Value::string(result.themeId))) {
+                return err(ArtifactError::SerializationFailed);
+            }
+            entries.push_back(std::move(entry));
+        }
+    }
+    const evidence::PackageHeader header{.schemaVersion = evidence::kSchemaVersion, .id = std::string{screenId}, .kind = "screen"};
+    evj::Value                    document = evj::Value::emptyObject();
+    if (!header.writeInto(document).has_value() || !put(document, "runs", evj::Value::array(std::move(entries)))) {
+        return err(ArtifactError::SerializationFailed);
+    }
+    auto text = evj::write(document);
+    if (!text.has_value()) {
+        return err(ArtifactError::SerializationFailed);
+    }
+    return *text;
+}
+
 mdux::core::Result<evj::Value, ArtifactError> verificationOptions(const RunResult& result) {
     std::vector<evj::Value> locales;
     for (const Obligation& obligation : result.obligations) {
@@ -309,7 +369,8 @@ mdux::core::Result<std::string, ArtifactError> extendReport(std::string_view  re
                                                            std::string_view  verificationJson,
                                                            const evj::Value& options,
                                                            std::string_view  toolVersion,
-                                                           std::string_view  statesJson) {
+                                                           std::string_view  statesJson,
+                                                           std::string_view  appearancesJson) {
     auto report = evidence::BakeReport::parse(reportText);
     if (!report.has_value()) {
         return err(ArtifactError::MalformedReport);
@@ -321,6 +382,10 @@ mdux::core::Result<std::string, ArtifactError> extendReport(std::string_view  re
     if (!statesJson.empty()) {
         report->outputs.push_back(
             {.path = std::string{statesFileName}, .sha256 = evidence::sha256(std::as_bytes(std::span{statesJson.data(), statesJson.size()}))});
+    }
+    if (!appearancesJson.empty()) {
+        report->outputs.push_back({.path   = std::string{appearancesFileName},
+                                   .sha256 = evidence::sha256(std::as_bytes(std::span{appearancesJson.data(), appearancesJson.size()}))});
     }
     const auto bytes = std::as_bytes(std::span{verificationJson.data(), verificationJson.size()});
     report->outputs.push_back({.path = std::string{verificationFileName}, .sha256 = evidence::sha256(bytes)});
@@ -335,6 +400,9 @@ mdux::core::Result<std::string, ArtifactError> extendReport(std::string_view  re
     // this bake is registered to and stays that way; this is the rest of the chain.
     if (!statesJson.empty()) {
         report->stages.push_back({.tool = std::string{artifactToolName}, .toolVersion = std::string{toolVersion}, .output = std::string{statesFileName}});
+    }
+    if (!appearancesJson.empty()) {
+        report->stages.push_back({.tool = std::string{artifactToolName}, .toolVersion = std::string{toolVersion}, .output = std::string{appearancesFileName}});
     }
     report->stages.push_back({.tool = std::string{artifactToolName}, .toolVersion = std::string{toolVersion}, .output = std::string{verificationFileName}});
 

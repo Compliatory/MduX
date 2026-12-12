@@ -502,6 +502,30 @@ class CheckComponentInventoryTests(unittest.TestCase):
 
         self.assert_one_finding(self.mutated(records_nothing), "must record stateCarriers")
 
+    def test_ac11_met_rests_on_the_gallery_matrix(self) -> None:
+        """AC-11 `met` is refused without the matrix, without citing it, and with a missing cell (#560)."""
+        met = {"name": "Label", "criteria": {"AC-11": {"status": "met", "evidence": [inventory.GALLERY_MATRIX]}}}
+        partial = {"name": "Label", "criteria": {"AC-11": {"status": "partial", "closedBy": "H1"}}}
+
+        def matrix(cells: str) -> dict:
+            return {"components": [{"name": "Label", "states": [{"state": "default", "status": "cells", "cells": cells}]}]}
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            self.assertEqual(inventory.check_gallery_matrix([partial], root), [])
+            self.assertIn("is missing", inventory.check_gallery_matrix([met], root)[0])
+            (root / "docs" / "medui").mkdir(parents=True)
+            target = root / inventory.GALLERY_MATRIX
+            target.write_text(json.dumps(matrix("VVNV")), encoding="utf-8")
+            self.assertEqual(inventory.check_gallery_matrix([met], root), [])
+            uncited = copy.deepcopy(met)
+            uncited["criteria"]["AC-11"]["evidence"] = ["evidence.txt"]
+            self.assertIn("does not cite", inventory.check_gallery_matrix([uncited], root)[0])
+            target.write_text(json.dumps(matrix("VMNV")), encoding="utf-8")
+            self.assertIn("1 missing cell", inventory.check_gallery_matrix([met], root)[0])
+            target.write_text(json.dumps({"components": []}), encoding="utf-8")
+            self.assertIn("no entry", inventory.check_gallery_matrix([met], root)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

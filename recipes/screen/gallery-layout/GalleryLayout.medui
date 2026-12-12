@@ -24,8 +24,10 @@ Screen GalleryLayout {
         spacing: 16px;
         background: Theme.Colors.TopbarBackground;
     
+        @safety_critical(cv_check: [Bounds])
         Divider {
             id: row-0;
+            requirement: "SRS-GA-ROW-0";
             width: 240px;
             height: 64px;
             color: Theme.Colors.Neutral;

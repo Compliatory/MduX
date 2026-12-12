@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-indicators/GalleryIndicators.medui",
-      "sha256": "045cbb15243645fc303a5c0c735dc76ff376f32a04bc965984b565c94390dd3b"
+      "sha256": "9fd1ce8dfd9dd8a5f8605dfb3eba42fffe80ac2c495d0b8e63acedb094c408b6"
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
@@ -63,6 +63,7 @@
       "safetyCriticalCentiRatio": 455,
       "safetyCriticalNodes": [
         "progress",
+        "ruler",
         "busy",
         "banner",
         "active"
@@ -108,19 +109,23 @@
   "outputs": [
     {
       "path": "goldens.json",
-      "sha256": "05046557c0d33601fdfdab29b10c818996ca4ae31fa7c58532aaf639a8a9f21d"
+      "sha256": "d5551f84cefef4f6bb40ba9b6222ab432d6422bf3f2096cc66a763a086871981"
     },
     {
       "path": "package.json",
-      "sha256": "7bb73d259bfb6867794e4dbdd02d33712944e3d60623ff76341adcf74a7b1995"
+      "sha256": "941703893bde0bd1761fb91de29f72867350a1c96a5810175c2fc9d6f9e35d57"
     },
     {
       "path": "states.json",
       "sha256": "88a65cfc4e77693d7d4f066fd0009520d405951920404e97025b0db5fbf3f2a7"
     },
     {
+      "path": "appearances.json",
+      "sha256": "1a36360a1c5712585e27463e371cfe77d95c609635595e33bb9d0f69ec3f802d"
+    },
+    {
       "path": "verification.json",
-      "sha256": "f22c3b9d09db7b0b3c286b7835184972b64d3ea7327f09eb4aa365738bcdbe3c"
+      "sha256": "bc42b511984e365aaefb9af62bc4a1ce6a495aa8797c3fdd5dff34d7d7f06131"
     }
   ],
   "recipe": {
@@ -131,6 +136,11 @@
   "stages": [
     {
       "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "appearances.json",
       "tool": "mdux-verify-bake",
       "toolVersion": "0.9.0"
     },

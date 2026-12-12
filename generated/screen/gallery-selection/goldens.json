@@ -1,6 +1,19 @@
 [
   {
     "bounds": {
+      "height": 40,
+      "width": 400,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "category"
+  },
+  {
+    "bounds": {
       "height": 200,
       "width": 400,
       "x": 432,
@@ -12,5 +25,18 @@
       "ColorHash"
     ],
     "nodeId": "profile"
+  },
+  {
+    "bounds": {
+      "height": 160,
+      "width": 400,
+      "x": 856,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "items"
   }
 ]

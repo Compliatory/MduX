@@ -4,12 +4,12 @@
     {
       "id": "gallery-layout",
       "role": "screenPackage",
-      "sha256": "06c4a5a97bacd8f1c92f333d55efb3b9f42ac2cfcf717b0208a76f91e5faafdb"
+      "sha256": "f8faf6534b23abced0c26ed008ac91e3bd9c8f08b7e547047c4e75c033d9e7e7"
     },
     {
       "id": "gallery-layout",
       "role": "goldens",
-      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      "sha256": "f2c1cb8a8344cc134ff0e27329b4b0671945c0e6c2b4b3c17f8b3e90ee88b936"
     },
     {
       "id": "mdux-ui",
@@ -68,6 +68,26 @@
   "kind": "screen",
   "outcomes": [
     {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "row-0",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
       "check": "InkContainment",
       "finding": "Held",
       "nodeId": "row-caption",
@@ -148,6 +168,26 @@
       "scope": "en-US"
     },
     {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "row-0",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
       "check": "InkContainment",
       "finding": "Held",
       "nodeId": "row-caption",
@@ -228,6 +268,26 @@
       "scope": "fr-FR"
     },
     {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "row-0",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
       "check": "InkContainment",
       "finding": "Held",
       "nodeId": "row-caption",
@@ -306,6 +366,26 @@
         "version": 1
       },
       "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "row-0",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
     },
     {
       "check": "InkContainment",

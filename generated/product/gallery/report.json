@@ -2,11 +2,11 @@
   "inputs": [
     {
       "path": "generated/screen/gallery-layout/package.json",
-      "sha256": "06c4a5a97bacd8f1c92f333d55efb3b9f42ac2cfcf717b0208a76f91e5faafdb"
+      "sha256": "f8faf6534b23abced0c26ed008ac91e3bd9c8f08b7e547047c4e75c033d9e7e7"
     },
     {
       "path": "generated/screen/gallery-actions/package.json",
-      "sha256": "ba7730d7e716e7d90db3fc42ad2a10a0afa5056c442580c1e79bcd3bb492b0fe"
+      "sha256": "2fe352de8cbee2827ff895de4da57b763a13f1132b7b25739e2354fad753b72a"
     },
     {
       "path": "generated/screen/gallery-choice/package.json",
@@ -34,7 +34,7 @@
     },
     {
       "path": "generated/screen/gallery-indicators/package.json",
-      "sha256": "7bb73d259bfb6867794e4dbdd02d33712944e3d60623ff76341adcf74a7b1995"
+      "sha256": "941703893bde0bd1761fb91de29f72867350a1c96a5810175c2fc9d6f9e35d57"
     },
     {
       "path": "generated/screen/gallery-charts/package.json",
@@ -140,7 +140,7 @@
   "outputs": [
     {
       "path": "product.json",
-      "sha256": "6a901937beeab1f0deacf7ce6e266ffd61f7969470a35242463b693f4f6a9d72"
+      "sha256": "15817a400a67c8e65e51ac1c34d0ec1c29baeb8857a20e14ff4c23e4683bedcc"
     }
   ],
   "recipe": {

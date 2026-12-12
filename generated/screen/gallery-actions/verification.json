@@ -4,12 +4,12 @@
     {
       "id": "gallery-actions",
       "role": "screenPackage",
-      "sha256": "ba7730d7e716e7d90db3fc42ad2a10a0afa5056c442580c1e79bcd3bb492b0fe"
+      "sha256": "2fe352de8cbee2827ff895de4da57b763a13f1132b7b25739e2354fad753b72a"
     },
     {
       "id": "gallery-actions",
       "role": "goldens",
-      "sha256": "5dabb2b2a7d12a0d895583a0eeb94b13c3c2e63853ca7093d9fcbcab24a231eb"
+      "sha256": "616a1ca13e8d07c196fae6f0e14876371032c345aaa77251e69e2258deacdd7e"
     },
     {
       "id": "mdux-ui",
@@ -67,6 +67,11 @@
   ],
   "kind": "screen",
   "notMeaningfulUnderState": [
+    {
+      "check": "Bounds",
+      "nodeId": "plain",
+      "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
     {
       "check": "Bounds",
       "nodeId": "halt",
@@ -232,6 +237,26 @@
       },
       "check": "Bounds",
       "finding": "Held",
+      "nodeId": "plain",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
       "nodeId": "halt",
       "observationProfile": {
         "id": "mdux.local/extent-equality",
@@ -618,6 +643,26 @@
         "version": 1
       },
       "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "plain",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "fr-FR"
     },
     {
       "candidateProfile": {
@@ -1032,6 +1077,26 @@
       },
       "check": "Bounds",
       "finding": "Held",
+      "nodeId": "plain",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
       "nodeId": "halt",
       "observationProfile": {
         "id": "mdux.local/extent-equality",
@@ -1418,6 +1483,26 @@
         "version": 1
       },
       "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "plain",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
+        "version": 1
+      },
+      "scope": "vi-VN"
     },
     {
       "candidateProfile": {

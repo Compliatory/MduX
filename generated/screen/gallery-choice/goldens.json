@@ -1,6 +1,45 @@
 [
   {
     "bounds": {
+      "height": 48,
+      "width": 400,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "lock"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 400,
+      "x": 432,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "lamp"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 400,
+      "x": 856,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "freeze"
+  },
+  {
+    "bounds": {
       "height": 144,
       "width": 400,
       "x": 8,
@@ -12,5 +51,18 @@
       "ColorHash"
     ],
     "nodeId": "mode"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 824,
+      "x": 8,
+      "y": 568
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "view"
   }
 ]

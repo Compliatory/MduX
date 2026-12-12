@@ -4,12 +4,12 @@
     {
       "id": "gallery-indicators",
       "role": "screenPackage",
-      "sha256": "7bb73d259bfb6867794e4dbdd02d33712944e3d60623ff76341adcf74a7b1995"
+      "sha256": "941703893bde0bd1761fb91de29f72867350a1c96a5810175c2fc9d6f9e35d57"
     },
     {
       "id": "gallery-indicators",
       "role": "goldens",
-      "sha256": "05046557c0d33601fdfdab29b10c818996ca4ae31fa7c58532aaf639a8a9f21d"
+      "sha256": "d5551f84cefef4f6bb40ba9b6222ab432d6422bf3f2096cc66a763a086871981"
     },
     {
       "id": "mdux-ui",
@@ -125,6 +125,26 @@
       "nodeId": "progress",
       "observationProfile": {
         "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "ruler",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
         "version": 1
       },
       "scope": "en-US"
@@ -385,6 +405,26 @@
       "nodeId": "progress",
       "observationProfile": {
         "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "ruler",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
         "version": 1
       },
       "scope": "fr-FR"
@@ -645,6 +685,26 @@
       "nodeId": "progress",
       "observationProfile": {
         "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "ruler",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
         "version": 1
       },
       "scope": "ru-RU"
@@ -905,6 +965,26 @@
       "nodeId": "progress",
       "observationProfile": {
         "id": "mdux.local/tint-composition",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "candidateProfile": {
+        "check": {
+          "id": "extent-equality",
+          "version": 1
+        },
+        "profile": {
+          "id": "MEDUI-PROFILE-RENDERED",
+          "version": 1
+        }
+      },
+      "check": "Bounds",
+      "finding": "Held",
+      "nodeId": "ruler",
+      "observationProfile": {
+        "id": "mdux.local/extent-equality",
         "version": 1
       },
       "scope": "vi-VN"

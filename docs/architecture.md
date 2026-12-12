@@ -207,7 +207,7 @@ Eight artifacts are committed today:
 | `generated/icon/ui-symbols/` | `mdux-iconbake` | `package.json` only |
 | `generated/unit/ui-units/` | `mdux-unitbake` | `package.json` only |
 | `generated/keyboard/<id>/` | `mdux-kbdbake` | `package.json` only |
-| `generated/screen/endoscope-monitor/` | `mdux-meduic`, then `mdux-verify-bake` | `package.json` + `goldens.json` + `states.json` + `verification.json` |
+| `generated/screen/endoscope-monitor/` | `mdux-meduic`, then `mdux-verify-bake` | `package.json` + `goldens.json` + `states.json` + `appearances.json` + `verification.json` |
 | `generated/scenario/endoscope-monitor-basics/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
 | `generated/scenario/endoscope-monitor-states/` | `mdux-scenariobake`, then `mdux-verify-scenario-bake` | `scenario.json` + `scenario-verification.json` |
 
@@ -659,6 +659,11 @@ Since #455 the same run also renders every node that can carry an interaction st
 in each of them, appends those obligations to `verification.json` with the checks a mark makes
 meaningless, and writes `states.json`, the draw-list golden of every mark per theme
 ([ADR-031](adr/ADR-031-interaction-and-data-quality-states.md) decision 8).
+
+Since #560 the bake also runs the screen in every approved theme and in both layout directions and writes `appearances.json`: per
+run and locale, the outcomes that held, a digest of them and the run's verdict. `docs/medui/gallery-matrix.json`, generated
+from those files and the state goldens, says for each component, state, theme, approved locale and direction whether the
+gallery evidences it ([ADR-092](adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md)).
 
 Since #313 each outcome also names an `observationProfile` — an id and version identifying *which*
 observation the check performs (`mdux.local/extent-equality`, `tint-composition`, `ink-containment`,

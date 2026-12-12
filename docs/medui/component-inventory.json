@@ -687,9 +687,13 @@
           "note": "layout and parser unit tests exist, and a pixel test compares its synthetic panel; no noheap case renders a compiled Row; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -753,7 +757,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "an annotated Column with a background has a golden naming that background (Bounds only: children paint over it), covered by tests/medui/LayoutTests.cpp and GoldenTests.cpp; no committed screen carries one yet"
+          "note": "a golden on its background compiles, but mdux-verify-ui refuses it (VUI007: the golden's colour token is not the one the named node carries), so gallery-layout carries none (#560, ADR-092); the verifier must learn to read a container background first"
         },
         "AC-09": {
           "status": "met",
@@ -771,9 +775,13 @@
           "note": "layout, parser and golden unit tests exist; no committed screen is rendered with it, and the pinned corpus has no vectors for a local extension"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar and in the authoring skill; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -837,7 +845,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "an annotated Grid with a background has a golden naming that background (Bounds only: children paint over it), covered by tests/medui/LayoutTests.cpp and GoldenTests.cpp; no committed screen carries one yet"
+          "note": "a golden on its background compiles, but mdux-verify-ui refuses it (VUI007: the golden's colour token is not the one the named node carries), so gallery-layout carries none (#560, ADR-092); the verifier must learn to read a container background first"
         },
         "AC-09": {
           "status": "met",
@@ -855,9 +863,13 @@
           "note": "layout, parser and golden unit tests exist; no committed screen is rendered with it, and the pinned corpus has no vectors for a local extension"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar and in the authoring skill; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -921,7 +933,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "an annotated Overlay with a background has a golden naming that background (Bounds only: children paint over it), covered by tests/medui/LayoutTests.cpp and GoldenTests.cpp; no committed screen carries one yet"
+          "note": "a golden on its background compiles, but mdux-verify-ui refuses it (VUI007: the golden's colour token is not the one the named node carries), so gallery-layout carries none (#560, ADR-092); the verifier must learn to read a container background first"
         },
         "AC-09": {
           "status": "met",
@@ -939,9 +951,13 @@
           "note": "layout, parser and golden unit tests exist; no committed screen is rendered with it, and the pinned corpus has no vectors for a local extension"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar and in the authoring skill; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1002,7 +1018,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "a golden can name it, but no committed screen carries one"
+          "note": "takes no requirement: in the shared component model, so it cannot be @safety_critical and no golden can name it (MEDUI-E070); a contract change is owed (#560, ADR-092)"
         },
         "AC-09": {
           "status": "met",
@@ -1020,9 +1036,13 @@
           "note": "unit, noheap and pixel tests exist; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1089,9 +1109,13 @@
           "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "a golden can name it, but no committed screen carries one"
+          "status": "met",
+          "evidence": [
+            "generated/screen/container-layout/goldens.json",
+            "generated/screen/container-layout/verification.json",
+            "generated/screen/container-layout/states.json"
+          ],
+          "note": "a golden can name it, but no committed screen carries one [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -1109,9 +1133,13 @@
           "note": "unit and pixel tests exist; no noheap case names this component; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1183,9 +1211,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "a golden can name it, but no committed screen carries one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-actions/goldens.json",
+            "generated/screen/gallery-actions/verification.json",
+            "generated/screen/gallery-actions/states.json"
+          ],
+          "note": "a golden can name it, but no committed screen carries one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8) [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -1203,9 +1235,13 @@
           "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles; generated/scenario/button-panel-repeat replays its repeat extension"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1305,9 +1341,13 @@
           "note": "unit tests of each refusal, a noheap case, a pixel test of its face and label and a pointer step in the committed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1408,9 +1448,13 @@
           "note": "unit tests of each refusal and a noheap case exist; no pixel test compares drawn digits - the rendered checks reach only the node's bounds; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1494,7 +1538,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "no committed screen carries a golden for one, and its tint is the caller's rather than a declared token, so only bounds could be pinned. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
+          "note": "takes no requirement: in the shared component model, so it cannot be @safety_critical and no golden can name it (MEDUI-E070); a contract change is owed. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "met",
@@ -1516,9 +1560,13 @@
           "note": "unit tests of each refusal and a noheap case exist; no pixel test compares a drawn time; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles. Those BINDING vectors also refuse an impossible date and a five-digit year under TimeSeconds, where recordClock() checks only the fields the format draws - a divergence to settle before that profile is claimed"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1592,7 +1640,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "no committed screen carries a golden for one, and ColorHash is refused because the tint varies per state. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
+          "note": "a Bounds golden on the gallery's indicator fails: the verifier's frame binds no state, the indicator draws nothing and Bounds finds only ground (VUI101), and ColorHash is refused because the tint varies per state; no committed screen carries a golden for one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8) (#560, ADR-092)"
         },
         "AC-09": {
           "status": "met",
@@ -1610,9 +1658,13 @@
           "note": "unit tests of each refusal, a noheap case and a pixel test of each bound state exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1695,7 +1747,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "a golden can name it, but no committed screen carries one. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
+          "note": "a Bounds golden on the gallery's field fails: the verifier's frame binds no value, the field draws nothing and Bounds finds only ground (VUI101); drawn and verified on the committed screen, which pins no golden of it (#560, ADR-092). Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
           "status": "partial",
@@ -1708,9 +1760,13 @@
           "note": "unit tests of each refusal, a noheap case, a pixel test of a bound value and caret, and key and text steps in the committed scenario exist; the pinned corpus carries BINDING, INTERACTION and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1811,9 +1867,13 @@
           "note": "unit tests of each refusal and a noheap case exist; no pixel test compares a drawn waveform - the rendered checks reach only the node's bounds; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1889,7 +1949,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "no committed screen carries a golden for one, and with no governed tint only bounds could be pinned. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
+          "note": "takes no requirement: in the shared component model, so it cannot be @safety_critical and no golden can name it (MEDUI-E070); a contract change is owed (#560, ADR-092)"
         },
         "AC-09": {
           "status": "met",
@@ -1907,9 +1967,13 @@
           "note": "unit tests and a pixel test of a bound waterfall exist; no noheap case names this component; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -1984,9 +2048,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-choice/goldens.json",
+            "generated/screen/gallery-choice/verification.json",
+            "generated/screen/gallery-choice/states.json"
+          ],
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2004,9 +2072,13 @@
           "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2082,9 +2154,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-choice/goldens.json",
+            "generated/screen/gallery-choice/verification.json",
+            "generated/screen/gallery-choice/states.json"
+          ],
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2102,9 +2178,13 @@
           "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2201,9 +2281,13 @@
           "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2278,9 +2362,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-choice/goldens.json",
+            "generated/screen/gallery-choice/verification.json",
+            "generated/screen/gallery-choice/states.json"
+          ],
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2298,9 +2386,13 @@
           "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2375,9 +2467,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-choice/goldens.json",
+            "generated/screen/gallery-choice/verification.json",
+            "generated/screen/gallery-choice/states.json"
+          ],
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2395,9 +2491,13 @@
           "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2473,9 +2573,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-range/goldens.json",
+            "generated/screen/gallery-range/verification.json",
+            "generated/screen/gallery-range/states.json"
+          ],
+          "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2494,9 +2598,13 @@
           "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2595,9 +2703,13 @@
           "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2673,9 +2785,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-range/goldens.json",
+            "generated/screen/gallery-range/verification.json",
+            "generated/screen/gallery-range/states.json"
+          ],
+          "note": "rendered, its number and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2694,9 +2810,13 @@
           "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2772,9 +2892,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-selection/goldens.json",
+            "generated/screen/gallery-selection/verification.json",
+            "generated/screen/gallery-selection/states.json"
+          ],
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2792,9 +2916,13 @@
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2891,9 +3019,13 @@
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -2968,9 +3100,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-selection/goldens.json",
+            "generated/screen/gallery-selection/verification.json",
+            "generated/screen/gallery-selection/states.json"
+          ],
+          "note": "rendered, its words and state marks checked on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -2988,9 +3124,13 @@
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3084,9 +3224,13 @@
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/button-panel-repeat replays press and hold sequences over injected time; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3181,9 +3325,13 @@
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/button-panel-repeat replays press and hold sequences over injected time; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3261,7 +3409,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "a Bounds golden on the gallery's area fails: the verifier's frame binds no value, the area draws nothing and Bounds finds only ground (VUI101); drawn and verified on the committed screen, which pins no golden of it (#560, ADR-092)"
         },
         "AC-09": {
           "status": "partial",
@@ -3274,9 +3422,13 @@
           "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3352,7 +3504,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "takes no requirement: in the shared component model, so it cannot be @safety_critical and no golden can name it (MEDUI-E070); a contract change is owed (#560, ADR-092)"
         },
         "AC-09": {
           "status": "partial",
@@ -3365,9 +3517,13 @@
           "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3442,7 +3598,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "takes no requirement: in the shared component model, so it cannot be @safety_critical and no golden can name it (MEDUI-E070); a contract change is owed (#560, ADR-092)"
         },
         "AC-09": {
           "status": "partial",
@@ -3455,9 +3611,13 @@
           "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3531,9 +3691,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-date/goldens.json",
+            "generated/screen/gallery-date/verification.json",
+            "generated/screen/gallery-date/states.json"
+          ],
+          "note": "drawn and verified on the committed screen, which pins no golden of it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "partial",
@@ -3546,9 +3710,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3621,9 +3789,13 @@
           ]
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-date/goldens.json",
+            "generated/screen/gallery-date/verification.json",
+            "generated/screen/gallery-date/states.json"
+          ],
+          "note": "drawn and verified on the committed screen, which pins no golden of it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "partial",
@@ -3636,9 +3808,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3713,7 +3889,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "annotated, its day cells fall below the critical touch pitch (MDUX-X015, 11.55 mm against 12.00 mm); drawn and verified on the committed screen, which pins no golden of it (#560)"
         },
         "AC-09": {
           "status": "partial",
@@ -3726,9 +3902,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3809,9 +3989,13 @@
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3890,7 +4074,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "the committed locale panel is verified in every approved locale and theme; the verifier binds no value, so the line itself is covered by the compiler's measurement and a draw-list test"
+          "note": "a golden on the gallery's message is refused by mdux-verify-ui (VUI007), which binds no value; the line is covered by the compiler's measurement and a draw-list test (#560, ADR-092)"
         },
         "AC-09": {
           "status": "met",
@@ -3909,9 +4093,13 @@
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -3973,9 +4161,13 @@
           "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown"
         },
         "AC-08": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "a golden can name it and it is rendered on a committed screen, but no committed golden names it"
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-layout/goldens.json",
+            "generated/screen/gallery-layout/verification.json",
+            "generated/screen/gallery-layout/states.json"
+          ],
+          "note": "a golden can name it and it is rendered on a committed screen, but no committed golden names it [closed by #560: a committed golden now names it]"
         },
         "AC-09": {
           "status": "met",
@@ -3993,9 +4185,13 @@
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4078,9 +4274,13 @@
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4174,9 +4374,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4272,9 +4476,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4370,9 +4578,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4455,9 +4667,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4541,9 +4757,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4640,9 +4860,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4739,9 +4963,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4838,9 +5066,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -4940,9 +5172,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5042,9 +5278,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5130,9 +5370,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5216,9 +5460,13 @@
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized and previewed; shown on a gallery page (#516), where not every state and theme is verified"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5301,9 +5549,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized and previewed; opened from the gallery, with no page of its own"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5386,9 +5638,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized and previewed; opened from the gallery, with no page of its own"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5465,7 +5721,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "every step is rendered and checked on committed screens, but no committed golden names it"
+          "note": "a golden on a Wizard needs an animation_requirement while it moves (MDUX-X020), and the Checklist inside it may not be hidden (MDUX-X039); every step is rendered and checked on committed screens, but no committed golden names it (#560)"
         },
         "AC-09": {
           "status": "partial",
@@ -5478,9 +5734,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized, previewed and on a gallery page, where not every state and theme is exercised by the host"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5557,7 +5817,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "every item state is rendered and checked on committed screens, but no committed golden names it"
+          "note": "a golden on a Checklist inside a Wizard is refused (MDUX-X039: a Wizard can hide it); every item state is rendered and checked on committed screens, but no committed golden names it (#560)"
         },
         "AC-09": {
           "status": "met",
@@ -5575,9 +5835,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "documented, in the grammar, serialized, previewed and on a gallery page, where not every state and theme is exercised by the host"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5649,7 +5913,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "every message is drawn and verified on committed screens, which pin no golden of it"
+          "note": "a Toast carries no safety information (MDUX-X044), so it cannot be @safety_critical and no golden can name it; every message is drawn and verified on committed screens (#560, ADR-092)"
         },
         "AC-09": {
           "status": "partial",
@@ -5662,9 +5926,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; posting is the host's"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5750,9 +6018,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized and shown on the gallery's indicators page; bound by a preview fixture"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5838,9 +6110,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized and shown on the gallery's indicators page; bound by a preview fixture"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -5925,9 +6201,13 @@
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, shown on the gallery's readings page and bound by a preview fixture"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6014,9 +6294,13 @@
           "note": "compile, gate, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed unarmed and on a gallery page; the preview shows no gesture state"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6108,9 +6392,13 @@
           "note": "compile, entry, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed with its value in force and on a gallery page; the preview shows no entry state"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6201,9 +6489,13 @@
           "note": "compile, interaction, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed with its limits in force and on a gallery page; the preview shows no edit state"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6293,9 +6585,13 @@
           "note": "compile, expansion, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; the gallery shows no frozen channel"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6384,9 +6680,13 @@
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a history"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6476,9 +6776,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a duration"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6568,9 +6872,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a duration"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6660,9 +6968,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a duration"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6752,9 +7064,13 @@
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds one"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6844,9 +7160,13 @@
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds one"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -6935,9 +7255,13 @@
           "note": "compile, gate, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized and previewed locked; no gallery page, since a lock may only be on a frame or a single screen"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -7025,9 +7349,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, on a gallery page and previewed"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -7095,7 +7423,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "a golden compiles only if no caption lies over it (MEDUI-E072): the gallery's card text does; drawn and verified on the committed screen, which pins no golden of it (#560)"
         },
         "AC-09": {
           "status": "partial",
@@ -7108,9 +7436,13 @@
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -7180,7 +7512,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "a golden compiles only if no caption lies over it (MEDUI-E072): the gallery's tab content labels do, and a safety-critical node may not be hidden by a page (MDUX-X039); drawn and verified on the committed screen, which pins no golden of it (#560)"
         },
         "AC-09": {
           "status": "partial",
@@ -7193,9 +7525,13 @@
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -7265,7 +7601,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "a golden compiles only if no caption lies over it (MEDUI-E072): the gallery's page text does; drawn and verified on the committed screen, which pins no golden of it (#560)"
         },
         "AC-09": {
           "status": "partial",
@@ -7278,9 +7614,13 @@
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -7351,7 +7691,7 @@
         "AC-08": {
           "status": "partial",
           "closedBy": "H1",
-          "note": "drawn and verified on the committed screen, which pins no golden of it"
+          "note": "a golden on a menu inside a Drawer is refused (MDUX-X039: a Drawer can hide it); drawn and verified on the committed screen, which pins no golden of it (#560)"
         },
         "AC-09": {
           "status": "partial",
@@ -7364,9 +7704,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",
@@ -7450,9 +7794,13 @@
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
-          "status": "partial",
-          "closedBy": "H1",
-          "note": "in the grammar, serialized, previewed and on a gallery page; opening is the host's"
+          "status": "met",
+          "evidence": [
+            "docs/medui/gallery-matrix.json",
+            "tools/docs-lint/generate_gallery_matrix.py",
+            "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+          ],
+          "note": "every state, theme, approved locale and layout direction is verified or not applicable with its reason in the generated matrix (#560); review evidence of render consistency, not a usability validation"
         },
         "AC-12": {
           "status": "met",

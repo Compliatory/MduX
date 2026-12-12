@@ -239,6 +239,7 @@
         "minimum": 0,
         "minorStep": 5,
         "orientation": "Horizontal",
+        "requirement": "SRS-GA-RULER",
         "shape": "Linear",
         "startAngle": 0,
         "sweepAngle": 0,

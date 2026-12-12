@@ -94,6 +94,7 @@ LOCAL_EXTENSION_PREFIX = re.compile(r"^#\s*local-extension\s*:", re.MULTILINE)
 LOCAL_EXTENSION_LINE = re.compile(rf"^# local-extension: (?P<name>{ENTRY}) (?P<draft>\S+)$")
 CRITERION_HEADING = re.compile(r"^### (?P<id>AC-\d{2}) (?P<title>.+?)\s*$", re.MULTILINE)
 PREFIX = "mdux-component-inventory"
+GALLERY_MATRIX = "docs/medui/gallery-matrix.json"
 
 
 def decision_criteria(text: str) -> list[tuple[str, str]]:
@@ -462,6 +463,7 @@ def check(root: Path) -> list[str]:
             findings.append(f"{name}: workstream {component.get('workstream')!r} is not a declared child")
         if status == "declined" and not component.get("reason"):
             findings.append(f"{name}: 'declined' records no reason")
+    findings.extend(check_gallery_matrix([c for c in components if c.get("status") in IN_DICTIONARY], root))
     findings.extend(check_state_carriers(components, grammar))
     findings.extend(check_quality_applicability(grammar))
     findings.extend(
@@ -502,6 +504,44 @@ def check_quality_applicability(grammar: dict) -> list[str]:
             findings.append(f"{GRAMMAR}: {name} declares no data-quality applicability (node, cell or excluded)")
         elif declared["applicability"] == "excluded" and not str(declared.get("reason", "")).strip():
             findings.append(f"{GRAMMAR}: {name} is excluded from data quality without a reason")
+    return findings
+
+
+def check_gallery_matrix(components: list[dict], root: Path) -> list[str]:
+    """AC-11's gallery clause is mechanical (#560, ADR-092): `met` rests on the generated matrix and on nothing else.
+
+    A component records AC-11 `met` only when it cites the matrix and the matrix shows no `missing` cell for it, and a
+    component the matrix has a gap for may not claim it. The other clauses of AC-11 - documented, in the grammar,
+    serialised, offered by the editor, a preview fixture - are gated by their own checks and by review.
+    """
+    claimed = [c for c in components if isinstance(c.get("criteria"), dict) and isinstance(c["criteria"].get("AC-11"), dict)
+               and c["criteria"]["AC-11"].get("status") == "met"]
+    if not claimed:
+        return []
+    path = root / GALLERY_MATRIX
+    if not path.is_file():
+        return [f"{GALLERY_MATRIX} is missing: AC-11's gallery clause has nothing to rest on"]
+    try:
+        matrix = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        return [f"{GALLERY_MATRIX} is not JSON: {error}"]
+    gaps = {
+        entry["name"]: sum(row["cells"].count("M") for row in entry["states"] if row["status"] == "cells")
+        for entry in matrix.get("components", [])
+    }
+    findings = []
+    for component in components:
+        criteria = component.get("criteria")
+        entry = criteria.get("AC-11") if isinstance(criteria, dict) else None
+        if not isinstance(entry, dict) or entry.get("status") != "met":
+            continue
+        name = component["name"]
+        if GALLERY_MATRIX not in entry.get("evidence", []):
+            findings.append(f"{name}: AC-11 'met' does not cite {GALLERY_MATRIX}")
+        if name not in gaps:
+            findings.append(f"{name}: AC-11 'met' but {GALLERY_MATRIX} has no entry for it")
+        elif gaps[name]:
+            findings.append(f"{name}: AC-11 'met' but {GALLERY_MATRIX} has {gaps[name]} missing cell(s) for it")
     return findings
 
 

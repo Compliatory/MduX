@@ -1,0 +1,79 @@
+{
+  "id": "notice-panel",
+  "kind": "screen",
+  "runs": [
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "en-US",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "fr-FR",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "ru-RU",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "vi-VN",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "en-US",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "fr-FR",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "ru-RU",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "vi-VN",
+      "obligations": 2,
+      "outcomesSha256": "768d675fb63d8f4e119f8d6b1164e09c6328aa7477e9792b36dafce386206ea7",
+      "passed": true,
+      "theme": ""
+    }
+  ],
+  "schemaVersion": 1
+}
