@@ -9,6 +9,7 @@
 // Compliance: ADR-028 Script support, shaping in the baker (no shaping library in any target)
 // Compliance: ADR-039 Mark positioning and normalisation in the text baker
 // Compliance: ADR-086 Kerning, mark filtering and cursive attachment in the baker
+// Compliance: ADR-090 Devanagari shaping, Thai mark stacking and baked Thai break opportunities
 // LLM: Reads only the `mark`, `mkmk`, `kern` and `curs` features of a script's default language system. A lookup shape
 //      it does not understand fails the parse rather than being skipped: a silently missing anchor or pair would
 //      misplace a diacritic or a letter. Every count read from the font is bounded before it sizes anything.
@@ -37,7 +38,13 @@ enum class Target : std::uint8_t {
 /// The scripts the baker positions marks of, as `GPOS` tags them. The enumerators are those of `gsub::Script`, which a
 /// caller converts by value. Kerning is read for the first three only (ADR-088): `Arabic` and `Hebrew` are kerned by
 /// nobody.
-enum class Script : std::uint8_t { Latin, Greek, Cyrillic, Arabic, Hebrew };
+enum class Script : std::uint8_t { Latin, Greek, Cyrillic, Arabic, Hebrew, Devanagari, Thai };
+
+/// What the `dist` feature does to one glyph (ADR-090): a horizontal placement and an advance, in font units.
+struct Spacing {
+    std::int32_t xPlacement{0};
+    std::int32_t xAdvance{0};
+};
 
 /**
  * @brief Every mark anchor pair a font declares for the three scripts the baker positions.
@@ -47,14 +54,17 @@ enum class Script : std::uint8_t { Latin, Greek, Cyrillic, Arabic, Hebrew };
 class MarkPositioning {
 public:
     /// As below, reading the font's own `GDEF`.
-    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, std::string& error, bool tier2 = false);
+    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, std::string& error, bool tier2 = false, bool tier4 = false);
 
     /// Reads `font` (a whole sfnt file), classing glyphs by `definitions`, the `GDEF` read once for `GSUB` and `GPOS`.
     /// On failure returns nullopt and says why in `error`. `tier2` reads the `arab` and `hebr` scripts too; a lookup shape
     /// of theirs the baker does not read then fails the parse, which it does not for a Tier 1 bake. Without it, `offset()`
     /// for either script anchors nothing.
+    /// `tier4` reads the `dev2` and `thai` scripts too: `mark` and `mkmk`, and for `dev2` the mark features `abvm` and `blwm` and the
+    /// `dist` feature, of which only single positioning (lookup type 1) with an x placement and an x advance is read; any other
+    /// shape under `dist` fails the parse, because skipping it would draw a different spacing.
     [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error,
-                                                              bool tier2 = false);
+                                                              bool tier2 = false, bool tier4 = false);
 
     /// The offset of `mark` from `attachee`, or nullopt when the font anchors no such pair. A later lookup of the
     /// same feature overrides an earlier one, as OpenType applies them. A lookup honours its flags and, with
@@ -65,6 +75,9 @@ public:
     /// anchors nothing.
     [[nodiscard]] std::optional<Offset> offset(Script script, Target target, std::uint16_t attachee, std::uint16_t mark,
                                                std::optional<std::size_t> component = std::nullopt) const;
+
+    /// What `dist` says about `glyph` under `script`, nullopt when no `dist` lookup names it.
+    [[nodiscard]] std::optional<Spacing> spacing(Script script, std::uint16_t glyph) const;
 
     /// Code points of the font package that this face does not draw (#454): a fallback face drew them, so their glyph
     /// numbers must not be looked up here.
@@ -86,7 +99,8 @@ private:
         std::vector<Subtable> subtables;
     };
 
-    std::array<std::array<std::vector<Lookup>, 2>, 5> lookups_;      ///< [script][target], in lookup-index order
+    std::array<std::array<std::vector<Lookup>, 2>, 7> lookups_;      ///< [script][target], in lookup-index order
+    std::map<std::uint16_t, Spacing>                  distances_;    ///< `dist` of `dev2`, glyph to spacing, later lookups adding to earlier ones
     otlayout::Gdef                                    definitions_;  ///< classes, attachment classes and mark sets
 };
 

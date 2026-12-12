@@ -504,6 +504,7 @@ target_sources(MduXTextBakeLib
             text/Truetype.cppm
             text/Gpos.cppm
             text/Gsub.cppm
+            text/Indic.cppm
             text/Joining.cppm
             text/LineBreak.cppm
             text/OtLayout.cppm
@@ -517,6 +518,7 @@ target_sources(MduXTextBakeLib
         text/Truetype.cpp
         text/Gpos.cpp
         text/Gsub.cpp
+        text/Indic.cpp
         text/Joining.cpp
         text/LineBreak.cpp
         text/OtLayout.cpp
