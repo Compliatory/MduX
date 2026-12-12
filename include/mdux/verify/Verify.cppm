@@ -1452,6 +1452,22 @@ struct PlacedGlyph {
                                                .requirement = chart->requirement}
         };
     }
+    // A region selector's name of region `index` (#549), under the picture on the ground's colour. The picture and
+    // the band are never mirrored within their slot.
+    if (const auto* selector = std::get_if<mdux::medui::RegionSelectorSpec>(&node.payload); selector != nullptr) {
+        if (index >= selector->regions.size()) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id      = node.id,
+            .bounds  = mdux::medui::regionCaptionArea(node.bounds),
+            .payload = mdux::medui::ButtonSpec{.labelKey    = selector->regions[index].textKey,
+                                               .colorToken  = mdux::medui::unshownTabToken,
+                                               .source      = selector->source,
+                                               .requirement = selector->regions[index].requirement},
+            .mirrored = node.mirrored
+        };
+    }
     const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
     if (choice == nullptr || index >= choice->keys.size() || index >= mdux::medui::maxChoiceOptions) {
         return std::nullopt;

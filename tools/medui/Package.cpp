@@ -308,6 +308,31 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "Image") {
         return ms::ImageSpec{.source = name("source")};
     }
+    if (resolved.component == "RegionSelector") {
+        const ast::Field* const written = fieldFor(source, "regions");
+        if (written == nullptr || written->value == nullptr) {
+            throw std::logic_error(std::format("RegionSelector '{}' reached lowering without regions: semantic analysis is a required gate", resolved.id));
+        }
+        std::vector<ms::RegionHit> regions;
+        for (const std::shared_ptr<ast::Value>& region : written->value->list) {
+            if (region == nullptr || region->list.size() != 6) {
+                throw std::logic_error(std::format("RegionSelector '{}' holds a region that is not six values", resolved.id));
+            }
+            const auto pixels = [&region](std::size_t member) {
+                return static_cast<std::int32_t>(region->list[member]->size.pixels);
+            };
+            regions.push_back({.textKey     = document.intern(region->list[0]->text),
+                               .x           = pixels(1),
+                               .y           = pixels(2),
+                               .width       = pixels(3),
+                               .height      = pixels(4),
+                               .requirement = document.intern(region->list[5]->text)});
+        }
+        return ms::RegionSelectorSpec{.image       = name("image"),
+                                      .source      = name("source"),
+                                      .requirement = name("requirement"),
+                                      .regions     = document.internRegions(regions)};
+    }
     if (resolved.component == "VulkanViewport") {
         return ms::VulkanViewportSpec{.streamSource = name("stream_source")};
     }
@@ -1487,6 +1512,22 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "source", banner->source);
         put(spec, "statusWidth", json::Value::integer(banner->statusWidth));
         put(spec, "statusX", json::Value::integer(banner->statusX));
+    } else if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&payload)) {
+        std::vector<json::Value> regions;
+        for (const ms::RegionHit& region : selector->regions) {
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "height", json::Value::integer(region.height));
+            putName(entry, "requirement", region.requirement);
+            putName(entry, "textKey", region.textKey);
+            put(entry, "width", json::Value::integer(region.width));
+            put(entry, "x", json::Value::integer(region.x));
+            put(entry, "y", json::Value::integer(region.y));
+            regions.push_back(std::move(entry));
+        }
+        putName(spec, "image", selector->image);
+        put(spec, "regions", json::Value::array(std::move(regions)));
+        putName(spec, "requirement", selector->requirement);
+        putName(spec, "source", selector->source);
     } else if (const auto* input = std::get_if<ms::TextInputSpec>(&payload)) {
         putName(spec, "charset", input->charset);
         // Omitted with the name rather than written empty, for `putName()`'s reason and one more:
@@ -1773,6 +1814,10 @@ std::span<const ms::IconRect> ScreenDocument::internIconRects(std::span<const ms
 
 std::span<const ms::DeviceStatusSymbol> ScreenDocument::internDeviceSymbols(std::span<const ms::DeviceStatusSymbol> symbols) {
     return storedDeviceSymbols.emplace_back(symbols.begin(), symbols.end());
+}
+
+std::span<const ms::RegionHit> ScreenDocument::internRegions(std::span<const ms::RegionHit> regions) {
+    return storedRegions_.emplace_back(regions.begin(), regions.end());
 }
 
 std::span<const ms::PatientColumn> ScreenDocument::internPatientColumns(std::span<const ms::PatientColumn> columns) {
@@ -3484,6 +3529,47 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                         .columns     = document.internPatientColumns(columns),
                                         .statusX     = *statusX,
                                         .statusWidth = *statusWidth};
+        return true;
+    }
+    if (kind == "RegionSelector") {
+        static constexpr std::array<std::string_view, 4> selectorMembers{"image", "regions", "requirement", "source"};
+        static constexpr std::array<std::string_view, 6> regionMembers{"height", "requirement", "textKey", "width", "x", "y"};
+        if (!expectObject(*spec, where, selectorMembers, sink)) {
+            return false;
+        }
+        const auto         image       = name("image");
+        const auto         requirement = name("requirement");
+        const auto         source      = name("source");
+        const json::Value* entries     = spec->find("regions");
+        if (!image.has_value() || !requirement.has_value() || !source.has_value()) {
+            return false;
+        }
+        if (entries == nullptr || entries->kind() != json::Value::Kind::Array || entries->elements().size() > ms::maxRegions) {
+            return sink.fail(memberWrong, std::format("{} member 'regions' is missing, is not an array or is too long", where));
+        }
+        std::vector<ms::RegionHit> regions;
+        for (const json::Value& entry : entries->elements()) {
+            const std::string at = std::format("{} region", where);
+            if (!expectObject(entry, at, regionMembers, sink)) {
+                return false;
+            }
+            const auto height  = readInt32(entry, "height", at, sink);
+            const auto traced  = readName(entry, "requirement", at, sink);
+            const auto textKey = readName(entry, "textKey", at, sink);
+            const auto width   = readInt32(entry, "width", at, sink);
+            const auto x       = readInt32(entry, "x", at, sink);
+            const auto y       = readInt32(entry, "y", at, sink);
+            if (!height.has_value() || !traced.has_value() || !textKey.has_value() || !width.has_value() || !x.has_value() || !y.has_value()) {
+                return false;
+            }
+            regions.push_back({.textKey     = document.intern(*textKey),
+                               .x           = *x,
+                               .y           = *y,
+                               .width       = *width,
+                               .height      = *height,
+                               .requirement = document.intern(*traced)});
+        }
+        payload = ms::RegionSelectorSpec{.image = *image, .source = *source, .requirement = *requirement, .regions = document.internRegions(regions)};
         return true;
     }
     if (kind == "Keyboard" || kind == "NumericKeypad") {

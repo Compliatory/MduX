@@ -137,6 +137,10 @@ enum class SchemaError : std::uint8_t {
     PatientBannerTooSmall,        ///< a banner whose columns or status word do not lie inside it, in order
     PatientBannerCovered,         ///< a node shares a pixel with a banner and is not a ground painted before it
     PatientBannerMissing,         ///< a patient-data screen carries no `PatientBanner`
+    RegionListMalformed,          ///< a RegionSelector with no region, too many, or two with one ID (#549)
+    RegionTooSmall,               ///< a region too small to draw its outlines in
+    RegionOutsideImage,           ///< a region not wholly inside its image
+    RegionsOverlap,               ///< two regions share a pixel
     LockInconsistent,             ///< a ScreenLock whose mode, gesture, hold, words and trace do not agree (#548)
     LockTooSmall,                 ///< a ScreenLock too small for its symbol, words and gesture area
     LockCovered,                  ///< a node shares a pixel with a ScreenLock, or a screen has two
@@ -300,6 +304,14 @@ enum class SchemaError : std::uint8_t {
             return "a node shares a pixel with a patient banner";
         case SchemaError::PatientBannerMissing:
             return "a screen that shows patient data has no patient banner";
+        case SchemaError::RegionListMalformed:
+            return "a RegionSelector declares no region, too many, or two with one ID";
+        case SchemaError::RegionTooSmall:
+            return "a region is too small to draw its outlines in";
+        case SchemaError::RegionOutsideImage:
+            return "a region does not lie wholly inside its image";
+        case SchemaError::RegionsOverlap:
+            return "two regions of a RegionSelector share a pixel";
         case SchemaError::LockInconsistent:
             return "a ScreenLock's mode, gesture, hold, words and requirement do not agree";
         case SchemaError::LockTooSmall:
@@ -1303,6 +1315,80 @@ struct ImageSpec {
 
     [[nodiscard]] constexpr bool operator==(const ImageSpec&) const noexcept = default;
 };
+
+// RegionSelector (#549, ADR-084): a baked image with a closed list of named, traced hit regions below which the
+// selected region's name is written. Region coordinates are relative to the image's top-left corner and are never
+// mirrored: an anatomical side is a property of the picture, not of the reading direction (ADR-056).
+
+inline constexpr std::size_t  maxRegions          = 16;  ///< the most regions one selector may name
+inline constexpr std::int32_t regionMinimumExtent = 32;  ///< the least width and height of a region: its outlines fit
+inline constexpr std::int32_t regionCaptionHeight = 32;  ///< the band under the image the selected name is written in
+inline constexpr std::int32_t maxRegionCoordinate = 65535;
+
+/// One named hit region. `textKey` is the region's ID and the key of its name; the rectangle is half-open, in image
+/// pixels from the image's top-left corner.
+struct RegionHit {
+    std::string_view textKey{};
+    std::int32_t     x{0};
+    std::int32_t     y{0};
+    std::int32_t     width{0};
+    std::int32_t     height{0};
+    std::string_view requirement{};
+
+    [[nodiscard]] constexpr bool operator==(const RegionHit&) const noexcept = default;
+};
+
+struct RegionSelectorSpec {
+    std::string_view           image{};        ///< the baked image package's id, from `img("ID")`
+    std::string_view           source{};       ///< the host's selected region index
+    std::string_view           requirement{};  ///< the control's; each region carries its own beside it
+    std::span<const RegionHit> regions{};
+
+    [[nodiscard]] constexpr bool operator==(const RegionSelectorSpec& other) const noexcept {
+        return image == other.image && source == other.source && requirement == other.requirement && std::ranges::equal(regions, other.regions);
+    }
+};
+
+/// Whether `region` is a rectangle of an acceptable size at a non-negative position, small enough that no sum of
+/// its members overflows. Tested before anything is added to it.
+[[nodiscard]] constexpr bool regionBounded(const RegionHit& region) noexcept {
+    return region.x >= 0 && region.y >= 0 && region.x <= maxRegionCoordinate && region.y <= maxRegionCoordinate
+           && region.width >= regionMinimumExtent && region.height >= regionMinimumExtent && region.width <= maxRegionCoordinate
+           && region.height <= maxRegionCoordinate;
+}
+
+/// Whether two bounded regions share a pixel. Half-open: regions that touch along an edge do not.
+[[nodiscard]] constexpr bool regionsOverlap(const RegionHit& a, const RegionHit& b) noexcept {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+// The geometry of a selector inside its node: the image fills the node above the caption band, at one pixel a
+// pixel. One answer for the runtime, the compiler's touch targets and budget, and the verifier.
+
+[[nodiscard]] constexpr NodeRect regionImageArea(NodeRect bounds) noexcept {
+    return {.x = bounds.x, .y = bounds.y, .width = bounds.width, .height = bounds.height - regionCaptionHeight};
+}
+
+[[nodiscard]] constexpr NodeRect regionCaptionArea(NodeRect bounds) noexcept {
+    return {.x = bounds.x, .y = bounds.y + bounds.height - regionCaptionHeight, .width = bounds.width, .height = regionCaptionHeight};
+}
+
+/// Region `index` on the surface; empty past the end of the list.
+[[nodiscard]] constexpr NodeRect regionArea(const RegionSelectorSpec& spec, NodeRect bounds, std::size_t index) noexcept {
+    if (index >= spec.regions.size()) {
+        return {};
+    }
+    const RegionHit& region = spec.regions[index];
+    return {.x = bounds.x + region.x, .y = bounds.y + region.y, .width = region.width, .height = region.height};
+}
+
+// The selection mark, inside the region: a ring of the title colour edged with the ground's, then a block of the same
+// two colours at each corner. It starts clear of the band a keyboard focus or press halo covers (`regionHaloWidth`),
+// so a focused region still shows whether it is the selected one.
+
+inline constexpr std::int32_t regionHaloWidth   = 6;  ///< the ground band a focus or press mark is drawn over
+inline constexpr std::int32_t regionSelectInset = 7;  ///< where the selection ring starts
+inline constexpr std::int32_t regionCornerSide  = 6;  ///< a selection corner block's side
 
 struct VulkanViewportSpec {
     std::string_view streamSource{};
@@ -6231,7 +6317,8 @@ using NodePayload = std::variant<PanelSpec,
                                  DurationSpec,
                                  DeviceStatusSpec,
                                  PatientBannerSpec,
-                                 ScreenLockSpec>;
+                                 ScreenLockSpec,
+                                 RegionSelectorSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -6409,6 +6496,10 @@ inline constexpr std::size_t lockSymbolRects = 5;
     if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
         return paged->kind == PagedKind::Tabs ? paged->tabKeys.size() : 2U;
     }
+    // One per region (#549), in the order declared.
+    if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload)) {
+        return selector->regions.size();
+    }
     // One per row of the page shown, then the paging buttons, back then forward (#534).
     if (const auto* menu = std::get_if<MenuSpec>(&payload)) {
         return menu->rows + (menuPaged(*menu) ? 2U : 0U);
@@ -6423,8 +6514,17 @@ inline constexpr std::size_t lockSymbolRects = 5;
     return 1;
 }
 
+/// Whether a mark over a part of this node lies over that part and not over the node. More than one part, and a
+/// `RegionSelector` whatever its count: its one region is a part of the picture, never the band under it (#549).
+[[nodiscard]] constexpr bool marksParts(const NodePayload& payload) noexcept {
+    return controlParts(payload) > 1 || std::holds_alternative<RegionSelectorSpec>(payload);
+}
+
 /// The rectangle of part `part` of a node, which is the node itself where it has one part.
 [[nodiscard]] constexpr NodeRect controlPart(const NodePayload& payload, NodeRect bounds, std::size_t part) noexcept {
+    if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload)) {
+        return regionArea(*selector, bounds, part);
+    }
     if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
         return choiceCell(*choice, bounds, part);
     }
@@ -6685,6 +6785,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     if (std::holds_alternative<ScreenLockSpec>(node.payload)) {
         return "ScreenLock";
     }
+    if (std::holds_alternative<RegionSelectorSpec>(node.payload)) {
+        return "RegionSelector";
+    }
     if (std::holds_alternative<PatientBannerSpec>(node.payload)) {
         return "PatientBanner";
     }
@@ -6796,7 +6899,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 44, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 45, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -6826,6 +6929,9 @@ static_assert(std::variant_size_v<NodePayload> == 44, "an alternative was added 
     }
     if (const auto* spec = std::get_if<ScreenLockSpec>(&payload)) {
         return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<RegionSelectorSpec>(&payload)) {
+        return spec->requirement;  // each region's own is in `RegionHit::requirement`
     }
     if (const auto* spec = std::get_if<LimitSpec>(&payload)) {
         return spec->requirement;
@@ -7398,6 +7504,38 @@ template <typename Member>
             return mdux::core::err(SchemaError::NavigationInvalid);
         }
         return requireColor(spec->colorToken);
+    }
+    if (const auto* spec = std::get_if<RegionSelectorSpec>(&payload)) {
+        for (const std::string_view name : {spec->image, spec->source, spec->requirement}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        if (spec->regions.empty() || spec->regions.size() > maxRegions) {
+            return mdux::core::err(SchemaError::RegionListMalformed);
+        }
+        for (std::size_t index = 0; index < spec->regions.size(); ++index) {
+            const RegionHit& region = spec->regions[index];
+            if (const auto named = require(region.textKey); !named.has_value()) {
+                return named;
+            }
+            if (const auto named = require(region.requirement); !named.has_value()) {
+                return named;
+            }
+            if (!regionBounded(region)) {
+                return mdux::core::err(SchemaError::RegionTooSmall);
+            }
+            // Earlier members are bounded by now, so the overlap sums cannot overflow.
+            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                if (spec->regions[earlier].textKey == region.textKey) {
+                    return mdux::core::err(SchemaError::RegionListMalformed);
+                }
+                if (regionsOverlap(spec->regions[earlier], region)) {
+                    return mdux::core::err(SchemaError::RegionsOverlap);
+                }
+            }
+        }
+        return {};
     }
     if (const auto* spec = std::get_if<ButtonGroupSpec>(&payload)) {
         if (const auto named = require(spec->source); !named.has_value()) {
@@ -8146,7 +8284,7 @@ template <typename Member>
            || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
            || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
-           || std::holds_alternative<PatientBannerSpec>(payload)
+           || std::holds_alternative<PatientBannerSpec>(payload) || std::holds_alternative<RegionSelectorSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
            || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
@@ -8758,6 +8896,27 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         if (const auto* mark = std::get_if<MarkSpec>(&payload); mark != nullptr && mark->columns > 0 && mark->rows > 0
             && (mark->modulePixels == 0 || mark->modulePixels > markModulePixels(mark->kind, mark->columns, mark->rows, node.bounds))) {
             return err(SchemaError::MarkTooSmall);
+        }
+        // A selector's image is approved like an `Image`'s, fills the node above the caption band at one pixel a
+        // pixel, and holds every region whole (#549). Subtracted rather than added: the extents come from a file.
+        if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload); selector != nullptr) {
+            const auto approval = std::ranges::find_if(approvedImagePackages, [selector](const ImagePackageApproval& candidate) {
+                return candidate.packageId == selector->image;
+            });
+            if (approval == approvedImagePackages.end()) {
+                return err(SchemaError::MissingImagePackageApproval);
+            }
+            if (approval->width != static_cast<std::uint32_t>(node.bounds.width) || node.bounds.height <= regionCaptionHeight
+                || approval->height != static_cast<std::uint32_t>(node.bounds.height - regionCaptionHeight)) {
+                return err(SchemaError::ImageExtentMismatch);
+            }
+            const std::int64_t imageWidth  = node.bounds.width;
+            const std::int64_t imageHeight = node.bounds.height - regionCaptionHeight;
+            for (const RegionHit& region : selector->regions) {
+                if (region.width > imageWidth - region.x || region.height > imageHeight - region.y) {
+                    return err(SchemaError::RegionOutsideImage);
+                }
+            }
         }
         if (const auto* image = std::get_if<ImageSpec>(&payload); image != nullptr) {
             const auto approval = std::ranges::find_if(approvedImagePackages, [image](const ImagePackageApproval& candidate) {

@@ -1073,6 +1073,10 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
             }
             continue;
         }
+        // A `RegionSelector` writes the name of the selected region only: a frame per region, below.
+        if (std::holds_alternative<mdux::medui::RegionSelectorSpec>(node.payload)) {
+            continue;
+        }
         const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
         for (std::size_t index = 0;; ++index) {
             // Every word `choiceWord()` knows: a choice's, an `IconButton`'s, a `ButtonGroup`'s keys.
@@ -1242,6 +1246,25 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
             }
         }
     }
+    // A `RegionSelector` (#549): each region selected in turn, and its name read under the picture.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        const auto* selector = std::get_if<mdux::medui::RegionSelectorSpec>(&node.payload);
+        if (selector == nullptr) {
+            continue;
+        }
+        for (std::size_t region = 0; region < selector->regions.size(); ++region) {
+            if (const auto word = mv::choiceWord(node, region); word.has_value()) {
+                result.regionViews.push_back({.nodeId = node.id, .value = static_cast<std::uint32_t>(region)});
+                result.targets.push_back({.node  = *word,
+                                          .owner = node.id,
+                                          .id    = std::format("{}/{}", node.id, region),
+                                          .value = 0,
+                                          .frame = result.views.size() + result.tableViews.size() + result.noticeViews.size() + result.confirmViews.size()
+                                                   + result.quantityViews.size() + result.limitViews.size() + result.lockViews.size()
+                                                   + result.regionViews.size()});
+            }
+        }
+    }
     return result;
 }
 
@@ -1261,6 +1284,10 @@ std::vector<mdux::medui::ChoiceSlot> choiceSlots(const mdux::medui::ScreenPackag
                 continue;
             }
             slots.push_back({.nodeId = node.id, .value = choice->kind == mdux::medui::ChoiceKind::Switch ? value : 0U});
+        }
+        // The first region of a `RegionSelector` selected (#549); the others have frames of their own.
+        if (std::holds_alternative<mdux::medui::RegionSelectorSpec>(node.payload)) {
+            slots.push_back({.nodeId = node.id, .value = 0U});
         }
     }
     return slots;
@@ -2189,6 +2216,8 @@ constexpr std::int64_t durationCaseMs = 65'000;
         } else {
             values.choices.push_back({.nodeId = node->id, .value = *value});
         }
+    } else if (std::holds_alternative<mdux::medui::RegionSelectorSpec>(node->payload)) {
+        values.choices.push_back({.nodeId = node->id, .value = *value});
     } else if (const auto slot = rangeSlot(*node, *value); slot.has_value()) {
         values.ranges.push_back(*slot);
     } else if (const auto scalar = scalarSlot(*node, *value); scalar.has_value()) {
@@ -2272,7 +2301,7 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             mdux::medui::NodeRect area = node.bounds;
             if (shownPart.has_value()) {
                 area = *shownPart;
-            } else if (mdux::medui::controlParts(node.payload) > 1 && onePart) {
+            } else if (mdux::medui::marksParts(node.payload) && onePart) {
                 area = mdux::medui::controlPart(node, option);
             }
             cases.push_back(StateCase{.nodeId      = std::string{node.id},
@@ -2304,6 +2333,12 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         }
         for (std::uint32_t view = 0; view < selectionStateViews(node).size(); ++view) {
             values.emplace_back(view);
+        }
+        // Every region of a `RegionSelector` selected (#549), and each of them focused and pressed.
+        if (const auto* selector = std::get_if<mdux::medui::RegionSelectorSpec>(&node.payload); selector != nullptr) {
+            for (std::uint32_t region = 0; region < selector->regions.size(); ++region) {
+                values.emplace_back(region);
+            }
         }
         // Every state a confirmed action can be marked over (#540).
         for (std::uint32_t view = 0; view < confirmStateViews(screen, node).size(); ++view) {
@@ -2410,7 +2445,10 @@ struct BudgetStorage {
 }  // namespace
 
 std::vector<StateGolden>
-stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateTheme> themes, const mdux::medui::TextBinding& words) {
+stateGoldens(const mdux::medui::ScreenPackage& screen,
+             std::span<const StateTheme>       themes,
+             const mdux::medui::TextBinding&   words,
+             const mdux::medui::ImageBinding&  picture) {
     std::vector<StateGolden>     goldens;
     const std::vector<StateCase> cases = stateCases(screen);
     if (cases.empty()) {
@@ -2424,8 +2462,8 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
         if (!base.has_value() || !marked.has_value()) {
             return goldens;
         }
-        // No text, image or live binding, since a mark depends on none of them - except a range
-        // control's, whose value is drawn only with a font. Without them the golden is the same for
+        // No text or live binding, since a mark depends on none of them - except a range
+        // control's, and a `RegionSelector`'s, which is drawn over its picture and over nothing without it (#549), whose value is drawn only with a font. Without them the golden is the same for
         // every locale.
         for (const StateCase& item : cases) {
             const std::array<mdux::medui::StatusSlot, 1> shownSlot{
@@ -2446,8 +2484,10 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const TableData rows  = tableData(screen, {.last = values.lastPage});
             const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
             const auto      timed = mdux::medui::DurationBinding::create(screen, values.durations).value_or(mdux::medui::DurationBinding{});
+            // A selected region is drawn with its name, so its frame needs the words (#549).
             const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() && values.quantity.nodeId.empty()
                                 && limitSlots(screen).empty() && values.durations.empty()
+                                && !(held != nullptr && std::holds_alternative<mdux::medui::RegionSelectorSpec>(held->payload) && !values.choices.empty())
                                        ? mdux::medui::TextBinding{}
                                        : words;
             // A mark is a node's, and a locked lock without text is refused (ADR-083): these frames hold it open, where
@@ -2461,7 +2501,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto                      limited = mdux::medui::LimitBinding::create(screen, pairs).value_or(mdux::medui::LimitBinding{});
             base->reset();
             const bool unmarkedDrawn =
-                renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
+                renderShown(screen, *base, font, picture, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
                             {}, values.confirm, {}, entry, limited, values.limit.view, {}, {}, timed,
                             {}, opened)
                     .has_value();
@@ -2471,7 +2511,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             };
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
-            const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
+            const auto drawn = renderShown(screen, *marked, font, picture, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
                                            ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry, limited,
                                            values.limit.view, {}, {}, timed, {}, opened);
             if (!unmarkedDrawn || !drawn.has_value()) {
@@ -3210,6 +3250,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::IconSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::RegionSelectorSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::RangeSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::TableSpec>(node.payload)
@@ -3345,7 +3386,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     // A range's value and a confirmed action's face (#540) are drawn only with a font bound.
     const bool hasRange = std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
         return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)
-               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) || std::holds_alternative<mdux::medui::LimitSpec>(node.payload);
+               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) || std::holds_alternative<mdux::medui::LimitSpec>(node.payload)
+               || std::holds_alternative<mdux::medui::RegionSelectorSpec>(node.payload);
     });
     mdux::medui::TextBinding rangeFont;
     if (hasRange && !locales.empty()) {
@@ -3358,7 +3400,16 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         }
         rangeFont = *made;
     }
-    result.stateGoldens = stateGoldens(screen, stateThemes, rangeFont);
+    mdux::medui::ImageBinding stateImage;
+    if (imageAssets.has_value()) {
+        auto made = mdux::medui::ImageBinding::create(screen, imageAssets->image, std::as_bytes(std::span{imageAssets->imageJson}), imageAssets->pixels);
+        if (!made.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "cannot authenticate the image binding the state marks are drawn over");
+            return result;
+        }
+        stateImage = *made;
+    }
+    result.stateGoldens = stateGoldens(screen, stateThemes, rangeFont, stateImage);
 
     // Validate every artifact-derived expectation before creating a device or rendering a frame.
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
@@ -3810,6 +3861,25 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         if (!drawLockViews()) {
             report(result.diagnostics, packagePath, "VUI008", "screen runtime refused an unlock state");
             return result;
+        }
+        // Then one per region of each `RegionSelector`, selected (#549).
+        for (std::size_t index = 0; hasText && index < words.regionViews.size(); ++index) {
+            std::vector<mdux::medui::ChoiceSlot> selected = offSlots;
+            std::ranges::replace_if(selected, [&](const mdux::medui::ChoiceSlot& slot) { return slot.nodeId == words.regionViews[index].nodeId; },
+                                    words.regionViews[index]);
+            const auto bound = mdux::medui::ChoiceBinding::create(screen, selected);
+            if (!bound.has_value() || !drawArrangement(frameScreen, *bound, nullptr, nullptr, nullptr, nullptr).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008",
+                       "screen runtime refused a selected region of '" + std::string{words.regionViews[index].nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a selected region failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
         }
         std::vector<mv::FramebufferView> viewFrames;
         viewFrames.reserve(viewPixels.size());
@@ -5508,6 +5578,93 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                         failed(std::format("state {} shows through a data quality that is not Valid", state));
                     }
                 }
+            }
+        }
+
+        // Every region of every RegionSelector (#549, ADR-084), in this theme and locale. The picture is drawn as
+        // baked, never mirrored: outside the regions the frame holds the image's own pixels where the node stands.
+        // Selecting a region changes pixels inside that region and in the name under the picture, and nowhere else,
+        // so the mark cannot sit on another site; no two selections look alike.
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto* selector = std::get_if<mdux::medui::RegionSelectorSpec>(&node.payload);
+            if (selector == nullptr) {
+                continue;
+            }
+            const auto failed = [&](std::string_view what) {
+                report(result.diagnostics, packagePath, "VUI027", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+            };
+            const mdux::medui::CompiledNode* const placed = frameScreen.find(node.id);
+            const auto                             idle   = renderStates({}, {}, Shown{});
+            if (!idle.has_value()) {
+                return result;
+            }
+            if (placed == nullptr || !imageAssets.has_value() || idle->pixels.size() != unmarked.size()) {
+                failed("the screen runtime refused the picture with no selection");
+                continue;
+            }
+            const auto within = [](const mdux::medui::NodeRect& area, std::int64_t x, std::int64_t y) {
+                return x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height;
+            };
+            const mdux::medui::NodeRect picture = mdux::medui::regionImageArea(placed->bounds);
+            const mdux::medui::NodeRect caption = mdux::medui::regionCaptionArea(placed->bounds);
+            const std::size_t           width   = static_cast<std::size_t>(screen.surfaceWidth);
+            bool                        faithful = true;
+            for (std::int32_t y = 0; faithful && y < picture.height; ++y) {
+                for (std::int32_t x = 0; faithful && x < picture.width; ++x) {
+                    const std::int64_t atX = picture.x + x;
+                    const std::int64_t atY = picture.y + y;
+                    bool               outlined = false;
+                    for (std::size_t region = 0; region < selector->regions.size(); ++region) {
+                        outlined = outlined || within(mdux::medui::regionArea(*selector, placed->bounds, region), atX, atY);
+                    }
+                    const std::size_t source = (static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width) + static_cast<std::size_t>(x)) * 4U;
+                    const auto&       drawn  = idle->pixels[static_cast<std::size_t>(atY) * width + static_cast<std::size_t>(atX)];
+                    const auto        near   = [&](std::size_t channel, std::uint8_t value) {
+                        const int wanted = std::to_integer<int>(std::as_bytes(std::span{imageAssets->pixels})[source + channel]);
+                        return std::abs(wanted - static_cast<int>(value)) <= 1;
+                    };
+                    // The picture is opaque where this is compared; a transparent pixel shows the ground.
+                    const bool opaque = std::to_integer<int>(std::as_bytes(std::span{imageAssets->pixels})[source + 3U]) == 255;
+                    faithful          = outlined || !opaque || (near(0, drawn.r) && near(1, drawn.g) && near(2, drawn.b));
+                }
+            }
+            if (!faithful) {
+                failed("the picture is not drawn as baked where no region lies: it may be mirrored, moved or covered");
+            }
+            std::vector<std::vector<mdux::core::ColorRgba8>> selections;
+            for (std::uint32_t region = 0; region < selector->regions.size(); ++region) {
+                Shown values;
+                values.choices.push_back({.nodeId = node.id, .value = region});
+                const auto chosen = renderStates({}, {}, values);
+                if (!chosen.has_value()) {
+                    return result;
+                }
+                if (chosen->pixels.size() != unmarked.size()) {
+                    failed(std::format("the screen runtime refused region {} selected", region));
+                    continue;
+                }
+                const mdux::medui::NodeRect area = mdux::medui::regionArea(*selector, placed->bounds, region);
+                bool                        marked = false;
+                bool                        stray  = false;
+                for (std::size_t index = 0; index < chosen->pixels.size(); ++index) {
+                    if (chosen->pixels[index] == idle->pixels[index]) {
+                        continue;
+                    }
+                    const auto x = static_cast<std::int64_t>(index % width);
+                    const auto y = static_cast<std::int64_t>(index / width);
+                    marked       = marked || within(area, x, y);
+                    stray        = stray || (!within(area, x, y) && !within(caption, x, y));
+                }
+                if (!marked) {
+                    failed(std::format("region {} selected shows no mark in its own rectangle", region));
+                }
+                if (stray) {
+                    failed(std::format("region {} selected changed pixels outside its rectangle and its name", region));
+                }
+                if (std::ranges::contains(selections, chosen->pixels)) {
+                    failed(std::format("region {} selected looks like another region selected", region));
+                }
+                selections.push_back(chosen->pixels);
             }
         }
 

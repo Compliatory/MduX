@@ -82,6 +82,8 @@ enum class FieldDomain : std::uint8_t {
     Duration,
     /// Local extension (A2-DRAFT-C3): a non-empty list of `zone(LOW, HIGH, Theme.Colors.<Token>)`.
     ZoneList,
+    /// Local extension (A2-DRAFT-E13): a non-empty list of `region("ID", Xpx, Ypx, Wpx, Hpx, "REQUIREMENT")`.
+    RegionList,
     /// Local extension (A2-DRAFT-C3): a whole number of degrees, 0 or more.
     Degrees,
     /// Local extension (A2-DRAFT-C3): `Linear | Radial`.

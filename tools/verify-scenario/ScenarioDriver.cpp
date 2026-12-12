@@ -954,7 +954,8 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   },
                   [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states) { return counts(panelRecord(host), states); },
                   render->textBinding.text() != nullptr && render->textBinding.text()->numberFormat.has_value() ? *render->textBinding.text()->numberFormat
-                                                                                                                : mdux::text::NumberFormat{});
+                                                                                                                : mdux::text::NumberFormat{},
+                  render->imageBinding);
 
     if (leg.structuralFailure) {
         report(result.diagnostics, {}, "VSC008", leg.structuralMessage);

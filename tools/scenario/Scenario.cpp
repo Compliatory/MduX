@@ -394,6 +394,10 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             if (const json::Value* keys = spec->find("keys"); keys != nullptr && keys->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(keys->elements().size());
             }
+            // A `RegionSelector`'s parts and values are its regions, by index (#549).
+            if (const json::Value* regions = spec->find("regions"); regions != nullptr && regions->kind() == json::Value::Kind::Array) {
+                read.entries = static_cast<std::uint32_t>(regions->elements().size());
+            }
             // A `Wizard` has a step per title (#535).
             if (const json::Value* steps = spec->find("stepKeys"); steps != nullptr && steps->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(steps->elements().size());

@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 97> table{
+constexpr std::array<CodeInfo, 101> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -569,7 +569,31 @@ constexpr std::array<CodeInfo, 97> table{
          Severity::Error,
          "two words of a ScreenLock draw the same text in a bound locale",
          "give the label its own text, and keep the locked, cleaning and release words apart: the words say which mode this is and "
-         "when to let go. A local extension of this compiler (ADR-083), not part of the shared contract"}
+         "when to let go. A local extension of this compiler (ADR-083), not part of the shared contract"},
+     {Code::OverlappingRegions,
+         "MDUX-X067",
+         Severity::Error,
+         "two regions of a RegionSelector share a pixel",
+         "give each region its own half-open rectangle, so that a press names one region; neighbouring regions may share an edge. A "
+         "local extension of this compiler (ADR-084), not part of the shared contract"},
+     {Code::RegionOutsideImage,
+         "MDUX-X068",
+         Severity::Error,
+         "a region does not lie wholly inside its image",
+         "region coordinates are pixels from the image's top-left corner: move or shrink the region until it is inside the image. A "
+         "local extension of this compiler (ADR-084), not part of the shared contract"},
+     {Code::RegionLabelsNotDistinct,
+         "MDUX-X069",
+         Severity::Error,
+         "two regions of a RegionSelector draw the same name in a bound locale",
+         "name each region in full, its side included, in every locale: a left and a right site must not read alike. A local extension "
+         "of this compiler (ADR-084), not part of the shared contract"},
+     {Code::RegionTooSmall,
+         "MDUX-X070",
+         Severity::Error,
+         "a region is too small to draw its outlines in",
+         "make the region at least 32px by 32px; a touch profile may ask for more. A local extension of this compiler (ADR-084), not "
+         "part of the shared contract"}
      }
 };
 

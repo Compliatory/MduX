@@ -63,6 +63,28 @@ Screen GalleryMarks {
         }
     }
 
+    Label {
+        id: region-caption;
+        width: 240px;
+        height: 24px;
+        text: t("STR-GA-C-REGIONSELECTOR");
+        color: Theme.Colors.Title;
+    }
+
+    // Named hit regions over a picture (#549): the brand mark, its symbol and its wordmark.
+    RegionSelector {
+        id: mark-region;
+        width: 240px;
+        height: 104px;
+        image: img("brand-mark");
+        source: "gallery.region";
+        requirement: "SRS-GA-REGION";
+        regions: [
+            region("STR-GA-REGION-SYMBOL", 0px, 0px, 80px, 72px, "SRS-GA-REGION-SYMBOL"),
+            region("STR-GA-REGION-NAME", 80px, 0px, 160px, 72px, "SRS-GA-REGION-NAME")
+        ];
+    }
+
     // The identity strip (#547). The gallery binds a fictitious identity.
     PatientBanner {
         id: identity;

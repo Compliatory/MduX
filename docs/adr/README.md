@@ -86,6 +86,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-081](ADR-081-device-status.md) | Device status as a closed family | **Proposed** | 2026-12-11 |
 | [ADR-082](ADR-082-patient-identity-banner.md) | Patient identity banner | **Proposed** | 2026-12-11 |
 | [ADR-083](ADR-083-screen-lock-and-cleaning-mode.md) | Screen lock and cleaning mode | **Proposed** | 2026-12-11 |
+| [ADR-084](ADR-084-region-selector-over-a-baked-image.md) | RegionSelector, named hit regions over a baked image | **Proposed** | 2026-12-11 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |
@@ -125,7 +126,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-084**.
+2. Take the next free number from the index above — currently **ADR-085**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

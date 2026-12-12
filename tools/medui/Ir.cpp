@@ -76,6 +76,8 @@ void put(json::Value& object, std::string key, json::Value value) {
             return "List";
         case ast::ValueKind::Zone:
             return "Zone";
+        case ast::ValueKind::Region:
+            return "Region";
     }
     // Named rather than defaulted, so a value kind added to the AST is a warning here rather than
     // an unlabelled entry in a document a consumer is entitled to trust.
@@ -122,8 +124,9 @@ void put(json::Value& object, std::string key, json::Value value) {
             }
             return joined + "]";
         }
-        case ast::ValueKind::Zone: {
-            std::string joined = "zone(";
+        case ast::ValueKind::Zone:
+        case ast::ValueKind::Region: {
+            std::string joined = value.kind == ast::ValueKind::Zone ? "zone(" : "region(";
             for (std::size_t index = 0; index < value.list.size(); ++index) {
                 if (index > 0) {
                     joined += ", ";

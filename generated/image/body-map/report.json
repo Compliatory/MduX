@@ -1,0 +1,31 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/image/body-map/body-map.qoi",
+      "sha256": "c138cd5359c3c5ff89e3c4bb9642b787ee50f260bbdbb17373a333d65c859269"
+    }
+  ],
+  "options": {
+    "id": "body-map",
+    "pixelFormat": "rgba8-srgb-straight",
+    "sidecar": "pixels.rgba",
+    "source": "recipes/image/body-map/body-map.qoi"
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "f42ec4cc3f6904f984823a0b319b15c3f0ec448e3dfe62c65d35b7670f7861b4"
+    },
+    {
+      "path": "pixels.rgba",
+      "sha256": "27884589b9915bf42a56d4aeca53c836dc0d57a8462a29708a40514f90d64404"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/image/body-map.toml",
+    "sha256": "4b7c949fac7a75cbdc1f8bd6fb9c41d4d249fd281bd7c27109a7362907d07b7b"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-imagebake",
+  "toolVersion": "0.9.0"
+}

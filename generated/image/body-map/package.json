@@ -1,0 +1,13 @@
+{
+  "height": 256,
+  "id": "body-map",
+  "kind": "image",
+  "pixelFormat": "rgba8-srgb-straight",
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 327680,
+    "path": "pixels.rgba",
+    "sha256": "27884589b9915bf42a56d4aeca53c836dc0d57a8462a29708a40514f90d64404"
+  },
+  "width": 320
+}

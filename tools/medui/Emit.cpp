@@ -430,6 +430,20 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             out += renderChartTicks(chart->xTicks, arrayName("chartXTicks", index), package.nodes[index].id);
             out += renderChartTicks(chart->yTicks, arrayName("chartYTicks", index), package.nodes[index].id);
         }
+        if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The regions of node '{}', each with its own requirement.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr mdux::medui::RegionHit {}[] = {{\n", arrayName("regions", index));
+            for (const ms::RegionHit& region : selector->regions) {
+                out += std::format("    {{.textKey = {}, .x = {}, .y = {}, .width = {}, .height = {}, .requirement = {}}},\n",
+                                   quoted(region.textKey),
+                                   region.x,
+                                   region.y,
+                                   region.width,
+                                   region.height,
+                                   quoted(region.requirement));
+            }
+            out += "};\n\n";
+        }
         if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The keys of node '{}'.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("groupKeys", index));
@@ -926,6 +940,12 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "source", banner->source);
         appendSpan(out, first, "columns", arrayName("patientColumns", index));
         out += std::format(", .statusX = {}, .statusWidth = {}", banner->statusX, banner->statusWidth);
+    } else if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&node.payload)) {
+        out = "mdux::medui::RegionSelectorSpec{";
+        appendName(out, first, "image", selector->image);
+        appendName(out, first, "source", selector->source);
+        appendName(out, first, "requirement", selector->requirement);
+        appendSpan(out, first, "regions", arrayName("regions", index));
     } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {
         out = "mdux::medui::TextInputSpec{";
         appendName(out, first, "source", input->source);

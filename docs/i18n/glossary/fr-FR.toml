@@ -26,6 +26,7 @@ ids = [
     "strings:STR-CH-TITLE",
     "strings:STR-CP-MODE-*",
     "strings:STR-GA-HEADING",
+    "strings:STR-REGION-ABDOMEN",
     "strings:STR-GA-PAGE-PREVIOUS",
     "strings:STR-GA-PAGE-NEXT",
     "strings:STR-GA-PAGE-ACTIONS",

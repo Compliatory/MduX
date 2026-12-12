@@ -1,0 +1,39 @@
+// RegionSelector (#549, ADR-084): a picture with a closed set of named, traced hit regions. The picture is a front
+// view, so the patient's right is on the viewer's left; no layout direction moves a region or mirrors the picture.
+Screen RegionPanel {
+    layout: Vertical { spacing: 8px; padding: 16px; }
+    surface: 800px, 480px;
+
+    Label {
+        id: title;
+        width: 320px;
+        height: 32px;
+        text: t("STR-GA-SITE");
+        color: Theme.Colors.Title;
+    }
+
+    RegionSelector {
+        id: site;
+        width: 320px;
+        height: 288px;
+        image: img("body-map");
+        source: "ui.site";
+        requirement: "SRS-RP-SITE";
+        regions: [
+            region("STR-REGION-ARM-RIGHT", 64px, 64px, 40px, 152px, "SRS-RP-ARM-RIGHT"),
+            region("STR-REGION-ARM-LEFT", 216px, 64px, 40px, 152px, "SRS-RP-ARM-LEFT"),
+            region("STR-REGION-CHEST", 112px, 64px, 96px, 80px, "SRS-RP-CHEST"),
+            region("STR-REGION-ABDOMEN", 112px, 144px, 96px, 80px, "SRS-RP-ABDOMEN")
+        ];
+    }
+
+    Button {
+        id: apply;
+        width: 320px;
+        height: 64px;
+        label: t("STR-GA-APPLY");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.apply";
+        requirement: "SRS-RP-APPLY";
+    }
+}

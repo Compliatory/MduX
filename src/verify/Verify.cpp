@@ -663,6 +663,8 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
     const bool centred = owner == &node ? mdux::medui::centresWord(node.payload)
                                         : owner != nullptr
                                               && (std::holds_alternative<mdux::medui::ConfirmSpec>(owner->payload)
+                                                  // The selected region's name is centred under the picture (#549).
+                                                  || std::holds_alternative<mdux::medui::RegionSelectorSpec>(owner->payload)
                                                   || ((std::holds_alternative<mdux::medui::QuantitySpec>(owner->payload)
                                                        || std::holds_alternative<mdux::medui::LimitSpec>(owner->payload))
                                                       && answers()));

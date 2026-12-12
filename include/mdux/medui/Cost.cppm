@@ -30,7 +30,7 @@ export namespace mdux::medui {
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || (table != nullptr && tablePaged(*table))
            || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
            || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
-           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<LimitSpec>(payload);
+           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<LimitSpec>(payload) || std::holds_alternative<RegionSelectorSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -100,7 +100,12 @@ using mdux::draw::PrimitiveCost;
 /// The scrim follows the face's corners, so it is a fan only on a rounded face.
 [[nodiscard]] constexpr PrimitiveCost stateCost(const NodePayload& payload) noexcept {
     const PrimitiveCost mark = (faceLookOf(payload).radius > 0 ? mdux::draw::roundedRectCost : mdux::draw::quadCost) + mdux::draw::borderCost;
-    return times(mark, (hasInteraction(payload) ? 1U : 0U) + (hasQuality(payload) ? 1U : 0U));
+    PrimitiveCost cost = times(mark, (hasInteraction(payload) ? 1U : 0U) + (hasQuality(payload) ? 1U : 0U));
+    // A selector's focus and press marks are drawn over a ground band of their own (#549).
+    if (std::holds_alternative<RegionSelectorSpec>(payload)) {
+        cost = cost + mdux::draw::borderCost;
+    }
+    return cost;
 }
 
 /// The rows, buttons and frame of a selection control, closed and, for a `Dropdown`, open.
@@ -193,6 +198,11 @@ using mdux::draw::PrimitiveCost;
     if (const auto* tile = std::get_if<ParameterTileSpec>(&payload)) {
         // `parameterTileCost()`, and the value and both limits.
         return parameterTileCost() + quads(3 * tile->pattern.size());
+    }
+    if (const auto* selector = std::get_if<RegionSelectorSpec>(&payload)) {
+        // The image, the caption face, two rings per region, and on the selected one two more and four two-colour
+        // corner blocks. The name is in `glyphBound`.
+        return quads(2) + borders(2 * std::min(selector->regions.size(), maxRegions) + 2) + quads(2 * 4);
     }
     if (const auto* choice = std::get_if<ChoiceSpec>(&payload)) {
         const std::size_t options = std::min<std::size_t>(optionCount(*choice), maxChoiceOptions);

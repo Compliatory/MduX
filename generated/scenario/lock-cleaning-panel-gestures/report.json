@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/lock-cleaning-panel/package.json",
-      "sha256": "09b75c8839fd02213e07a34c5f09d79ef830f23c10d2efb8d01a0aa28a7886e4"
+      "sha256": "d279c51c78f7e8bed416855ca1ee3d6f4a2a8e55ad764fca90846c8d02c6ecbd"
     }
   ],
   "options": {
@@ -34,7 +34,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "d20c7e475411acde6033c1d248ee7ba4ae4dde6d105b240f0acc4ea68a417ec3"
+      "sha256": "cf949ca5b045aa1c1bfd4e5cdf103a6d949c59e12124ebd86bae4896edaa0c4a"
     }
   ],
   "recipe": {

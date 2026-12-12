@@ -47,7 +47,7 @@ _BOUND = {
     "viewports": ("VulkanViewport",),
     "clock": ("Clock",),
     "messages": ("Message",),
-    "choices": ("Checkbox", "Switch", "RadioGroup", "SegmentedControl", "ToggleButton", "Checklist"),
+    "choices": ("Checkbox", "Switch", "RadioGroup", "SegmentedControl", "ToggleButton", "Checklist", "RegionSelector"),
     "ranges": ("Slider", "Stepper", "RangeSlider"),
     "selections": ("Dropdown", "WheelPicker", "OptionList"),
     "scalars": ("ProgressBar", "Bar", "ArcGauge"),

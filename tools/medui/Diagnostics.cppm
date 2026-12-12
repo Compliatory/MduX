@@ -179,6 +179,10 @@ enum class Code : std::uint8_t {
     ScreenLockMisplaced,             ///< MDUX-X064 (#548)
     UnlockWithoutKeyboardPath,       ///< MDUX-X065 (#548)
     LockWordsNotDistinct,            ///< MDUX-X066 (#548)
+    OverlappingRegions,              ///< MDUX-X067 (#549)
+    RegionOutsideImage,              ///< MDUX-X068 (#549)
+    RegionLabelsNotDistinct,         ///< MDUX-X069 (#549)
+    RegionTooSmall,                  ///< MDUX-X070 (#549)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

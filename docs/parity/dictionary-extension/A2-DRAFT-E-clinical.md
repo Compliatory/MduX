@@ -365,6 +365,12 @@ diagnostics: **region-outside-image** and **overlapping-regions** (half-open rec
 **duplicate-list-member** for a repeated region ID. INTERACTION: a press resolves to exactly one
 region, its ID and its requirement; a press outside every region resolves to nothing.
 
+Local extension implemented by #549 ([ADR-084](../../adr/ADR-084-region-selector-over-a-baked-image.md)). It also
+requires what this draft did not name and the shared contract would need: a `requirement` on the component itself; a
+region's ID is the text key of its name; a band under the picture for the selected region's name; a minimum region
+size; names that differ in every locale; and neither the picture nor a region mirrored right-to-left. It has had no
+clinical review.
+
 ---
 
 ## A2-DRAFT-E14 — Role-gated controls (R10, rule)

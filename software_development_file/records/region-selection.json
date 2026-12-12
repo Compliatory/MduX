@@ -3,8 +3,9 @@
   "pattern": "region-selection",
   "title": "An anatomical image offers disjoint, individually traced regions",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-084-region-selector-over-a-baked-image.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -16,28 +17,90 @@
   "requirements": [
     {
       "id": "REQ-IP-REGION-01",
-      "title": "A press shall resolve to exactly one region and its requirement, and overlapping or out-of-image regions shall be refused.",
+      "title": "A press shall resolve to exactly one region and its requirement, or to nothing, and overlapping or out-of-image regions shall be refused.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: cases of A2-DRAFT-E13."
+      "verification_intent": "Press cases, compile and package refusals, replayed scenarios."
+    },
+    {
+      "id": "REQ-IP-REGION-02",
+      "title": "No layout direction shall mirror the picture or move a region within it.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Press cases in both directions, the screen verifier on the right-to-left frame."
+    },
+    {
+      "id": "REQ-IP-REGION-03",
+      "title": "The selected region shall be shown by shape and by its name, and no two regions of a selector shall draw the same name.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "The screen verifier with each region selected; compile refusal."
+    },
+    {
+      "id": "REQ-IP-REGION-04",
+      "title": "A region shall not be selected by pointer or key while the approved picture is not shown.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Press and keyboard cases with no image or another image bound."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-IP-REGION-01",
-      "description": "The wrong anatomical region or side is selected. Open: no design checks a region's physical size or its side labelling.",
+      "description": "A press selects a region other than the one touched.",
       "controlled_by": [
-        "REQ-IP-REGION-01"
+        "REQ-IP-REGION-01",
+        "REQ-IP-REGION-04"
+      ]
+    },
+    {
+      "id": "HAZ-IP-REGION-02",
+      "description": "The left and right sides are swapped or taken for one another.",
+      "controlled_by": [
+        "REQ-IP-REGION-02",
+        "REQ-IP-REGION-03"
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-REGION-03",
+      "description": "A rectangle or a name does not match the anatomy, or a side is named from the viewer's point of view. No software check can tell; it needs authoring and clinical review."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-REGION-01",
       "requirement_id": "REQ-IP-REGION-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/RegionTests.cpp",
+        "generated/scenario/region-panel-gestures/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-REGION-02",
+      "requirement_id": "REQ-IP-REGION-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RegionTests.cpp",
+        "generated/screen/region-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-REGION-03",
+      "requirement_id": "REQ-IP-REGION-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RegionTests.cpp",
+        "generated/screen/region-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-REGION-04",
+      "requirement_id": "REQ-IP-REGION-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/RegionTests.cpp"
       ],
       "passed": false
     }

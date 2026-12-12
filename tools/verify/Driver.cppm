@@ -222,6 +222,9 @@ struct TextTargets {
     /// The unlock states of a `ScreenLock` that write another word than the rest frame (#548). Their frames follow
     /// `limitViews`'.
     std::vector<mdux::medui::LockView> lockViews;
+    /// Each region of each `RegionSelector` selected (#549), for the name written under the picture. Their frames
+    /// follow `lockViews`'.
+    std::vector<mdux::medui::ChoiceSlot> regionViews;
 };
 
 /**
@@ -452,10 +455,11 @@ struct StateTheme {
 /// The golden of every case in every theme, in theme order then case order. Device-free.
 ///
 /// `words` is one authenticated locale, used for a range control only: without a font it draws neither
-/// number nor thumb. A golden holds the mark's vertices, so which locale it is does not change it.
+/// number nor thumb. `picture` is the baked image a `RegionSelector` is drawn over, which it needs for any mark (#549). A golden holds the mark's vertices, so which locale it is does not change it.
 [[nodiscard]] std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen,
                                                     std::span<const StateTheme>       themes,
-                                                    const mdux::medui::TextBinding&   words = {});
+                                                    const mdux::medui::TextBinding&   words   = {},
+                                                    const mdux::medui::ImageBinding&  picture = {});
 
 struct RunResult {
     RunState                                  state{RunState::CouldNotRun};

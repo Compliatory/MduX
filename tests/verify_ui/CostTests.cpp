@@ -125,6 +125,8 @@ struct Fullest {
             // A tick records more than an empty box, so every item is ticked (#535).
             static constexpr std::array<std::optional<bool>, ms::maxChoiceOptions> ticked{true, true, true, true, true, true, true, true};
             choices.push_back({.nodeId = node.id, .checked = std::span{ticked}.first(choice->keys.size())});
+        } else if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&node.payload)) {
+            choices.push_back({node.id, static_cast<std::uint32_t>(state % selector->regions.size())});
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
             choices.push_back({node.id, static_cast<std::uint32_t>(state % ms::valueCount(*choice))});
         } else if (const auto* range = std::get_if<ms::RangeSpec>(&node.payload)) {
@@ -269,6 +271,7 @@ struct Drawn {
     }
     const Fullest full{node, locale == nullptr ? nullptr : &locale->text, state};
 
+
     std::vector<ms::StateSlot> states;
     if ((interaction != 0 && ms::hasInteraction(node.payload)) || (quality != 0 && ms::hasQuality(node.payload))) {
         states.push_back({.nodeId      = node.id,
@@ -288,6 +291,15 @@ struct Drawn {
     const auto statuses   = bound(ms::StatusBinding::create(only, full.statuses));
     const auto fields     = bound(ms::TextInputBinding::create(only, full.fields));
     const auto marked     = bound(ms::StateBinding::create(only, states));
+    // A `RegionSelector` is drawn only over its picture (#549), so that is bound.
+    std::optional<va::ImageAssets> picture;
+    ms::ImageBinding               image;
+    if (std::holds_alternative<ms::RegionSelectorSpec>(node.payload)) {
+        std::vector<mdux::tools::cli::Diagnostic> diagnostics;
+        picture = va::loadImage(screen.approvedImagePackages.front(), std::filesystem::path{MDUX_REPO_ROOT} / "generated", diagnostics);
+        Assertions::require(picture.has_value(), "the picture of '{}' loads", node.id);
+        image = bound(ms::ImageBinding::create(only, picture->image, std::as_bytes(std::span{picture->imageJson}), picture->pixels));
+    }
     const auto choices    = bound(ms::ChoiceBinding::create(only, full.choices));
     const auto ranges     = bound(ms::RangeBinding::create(only, full.ranges));
     const auto selections = bound(ms::SelectionBinding::create(only, full.selections));
@@ -336,7 +348,7 @@ struct Drawn {
     std::vector<mdux::draw::DrawCommand> commands(only.budget.maxCommands);
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
-    const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
+    const auto frame = ms::render(only, *list, text, image, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
                                   charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations, patients, {}, unlocking);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};

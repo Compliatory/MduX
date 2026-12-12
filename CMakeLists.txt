@@ -635,6 +635,20 @@ mdux_bake_artifact(
         pixels.rgba
 )
 
+# The picture of the RegionSelector demonstration screen (#549).
+mdux_bake_artifact(
+    KIND image
+    ID body-map
+    TOOL mdux-imagebake
+    RECIPE recipes/image/body-map.toml
+    SOURCES
+        recipes/image/body-map/body-map.qoi
+    OUTPUTS
+        package.json
+        report.json
+        pixels.rgba
+)
+
 # The baked themes (#398, A4): the colour every `Theme.Colors.<Token>` resolves to, one package per
 # appearance. They come before the screens because a screen approves each theme by id and canonical
 # digest, in the order its recipe lists them - that order is the run-time selector's closed set.
@@ -2549,6 +2563,8 @@ mdux_compile_screen(
     RECIPE recipes/screen/gallery-marks.toml
     THEMES light dark high-contrast
     SOURCES
+        generated/image/brand-mark/package.json
+        generated/image/brand-mark/pixels.rgba
         generated/font/dejavu-gallery/package.json
         generated/font/dejavu-gallery/atlas.bin
         generated/text/gallery-en-us/package.json
@@ -2908,6 +2924,29 @@ mdux_compile_screen(
     RECIPE recipes/screen/lock-panel.toml
     THEMES light dark high-contrast
     SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+# The RegionSelector over a demonstration body map (#549, ADR-084).
+mdux_compile_screen(
+    ID region-panel
+    RECIPE recipes/screen/region-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/image/body-map/package.json
+        generated/image/body-map/pixels.rgba
         generated/font/dejavu-gallery/package.json
         generated/font/dejavu-gallery/atlas.bin
         generated/text/gallery-en-us/package.json
@@ -3892,6 +3931,43 @@ mdux_bake_artifact(
         report.json
         scenario-verification.json
 )
+
+mdux_bake_artifact(
+    KIND scenario
+    ID region-panel-gestures
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/region-panel-gestures.toml
+    SOURCES
+        recipes/scenario/region-panel-gestures/gestures.scenario
+        generated/screen/region-panel/package.json
+        generated/image/body-map/package.json
+        generated/image/body-map/pixels.rgba
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.region-panel-gestures"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/region-panel-gestures"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.region-panel-gestures" PROPERTIES LABELS "verify")
 
 mdux_bake_artifact(
     KIND scenario

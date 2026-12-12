@@ -373,6 +373,38 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // A region is told from another by the name written for it (#549): a left and a right site that read alike
+        // would let a selection be confirmed on the wrong side.
+        if (const auto* selector = std::get_if<ms::RegionSelectorSpec>(&node.payload); selector != nullptr) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                drawn.reserve(selector->regions.size());
+                for (const ms::RegionHit& region : selector->regions) {
+                    drawn.push_back(drawnAs(font, locale, region.textKey));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::RegionLabelsNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': regions '{}' and '{}' draw the same name in locale '{}'",
+                                                                   node.id,
+                                                                   selector->regions[earlier].textKey,
+                                                                   selector->regions[later].textKey,
+                                                                   std::string_view{locale.package->locale})));
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
         if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload); device != nullptr) {
             // The word has to tell every state apart on its own, in every locale, as the symbol does (ADR-081).
             const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {

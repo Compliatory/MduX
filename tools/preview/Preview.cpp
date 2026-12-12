@@ -213,7 +213,8 @@ V requirements(const ms::ScreenPackage& screen) {
         else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload))
             key = viewport->streamSource;
         else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "DeviceStatus" && kind != "PatientBanner" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
-                 && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
+                 && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RegionSelectorSpec>(n.payload)
+                 && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
                  && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
                  && !std::holds_alternative<ms::PagedSpec>(n.payload) && !std::holds_alternative<ms::MenuSpec>(n.payload)
@@ -440,6 +441,15 @@ struct Fixtures {
                 auto value = v.asUInt();
                 if (!value || *value > std::numeric_limits<std::uint32_t>::max())
                     fail("invalid choice value");
+                choices.push_back({n.id, static_cast<std::uint32_t>(*value)});
+            } else if (std::holds_alternative<ms::RegionSelectorSpec>(n.payload)) {
+                // The index of the selected region, or `null` for no selection (#549).
+                const auto& v = lookup("choices", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                auto value = v.asUInt();
+                if (!value || *value > std::numeric_limits<std::uint32_t>::max())
+                    fail("invalid region index");
                 choices.push_back({n.id, static_cast<std::uint32_t>(*value)});
             } else if (const auto* range = std::get_if<ms::RangeSpec>(&n.payload)) {
                 // Fixed-point integers in the control's own units; `upper` is a RangeSlider's high limit.

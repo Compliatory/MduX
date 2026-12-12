@@ -292,6 +292,8 @@ public:
     [[nodiscard]] std::span<const mdux::medui::DeviceStatusSymbol> internDeviceSymbols(std::span<const mdux::medui::DeviceStatusSymbol> symbols);
     /// Interns a `PatientBanner`'s columns; their charset ranges are interned by the caller.
     [[nodiscard]] std::span<const mdux::medui::PatientColumn> internPatientColumns(std::span<const mdux::medui::PatientColumn> columns);
+    /// Interns a `RegionSelector`'s regions; their names are interned by the caller.
+    [[nodiscard]] std::span<const mdux::medui::RegionHit> internRegions(std::span<const mdux::medui::RegionHit> regions);
     [[nodiscard]] std::span<const mdux::medui::ScaleZone> internZones(std::span<const mdux::medui::ScaleZone> zones);
     [[nodiscard]] std::span<const mdux::medui::ScaleTick> internTicks(std::span<const mdux::medui::ScaleTick> ticks);
     [[nodiscard]] std::span<const mdux::medui::ChartTick> internChartTicks(std::span<const mdux::medui::ChartTick> ticks);
@@ -328,6 +330,7 @@ private:
     std::string_view                                  initialFocus_;
     bool                                              requiresStatedQuality_{false};
     std::deque<std::vector<mdux::medui::PatientColumn>> storedPatientColumns_;
+    std::deque<std::vector<mdux::medui::RegionHit>>     storedRegions_;
     bool                                              showsPatientData_{false};
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};

@@ -2512,6 +2512,73 @@
           "required": true
         },
         {
+          "domain": "ImageRef",
+          "name": "image",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "RegionList",
+          "name": "regions",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "RegionSelector",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the selected region gains a ring and corner blocks, not a tint alone (ADR-084); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X069: no two region names draw the same text in any approved locale (ADR-084)",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
           "domain": "TextKeyList",
           "name": "options",
           "required": true
@@ -5475,6 +5542,34 @@
       "fixHint": "give the label its own text, and keep the locked, cleaning and release words apart: the words say which mode this is and when to let go. A local extension of this compiler (ADR-083), not part of the shared contract",
       "severity": "error",
       "summary": "two words of a ScreenLock draw the same text in a bound locale"
+    },
+    {
+      "code": "MDUX-X067",
+      "contract": "local-extension",
+      "fixHint": "give each region its own half-open rectangle, so that a press names one region; neighbouring regions may share an edge. A local extension of this compiler (ADR-084), not part of the shared contract",
+      "severity": "error",
+      "summary": "two regions of a RegionSelector share a pixel"
+    },
+    {
+      "code": "MDUX-X068",
+      "contract": "local-extension",
+      "fixHint": "region coordinates are pixels from the image's top-left corner: move or shrink the region until it is inside the image. A local extension of this compiler (ADR-084), not part of the shared contract",
+      "severity": "error",
+      "summary": "a region does not lie wholly inside its image"
+    },
+    {
+      "code": "MDUX-X069",
+      "contract": "local-extension",
+      "fixHint": "name each region in full, its side included, in every locale: a left and a right site must not read alike. A local extension of this compiler (ADR-084), not part of the shared contract",
+      "severity": "error",
+      "summary": "two regions of a RegionSelector draw the same name in a bound locale"
+    },
+    {
+      "code": "MDUX-X070",
+      "contract": "local-extension",
+      "fixHint": "make the region at least 32px by 32px; a touch profile may ask for more. A local extension of this compiler (ADR-084), not part of the shared contract",
+      "severity": "error",
+      "summary": "a region is too small to draw its outlines in"
     }
   ],
   "fieldDomains": [
@@ -5601,6 +5696,10 @@
     {
       "form": "a non-empty list of zone(LOW, HIGH, Theme.Colors.<Token>), disjoint half-open intervals",
       "name": "ZoneList"
+    },
+    {
+      "form": "a non-empty list of at most 16 region(\"ID\", Xpx, Ypx, Wpx, Hpx, \"REQUIREMENT\"): distinct IDs, rectangles in pixels of the image, at least 32px each way, inside it and sharing no pixel",
+      "name": "RegionList"
     },
     {
       "form": "a whole number of degrees, clockwise from the positive x axis",
