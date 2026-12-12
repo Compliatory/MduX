@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/grouping-panel-tabs/tabs.scenario",
+      "sha256": "b38c7abd105e1d6cf78129b202ea97c7efd7e1a45373a87eeb30cad8c417ef5d"
+    },
+    {
+      "path": "generated/screen/grouping-panel/package.json",
+      "sha256": "0df3a7d684e4d1f5be8ac4fdf90b69bb9bc43751aa5a38943e391f544df76057"
+    }
+  ],
+  "options": {
+    "id": "grouping-panel-tabs",
+    "screen": "grouping-panel",
+    "source": "recipes/scenario/grouping-panel-tabs/tabs.scenario",
+    "verification": {
+      "captures": [
+        "service",
+        "about"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "e584fe6abcab7c51405b0a802904b40be05be14d93bfa39466f5954103048800"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "2c1b01bae681547bc0ec87b27a1f6f45d2a92498eed0133ddcbc1650d1725d52"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/grouping-panel-tabs.toml",
+    "sha256": "6c04d426f09e1cdcebed578db0e4014f1285524ae1640d80f32e1374fc80f971"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

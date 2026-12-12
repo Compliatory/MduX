@@ -194,6 +194,12 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X036` | [A2-DRAFT-F13](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F13 #558 |
 | `MDUX-X037` | [A2-DRAFT-A9](dictionary-extension/A2-DRAFT-A9-motion.md) | not filed | A9 #531 |
 | `MDUX-X038` | [A2-DRAFT-H2](dictionary-extension/A2-DRAFT-H2-draw-budget.md) | not filed | H2 #561 |
+| `Card` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
+| `Tabs` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
+| `Pager` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
+| `MDUX-X039` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
+| `MDUX-X040` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
+| `MDUX-X041` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

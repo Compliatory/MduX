@@ -9,17 +9,17 @@
     {
       "locale": "fr-FR",
       "packageId": "range-panel-fr-fr",
-      "packageSha256": "ddf601ced204aed83d5e97ac4b9ed35d1509779d50113bdbcb2006ffaed7788b"
+      "packageSha256": "cb70922741ea5cdf1c80b39c36675d464521bd4ff981e2b755833a03b9484c47"
     },
     {
       "locale": "ru-RU",
       "packageId": "range-panel-ru-ru",
-      "packageSha256": "d494119d3d23f1820c6b261026e7c2ff2e4a158c8b301e3e6809f4a3d9aea045"
+      "packageSha256": "2d5c6d4cf45c63a975604def6db92e6c9a571f2cc68e4fc1f1ba1954a8be9694"
     },
     {
       "locale": "vi-VN",
       "packageId": "range-panel-vi-vn",
-      "packageSha256": "81b25d35d9d4c98e791418a37a45a606b46ddcec6eb9c505cd88a49f6c55f34a"
+      "packageSha256": "6fc73f466d8a659c8ea0a792e56a0652158bb6c580e6297f8ae2086112e63e2c"
     }
   ],
   "approvedThemes": [

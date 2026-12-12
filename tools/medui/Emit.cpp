@@ -409,6 +409,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* paged = std::get_if<ms::PagedSpec>(&package.nodes[index].payload); paged != nullptr && paged->kind == ms::PagedKind::Tabs) {
+            out += std::format("/// The tab words of node '{}'.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("tabKeys", index));
+            for (std::size_t key = 0; key < paged->tabKeys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(paged->tabKeys[key]));
+            }
+            out += "};\n\n";
+        }
         if (const auto* alarm = std::get_if<ms::AlarmSpec>(&package.nodes[index].payload)) {
             out += std::format("/// The messages node '{}' selects among.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("alarmMessages", index));
@@ -609,6 +617,23 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendSpan(out, first, "rects", arrayName("iconRects", index));
         appendRepeat(out, first, iconButton->repeat);
         appendNavigation(out, first, iconButton->navigation);
+    } else if (const auto* card = std::get_if<ms::CardSpec>(&node.payload)) {
+        out = "mdux::medui::CardSpec{";
+        appendName(out, first, "titleKey", card->titleKey);
+        appendName(out, first, "colorToken", card->colorToken);
+        out += std::format("{}.stroke = {}", first ? "" : ", ", unsigned{card->stroke});
+        first = false;
+    } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload)) {
+        out = "mdux::medui::PagedSpec{";
+        appendMember(out, first, "kind", "PagedKind", paged->kind);
+        if (paged->kind == ms::PagedKind::Tabs) {
+            appendSpan(out, first, "tabKeys", arrayName("tabKeys", index));
+        } else {
+            out += std::format("{}.pages = {}", first ? "" : ", ", unsigned{paged->pages});
+            first = false;
+        }
+        appendName(out, first, "source", paged->source);
+        appendName(out, first, "requirement", paged->requirement);
     } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&node.payload)) {
         out = "mdux::medui::DialogSpec{";
         appendMember(out, first, "kind", "DialogKind", dialog->kind);
@@ -977,19 +1002,27 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         }
         out += std::format("inline constexpr mdux::medui::FocusNeighbours {}[] = {{\n", name);
         for (const ms::FocusNeighbours& stop : stops) {
-            out += std::format("    {{.nodeId = {}, .part = {}, .towards = {{{}, {}, {}, {}}}}},\n",
+            const std::string view = stop.view == 0 ? std::string{} : std::format(", .view = {}", unsigned{stop.view});
+            out += std::format("    {{.nodeId = {}, .part = {}, .towards = {{{}, {}, {}, {}}}{}}},\n",
                                quoted(stop.nodeId),
                                unsigned{stop.part},
                                stop.towards[0],
                                stop.towards[1],
                                stop.towards[2],
-                               stop.towards[3]);
+                               stop.towards[3],
+                               view);
         }
         out += "};\n\n";
     };
     table("neighbours", package.neighbours);
     table("mirroredNeighbours", package.mirroredNeighbours);
     return out;
+}
+
+/// A node of a tab or page names its holder (#532); every other node says nothing.
+[[nodiscard]] std::string pageMember(const ms::CompiledNode& node) {
+    return node.page.owner == 0 ? std::string{}
+                                : std::format(",\n     .page = {{.owner = {}, .child = {}}}", unsigned{node.page.owner}, unsigned{node.page.child});
 }
 
 /// The right-to-left arrangement (ADR-056): the same nodes with their reflected slots. Only a chart's
@@ -1031,7 +1064,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                              node.bounds.width,
                              node.bounds.height);
         const std::string glyphs = node.glyphBound == 0 ? std::string{} : std::format(",\n     .glyphBound = {}", node.glyphBound);
-        nodes += std::format("     .payload = {},\n     .mirrored = {}{}}},\n", payload, node.mirrored ? "true" : "false", glyphs);
+        const std::string page   = pageMember(node);
+        nodes += std::format("     .payload = {},\n     .mirrored = {}{}}},\n", payload, node.mirrored ? "true" : "false", glyphs + page);
     }
     return out + nodes + "};\n\n";
 }
@@ -1072,7 +1106,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                            node.bounds.width,
                            node.bounds.height);
         const std::string glyphs     = node.glyphBound == 0 ? std::string{} : std::format(",\n     .glyphBound = {}", node.glyphBound);
-        out                         += std::format("     .payload = {}{}}},\n", renderPayload(node, index), glyphs);
+        const std::string page       = pageMember(node);
+        out                         += std::format("     .payload = {}{}}},\n", renderPayload(node, index), glyphs + page);
     }
     out += "};\n\n";
 

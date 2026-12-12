@@ -65,4 +65,63 @@ Screen GalleryTables {
             color: Theme.Colors.TopbarBackground;
         }
     }
+
+    Label {
+        id: pager-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-PAGER");
+        color: Theme.Colors.Title;
+    }
+
+    Pager {
+        id: pager-demo;
+        width: 600px;
+        height: 176px;
+        pages: 3;
+        source: "gallery.step";
+        requirement: "SRS-GA-REVIEW";
+
+        Column {
+            id: step-one;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: step-one-text;
+                width: 464px;
+                height: 24px;
+                text: t("STR-GA-FIRST-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: step-two;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: step-two-text;
+                width: 464px;
+                height: 24px;
+                text: t("STR-GA-SECOND-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: step-three;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: step-three-text;
+                width: 464px;
+                height: 24px;
+                text: t("STR-GA-THIRD-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+    }
 }

@@ -209,7 +209,7 @@ diagnostic declarations, respectively; none establishes pixel equivalence. See t
 All nodes have an ID, kind and resolved rectangle. This table lists the payload correspondence;
 `requirement` means a source traceability identifier, not a clinical requirement inferred here.
 Names are normalized concepts, not new wire keys. The dictionary has eleven pinned authored kinds plus three local extensions (`Column`, `Grid`, `Overlay`);
-Panel is an additional synthesized Row-background node, not authored component syntax.
+Panel is an additional synthesized Row-background node, not authored component syntax; the authored framed container is `Card`, a local extension (#532, ADR-070).
 
 | Kind | Logical payload | Observed runtime/presentation difference |
 |---|---|---|

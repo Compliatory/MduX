@@ -1,0 +1,21 @@
+# The words of the `pager-panel` screen (#532) in ru-RU.
+#
+# The words name no real clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "pager-panel-ru-ru"
+atlas   = "dejavu-ui"
+locale  = "ru-RU"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-PG-FIRST", "STR-PG-PREPARE", "STR-PG-MIDDLE", "STR-PG-MIDDLE-TEXT", "STR-PG-LAST", "STR-PG-HALT"]
+values = ["Шаг первый: подготовка", "Готовить", "Шаг второй", "Проверьте соединения", "Шаг третий: конец", "Стоп"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"

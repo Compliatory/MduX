@@ -72,6 +72,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-067](ADR-067-translation-exchange-approval-and-pseudo-locale.md) | Translation exchange, approval records, a pseudo-locale gate and a review catalogue | **Accepted** | 2026-12-10 |
 | [ADR-068](ADR-068-declared-worst-case-draw-cost.md) | Declared worst-case draw cost, shared by compiler and runtime | **Proposed** | 2026-12-10 |
 | [ADR-069](ADR-069-ci-tiers.md) | A pull-request tier and a complete run at milestones | **Proposed** | 2026-12-10 |
+| [ADR-070](ADR-070-grouping-containers.md) | Grouping containers: Card, Tabs and Pager | **Proposed** | 2026-12-11 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |

@@ -66,11 +66,16 @@ struct Grounds {
     const ms::NodeRect target = screen.nodes[index].bounds;
     for (std::size_t earlier = 0; earlier < index; ++earlier) {
         const ms::CompiledNode& node = screen.nodes[earlier];
-        if (!overlaps(node.bounds, target)) {
+        // Another page of the same Tabs or Pager is never on screen with this node (#532).
+        if (!overlaps(node.bounds, target) || !ms::shownTogether(node, screen.nodes[index])) {
             continue;
         }
         // A `Dialog` paints nothing in the body its children are laid out in (#533).
         if (std::holds_alternative<ms::DialogSpec>(node.payload) && covers(ms::dialogBody(node.bounds), target)) {
+            continue;
+        }
+        // Nor do `Tabs` and `Pager` where their pages are laid out (#532).
+        if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload); paged != nullptr && covers(ms::pagedBody(paged->kind, node.bounds), target)) {
             continue;
         }
         std::string_view token = ms::backingTokenOf(node);
@@ -108,7 +113,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 39> components{
+    constexpr std::array<std::string_view, 41> components{
+        "Card", "Tabs",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
@@ -251,6 +257,13 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 // An alarm's priority word and message are in the ground's ink; its mark is told apart by its bars,
                 // which are drawn in an ink paired with whatever they lie on (#537).
                 overGround(ms::faceBorderToken, false);
+            } else if (const auto* card = std::get_if<ms::CardSpec>(&node.payload); card != nullptr && !card->titleKey.empty()) {
+                // The title is in the ink paired with the card's ground (#532).
+                face(card->colorToken);
+            } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload); paged != nullptr && paged->kind == ms::PagedKind::Tabs) {
+                // Each word is on a face: the ground's own colour, or the ink's for the shown tab.
+                face(ms::unshownTabToken);
+                face(ms::faceBorderToken);
             } else if (std::holds_alternative<ms::DialogSpec>(node.payload)) {
                 // The title and a `MessageBox`'s text are on the ground; the answers are faces of the same ink.
                 overGround(ms::faceBorderToken, false);

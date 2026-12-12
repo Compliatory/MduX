@@ -15,49 +15,49 @@
       "byteLength": 42,
       "byteOffset": 0,
       "id": "STR-ALARM-HIGH",
-      "sha256": "97fce58ed16efc7ce7ee7589e985186ec9b2c69c3698607bcd060af354bdccf1"
+      "sha256": "aebeeed15f882e300e1f56b5b4893b73fdba75073b5c53c766dac00c2ea9549c"
     },
     {
       "byteLength": 42,
       "byteOffset": 42,
       "id": "STR-ALARM-MEDIUM",
-      "sha256": "88cc20edffd0355a01cde74348c3a39784b2b82edb95229f23d73d4b06092e20"
+      "sha256": "6d3474d060e9f75f64f839f650faa2d5aaa63802d7e0f8af198ac44d9c8ed842"
     },
     {
       "byteLength": 36,
       "byteOffset": 84,
       "id": "STR-ALARM-LOW",
-      "sha256": "c7236ece7a296427050a16b18cd6637abb99246be9e72be54f89849503efa212"
+      "sha256": "dfe76d6370a0a60fbf4bbc3700b95e60a0436be26d1b2f9ba1fe37820094d062"
     },
     {
       "byteLength": 48,
       "byteOffset": 120,
       "id": "STR-TP-PRESSURE",
-      "sha256": "cb6febed601760bf57b2f0e1117b8a284e3b507197852209a851451e6883464b"
+      "sha256": "2a3b19905fb1eceff808576da28d8a14af8e4da9a590d09750105723bad9cf6a"
     },
     {
       "byteLength": 54,
       "byteOffset": 168,
       "id": "STR-TP-SATURATION",
-      "sha256": "0b97f5e0e618d2502b599ac22e7e0eb88b2ad2c5e870207bd60dc0dde4b4a774"
+      "sha256": "7d4ea3686267d5c08f883fce4fb10569fd31098f5779dbcd69f46adf0c99d1de"
     },
     {
       "byteLength": 66,
       "byteOffset": 222,
       "id": "STR-TP-TEMPERATURE",
-      "sha256": "4b25d7553b9d1c279292b25c6d535576990c642383b7fdae30df6a5127d7ae0e"
+      "sha256": "5669f6867b935891aa231d221aba03d3a9ed83a9eef77e7faea4087f6adc01f5"
     },
     {
       "byteLength": 42,
       "byteOffset": 288,
       "id": "STR-TP-ACK",
-      "sha256": "b60dcd117b2de38e7be44a500884433785a1962bfbe22e6734faf256b5a29005"
+      "sha256": "edc8f78db7c967f47a77a1cccc1b1b65f9ae96dbcf9e5b4abc9d29bda544122a"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 330,
     "path": "runs.bin",
-    "sha256": "af57df5613cb0e4d83babe7fa82d25b98eabf8ebd483220160b219faa96a2acd"
+    "sha256": "09c5b9f43b3c496316279622471396703dcd2641af77dd54179d4f04b35784ca"
   }
 }

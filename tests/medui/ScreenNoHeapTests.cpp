@@ -502,6 +502,63 @@ const mdux::spec::Register dialogAllocatesNothing{
             .Execute();
     }};
 
+const mdux::spec::Register pagesAllocateNothing{
+    "Turning, drawing and pressing a paged screen allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-pages")
+            .Given("a screen carrying a Pager over two buttons", [] {})
+            .When("it is bound, drawn, pressed and traversed", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<ms::CompiledNode, 2> nodes{
+                          ms::CompiledNode{.id      = "steps",
+                                           .bounds  = {0, 0, 400, 200},
+                                           .payload = ms::PagedSpec{.kind = ms::PagedKind::Pager, .pages = 2, .source = "step"}},
+                          ms::CompiledNode{.id      = "card",
+                                           .bounds  = {8, 8, 384, 120},
+                                           .payload = ms::CardSpec{.colorToken = "Theme.Colors.TopbarBackground", .stroke = 2},
+                                           .page    = {.owner = 1, .child = 1}}};
+                      static constexpr mdux::draw::DrawBudget pageBudget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
+                      const ms::ScreenPackage                 pageScreen{.id            = "noheap-pages",
+                                                                         .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                         .surfaceWidth  = 400,
+                                                                         .surfaceHeight = 200,
+                                                                         .nodes         = nodes,
+                                                                         .budget        = pageBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(pageBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(pageBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(pageBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, pageBudget);
+                      checks.expect(list.has_value(), "the list is created");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::KeyboardOperator keyboard;
+                      std::size_t          drawn  = 0;
+                      const std::size_t    before = allocations();
+                      for (std::uint32_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          const std::array<ms::PageSlot, 1> slots{ms::PageSlot{.nodeId = "steps", .page = pass % 2}};
+                          const auto                        pages = ms::PageBinding::create(pageScreen, slots);
+                          if (pages.has_value()
+                              && ms::render(pageScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *pages)
+                                     .has_value()) {
+                              ++drawn;
+                          }
+                          (void)ms::resolvePress(pageScreen, 350, 175, {}, {}, {}, {}, {}, *pages);
+                          keyboard.focusNext(pageScreen, {}, {}, {}, *pages);
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register alarmsAllocateNothing{
     "Binding and drawing alarms allocates nothing",
     "noheap",

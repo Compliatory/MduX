@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "b140757e0a0e0d87a5e4fd4d174633b6abe2d40ece3b70f9d5c0b74cab0d53f3"
+      "sha256": "fee49cc7ad014a4c27b940e49f2826c44a149e76825f6e02f24bb0c71cbba801"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "efb78a6be4e72d92706e9ec0c7429aa2082626d23f399a5de7615b1b8a4765d9"
+      "sha256": "fae920275f7dde4b9ee65157b9994f95c2a10d6d7c85801ddf214258c3bfb2e1"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "0e3d1457cce721ae1ee5592fde9fcb21a202b886db6747ba2a2de53785362aec"
+      "sha256": "6116384b1366d683c237647fd8f725b453a1b1d1527d1170b0ace7937aa3cbfc"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "7e25367f0280674e1d92afb3692758fa908a74638e36471b3fa56bed7d7a8402"
+      "sha256": "250741b32e2bb037300e11b338a1c605ce173e485d4192dc95f444049bdd7677"
     }
   ],
   "options": {
@@ -840,7 +840,8 @@
         "requiredBy": [
           "text:gallery-fr-fr/STR-GA-STATE",
           "text:gallery-fr-fr/STR-GA-STATE-HEAD",
-          "text:gallery-fr-fr/STR-ALARM-HIGH"
+          "text:gallery-fr-fr/STR-ALARM-HIGH",
+          "text:gallery-fr-fr/STR-GA-TAB-DISPLAY"
         ]
       },
       {
@@ -862,6 +863,8 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-RANGE",
           "text:gallery-vi-vn/STR-GA-VERDICT-SET",
           "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
+          "text:gallery-vi-vn/STR-GA-CARD-TITLE",
+          "text:gallery-vi-vn/STR-GA-TAB-DISPLAY",
           "text:gallery-vi-vn/calendar.field"
         ]
       },
@@ -912,7 +915,10 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-fr-fr/STR-GA-THEME",
-          "text:gallery-fr-fr/STR-GA-VERDICT-CHARSET"
+          "text:gallery-fr-fr/STR-GA-VERDICT-CHARSET",
+          "text:gallery-fr-fr/STR-GA-FIRST-PAGE",
+          "text:gallery-fr-fr/STR-GA-SECOND-PAGE",
+          "text:gallery-fr-fr/STR-GA-THIRD-PAGE"
         ]
       },
       {
@@ -939,6 +945,7 @@
           "text:gallery-fr-fr/STR-GA-ALARM-1",
           "text:gallery-fr-fr/STR-GA-ALARM-2",
           "text:gallery-fr-fr/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-fr-fr/STR-GA-CARD-TITLE",
           "text:gallery-fr-fr/MSG-GA-INFUSION",
           "text:gallery-fr-fr/clock.DateFull",
           "text:gallery-fr-fr/calendar.field",
@@ -960,7 +967,9 @@
         "codePoint": 236,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-vi-vn/STR-GA-VERDICT-NONE"
+          "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
+          "text:gallery-vi-vn/STR-GA-TAB-DISPLAY",
+          "text:gallery-vi-vn/STR-GA-TAB-SERVICE"
         ]
       },
       {
@@ -1042,6 +1051,8 @@
           "text:gallery-vi-vn/STR-GA-HOLD",
           "text:gallery-vi-vn/STR-GA-DIALOG-TEXT",
           "text:gallery-vi-vn/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-vi-vn/STR-GA-CARD-TITLE",
+          "text:gallery-vi-vn/STR-GA-FIRST-PAGE",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -1070,7 +1081,8 @@
           "text:gallery-ru-ru/STR-GA-PAGE-ENTRY",
           "text:gallery-ru-ru/STR-GA-OFF",
           "text:gallery-ru-ru/STR-GA-ON",
-          "text:gallery-ru-ru/STR-ALARM-HIGH"
+          "text:gallery-ru-ru/STR-ALARM-HIGH",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE"
         ]
       },
       {
@@ -1164,7 +1176,8 @@
           "text:gallery-ru-ru/STR-DIALOG-NO",
           "text:gallery-ru-ru/STR-ALARM-MEDIUM",
           "text:gallery-ru-ru/STR-ALARM-LOW",
-          "text:gallery-ru-ru/STR-GA-ALARM-3"
+          "text:gallery-ru-ru/STR-GA-ALARM-3",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1205,7 +1218,8 @@
           "text:gallery-ru-ru/STR-GA-ITEM-6",
           "text:gallery-ru-ru/STR-GA-ITEM-7",
           "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
-          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT"
+          "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE"
         ]
       },
       {
@@ -1230,7 +1244,8 @@
           "text:gallery-ru-ru/STR-GA-FREEZE",
           "text:gallery-ru-ru/STR-GA-STATE-HEAD",
           "text:gallery-ru-ru/STR-ALARM-HIGH",
-          "text:gallery-ru-ru/STR-ALARM-MEDIUM"
+          "text:gallery-ru-ru/STR-ALARM-MEDIUM",
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE"
         ]
       },
       {
@@ -1240,7 +1255,8 @@
           "text:gallery-ru-ru/STR-GA-THEME",
           "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
           "text:gallery-ru-ru/STR-GA-KIND",
-          "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE"
+          "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE"
         ]
       },
       {
@@ -1276,7 +1292,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
-          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT"
+          "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
+          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY"
         ]
       },
       {
@@ -1330,6 +1347,11 @@
           "text:gallery-ru-ru/STR-GA-ALARM-2",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1375,6 +1397,8 @@
           "text:gallery-ru-ru/STR-GA-HOLD",
           "text:gallery-ru-ru/STR-GA-LOCK",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1449,6 +1473,9 @@
           "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1523,6 +1550,11 @@
           "text:gallery-ru-ru/STR-GA-ALARM-1",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1539,6 +1571,7 @@
           "text:gallery-ru-ru/STR-GA-PAGE-ACTIONS",
           "text:gallery-ru-ru/STR-GA-FAULT",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1577,6 +1610,8 @@
           "text:gallery-ru-ru/STR-GA-FREEZE",
           "text:gallery-ru-ru/STR-GA-ALARM-1",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1673,6 +1708,10 @@
           "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/STR-GA-ALARM-1",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
+          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1715,6 +1754,8 @@
           "text:gallery-ru-ru/STR-GA-FREEZE",
           "text:gallery-ru-ru/STR-GA-ALARM-1",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1772,6 +1813,12 @@
           "text:gallery-ru-ru/STR-GA-ALARM-2",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY",
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1796,6 +1843,11 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-STATE",
           "text:gallery-ru-ru/STR-GA-VERDICT-OTHER",
           "text:gallery-ru-ru/STR-GA-STATE-HEAD",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1853,6 +1905,10 @@
           "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/STR-GA-ALARM-1",
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1901,6 +1957,9 @@
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-PAGE-TABLES",
           "text:gallery-ru-ru/STR-GA-VERDICT-END",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
         ]
@@ -1962,6 +2021,7 @@
           "text:gallery-ru-ru/STR-GA-HOLD",
           "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
           "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
@@ -1992,6 +2052,9 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
           "text:gallery-ru-ru/STR-DIALOG-CONFIRM",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
+          "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
+          "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
+          "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -2028,6 +2091,7 @@
           "text:gallery-vi-vn/STR-GA-PAGE-TABLES",
           "text:gallery-vi-vn/STR-GA-VERDICT-RANGE",
           "text:gallery-vi-vn/STR-GA-ALARM-1",
+          "text:gallery-vi-vn/STR-GA-TAB-SERVICE",
           "text:gallery-vi-vn/clock.DateFull"
         ]
       },
@@ -2052,7 +2116,8 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-COMPONENT-PREVIOUS",
           "text:gallery-vi-vn/STR-GA-COMPONENT-NEXT",
-          "text:gallery-vi-vn/STR-GA-VERDICT-FULL"
+          "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
+          "text:gallery-vi-vn/STR-GA-FIRST-PAGE"
         ]
       },
       {
@@ -2089,7 +2154,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-RESET",
-          "text:gallery-vi-vn/STR-GA-HOLD"
+          "text:gallery-vi-vn/STR-GA-HOLD",
+          "text:gallery-vi-vn/STR-GA-CARD-TITLE"
         ]
       },
       {

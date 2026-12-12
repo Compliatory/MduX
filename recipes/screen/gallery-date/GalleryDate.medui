@@ -78,4 +78,49 @@ Screen GalleryDate {
             color: Theme.Colors.TopbarBackground;
         }
     }
+
+    Label {
+        id: tabs-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-TABS");
+        color: Theme.Colors.Title;
+    }
+
+    Tabs {
+        id: tabs-demo;
+        width: 600px;
+        height: 176px;
+        tabs: [t("STR-GA-TAB-DISPLAY"), t("STR-GA-TAB-SERVICE")];
+        source: "gallery.tab";
+        requirement: "SRS-GA-REVIEW";
+
+        Column {
+            id: tab-display;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: tab-display-text;
+                width: 464px;
+                height: 24px;
+                text: t("STR-GA-FIRST-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: tab-service;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: tab-service-text;
+                width: 464px;
+                height: 24px;
+                text: t("STR-GA-SECOND-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+    }
 }

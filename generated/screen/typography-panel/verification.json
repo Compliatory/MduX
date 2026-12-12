@@ -4,7 +4,7 @@
     {
       "id": "typography-panel",
       "role": "screenPackage",
-      "sha256": "0998f04ebc22ea332ecc3c933f6c535dfba9d6fed98a923cd2be9d55411e7a21"
+      "sha256": "783896e2a9ba4fa73b67592f0dfcb2e83648f651a8e39a5d101960480e4b2432"
     },
     {
       "id": "typography-panel",
@@ -20,13 +20,13 @@
       "id": "typography-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "c1fa15ddd176cf4bbd6f7d323afe94e6b8b934e8508ae68bdf6f4a646c37a52e"
+      "sha256": "46485c2a1c32cb36d8ba5e1652da70bd59593f07a45532d49fd2fe3f555b748d"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "dejavu-ui-12",
@@ -50,13 +50,13 @@
       "id": "typography-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "072d32c35abee820ee2f1738ddb06d5237f3047f0babb64cc50c0219e9b37fa4"
+      "sha256": "fc330167f17a62d830c7072e304894bc2629231f54ff29206131d41c05fa1593"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "dejavu-ui-12",
@@ -80,13 +80,13 @@
       "id": "typography-panel-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "6b4220d034bdb30b4791953932b5b0d1e09b8ac703008b1b68e83d41bf10fa1d"
+      "sha256": "799a11c2498efaab330eaa31b95f3c341d4439020ade62945698988f27cc2480"
     },
     {
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "dejavu-ui-12",
@@ -110,13 +110,13 @@
       "id": "typography-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "aa1b15dbd76655613fb2f96fd260241be65d2fed41a72d22749cbccb1cb6eec8"
+      "sha256": "c0c8c34da5e25653abc52bf6ac9c80881a2a7d79641a0f05b676476faa2e844c"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "id": "dejavu-ui-12",

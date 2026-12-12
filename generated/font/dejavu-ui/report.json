@@ -185,6 +185,38 @@
       "sha256": "d1096db698bed9a468e6706cf43dcad76789c45577d242106e1366c5e8671cbb"
     },
     {
+      "path": "recipes/text/grouping-panel-en-us.toml",
+      "sha256": "78e7d07b79f7138b93d6a01f1788302bacaeabb233d59f565599bd8454ddb03b"
+    },
+    {
+      "path": "recipes/text/grouping-panel-fr-fr.toml",
+      "sha256": "730e07f72c09cd6d92e73b1644a50144bd0db7d011fd8f0c8f0ded50e2da9974"
+    },
+    {
+      "path": "recipes/text/grouping-panel-ru-ru.toml",
+      "sha256": "5fb33d08179c2122f4ada2d5143e27b5ca7f1290d09cb9ff31c4471cba83491f"
+    },
+    {
+      "path": "recipes/text/grouping-panel-vi-vn.toml",
+      "sha256": "d53ac32bd2a3fe6bd3e0ba4f84c6d4cf7eed2bb2e17ed08382715d6536ac6644"
+    },
+    {
+      "path": "recipes/text/pager-panel-en-us.toml",
+      "sha256": "22d1ca0d9c26d87cb85a18383a2414a74615c99ed284d60b3a0935bf083b7e20"
+    },
+    {
+      "path": "recipes/text/pager-panel-fr-fr.toml",
+      "sha256": "d7d423b623b45f4fd9b5a97d6aa9bc38100156aafdfab188fc2d2526fa8080d7"
+    },
+    {
+      "path": "recipes/text/pager-panel-ru-ru.toml",
+      "sha256": "7cae06fc428ffbcd15823fb43f415d07d06a0c016c85234f576959a182ddbd81"
+    },
+    {
+      "path": "recipes/text/pager-panel-vi-vn.toml",
+      "sha256": "10085bb7483be9097ddac6e2e1aa027ccf5e08e10249c87b85eae6667fadb451"
+    },
+    {
       "path": "recipes/text/selection-panel-en-us.toml",
       "sha256": "4851c04062b198cf76f72bfa90eadcad758ce691631a05722169c0a43d2b6e4f"
     },
@@ -218,19 +250,19 @@
     },
     {
       "path": "recipes/text/gallery-content-en-us.toml",
-      "sha256": "117662c948051676abe782f9d53bf399317097f57b6fa0c703ea22b886e710cb"
+      "sha256": "daf885089714e28e3e5d99d760b92ff9dc51bbaabaad267be05376ccdc09894b"
     },
     {
       "path": "recipes/text/gallery-content-fr-fr.toml",
-      "sha256": "f26d244157a5392e0bcd2876eed877344ccff45f7c81c9750226c2e3a377fe96"
+      "sha256": "1c2f6b034b84bc58d9805be210a7999bbc14b3b6d4db0750e32667bdaec57514"
     },
     {
       "path": "recipes/text/gallery-content-ru-ru.toml",
-      "sha256": "6fae1421c052fff9871bde937ad04eb7429b7c502cde9cc7ee79380a3f8a6877"
+      "sha256": "5c034aaef852e023be276d1b6ac59275c1d8d2c3f7f5fb411f3bc98e4b9a0bdb"
     },
     {
       "path": "recipes/text/gallery-content-vi-vn.toml",
-      "sha256": "36a9d6ee6cae07369b2b3b817b2479641575380add23eeacb49d89a41741cff2"
+      "sha256": "79adba25e6e3da9f1c105ff574470f0f397739874b069efd823feb08375c5d71"
     }
   ],
   "options": {
@@ -1035,12 +1067,22 @@
         ]
       },
       {
+        "codePoint": 192,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:grouping-panel-fr-fr/STR-GP-ABOUT"
+        ]
+      },
+      {
         "codePoint": 201,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:table-panel-fr-fr/STR-TB-STATE",
           "text:alarm-panel-fr-fr/STR-ALARM-HIGH",
           "text:tile-panel-fr-fr/STR-ALARM-HIGH",
+          "text:pager-panel-fr-fr/STR-PG-FIRST",
+          "text:pager-panel-fr-fr/STR-PG-MIDDLE",
+          "text:pager-panel-fr-fr/STR-PG-LAST",
           "text:selection-panel-fr-fr/STR-SP-ITEM-1",
           "text:selection-panel-fr-fr/STR-SP-ITEM-2",
           "text:selection-panel-fr-fr/STR-SP-ITEM-3",
@@ -1081,8 +1123,11 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:schedule-panel-vi-vn/calendar.field",
+          "text:grouping-panel-vi-vn/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY-TEXT",
           "text:gallery-content-fr-fr/STR-GA-ADVICE",
-          "text:gallery-content-vi-vn/STR-GA-ADVICE"
+          "text:gallery-content-vi-vn/STR-GA-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1102,6 +1147,8 @@
           "text:alarm-panel-vi-vn/STR-AP-MSG-LIMIT",
           "text:tile-panel-vi-vn/STR-TP-PRESSURE",
           "text:tile-panel-vi-vn/STR-TP-ACK",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-vi-vn/STR-GP-DIM",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -1153,6 +1200,14 @@
           "text:alarm-panel-fr-fr/STR-AP-MSG-SENSOR",
           "text:alarm-panel-fr-fr/STR-AP-MSG-LIMIT",
           "text:tile-panel-fr-fr/STR-TP-TEMPERATURE",
+          "text:grouping-panel-fr-fr/STR-GP-SUMMARY",
+          "text:grouping-panel-fr-fr/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-fr-fr/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-fr-fr/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-fr-fr/STR-GP-DIM",
+          "text:pager-panel-fr-fr/STR-PG-FIRST",
+          "text:pager-panel-fr-fr/STR-PG-PREPARE",
+          "text:pager-panel-fr-fr/STR-PG-MIDDLE-TEXT",
           "text:selection-panel-fr-fr/STR-SP-CAT-1",
           "text:selection-panel-fr-fr/STR-SP-CAT-2",
           "text:selection-panel-fr-fr/STR-SP-CAT-3",
@@ -1167,7 +1222,17 @@
           "text:selection-panel-fr-fr/STR-SP-ITEM-7",
           "text:typography-panel-fr-fr/STR-TY-LABEL",
           "text:gallery-content-fr-fr/STR-GA-BODY",
-          "text:gallery-content-fr-fr/STR-GA-ADVICE"
+          "text:gallery-content-fr-fr/STR-GA-ADVICE",
+          "text:gallery-content-fr-fr/STR-GA-CARD-TITLE"
+        ]
+      },
+      {
+        "codePoint": 234,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:grouping-panel-fr-fr/STR-GP-HALT",
+          "text:grouping-panel-vi-vn/STR-GP-SERVICE-TEXT",
+          "text:pager-panel-fr-fr/STR-PG-HALT"
         ]
       },
       {
@@ -1175,7 +1240,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-FREEZE",
-          "text:alarm-panel-vi-vn/STR-AP-MSG-SERVICE"
+          "text:alarm-panel-vi-vn/STR-AP-MSG-SERVICE",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY-TEXT"
         ]
       },
       {
@@ -1201,7 +1267,16 @@
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:grouping-panel-vi-vn/STR-GP-SUMMARY",
+          "text:grouping-panel-vi-vn/STR-GP-SUMMARY-TEXT",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 244,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:grouping-panel-fr-fr/STR-GP-SERVICE-TEXT"
         ]
       },
       {
@@ -1215,7 +1290,8 @@
         "codePoint": 250,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:schedule-panel-vi-vn/calendar.field"
+          "text:schedule-panel-vi-vn/calendar.field",
+          "text:pager-panel-vi-vn/STR-PG-LAST"
         ]
       },
       {
@@ -1257,6 +1333,7 @@
           "text:locale-panel-vi-vn/MSG-LP-PENDING",
           "text:range-panel-vi-vn/STR-RP-TITLE",
           "text:tile-panel-vi-vn/STR-TP-SATURATION",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY-TEXT",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -1281,7 +1358,9 @@
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
           "text:scalar-panel-vi-vn/STR-SP-TITLE",
           "text:tile-panel-vi-vn/STR-TP-TEMPERATURE",
-          "text:gallery-content-vi-vn/STR-GA-ADVICE"
+          "text:grouping-panel-vi-vn/STR-GP-SUMMARY-TEXT",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1306,6 +1385,9 @@
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
           "text:locale-panel-vi-vn/clock.DateFull",
           "text:schedule-panel-vi-vn/clock.DateFull",
+          "text:pager-panel-vi-vn/STR-PG-FIRST",
+          "text:pager-panel-vi-vn/STR-PG-MIDDLE",
+          "text:pager-panel-vi-vn/STR-PG-LAST",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -1342,7 +1424,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
-          "text:schedule-panel-ru-ru/calendar.field"
+          "text:schedule-panel-ru-ru/calendar.field",
+          "text:pager-panel-ru-ru/STR-PG-PREPARE"
         ]
       },
       {
@@ -1355,7 +1438,8 @@
           "text:alarm-panel-ru-ru/STR-ALARM-MEDIUM",
           "text:alarm-panel-ru-ru/STR-AP-MSG-SENSOR",
           "text:tile-panel-ru-ru/STR-ALARM-MEDIUM",
-          "text:tile-panel-ru-ru/STR-TP-PRESSURE"
+          "text:tile-panel-ru-ru/STR-TP-PRESSURE",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT"
         ]
       },
       {
@@ -1450,7 +1534,8 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-BATTERY",
           "text:alarm-panel-ru-ru/STR-AP-MSG-SERVICE",
           "text:tile-panel-ru-ru/STR-ALARM-MEDIUM",
-          "text:tile-panel-ru-ru/STR-ALARM-LOW"
+          "text:tile-panel-ru-ru/STR-ALARM-LOW",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1475,6 +1560,9 @@
           "text:alarm-panel-ru-ru/STR-AP-ACK",
           "text:alarm-panel-ru-ru/STR-AP-PAUSE",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
           "text:selection-panel-ru-ru/STR-SP-ITEM-3",
@@ -1524,7 +1612,13 @@
           "text:alarm-panel-ru-ru/STR-ALARM-MEDIUM",
           "text:tile-panel-ru-ru/STR-ALARM-HIGH",
           "text:tile-panel-ru-ru/STR-ALARM-MEDIUM",
-          "text:tile-panel-ru-ru/STR-TP-SATURATION"
+          "text:tile-panel-ru-ru/STR-TP-SATURATION",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
+          "text:grouping-panel-ru-ru/STR-GP-HALT",
+          "text:pager-panel-ru-ru/STR-PG-HALT"
         ]
       },
       {
@@ -1534,7 +1628,8 @@
           "text:table-panel-ru-ru/STR-TB-TYPE",
           "text:endoscope-monitor-ru-ru/STR-EM-HALT",
           "text:endoscope-monitor-ru-ru/STR-EM-FREEZE",
-          "text:tile-panel-ru-ru/STR-TP-TEMPERATURE"
+          "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT"
         ]
       },
       {
@@ -1561,11 +1656,34 @@
         ]
       },
       {
+        "codePoint": 1064,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-LAST"
+        ]
+      },
+      {
         "codePoint": 1067,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:alarm-panel-ru-ru/STR-ALARM-HIGH",
           "text:tile-panel-ru-ru/STR-ALARM-HIGH"
+        ]
+      },
+      {
+        "codePoint": 1069,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY"
+        ]
+      },
+      {
+        "codePoint": 1071,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT"
         ]
       },
       {
@@ -1605,6 +1723,16 @@
           "text:tile-panel-ru-ru/STR-TP-PRESSURE",
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1612,7 +1740,8 @@
           "text:selection-panel-ru-ru/STR-SP-CAT-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:gallery-content-ru-ru/STR-GA-BODY",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1655,6 +1784,14 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-LIMIT",
           "text:alarm-panel-ru-ru/STR-AP-MSG-SERVICE",
           "text:tile-panel-ru-ru/STR-TP-PRESSURE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-PREPARE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
           "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
@@ -1669,6 +1806,11 @@
           "text:schedule-panel-ru-ru/calendar.month",
           "text:schedule-panel-ru-ru/calendar.monthShort",
           "text:schedule-panel-ru-ru/calendar.title",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1697,6 +1839,10 @@
           "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-BATTERY",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:gallery-content-ru-ru/STR-GA-BODY",
           "text:gallery-content-ru-ru/STR-GA-ADVICE"
@@ -1741,6 +1887,15 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-SERVICE",
           "text:tile-panel-ru-ru/STR-TP-PRESSURE",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1781,6 +1936,7 @@
           "text:locale-panel-ru-ru/MSG-LP-INFUSION",
           "text:alarm-panel-ru-ru/STR-AP-PAUSE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-BATTERY",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
           "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
@@ -1831,6 +1987,15 @@
           "text:tile-panel-ru-ru/STR-TP-PRESSURE",
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
+          "text:pager-panel-ru-ru/STR-PG-PREPARE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -1844,7 +2009,8 @@
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
           "text:gallery-content-ru-ru/STR-GA-BODY",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1856,8 +2022,13 @@
           "text:locale-panel-ru-ru/MSG-LP-PENDING",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-BATTERY",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1883,6 +2054,14 @@
           "text:alarm-panel-ru-ru/STR-AP-PAUSE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-SENSOR",
           "text:alarm-panel-ru-ru/STR-AP-MSG-BATTERY",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
           "text:selection-panel-ru-ru/STR-SP-ITEM-3",
@@ -1890,7 +2069,8 @@
           "text:selection-panel-ru-ru/STR-SP-ITEM-5",
           "text:selection-panel-ru-ru/STR-SP-ITEM-6",
           "text:selection-panel-ru-ru/STR-SP-ITEM-7",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -1920,6 +2100,7 @@
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-SENSOR",
           "text:tile-panel-ru-ru/STR-TP-PRESSURE",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
@@ -1955,6 +2136,8 @@
           "text:scalar-panel-ru-ru/STR-SP-TITLE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-LIMIT",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
           "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
@@ -1987,6 +2170,13 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-SERVICE",
           "text:tile-panel-ru-ru/STR-TP-PRESSURE",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
           "text:selection-panel-ru-ru/STR-SP-ITEM-3",
@@ -2026,6 +2216,19 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-SENSOR",
           "text:alarm-panel-ru-ru/STR-AP-MSG-LIMIT",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
+          "text:grouping-panel-ru-ru/STR-GP-HALT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-PREPARE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
+          "text:pager-panel-ru-ru/STR-PG-HALT",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -2038,7 +2241,8 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:gallery-content-ru-ru/STR-GA-BODY",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -2064,6 +2268,11 @@
           "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-HALT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-HALT",
           "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
@@ -2094,6 +2303,17 @@
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -2105,7 +2325,8 @@
           "text:selection-panel-ru-ru/STR-SP-PROFILE-4",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-5",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -2133,9 +2354,17 @@
           "text:schedule-panel-ru-ru/calendar.title",
           "text:range-panel-ru-ru/STR-RP-TITLE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:gallery-content-ru-ru/STR-GA-BODY",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -2165,6 +2394,18 @@
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
+          "text:grouping-panel-ru-ru/STR-GP-SELF-TEST",
+          "text:grouping-panel-ru-ru/STR-GP-HALT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
+          "text:pager-panel-ru-ru/STR-PG-PREPARE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
+          "text:pager-panel-ru-ru/STR-PG-HALT",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -2180,7 +2421,8 @@
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
           "text:gallery-content-ru-ru/STR-GA-BODY",
-          "text:gallery-content-ru-ru/STR-GA-ADVICE"
+          "text:gallery-content-ru-ru/STR-GA-ADVICE",
+          "text:gallery-content-ru-ru/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -2198,6 +2440,9 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-SERVICE",
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
           "text:tile-panel-ru-ru/STR-TP-TEMPERATURE",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
           "text:selection-panel-ru-ru/STR-SP-ITEM-1",
           "text:selection-panel-ru-ru/STR-SP-ITEM-2",
           "text:selection-panel-ru-ru/STR-SP-ITEM-3",
@@ -2247,6 +2492,8 @@
           "text:schedule-panel-ru-ru/clock.DateFull",
           "text:schedule-panel-ru-ru/calendar.field",
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-LAST",
           "text:gallery-content-ru-ru/STR-GA-ADVICE"
         ]
       },
@@ -2272,6 +2519,7 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:alarm-panel-ru-ru/STR-AP-MSG-LIMIT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK"
         ]
       },
@@ -2290,6 +2538,9 @@
           "text:choice-panel-ru-ru/STR-CP-LAMP-OFF",
           "text:locale-panel-ru-ru/STR-LP-TITLE",
           "text:alarm-panel-ru-ru/STR-AP-MSG-LIMIT",
+          "text:grouping-panel-ru-ru/STR-GP-SUMMARY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT-TEXT",
+          "text:pager-panel-ru-ru/STR-PG-FIRST",
           "text:typography-panel-ru-ru/STR-TY-LABEL",
           "text:typography-panel-ru-ru/STR-TY-FALLBACK",
           "text:gallery-content-ru-ru/STR-GA-BODY"
@@ -2308,6 +2559,10 @@
           "text:locale-panel-ru-ru/clock.DateFull",
           "text:schedule-panel-ru-ru/clock.DateFull",
           "text:schedule-panel-ru-ru/calendar.field",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-ru-ru/STR-GP-DIM",
+          "text:pager-panel-ru-ru/STR-PG-PREPARE",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-1",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-2",
           "text:selection-panel-ru-ru/STR-SP-PROFILE-3",
@@ -2320,7 +2575,8 @@
         "codePoint": 1101,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:endoscope-monitor-ru-ru/STR-EM-TITLE"
+          "text:endoscope-monitor-ru-ru/STR-EM-TITLE",
+          "text:grouping-panel-ru-ru/STR-GP-DISPLAY-TEXT"
         ]
       },
       {
@@ -2361,6 +2617,8 @@
           "text:alarm-panel-ru-ru/STR-AP-MSG-BATTERY",
           "text:tile-panel-ru-ru/STR-TP-SATURATION",
           "text:tile-panel-ru-ru/STR-TP-ACK",
+          "text:grouping-panel-ru-ru/STR-GP-ABOUT",
+          "text:pager-panel-ru-ru/STR-PG-MIDDLE-TEXT",
           "text:selection-panel-ru-ru/STR-SP-CAT-1",
           "text:selection-panel-ru-ru/STR-SP-CAT-2",
           "text:selection-panel-ru-ru/STR-SP-CAT-3",
@@ -2446,7 +2704,8 @@
           "text:locale-panel-vi-vn/clock.DateFull",
           "text:schedule-panel-vi-vn/clock.DateFull",
           "text:alarm-panel-vi-vn/STR-AP-MSG-SENSOR",
-          "text:alarm-panel-vi-vn/STR-AP-MSG-SERVICE"
+          "text:alarm-panel-vi-vn/STR-AP-MSG-SERVICE",
+          "text:grouping-panel-vi-vn/STR-GP-DIM"
         ]
       },
       {
@@ -2473,7 +2732,16 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:alarm-panel-vi-vn/STR-AP-MSG-SERVICE",
+          "text:grouping-panel-vi-vn/STR-GP-SERVICE-TEXT",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7849,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:pager-panel-vi-vn/STR-PG-FIRST",
+          "text:pager-panel-vi-vn/STR-PG-PREPARE"
         ]
       },
       {
@@ -2498,6 +2766,7 @@
           "text:choice-panel-vi-vn/STR-CP-LAMP-OFF",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-PENDING",
+          "text:grouping-panel-vi-vn/STR-GP-SUMMARY",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2507,7 +2776,9 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:range-panel-vi-vn/STR-RP-TITLE",
-          "text:gallery-content-vi-vn/STR-GA-ADVICE"
+          "text:grouping-panel-vi-vn/STR-GP-SUMMARY-TEXT",
+          "text:gallery-content-vi-vn/STR-GA-ADVICE",
+          "text:gallery-content-vi-vn/STR-GA-CARD-TITLE"
         ]
       },
       {
@@ -2538,6 +2809,8 @@
           "text:scalar-panel-vi-vn/STR-SP-TITLE",
           "text:alarm-panel-vi-vn/STR-AP-MSG-SENSOR",
           "text:alarm-panel-vi-vn/STR-AP-MSG-BATTERY",
+          "text:pager-panel-vi-vn/STR-PG-MIDDLE-TEXT",
+          "text:pager-panel-vi-vn/STR-PG-LAST",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2560,6 +2833,10 @@
           "text:choice-panel-vi-vn/STR-CP-LOCK",
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY",
+          "text:grouping-panel-vi-vn/STR-GP-SERVICE-TEXT",
+          "text:grouping-panel-vi-vn/STR-GP-SELF-TEST",
+          "text:pager-panel-vi-vn/STR-PG-MIDDLE-TEXT",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2569,6 +2846,7 @@
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:tile-panel-vi-vn/STR-TP-TEMPERATURE",
+          "text:grouping-panel-vi-vn/STR-GP-ABOUT",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2583,9 +2861,20 @@
           "text:schedule-panel-vi-vn/STR-SP-TITLE",
           "text:alarm-panel-vi-vn/STR-AP-MSG-LIMIT",
           "text:tile-panel-vi-vn/STR-TP-PRESSURE",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY",
+          "text:grouping-panel-vi-vn/STR-GP-SERVICE",
+          "text:pager-panel-vi-vn/STR-PG-FIRST",
+          "text:pager-panel-vi-vn/STR-PG-PREPARE",
           "text:typography-panel-vi-vn/STR-TY-LABEL",
           "text:gallery-content-vi-vn/STR-GA-BODY",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
+        ]
+      },
+      {
+        "codePoint": 7885,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:grouping-panel-vi-vn/STR-GP-ABOUT-TEXT"
         ]
       },
       {
@@ -2595,6 +2884,7 @@
           "text:endoscope-monitor-vi-vn/STR-EM-NOTICE",
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
+          "text:pager-panel-vi-vn/STR-PG-MIDDLE-TEXT",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2637,6 +2927,9 @@
           "text:scalar-panel-vi-vn/STR-SP-TITLE",
           "text:tile-panel-vi-vn/STR-TP-SATURATION",
           "text:tile-panel-vi-vn/STR-TP-TEMPERATURE",
+          "text:grouping-panel-vi-vn/STR-GP-DISPLAY-TEXT",
+          "text:grouping-panel-vi-vn/STR-GP-ABOUT-TEXT",
+          "text:pager-panel-vi-vn/STR-PG-FIRST",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2652,6 +2945,10 @@
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
           "text:locale-panel-vi-vn/MSG-LP-INFUSION",
           "text:range-panel-vi-vn/STR-RP-TITLE",
+          "text:grouping-panel-vi-vn/STR-GP-ABOUT",
+          "text:pager-panel-vi-vn/STR-PG-FIRST",
+          "text:pager-panel-vi-vn/STR-PG-MIDDLE",
+          "text:pager-panel-vi-vn/STR-PG-LAST",
           "text:gallery-content-vi-vn/STR-GA-ADVICE"
         ]
       },
@@ -2679,6 +2976,7 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:endoscope-monitor-vi-vn/STR-EM-ADVICE",
+          "text:grouping-panel-vi-vn/STR-GP-SERVICE",
           "text:selection-panel-vi-vn/STR-SP-ITEM-1",
           "text:selection-panel-vi-vn/STR-SP-ITEM-2",
           "text:selection-panel-vi-vn/STR-SP-ITEM-3",
@@ -2720,7 +3018,9 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:choice-panel-vi-vn/STR-CP-FREEZE",
-          "text:alarm-panel-vi-vn/STR-AP-PAUSE"
+          "text:alarm-panel-vi-vn/STR-AP-PAUSE",
+          "text:grouping-panel-vi-vn/STR-GP-HALT",
+          "text:pager-panel-vi-vn/STR-PG-HALT"
         ]
       },
       {
@@ -2736,6 +3036,7 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:locale-panel-vi-vn/STR-LP-TITLE",
+          "text:grouping-panel-vi-vn/STR-GP-SELF-TEST",
           "text:typography-panel-vi-vn/STR-TY-FALLBACK"
         ]
       }
@@ -2825,6 +3126,14 @@
       "recipes/text/tile-panel-fr-fr.toml",
       "recipes/text/tile-panel-ru-ru.toml",
       "recipes/text/tile-panel-vi-vn.toml",
+      "recipes/text/grouping-panel-en-us.toml",
+      "recipes/text/grouping-panel-fr-fr.toml",
+      "recipes/text/grouping-panel-ru-ru.toml",
+      "recipes/text/grouping-panel-vi-vn.toml",
+      "recipes/text/pager-panel-en-us.toml",
+      "recipes/text/pager-panel-fr-fr.toml",
+      "recipes/text/pager-panel-ru-ru.toml",
+      "recipes/text/pager-panel-vi-vn.toml",
       "recipes/text/selection-panel-en-us.toml",
       "recipes/text/selection-panel-fr-fr.toml",
       "recipes/text/selection-panel-ru-ru.toml",
@@ -2842,16 +3151,16 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "path": "atlas.bin",
-      "sha256": "40f1070cc0934b9182953e40d1ebe15e75a6f4dd9541d91514c153ab4ec2ae85"
+      "sha256": "3285608bd18a548ca5b1682c5baeb2df4c0231cf7f01fcffb4a6006918919451"
     }
   ],
   "recipe": {
     "path": "recipes/font/dejavu-ui.toml",
-    "sha256": "8dedc273ccf0240dd8287ef2b256bf7231c1b9e6413ad6a48407a869c493bb3b"
+    "sha256": "5f79d04d932eb3f7b2f619e44086c2011c2ff4e40f5a88675c3b737fc38f1a89"
   },
   "schemaVersion": 1,
   "tool": "mdux-textbake",

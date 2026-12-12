@@ -892,6 +892,42 @@ mdux::core::Result<std::uint32_t, ScreenError> tablePage(const TableSpec& spec, 
     return forward ? first + spec.rowsPerPage : first - spec.rowsPerPage;
 }
 
+mdux::core::Result<std::uint32_t, ScreenError> pagerPage(const PagedSpec& spec, std::uint32_t page, bool forward) noexcept {
+    if (page >= pageCount(spec)) {
+        return mdux::core::err(ScreenError::PageOutOfRange);
+    }
+    if (forward ? page + 1 >= pageCount(spec) : page == 0) {
+        return mdux::core::err(ScreenError::PagerAtEnd);
+    }
+    return forward ? page + 1 : page - 1;
+}
+
+mdux::core::Result<PageBinding, ScreenError> PageBinding::create(const ScreenPackage& screen, std::span<const PageSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const PageSlot& slot = slots[index];
+        for (std::size_t other = 0; other < index; ++other) {
+            if (slots[other].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicatePageSlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownPageNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       spec    = std::get_if<PagedSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownPageNode);
+        }
+        if (slot.page >= pageCount(*spec)) {
+            return mdux::core::err(ScreenError::PageOutOfRange);
+        }
+    }
+    return PageBinding{screen.id, slots, slotTargets(slots, [](const PageSlot& slot) noexcept {
+                           return slot.nodeId;
+                       })};
+}
+
 mdux::core::Result<TableBinding, ScreenError> TableBinding::create(const ScreenPackage& screen, std::span<const TableSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const TableSlot& slot = slots[index];
@@ -1726,6 +1762,14 @@ std::string_view describe(ScreenError error) noexcept {
             return "a chart point's x is outside the x axis";
         case ScreenError::ChartAbscissaNotIncreasing:
             return "a line series does not increase along x";
+        case ScreenError::UnknownPageNode:
+            return "a page slot names no Tabs or Pager on this screen";
+        case ScreenError::DuplicatePageSlot:
+            return "two page slots name the same node";
+        case ScreenError::PageOutOfRange:
+            return "a page index is outside the node's pages";
+        case ScreenError::PagerAtEnd:
+            return "there is no page that way";
         case ScreenError::UnknownMotionNode:
             return "an active transition names no node with a declared transition, or names one twice";
         case ScreenError::UnknownTableNode:
@@ -2892,6 +2936,162 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
 
 namespace {
 
+/// The open list, unless it belongs to a page that is not shown, where it is neither drawn nor pressed.
+[[nodiscard]] const SelectionSlot* shownList(const ScreenPackage& screen, const SelectionBinding& selections, const PageBinding& pages) noexcept {
+    const SelectionSlot* open = selections.open();
+    const CompiledNode*  node = open == nullptr ? nullptr : screen.find(open->nodeId);
+    return node != nullptr && !nodeShown(screen, *node, pages) ? nullptr : open;
+}
+
+/// A baked word over `area`, in `colour`, with nothing under it: centred, or from the reading edge.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordWord(mdux::draw::DrawList&  list,
+                                                             const TextBinding&     text,
+                                                             const NodeRect&        area,
+                                                             std::string_view       textKey,
+                                                             mdux::core::ColorRgba8 colour,
+                                                             FrameStats&            stats,
+                                                             bool                   fromEnd,
+                                                             bool                   centred) noexcept {
+    const auto records = runFor(text, textKey);
+    if (!records.has_value()) {
+        return mdux::core::err(records.error());
+    }
+    const auto ink = measureInk(*text.font(), *records);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error());
+    }
+    stats.steps += static_cast<std::uint32_t>(records->size() / mdux::text::draw::recordSize);
+    if (!ink->inked) {
+        return {};
+    }
+    if (ink->width() > static_cast<mdux::core::Px>(area.width) || ink->height() > static_cast<mdux::core::Px>(area.height)) {
+        return mdux::core::err(ScreenError::TextOverflowsNode);
+    }
+    const auto        corner         = wordCorner(area, ink->width(), ink->height(), centred, fromEnd);
+    const auto        originX        = fromEnd ? corner.left + ink->width() - ink->right : corner.left - ink->left;
+    const std::size_t verticesBefore = list.vertices().size();
+    if (const auto recorded = mdux::text::draw::recordRun(list, *text.font(), *records, originX, corner.top - ink->top, colour, text.windowAt(0));
+        !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+    return {};
+}
+
+/// A `Card` (#532): the ground its content lies on, its border, and its title in the ink paired with the ground.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordCard(mdux::draw::DrawList& list,
+                                                             const CompiledNode&   node,
+                                                             const CardSpec&       spec,
+                                                             const TextBinding&    text,
+                                                             const ThemeBinding&   theme,
+                                                             FrameStats&           stats) noexcept {
+    const auto colour = theme.resolve(spec.colorToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face = quantise(*colour);
+    const auto                   ink  = theme.inkOnFace(face);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    if (const auto recorded = list.addSolidRect(toRect(node.bounds), face); !recorded.has_value()) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    ++stats.rects;
+    if (spec.stroke > 0) {
+        if (const auto recorded = list.addBorder(toRect(node.bounds), 0, spec.stroke, *ink); !recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+    }
+    if (spec.titleKey.empty() || !text.bound()) {
+        return {};
+    }
+    return recordWord(list, text, facing(node, cardTitle(node.bounds)), spec.titleKey, *ink, stats, node.mirrored, false);
+}
+
+/// The strip of a `Tabs` or a `Pager` (#532). `slot` is null where the host bound no page: no tab is then
+/// marked, and a pager has nowhere to go.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordStrip(mdux::draw::DrawList& list,
+                                                              const CompiledNode&   node,
+                                                              const PagedSpec&      spec,
+                                                              const PageSlot*       slot,
+                                                              const TextBinding&    text,
+                                                              const ThemeBinding&   theme,
+                                                              FrameStats&           stats) noexcept {
+    const auto colour = theme.resolve(faceBorderToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 ink = quantise(*colour);
+    const auto lift = [&stats](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+
+    if (spec.kind == PagedKind::Tabs) {
+        const NodeRect strip = pagedStrip(spec, node.bounds);
+        if (const auto ruled = lift(list.addSolidRect(toRect({.x = strip.x, .y = strip.y + strip.height - 2, .width = strip.width, .height = 2}), ink));
+            !ruled.has_value()) {
+            return ruled;
+        }
+        for (std::size_t tab = 0; tab < spec.tabKeys.size() && tab < maxTabs; ++tab) {
+            const NodeRect cell = facing(node, tabCell(spec, node.bounds, tab));
+            // Shown and not shown differ by shape, a filled face against a bare word, not by colour alone.
+            const bool     shown = slot != nullptr && slot->page == tab;
+            const NodeRect face  = tabFace(cell);
+            if (!text.bound()) {
+                const NodeRect mark = shown ? face : NodeRect{.x = face.x, .y = face.y + face.height - 6, .width = face.width, .height = 4};
+                if (const auto drawn = lift(list.addSolidRect(toRect(mark), ink)); !drawn.has_value()) {
+                    return drawn;
+                }
+            } else {
+                const auto token = theme.resolve(shown ? faceBorderToken : unshownTabToken);
+                if (!token.has_value()) {
+                    return mdux::core::err(token.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+                }
+                const mdux::core::ColorRgba8 ground = quantise(*token);
+                const auto                   paired = theme.inkOnFace(ground);
+                if (!paired.has_value()) {
+                    return mdux::core::err(paired.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+                }
+                if (const auto drawn = lift(list.addSolidRect(toRect(face), ground)); !drawn.has_value()) {
+                    return drawn;
+                }
+                if (const auto drawn = recordWord(list, text, tabLabel(cell), spec.tabKeys[tab], *paired, stats, node.mirrored, false); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+            ++stats.steps;
+        }
+        return {};
+    }
+
+    for (const bool forward : {false, true}) {
+        const NodeRect area = facing(node, pagerButton(node.bounds, forward));
+        if (slot != nullptr && pagerPage(spec, slot->page, forward).has_value()) {
+            if (const auto drawn = lift(list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, ink)); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        if (const auto drawn =
+                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward != node.mirrored ? Chevron::Right : Chevron::Left, ink, stats);
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (const auto drawn = lift(list.addBorder(toRect(pagerTrack(node.bounds)), 0, 1, ink)); !drawn.has_value()) {
+        return drawn;
+    }
+    if (slot == nullptr) {
+        return {};
+    }
+    return lift(list.addSolidRect(toRect(facing(node, pagerThumb(node.bounds, pageCount(spec), slot->page))), ink));
+}
+
 /// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
 /// legibility check share: with no value slot, or no text package to take a font from, the input is
 /// deferred and nothing - no field, no value - is drawn for it.
@@ -3124,8 +3324,10 @@ private:
             visit(iconButton->colorToken);
         } else if (const auto* group = std::get_if<ButtonGroupSpec>(&payload_)) {
             visit(group->colorToken);
-        } else if (std::holds_alternative<DialogSpec>(payload_)) {
+        } else if (std::holds_alternative<DialogSpec>(payload_) || std::holds_alternative<PagedSpec>(payload_)) {
             visit(faceBorderToken);
+        } else if (const auto* card = std::get_if<CardSpec>(&payload_)) {
+            visit(card->colorToken);
         } else if (const auto* choice = std::get_if<ChoiceSpec>(&payload_)) {
             visit(choice->colorToken);
         } else if (const auto* range = std::get_if<RangeSpec>(&payload_)) {
@@ -3208,6 +3410,9 @@ private:
             if (&earlier == &node_) {
                 break;
             }
+            if (!shownTogether(earlier, node_)) {
+                continue;
+            }
             const std::string_view backing = backingTokenOf(earlier);
             // Any overlap counts, not only containment: the mark is seen over the part that overlaps.
             if (!backing.empty() && earlier.bounds.x < node_.bounds.x + node_.bounds.width && node_.bounds.x < earlier.bounds.x + earlier.bounds.width
@@ -3255,7 +3460,7 @@ private:
             if (&earlier == &node_) {
                 break;
             }
-            if (!backingTokenOf(earlier).empty() && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
+            if (shownTogether(earlier, node_) && !backingTokenOf(earlier).empty() && earlier.bounds.x <= node_.bounds.x && earlier.bounds.y <= node_.bounds.y
                 && earlier.bounds.x + earlier.bounds.width >= node_.bounds.x + node_.bounds.width
                 && earlier.bounds.y + earlier.bounds.height >= node_.bounds.y + node_.bounds.height) {
                 return false;
@@ -3764,7 +3969,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const DateTimeBinding&  dates,
                                                    const MotionView&       motion,
                                                    const AlarmBinding&     alarms,
-                                                   const ParameterBinding& parameters) noexcept {
+                                                   const ParameterBinding& parameters,
+                                                   const PageBinding&      pages) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -3838,7 +4044,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(ScreenError::ScreenNotApproved);
     }
     if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)
-        || !tables.approvedBy(screen) || !dates.approvedBy(screen)) {
+        || !tables.approvedBy(screen) || !dates.approvedBy(screen) || !pages.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
     // The columns a press resolves against are those of the locale being drawn (#489).
@@ -3939,6 +4145,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!datesAgain.has_value()) {
         return refuse(datesAgain.error());
     }
+    const auto pagesAgain = PageBinding::create(screen, pages.slots());
+    if (!pagesAgain.has_value()) {
+        return refuse(pagesAgain.error());
+    }
+    if (!pagesAgain->sameTargetsAs(pages)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
     if (!datesAgain->sameTargetsAs(dates) || !tablesAgain->sameTargetsAs(tables) || !chartsAgain->sameTargetsAs(charts) || !scalarsAgain->sameTargetsAs(scalars) || !selectionsAgain->sameTargetsAs(selections) || !rangesAgain->sameTargetsAs(ranges) || !choicesAgain->sameTargetsAs(choices)
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
@@ -4037,12 +4250,16 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
 
     // The open `Dropdown`, if any: its list and then its state marks are drawn after every node, which
     // is the overlay layer the compiler checked the list's rectangle for (#486).
-    const SelectionSlot* openList = selections.open();
+    const SelectionSlot* openList = shownList(screen, selections, pages);
     const auto           isOpen   = [openList](const CompiledNode& candidate) noexcept {
         return openList != nullptr && candidate.id == openList->nodeId;
     };
 
     for (const CompiledNode& node : screen.nodes) {
+        // A node of a page that is not shown is not drawn, and carries no state mark (#532).
+        if (!nodeShown(screen, node, pages)) {
+            continue;
+        }
         if (previous != nullptr && !isOpen(*previous)) {
             if (const auto failed = drawStatesOver(*previous); failed.has_value()) {
                 return refuse(*failed);
@@ -4973,6 +5190,31 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A card (#532): its ground, its border and its title. Its children are nodes of their own, drawn after it.
+        if (const auto* card = std::get_if<CardSpec>(&node.payload); card != nullptr) {
+            if (const auto drawn = recordCard(list, node, *card, text, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
+        // `Tabs` and `Pager` (#532): the strip only. The page shown is the nodes placed in it.
+        if (const auto* paged = std::get_if<PagedSpec>(&node.payload); paged != nullptr) {
+            const PageSlot* slot = pages.find(node.id);
+            if (const auto drawn = recordStrip(list, node, *paged, slot, text, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
         // A dialog (#533): its title, a `MessageBox`'s text, and one face per answer, each with its word.
         // A `Dialog`'s children are nodes of their own, drawn after it.
         if (const auto* dialog = std::get_if<DialogSpec>(&node.payload); dialog != nullptr) {
@@ -5315,13 +5557,14 @@ namespace {
     return x >= left && y >= top && static_cast<std::int64_t>(x) < left + bounds.width && static_cast<std::int64_t>(y) < top + bounds.height;
 }
 
-/// The node on top at a surface coordinate; `screen.nodes.size()` when there is none.
-[[nodiscard]] std::size_t topmostAt(const ScreenPackage& screen, std::int64_t x, std::int64_t y) noexcept {
+/// The node on top at a surface coordinate among those `visible` admits; `screen.nodes.size()` when there is none.
+template <typename Visible>
+[[nodiscard]] std::size_t topmostAt(const ScreenPackage& screen, std::int64_t x, std::int64_t y, Visible visible) noexcept {
     if (x < 0 || y < 0 || x >= screen.surfaceWidth || y >= screen.surfaceHeight) {
         return screen.nodes.size();
     }
     for (std::size_t index = screen.nodes.size(); index > 0; --index) {
-        if (covers(screen.nodes[index - 1].bounds, static_cast<std::int32_t>(x), static_cast<std::int32_t>(y))) {
+        if (visible(screen.nodes[index - 1]) && covers(screen.nodes[index - 1].bounds, static_cast<std::int32_t>(x), static_cast<std::int32_t>(y))) {
             return index - 1;
         }
     }
@@ -5332,7 +5575,8 @@ namespace {
 /// by a later node. If any such pixel exists, one exists whose column is the area's left edge or a
 /// later node's right edge, and whose row is its top edge or a later node's bottom edge, so only those
 /// are tried.
-[[nodiscard]] bool pointerReachable(const ScreenPackage& screen, std::size_t target, const NodeRect& bounds) noexcept {
+template <typename Visible>
+[[nodiscard]] bool pointerReachable(const ScreenPackage& screen, std::size_t target, const NodeRect& bounds, Visible visible) noexcept {
     const std::int64_t left   = std::max<std::int64_t>(bounds.x, 0);
     const std::int64_t top    = std::max<std::int64_t>(bounds.y, 0);
     const std::int64_t right  = static_cast<std::int64_t>(bounds.x) + bounds.width;
@@ -5344,7 +5588,7 @@ namespace {
         }
         for (std::size_t j = target; j < screen.nodes.size(); ++j) {
             const std::int64_t y = j == target ? top : static_cast<std::int64_t>(screen.nodes[j].bounds.y) + screen.nodes[j].bounds.height;
-            if (y >= top && y < bottom && topmostAt(screen, x, y) == target) {
+            if (y >= top && y < bottom && topmostAt(screen, x, y, visible) == target) {
                 return true;
             }
         }
@@ -5373,21 +5617,27 @@ namespace {
                                std::size_t                  option,
                                KeyboardOperator::Ineligible ineligible,
                                const SelectionBinding&      selections,
-                               const TableBinding&          tables) noexcept {
+                               const TableBinding&          tables,
+                               const PageBinding&           pages) noexcept {
     const CompiledNode& node    = screen.nodes[index];
     const NodePayload   payload = node.payload;  // copied for the reason `actionOf()` records
     // On-screen keys are pointer targets only (ADR-054): a device with keys to move a focus has keys to type.
     // So are a date control's buttons and days (ADR-055), whose columns are the locale's.
     const bool          control = hasInteraction(payload) && !std::holds_alternative<KeyboardSpec>(payload)
                          && !std::holds_alternative<DateTimeSpec>(payload);
-    if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible)) {
+    if (!control || option >= stopsOf(node) || !isEligible(node.id, ineligible) || !nodeShown(screen, node, pages)) {
+        return false;
+    }
+    // An unbound pager has nowhere to go from, so its buttons are not stops (#532).
+    if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr && paged->kind == PagedKind::Pager && pages.find(node.id) == nullptr) {
         return false;
     }
     // While a list is open the keyboard stays in it, or on a critical control, as the pointer does.
-    const SelectionSlot* open = selections.open();
+    const SelectionSlot* open = shownList(screen, selections, pages);
     if (open != nullptr && open->nodeId != node.id && !std::holds_alternative<CriticalButtonSpec>(payload)) {
         return false;
     }
+    const auto visible = [&](const CompiledNode& other) noexcept { return nodeShown(screen, other, pages); };
     // An unbound table is not drawn, so its pager is not a stop.
     if (std::holds_alternative<TableSpec>(payload) && tables.find(node.id) == nullptr) {
         return false;
@@ -5399,9 +5649,10 @@ namespace {
         }
         // A popup's parts are drawn over every node, so only what is under the node's own rectangle
         // can be covered.
-        return (open != nullptr && open->nodeId == node.id && option != selectionFacePart(*selection)) || pointerReachable(screen, index, *part);
+        return (open != nullptr && open->nodeId == node.id && option != selectionFacePart(*selection))
+               || pointerReachable(screen, index, *part, visible);
     }
-    return pointerReachable(screen, index, controlPressArea(node, option));
+    return pointerReachable(screen, index, controlPressArea(node, option), visible);
 }
 
 /// The index of `id`, if its `option` is a focusable stop; `screen.nodes.size()` otherwise.
@@ -5410,10 +5661,11 @@ namespace {
                                          std::size_t                  option,
                                          KeyboardOperator::Ineligible ineligible,
                                          const SelectionBinding&      selections,
-                               const TableBinding&          tables) noexcept {
+                                         const TableBinding&          tables,
+                                         const PageBinding&           pages) noexcept {
     for (std::size_t index = 0; index < screen.nodes.size(); ++index) {
         if (!id.empty() && screen.nodes[index].id == id) {
-            return isFocusable(screen, index, option, ineligible, selections, tables) ? index : screen.nodes.size();
+            return isFocusable(screen, index, option, ineligible, selections, tables, pages) ? index : screen.nodes.size();
         }
     }
     return screen.nodes.size();
@@ -5448,6 +5700,19 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
                            .source      = group->source,
                            .event       = std::nullopt,
                            .option      = static_cast<std::uint32_t>(option)};
+    }
+
+    // A tab asks for its page; a pager button for the one before or after, which `pagerPage()` computes (#532).
+    if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr) {
+        const SelectionCommand command = paged->kind == PagedKind::Tabs ? SelectionCommand::Choose
+                                         : option == 1                  ? SelectionCommand::NextPage
+                                                                        : SelectionCommand::PreviousPage;
+        return PressAction{.nodeId      = node.id,
+                           .requirement = paged->requirement,
+                           .source      = paged->source,
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(option),
+                           .command     = command};
     }
 
     // An answer closes the layer the dialog is shown in (#533): `Back` is the one move it asks for.
@@ -5593,6 +5858,21 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     return {};
 }
 
+/// The same for the pages: what is shown is resolved from indices `render()` would accept.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const PageBinding& pages) noexcept {
+    if (!pages.approvedBy(screen)) {
+        return mdux::core::err(ScreenError::ScreenNotApproved);
+    }
+    const auto again = PageBinding::create(screen, pages.slots());
+    if (!again.has_value()) {
+        return mdux::core::err(again.error());
+    }
+    if (!again->sameTargetsAs(pages)) {
+        return mdux::core::err(ScreenError::SlotRetargeted);
+    }
+    return {};
+}
+
 /// The same for dates and times (#489): a part is pressed only on the control `render()` would draw it for.
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> stillAccepted(const ScreenPackage& screen, const DateTimeBinding& dates) noexcept {
     if (!dates.approvedBy(screen)) {
@@ -5646,7 +5926,10 @@ bool focusStopReachable(const ScreenPackage& screen, std::size_t index, std::siz
         return false;
     }
     const auto area = focusStopArea(screen.nodes[index], part);
-    return area.has_value() && pointerReachable(screen, index, *area);
+    // Compiled pages are measured one at a time: only what can be on screen with this node can cover it.
+    return area.has_value() && pointerReachable(screen, index, *area, [&](const CompiledNode& other) noexcept {
+        return shownTogether(other, screen.nodes[index]);
+    });
 }
 
 mdux::core::Result<std::optional<PressAction>, ScreenError>
@@ -5657,7 +5940,8 @@ resolvePress(const ScreenPackage&    screen,
              const TableBinding&     tables,
              const KeyboardView&     keyboards,
              const DateTimeBinding&  dates,
-             const MotionView&       motion) noexcept {
+             const MotionView&       motion,
+             const PageBinding&      pages) noexcept {
     // Nothing is activatable while a transition runs: what is on screen is neither the arrangement left nor the one
     // arrived at (#531).
     if (motionRunning(screen, motion)) {
@@ -5672,9 +5956,13 @@ resolvePress(const ScreenPackage&    screen,
     if (const auto accepted = stillAccepted(screen, tables); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
     }
+    if (const auto accepted = stillAccepted(screen, pages); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    const auto visible = [&](const CompiledNode& other) noexcept { return nodeShown(screen, other, pages); };
     // An open list lies over every node. A press outside it asks to cancel and reaches nothing
     // beneath, except a critical control, which an open list never covers and never swallows.
-    if (const SelectionSlot* open = selections.open(); open != nullptr) {
+    if (const SelectionSlot* open = shownList(screen, selections, pages); open != nullptr) {
         const CompiledNode* node = screen.find(open->nodeId);
         if (node == nullptr) {
             return mdux::core::err(ScreenError::UnknownSelectionNode);
@@ -5687,7 +5975,7 @@ resolvePress(const ScreenPackage&    screen,
         if (covers(selection->popup, x, y)) {
             return selectionPress(*node, *selection, x, y, selections);
         }
-        const std::size_t under = topmostAt(screen, x, y);
+        const std::size_t under = topmostAt(screen, x, y, visible);
         if (under < screen.nodes.size()) {
             const NodePayload beneath = screen.nodes[under].payload;
             if (std::holds_alternative<CriticalButtonSpec>(beneath)) {
@@ -5703,7 +5991,7 @@ resolvePress(const ScreenPackage&    screen,
     // Screen.cppm for why that is the only answer an operator's eyes agree with.
     for (std::size_t index = screen.nodes.size(); index > 0; --index) {
         const CompiledNode& node = screen.nodes[index - 1];
-        if (!covers(node.bounds, x, y)) {
+        if (!visible(node) || !covers(node.bounds, x, y)) {
             continue;
         }
 
@@ -5756,6 +6044,16 @@ resolvePress(const ScreenPackage&    screen,
                         const std::size_t step = pickerPart(pickerFieldAt(date->kind, *shown, column), increase);
                         return actionOf(node, 2 * column + (increase ? 1U : 0U), static_cast<std::int64_t>(step), selections);
                     }
+                }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr) {
+            // Only a tab or a pager button is pressed. An unbound pager has nowhere to go from.
+            const bool pager = paged->kind == PagedKind::Pager;
+            for (std::size_t part = 0; part < controlParts(payload) && (!pager || pages.find(node.id) != nullptr); ++part) {
+                if (covers(facing(node, controlPressArea(payload, node.bounds, part)), x, y)) {
+                    return actionOf(node, part, std::nullopt, selections);
                 }
             }
             return std::optional<PressAction>{};
@@ -5878,7 +6176,7 @@ void KeyboardOperator::take(std::string_view nodeId, std::size_t part, bool bene
     onBeneath_ = beneath;
 }
 
-void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept {
+void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, bool forward) noexcept {
     std::size_t count = 0;
     std::size_t from  = 0;
     bool        found = false;
@@ -5896,7 +6194,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
     armed_ = {};
     // Groups bound Tab, except while a list is open (its stops are already the only ones) and for what is
     // beneath a layer, which belongs to every group.
-    const bool bounded = found && !here.beneath && selections.open() == nullptr;
+    const bool bounded = found && !here.beneath && shownList(screen, selections, pages) == nullptr;
     for (std::size_t step = 1; step <= count; ++step) {
         std::size_t wanted = 0;
         if (!found) {
@@ -5914,7 +6212,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
             continue;
         }
         const ScreenPackage& package = *candidate.package;
-        if (isFocusable(package, candidate.index, candidate.part, ineligible, candidate.beneath ? SelectionBinding{} : selections, tables)) {
+        if (isFocusable(package, candidate.index, candidate.part, ineligible, candidate.beneath ? SelectionBinding{} : selections, tables, pages)) {
             take(package.nodes[candidate.index].id, candidate.part, candidate.beneath);
             return;
         }
@@ -5922,7 +6220,7 @@ void KeyboardOperator::traverse(const ScreenPackage& screen, Ineligible ineligib
     blur();
 }
 
-void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept {
+void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, bool forward) noexcept {
     armed_ = {};
     std::optional<std::uint8_t> current;
     std::uint8_t                last = 0;
@@ -5941,7 +6239,7 @@ void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible inelig
         const std::size_t wanted = forward ? (from + step) % groups : (from + groups - step % groups) % groups;
         bool              taken  = false;
         forEachStop(screen, beneath_, [&](const Stop& stop) {
-            if (!stop.beneath && stop.group == wanted && isFocusable(*stop.package, stop.index, stop.part, ineligible, selections, tables)) {
+            if (!stop.beneath && stop.group == wanted && isFocusable(*stop.package, stop.index, stop.part, ineligible, selections, tables, pages)) {
                 take(stop.package->nodes[stop.index].id, stop.part, false);
                 taken = true;
             }
@@ -5953,41 +6251,41 @@ void KeyboardOperator::crossGroup(const ScreenPackage& screen, Ineligible inelig
     }
 }
 
-void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    traverse(screen, ineligible, selections, tables, true);
+void KeyboardOperator::focusNext(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
+    traverse(screen, ineligible, selections, tables, pages, true);
 }
 
-void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    traverse(screen, ineligible, selections, tables, false);
+void KeyboardOperator::focusPrevious(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
+    traverse(screen, ineligible, selections, tables, pages, false);
 }
 
-void KeyboardOperator::focusNextGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    crossGroup(screen, ineligible, selections, tables, true);
+void KeyboardOperator::focusNextGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
+    crossGroup(screen, ineligible, selections, tables, pages, true);
 }
 
-void KeyboardOperator::focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    crossGroup(screen, ineligible, selections, tables, false);
+void KeyboardOperator::focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
+    crossGroup(screen, ineligible, selections, tables, pages, false);
 }
 
-void KeyboardOperator::enter(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+void KeyboardOperator::enter(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
     blur();
     if (!screen.initialFocus.empty()) {
-        focus(screen, screen.initialFocus, ineligible, selections, tables);
+        focus(screen, screen.initialFocus, ineligible, selections, tables, pages);
     }
 }
 
 void KeyboardOperator::openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible, const SelectionBinding& selections,
-                                 const TableBinding& tables) noexcept {
+                                 const TableBinding& tables, const PageBinding& pages) noexcept {
     marked_       = onBeneath_ ? std::string_view{} : focused_;
     markedOption_ = option_;
     beneath_      = beneath;
-    enter(layer, ineligible, selections, tables);
+    enter(layer, ineligible, selections, tables, pages);
 }
 
-void KeyboardOperator::closeLayer(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+void KeyboardOperator::closeLayer(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
     beneath_.reset();
     blur();
-    if (const std::size_t index = focusableIndex(screen, marked_, markedOption_, ineligible, selections, tables); index < screen.nodes.size()) {
+    if (const std::size_t index = focusableIndex(screen, marked_, markedOption_, ineligible, selections, tables, pages); index < screen.nodes.size()) {
         take(screen.nodes[index].id, markedOption_, false);
     }
     marked_ = {};
@@ -6009,7 +6307,8 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
                             Ineligible                   ineligible,
                             const SelectionBinding&      selections,
                             const TableBinding&          tables,
-                            const MotionView&            motion) noexcept {
+                            const MotionView&            motion,
+                            const PageBinding&           pages) noexcept {
     std::size_t towards = 0;
     switch (event.key) {
         case KeyCode::DirectionUp:    towards = towardsUp; break;
@@ -6026,7 +6325,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
     armed_              = {};
     const bool forward  = towards == towardsDown || towards == towardsRight;
     const bool increase = towards == towardsUp || towards == towardsRight;
-    revalidate(screen, ineligible, selections, tables);  // an engaged slider no longer operable drops its stage
+    revalidate(screen, ineligible, selections, tables, pages);  // an engaged slider no longer operable drops its stage
     if (!engaged_.empty()) {
         if (!event.repeat) {
             step(increase);
@@ -6034,12 +6333,21 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
         return;
     }
     if (focused_.empty()) {
-        traverse(screen, ineligible, selections, tables, true);
+        traverse(screen, ineligible, selections, tables, pages, true);
         return;
     }
     const std::span<const FocusNeighbours> table = owner(screen).neighbours;
-    std::size_t                            at    = 0;
-    while (at < table.size() && (table[at].nodeId != focused_ || table[at].part != option_)) {
+    // A screen with a `Tabs` or `Pager` has one set of entries per page shown (#532).
+    std::uint8_t view = 0;
+    for (const CompiledNode& node : owner(screen).nodes) {
+        const NodePayload payload = node.payload;
+        if (std::holds_alternative<PagedSpec>(payload)) {
+            const PageSlot* slot = pages.find(node.id);
+            view                 = static_cast<std::uint8_t>(slot == nullptr ? 0U : slot->page + 1U);
+        }
+    }
+    std::size_t at = 0;
+    while (at < table.size() && (table[at].view != view || table[at].nodeId != focused_ || table[at].part != option_)) {
         ++at;
     }
     if (!onBeneath_) {
@@ -6047,7 +6355,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
         // above them: down steps face, rows, then the paging buttons, and past either end the table is followed.
         // Up and down only: left and right follow the table, open list or not.
         const bool vertical = towards == towardsUp || towards == towardsDown;
-        if (const SelectionSlot* open = selections.open(); vertical && open != nullptr && open->nodeId == focused_) {
+        if (const SelectionSlot* open = shownList(screen, selections, pages); vertical && open != nullptr && open->nodeId == focused_) {
             const CompiledNode* node  = screen.find(focused_);
             const std::size_t   stops = node == nullptr ? 0 : stopsOf(*node);
             for (std::size_t position = stops == 0 ? 0 : (option_ + 1U) % stops; stops != 0;) {
@@ -6056,7 +6364,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
                 }
                 position = forward ? position + 1 : position - 1;
                 const std::size_t part = (position + stops - 1) % stops;
-                if (focusableIndex(screen, focused_, part, ineligible, selections, tables) < screen.nodes.size()) {
+                if (focusableIndex(screen, focused_, part, ineligible, selections, tables, pages) < screen.nodes.size()) {
                     take(node->id, part, false);
                     return;
                 }
@@ -6064,7 +6372,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
         }
         if (at == table.size()) {
             at = 0;
-            while (at < table.size() && table[at].nodeId != focused_) {
+            while (at < table.size() && (table[at].view != view || table[at].nodeId != focused_)) {
                 ++at;
             }
         }
@@ -6074,7 +6382,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
                 break;
             }
             at = next;
-            if (const std::size_t index = focusableIndex(screen, table[at].nodeId, table[at].part, ineligible, selections, tables); index < screen.nodes.size()) {
+            if (const std::size_t index = focusableIndex(screen, table[at].nodeId, table[at].part, ineligible, selections, tables, pages); index < screen.nodes.size()) {
                 take(screen.nodes[index].id, table[at].part, false);
                 return;
             }
@@ -6086,7 +6394,7 @@ void KeyboardOperator::move(const ScreenPackage&         screen,
         const bool leaving = !onBeneath_;
         bool       taken   = false;
         forEachStop(screen, beneath_, [&](const Stop& stop) {
-            if (stop.beneath == leaving && isFocusable(*stop.package, stop.index, stop.part, ineligible, leaving ? SelectionBinding{} : selections, tables)) {
+            if (stop.beneath == leaving && isFocusable(*stop.package, stop.index, stop.part, ineligible, leaving ? SelectionBinding{} : selections, tables, pages)) {
                 take(stop.package->nodes[stop.index].id, stop.part, stop.beneath);
                 taken = true;
             }
@@ -6100,7 +6408,8 @@ void KeyboardOperator::rotate(const ScreenPackage&            screen,
                               Ineligible                      ineligible,
                               const SelectionBinding&         selections,
                               const TableBinding&             tables,
-                              const MotionView&               motion) noexcept {
+                              const MotionView&               motion,
+                            const PageBinding&           pages) noexcept {
     if (event.kind == RotaryKind::Unspecified || motionRunning(screen, motion)) {
         return;
     }
@@ -6109,22 +6418,22 @@ void KeyboardOperator::rotate(const ScreenPackage&            screen,
     const auto         applied = static_cast<std::int32_t>(std::min<std::int64_t>(asked < 0 ? -asked : asked, detents_));
     detents_ -= applied;
     const bool forward = event.detents > 0;
-    revalidate(screen, ineligible, selections, tables);
+    revalidate(screen, ineligible, selections, tables, pages);
     for (std::int32_t detent = 0; detent < applied; ++detent) {
         if (!engaged_.empty()) {
             if (event.kind == RotaryKind::Turn) {
                 step(forward);
             }
         } else if (event.kind == RotaryKind::PushTurn) {
-            crossGroup(screen, ineligible, selections, tables, forward);
+            crossGroup(screen, ineligible, selections, tables, pages, forward);
         } else {
-            traverse(screen, ineligible, selections, tables, forward);
+            traverse(screen, ineligible, selections, tables, pages, forward);
         }
     }
 }
 
-void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
-    if (!nodeId.empty() && nodeId == focused_ && !onBeneath_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables) < screen.nodes.size()) {
+void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
+    if (!nodeId.empty() && nodeId == focused_ && !onBeneath_ && focusableIndex(screen, focused_, option_, ineligible, selections, tables, pages) < screen.nodes.size()) {
         return;  // already there: the option and the arm stand
     }
     std::string_view target{};
@@ -6132,7 +6441,7 @@ void KeyboardOperator::focus(const ScreenPackage& screen, std::string_view nodeI
     if (const CompiledNode* node = screen.find(nodeId); node != nullptr) {
         // The first option a pointer can reach.
         for (std::size_t candidate = 0; candidate < stopsOf(*node) && target.empty(); ++candidate) {
-            if (focusableIndex(screen, nodeId, candidate, ineligible, selections, tables) < screen.nodes.size()) {
+            if (focusableIndex(screen, nodeId, candidate, ineligible, selections, tables, pages) < screen.nodes.size()) {
                 target = node->id;
                 option = candidate;
             }
@@ -6149,10 +6458,12 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
                                       std::int32_t            y,
                                       Ineligible              ineligible,
                                       const SelectionBinding& selections,
-                                      const KeyboardView&     keyboards) noexcept {
+                                      const KeyboardView&     keyboards,
+                            const PageBinding&           pages) noexcept {
     std::string_view  target{};
     // Nothing under an open list takes focus from a press: the list is what the operator sees.
-    const std::size_t index = selections.open() != nullptr ? screen.nodes.size() : topmostAt(screen, x, y);
+    const auto        visible = [&](const CompiledNode& node) noexcept { return nodeShown(screen, node, pages); };
+    const std::size_t index   = shownList(screen, selections, pages) != nullptr ? screen.nodes.size() : topmostAt(screen, x, y, visible);
     if (index < screen.nodes.size()) {
         const NodePayload payload = screen.nodes[index].payload;
         if (std::holds_alternative<TextInputSpec>(payload) && isEligible(screen.nodes[index].id, ineligible)) {
@@ -6177,10 +6488,10 @@ void KeyboardOperator::pointerPressed(const ScreenPackage&    screen,
     disengage();
 }
 
-void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables) noexcept {
+void KeyboardOperator::revalidate(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages) noexcept {
     const ScreenPackage& package = owner(screen);
     if (!focused_.empty()
-        && focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables) == package.nodes.size()) {
+        && focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages) == package.nodes.size()) {
         blur();
     }
 }
@@ -6190,7 +6501,8 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
                                                           Ineligible                   ineligible,
                                                           const SelectionBinding&      selections,
                                                           const TableBinding&          tables,
-                                                          const MotionView&            motion) noexcept {
+                                                          const MotionView&            motion,
+                            const PageBinding&           pages) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Down || event.repeat || event.modified) {
         return std::nullopt;
     }
@@ -6198,9 +6510,9 @@ std::optional<KeyboardCommit> KeyboardOperator::enterDown(const ScreenPackage&  
         armed_ = {};
         return std::nullopt;
     }
-    revalidate(screen, ineligible, selections, tables);
+    revalidate(screen, ineligible, selections, tables, pages);
     const ScreenPackage& package = owner(screen);
-    const std::size_t    index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables);
+    const std::size_t    index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages);
     if (index == package.nodes.size()) {
         return std::nullopt;
     }
@@ -6219,7 +6531,8 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
                           const SelectionBinding&      selections,
                           const TableBinding&          tables,
                           const MotionView&            motion,
-                          const RangeBinding&          ranges) noexcept {
+                          const RangeBinding&          ranges,
+                            const PageBinding&           pages) noexcept {
     if (event.key != KeyCode::Commit || event.kind != KeyKind::Up) {
         return std::optional<PressAction>{};
     }
@@ -6235,10 +6548,10 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
         armed_ = {};
         return mdux::core::err(accepted.error());
     }
-    revalidate(screen, ineligible, selections, tables);
+    revalidate(screen, ineligible, selections, tables, pages);
     const std::string_view armed = std::exchange(armed_, {});
     const ScreenPackage&   package = owner(screen);
-    const std::size_t      index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables);
+    const std::size_t      index   = focusableIndex(package, focused_, option_, ineligible, onBeneath_ ? SelectionBinding{} : selections, tables, pages);
     if (event.modified || armed.empty() || armed != focused_ || index == package.nodes.size()) {
         return std::optional<PressAction>{};
     }
@@ -6284,8 +6597,9 @@ mdux::core::Result<std::optional<PressAction>, ScreenError>
 KeyboardOperator::escape(const ScreenPackage&         screen,
                          const mdux::medui::KeyEvent& event,
                          const SelectionBinding&      selections,
-                         const MotionView&            motion) noexcept {
-    const SelectionSlot* open = selections.open();
+                         const MotionView&            motion,
+                            const PageBinding&           pages) noexcept {
+    const SelectionSlot* open = shownList(screen, selections, pages);
     if ((event.key != KeyCode::Cancel && event.key != KeyCode::Back) || event.kind != KeyKind::Down || event.repeat || event.modified || motionRunning(screen, motion)) {
         return std::optional<PressAction>{};
     }

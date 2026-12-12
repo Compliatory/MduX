@@ -1,0 +1,1679 @@
+{
+  "goldens": [
+    {
+      "colors": [
+        "#9ea8b3b0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 12,
+      "nodeId": "details",
+      "sha256": "2f87c2e8a891c4717f48e657bbffc0dc4a195c4aa456a0a3bdadca361d051fc5",
+      "state": "interaction:Disabled",
+      "theme": "",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "b4892992edb818d25d4a59ded5e7189ba4b11073650d305e9b7674c28f8618c7",
+      "state": "interaction:Focused",
+      "theme": "",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "12113a024eb473a67d1852fc3ed4d2ebd2141a3ca0f3721884c500c5973fce02",
+      "state": "interaction:Focused@option:1",
+      "theme": "",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "0fd53693527881ef22d57e102148d5db3c0cf2a6b790446a2f66b3ad2dd68626",
+      "state": "interaction:Focused@option:2",
+      "theme": "",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#2970db66",
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "61e4c36a8ba11238bcc197f82e065824ab5d9f2bfe4826e9d201c851bf9b5b76",
+      "state": "interaction:Pressed",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#2970db66",
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "3ec5b8efe1e94348fa0bec1fbc1e7946137b6da32d0b0ac51628a91f199c4b86",
+      "state": "interaction:Pressed@option:1",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#2970db66",
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "15c0dababbe33da27e72aa57ffc6082146332734fceedc764e53becfcf8cbaf9",
+      "state": "interaction:Pressed@option:2",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "57c72ddc0e6c369acf42fcfda1b8170ca9ea27a385f62d730868732c599a36d5",
+      "state": "interaction:Selected",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "becbb6ca7606990e55884f060adfa3352062b3230f6ac1b0bdb0f452809e058d",
+      "state": "interaction:Invalid",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbb0",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "dim",
+      "sha256": "c549e28cc1bdb5c4df9fa1b4be1ed8675cd6609a6d621c753316e4eab808f917",
+      "state": "interaction:Disabled",
+      "theme": "",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "dim",
+      "sha256": "e3d1e35f8eb00d48586fddf0d79ecf21433f3cf281f70e394b51bc6fac6723c7",
+      "state": "interaction:Focused",
+      "theme": "",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#d1d6db66",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "dim",
+      "sha256": "2670db70b122199a5aa0cffc67bf09c7f988642f4164612d2e6d6df0d9ee9b28",
+      "state": "interaction:Pressed",
+      "theme": "",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "072d4b8cf9be53e8686e9516f67aa0fdaa9dc23389935be99d19952d567f52b5",
+      "state": "interaction:Selected",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "9275b44c71ceb2c7c01f5c41997a7fe3e3fb24ac9682a0ed620e25af4eeb8ca9",
+      "state": "interaction:Invalid",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbb0",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 114,
+      "nodeId": "halt",
+      "sha256": "977c5c0863a025d89cf0b851947f3a81686cb82f641c2c1210e98e6733088a6a",
+      "state": "interaction:Disabled",
+      "theme": "",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 216,
+      "nodeId": "halt",
+      "sha256": "f0c3ce9259a6f55a6556e2f355bdc3ebca1212148c83fe9cf8a13cd652361f15",
+      "state": "interaction:Focused",
+      "theme": "",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#d1d6db66",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 324,
+      "nodeId": "halt",
+      "sha256": "f977cb3c2df889ae7d563e51a499f492f6d84404b63fe15d11304b4d341d47b6",
+      "state": "interaction:Pressed",
+      "theme": "",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "d064c88ae5cc1ee7a375690a11a6dbeb811b64c186a1d7be9754e89a248dc5c8",
+      "state": "interaction:Selected",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "ee047efefd32e432aaf8585d1afe4d47fdc6aa63025e820297be18dc986fd3f5",
+      "state": "interaction:Invalid",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3b0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 12,
+      "nodeId": "details",
+      "sha256": "2f87c2e8a891c4717f48e657bbffc0dc4a195c4aa456a0a3bdadca361d051fc5",
+      "state": "interaction:Disabled",
+      "theme": "light",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "b4892992edb818d25d4a59ded5e7189ba4b11073650d305e9b7674c28f8618c7",
+      "state": "interaction:Focused",
+      "theme": "light",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "12113a024eb473a67d1852fc3ed4d2ebd2141a3ca0f3721884c500c5973fce02",
+      "state": "interaction:Focused@option:1",
+      "theme": "light",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "0fd53693527881ef22d57e102148d5db3c0cf2a6b790446a2f66b3ad2dd68626",
+      "state": "interaction:Focused@option:2",
+      "theme": "light",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#2970db66",
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "61e4c36a8ba11238bcc197f82e065824ab5d9f2bfe4826e9d201c851bf9b5b76",
+      "state": "interaction:Pressed",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#2970db66",
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "3ec5b8efe1e94348fa0bec1fbc1e7946137b6da32d0b0ac51628a91f199c4b86",
+      "state": "interaction:Pressed@option:1",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#2970db66",
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "15c0dababbe33da27e72aa57ffc6082146332734fceedc764e53becfcf8cbaf9",
+      "state": "interaction:Pressed@option:2",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#2970dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "57c72ddc0e6c369acf42fcfda1b8170ca9ea27a385f62d730868732c599a36d5",
+      "state": "interaction:Selected",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "becbb6ca7606990e55884f060adfa3352062b3230f6ac1b0bdb0f452809e058d",
+      "state": "interaction:Invalid",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbb0",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "dim",
+      "sha256": "c549e28cc1bdb5c4df9fa1b4be1ed8675cd6609a6d621c753316e4eab808f917",
+      "state": "interaction:Disabled",
+      "theme": "light",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "dim",
+      "sha256": "e3d1e35f8eb00d48586fddf0d79ecf21433f3cf281f70e394b51bc6fac6723c7",
+      "state": "interaction:Focused",
+      "theme": "light",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#d1d6db66",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "dim",
+      "sha256": "2670db70b122199a5aa0cffc67bf09c7f988642f4164612d2e6d6df0d9ee9b28",
+      "state": "interaction:Pressed",
+      "theme": "light",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "072d4b8cf9be53e8686e9516f67aa0fdaa9dc23389935be99d19952d567f52b5",
+      "state": "interaction:Selected",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "9275b44c71ceb2c7c01f5c41997a7fe3e3fb24ac9682a0ed620e25af4eeb8ca9",
+      "state": "interaction:Invalid",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbb0",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 114,
+      "nodeId": "halt",
+      "sha256": "977c5c0863a025d89cf0b851947f3a81686cb82f641c2c1210e98e6733088a6a",
+      "state": "interaction:Disabled",
+      "theme": "light",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 216,
+      "nodeId": "halt",
+      "sha256": "f0c3ce9259a6f55a6556e2f355bdc3ebca1212148c83fe9cf8a13cd652361f15",
+      "state": "interaction:Focused",
+      "theme": "light",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#d1d6db66",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 324,
+      "nodeId": "halt",
+      "sha256": "f977cb3c2df889ae7d563e51a499f492f6d84404b63fe15d11304b4d341d47b6",
+      "state": "interaction:Pressed",
+      "theme": "light",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "d064c88ae5cc1ee7a375690a11a6dbeb811b64c186a1d7be9754e89a248dc5c8",
+      "state": "interaction:Selected",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "ee047efefd32e432aaf8585d1afe4d47fdc6aa63025e820297be18dc986fd3f5",
+      "state": "interaction:Invalid",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#8a939eb0",
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 12,
+      "nodeId": "details",
+      "sha256": "875e11562019247348425f4586d54b10772684921c13182016b7a5d5a61f9cce",
+      "state": "interaction:Disabled",
+      "theme": "dark",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "0cb2df847577c1bdf3f9e953429858ef32b36a9e76fef3f225bfc5dd7a1bba93",
+      "state": "interaction:Focused",
+      "theme": "dark",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "aaaaebc7f17dae9b102eb41de9d5292b09523cf26058cec5c7eae3ac9bd4e5ac",
+      "state": "interaction:Focused@option:1",
+      "theme": "dark",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "8551fb71f4143775efa0c5e6ebca054507315f0aecc8e87fb91cf074b421c004",
+      "state": "interaction:Focused@option:2",
+      "theme": "dark",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#4c8dff66",
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "c1d0fa8797edd9f72ff06b045c870d3a263a71fdb9655eeca156eb23da923121",
+      "state": "interaction:Pressed",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#4c8dff66",
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "45073fbbbd3c53f7717b25d584277cc270631df75e4ae5ca6c9cb15f0deb9816",
+      "state": "interaction:Pressed@option:1",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#4c8dff66",
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "52b36ef3b5922985ff5ad87218eedf67b7895281e67778302366c4347aa6f851",
+      "state": "interaction:Pressed@option:2",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#4c8dffff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "ec92a713c28b1a21cf9bd95f66c0ac5a207bf2051db8582c5934be195819ee0d",
+      "state": "interaction:Selected",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff5252ff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "dd21c3620b0e48a5b71d685a5f7d14018e136319c02104f22308b0b1fecae7c3",
+      "state": "interaction:Invalid",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#1e232bb0",
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "dim",
+      "sha256": "515d86711b514ae0921ab279b5c6c9878422114331b7f66374bf7c4da292c9a7",
+      "state": "interaction:Disabled",
+      "theme": "dark",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "dim",
+      "sha256": "27b2142366daecec9981083f25b4dd3dac0dda03781839241186c4c6c54ce8d6",
+      "state": "interaction:Focused",
+      "theme": "dark",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#1e232b66",
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "dim",
+      "sha256": "c4a46e42c619b7db368947ab5a400977f70bc5029b40f974ca25f0979021ebdb",
+      "state": "interaction:Pressed",
+      "theme": "dark",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "b6c128937589d43c35651fdb22d6ebf1f6adf6301f10d35c09947a572e400505",
+      "state": "interaction:Selected",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "9129eb27a5b9af815733662c55a9367012c92b8c13dd3e81aab403c1609a0414",
+      "state": "interaction:Invalid",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#1e232bb0",
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 114,
+      "nodeId": "halt",
+      "sha256": "1ad203eadfe8760dfad6ad63be5f6f74fac938b0ba365e1b1c8bf2ff26fd7261",
+      "state": "interaction:Disabled",
+      "theme": "dark",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 216,
+      "nodeId": "halt",
+      "sha256": "6719f118452e3b64ef4ba725ce97ecf8af0a4c41768bf2181edd4fbc950584fd",
+      "state": "interaction:Focused",
+      "theme": "dark",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#1e232b66",
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 324,
+      "nodeId": "halt",
+      "sha256": "ebe0988a745ce2901d47e99bd7c37b77ac1320458b1e069b9ee6ca4f8cec96e4",
+      "state": "interaction:Pressed",
+      "theme": "dark",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "bd8568a6b8b64f05a39dc78e0b482ab4ce2df2e89026ebfb8b1a00241967bffc",
+      "state": "interaction:Selected",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "dbdc4768fb5fa3e66fe4d01c4dc19b33fbb9a98da1639d467b332d95e3c23e42",
+      "state": "interaction:Invalid",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#262626b0",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 12,
+      "nodeId": "details",
+      "sha256": "b54c61014b1c489f6e67f41184a99265fbf1dad267d53858e0e21aac634b9fc8",
+      "state": "interaction:Disabled",
+      "theme": "high-contrast",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "00410a113d264f26a1b6077da53e8ee7ec33462853ead6c0e9721dc8accb8c28",
+      "state": "interaction:Focused",
+      "theme": "high-contrast",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "b362ba6c9be1551eb3fcb9ac32600332cdfb0bc41463f223be16bb4cd5479f7a",
+      "state": "interaction:Focused@option:1",
+      "theme": "high-contrast",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 216,
+      "nodeId": "details",
+      "sha256": "2e91fd3e1c4a74bf3d69d9023fee849db18f938ec7305d16fe2a8f8504513a0d",
+      "state": "interaction:Focused@option:2",
+      "theme": "high-contrast",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#00bfff66",
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        640,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "12d7f7a3feeff3d16d9b44749f760f9ba2d196e7fde51e3354265df26bc7e27c",
+      "state": "interaction:Pressed",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#00bfff66",
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        640,
+        416,
+        1280,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "7b10587b5966d70ca7337d72c2412f7235f1bb0ba5ac0359d9a85fe34d30209e",
+      "state": "interaction:Pressed@option:1",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#00bfff66",
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        1280,
+        416,
+        1920,
+        640
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "68ccbcf092889ef09f1aa8529f897361d41e1f7f58f82aeba4e814ea6699dcb7",
+      "state": "interaction:Pressed@option:2",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#00bfffff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "3d923c69b50601e271a0389bc275e55ddc7e52848a4079d7a0b5788d477e8426",
+      "state": "interaction:Selected",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff0000ff"
+      ],
+      "extentQuarterPixels": [
+        0,
+        416,
+        1920,
+        1120
+      ],
+      "indices": 222,
+      "nodeId": "details",
+      "sha256": "52b158253df86a287bc0b352a368b86dd678f1705e34d8ebac26ce2da0c92500",
+      "state": "interaction:Invalid",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#262626b0",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "dim",
+      "sha256": "592b067b4e0ad9480ba91595c914b08c26241b49a4aeb27da838897eeeaf4201",
+      "state": "interaction:Disabled",
+      "theme": "high-contrast",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "dim",
+      "sha256": "0aa8a9febfd0a88bb85ded0dab211fe9e4ed1ec9fceca7acfe5a54ab9a4d1a1c",
+      "state": "interaction:Focused",
+      "theme": "high-contrast",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#26262666",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "dim",
+      "sha256": "ad53d8f1bc29a789b16e800f56115bb81b6de7076788a25bd2b6be458c9a169f",
+      "state": "interaction:Pressed",
+      "theme": "high-contrast",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "af0a32b7f230031bad4f529b9a622d4d4c2b1d1403a4fee0f6b74ef2e8ce273c",
+      "state": "interaction:Selected",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff0000ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "dim",
+      "sha256": "90d6f3a11fb920ee04209c042ddc86dc46c46e735eaebe112a17c10cb1159386",
+      "state": "interaction:Invalid",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#262626b0",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 114,
+      "nodeId": "halt",
+      "sha256": "94fff76c560e7a932f804f4a54aa65708e965d4511da08a7467609510dd5b7cd",
+      "state": "interaction:Disabled",
+      "theme": "high-contrast",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 216,
+      "nodeId": "halt",
+      "sha256": "f67d1281d5359c0ba544766f05be9b7ccb631aa8abe7afa61c6f951b5041f726",
+      "state": "interaction:Focused",
+      "theme": "high-contrast",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#26262666",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 324,
+      "nodeId": "halt",
+      "sha256": "046af1b2afc792fc210035335314f28aae9639d66a58013f338c923268278339",
+      "state": "interaction:Pressed",
+      "theme": "high-contrast",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "e5d87f989c3ddf331bf05fc02d9dda50ab634cb9b4090e63fc7a1d2fe2a79e53",
+      "state": "interaction:Selected",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff0000ff"
+      ],
+      "extentQuarterPixels": [
+        16,
+        1168,
+        1904,
+        1424
+      ],
+      "indices": 222,
+      "nodeId": "halt",
+      "sha256": "970ec660806f0bc421fb1f42723cf8a533fa03671483654e2f4e77c171fa3230",
+      "state": "interaction:Invalid",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbb0",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "selfTest",
+      "sha256": "c549e28cc1bdb5c4df9fa1b4be1ed8675cd6609a6d621c753316e4eab808f917",
+      "state": "interaction:Disabled",
+      "theme": "",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "selfTest",
+      "sha256": "e3d1e35f8eb00d48586fddf0d79ecf21433f3cf281f70e394b51bc6fac6723c7",
+      "state": "interaction:Focused",
+      "theme": "",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#d1d6db66",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "selfTest",
+      "sha256": "2670db70b122199a5aa0cffc67bf09c7f988642f4164612d2e6d6df0d9ee9b28",
+      "state": "interaction:Pressed",
+      "theme": "",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "072d4b8cf9be53e8686e9516f67aa0fdaa9dc23389935be99d19952d567f52b5",
+      "state": "interaction:Selected",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "9275b44c71ceb2c7c01f5c41997a7fe3e3fb24ac9682a0ed620e25af4eeb8ca9",
+      "state": "interaction:Invalid",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbb0",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "selfTest",
+      "sha256": "c549e28cc1bdb5c4df9fa1b4be1ed8675cd6609a6d621c753316e4eab808f917",
+      "state": "interaction:Disabled",
+      "theme": "light",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "selfTest",
+      "sha256": "e3d1e35f8eb00d48586fddf0d79ecf21433f3cf281f70e394b51bc6fac6723c7",
+      "state": "interaction:Focused",
+      "theme": "light",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#d1d6db66",
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "selfTest",
+      "sha256": "2670db70b122199a5aa0cffc67bf09c7f988642f4164612d2e6d6df0d9ee9b28",
+      "state": "interaction:Pressed",
+      "theme": "light",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "072d4b8cf9be53e8686e9516f67aa0fdaa9dc23389935be99d19952d567f52b5",
+      "state": "interaction:Selected",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#d1d6dbff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "9275b44c71ceb2c7c01f5c41997a7fe3e3fb24ac9682a0ed620e25af4eeb8ca9",
+      "state": "interaction:Invalid",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#1e232bb0",
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "selfTest",
+      "sha256": "515d86711b514ae0921ab279b5c6c9878422114331b7f66374bf7c4da292c9a7",
+      "state": "interaction:Disabled",
+      "theme": "dark",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "selfTest",
+      "sha256": "27b2142366daecec9981083f25b4dd3dac0dda03781839241186c4c6c54ce8d6",
+      "state": "interaction:Focused",
+      "theme": "dark",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#1e232b66",
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "selfTest",
+      "sha256": "c4a46e42c619b7db368947ab5a400977f70bc5029b40f974ca25f0979021ebdb",
+      "state": "interaction:Pressed",
+      "theme": "dark",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "b6c128937589d43c35651fdb22d6ebf1f6adf6301f10d35c09947a572e400505",
+      "state": "interaction:Selected",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#1e232bff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "9129eb27a5b9af815733662c55a9367012c92b8c13dd3e81aab403c1609a0414",
+      "state": "interaction:Invalid",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#262626b0",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 114,
+      "nodeId": "selfTest",
+      "sha256": "592b067b4e0ad9480ba91595c914b08c26241b49a4aeb27da838897eeeaf4201",
+      "state": "interaction:Disabled",
+      "theme": "high-contrast",
+      "vertices": 41
+    },
+    {
+      "colors": [
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 216,
+      "nodeId": "selfTest",
+      "sha256": "0aa8a9febfd0a88bb85ded0dab211fe9e4ed1ec9fceca7acfe5a54ab9a4d1a1c",
+      "state": "interaction:Focused",
+      "theme": "high-contrast",
+      "vertices": 72
+    },
+    {
+      "colors": [
+        "#26262666",
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 324,
+      "nodeId": "selfTest",
+      "sha256": "ad53d8f1bc29a789b16e800f56115bb81b6de7076788a25bd2b6be458c9a169f",
+      "state": "interaction:Pressed",
+      "theme": "high-contrast",
+      "vertices": 109
+    },
+    {
+      "colors": [
+        "#262626ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "af0a32b7f230031bad4f529b9a622d4d4c2b1d1403a4fee0f6b74ef2e8ce273c",
+      "state": "interaction:Selected",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff0000ff"
+      ],
+      "extentQuarterPixels": [
+        8,
+        840,
+        888,
+        1048
+      ],
+      "indices": 222,
+      "nodeId": "selfTest",
+      "sha256": "90d6f3a11fb920ee04209c042ddc86dc46c46e735eaebe112a17c10cb1159386",
+      "state": "interaction:Invalid",
+      "theme": "high-contrast",
+      "vertices": 76
+    }
+  ],
+  "id": "grouping-panel",
+  "kind": "screen",
+  "schemaVersion": 1
+}

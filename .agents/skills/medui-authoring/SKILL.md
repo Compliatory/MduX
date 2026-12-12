@@ -258,6 +258,9 @@ Screen NeuroSense500 {
 | `Divider` *(local extension)* | `id`, `width`, `height`, `color` | `position`, `orientation`, `requirement` |
 | `Icon` *(local extension)* | `id`, `width`, `height`, `icon`, `color` | `position`, `requirement` |
 | `ParameterTile` *(local extension)* | `id`, `width`, `height`, `label`, `template`, `unit`, `source`, `limits_source`, `requirement`, `color` | `position`, `typography` |
+| `Card` *(local extension)* | `id`, `width`, `height`, `background` | `title`, `border`, `spacing`, `position`, `requirement` |
+| `Tabs` *(local extension)* | `id`, `width`, `height`, `tabs`, `source` | `position`, `requirement` |
+| `Pager` *(local extension)* | `id`, `width`, `height`, `pages`, `source` | `position`, `requirement` |
 
 ### `ParameterTile`
 
@@ -428,6 +431,19 @@ compiler: at most version 10 for a QR symbol, 48 data characters for a barcode, 
 the grid plus 8 modules (QR) or 20 modules (barcode width) at a whole number of pixels each (`MDUX-X014`).
 A mark is black on white in every theme and takes no `color`. The committed example is
 `recipes/screen/mark-panel/`.
+
+## Grouping (local extensions, ADR-070)
+
+`Card` is a framed container: a ground, an optional `title:` and an optional `border:` (a `Theme.Stroke` token). It is
+not the `<id>-background` node a `Row` background synthesises, whose kind is `Panel`.
+
+`Tabs` (2 to 8 titles in `tabs:`, one per child) and `Pager` (`pages:` equal to the child count, 2 to 16) show one child
+at a time. Every child is a `Column`, `Grid`, `Overlay` or `Card`, and all of them are compiled and verified. The host
+binds the page shown (`PageBinding`); an index past the children is refused, no binding shows no page, and a pager does
+not wrap. A screen holds one `Tabs` or `Pager` (`MDUX-X040`). A hidden page may not hold what the operator must always
+see or be able to reach: a safety-critical node, a measured or alarmed value, or an alarm region (`MDUX-X039`), nor an
+on-screen key typing into another page (`MDUX-X041`). The committed examples are `recipes/screen/grouping-panel/` and
+`recipes/screen/pager-panel/`.
 
 ## Dialogs (local extensions, ADR-061)
 

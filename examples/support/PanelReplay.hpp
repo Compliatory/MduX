@@ -57,6 +57,9 @@ public:
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
                 selections_.push_back(mdux::medui::SelectionSlot{.nodeId = node.id});
             }
+            if (std::holds_alternative<mdux::medui::PagedSpec>(node.payload)) {
+                pagedNodes_.push_back(node.id);
+            }
             if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
                 hold(node.id, *table);
             }
@@ -77,7 +80,7 @@ public:
                 }
             }
         }
-        keyboard_.enter(screen, disabled_, selectionBinding(), tableBinding());  // the screen's initial focus, or none
+        keyboard_.enter(screen, disabled_, selectionBinding(), tableBinding(), pageBinding());  // the screen's initial focus, or none
     }
 
     /// The value a `bind` step gives, or takes away. False where the control cannot hold it.
@@ -153,6 +156,12 @@ public:
             if (next.has_value()) {
                 dates_.push_back(*next);
             }
+        } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node->payload)) {
+            // A tab or page index from zero; `none` takes the binding away, so no page is shown.
+            if (bound.hasValue && (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::pageCount(*paged))) {
+                return false;
+            }
+            showPage(node->id, bound.hasValue ? std::optional{static_cast<std::uint32_t>(bound.value)} : std::nullopt);
         } else {
             return false;
         }
@@ -188,10 +197,11 @@ public:
         std::vector<bool>                                tableBound{};
         std::vector<std::vector<mdux::medui::TableCell>> cells{};
         std::vector<mdux::medui::DateTimeSlot>           dates{};
+        std::vector<mdux::medui::PageSlot>               pages{};
     };
 
     [[nodiscard]] Values values() const {
-        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_};
+        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_};
         for (const TableRows& rows : tableRows_) {
             held.tableBound.push_back(rows.bound);
             held.cells.push_back(rows.cells);
@@ -207,6 +217,7 @@ public:
         selections_ = held.selections;
         tables_     = held.tables;
         dates_      = held.dates;
+        pages_      = held.pages;
         for (std::size_t index = 0; index < tableRows_.size(); ++index) {
             tableRows_[index].bound = held.tableBound[index];
             std::ranges::copy(held.cells[index], tableRows_[index].cells.begin());
@@ -277,6 +288,17 @@ public:
                 return std::nullopt;
             }
             area = ms::controlPressArea(*node, part == "forward" ? 1U : 0U);
+        } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node->payload)) {
+            // A tab by its index; a pager's buttons as `back` and `forward`.
+            if (paged->kind == ms::PagedKind::Pager) {
+                if (part != "back" && part != "forward") {
+                    return std::nullopt;
+                }
+                number = part == "forward" ? 1U : 0U;
+            } else if (!numbered) {
+                return std::nullopt;
+            }
+            area = ms::controlPressArea(*node, number);
         } else if (const auto* spec = std::get_if<ms::SelectionSpec>(&node->payload)) {
             if (part == "back") {
                 number = ms::selectionBackPart(*spec);
@@ -366,12 +388,12 @@ public:
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
                 const auto             views  = selectionBinding();
                 const auto             tables = tableBinding();
-                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView(), dateBinding(), motion());
+                const auto             press  = ms::resolvePress(*screen_, pointer->x, pointer->y, views, tables, keyboardView(), dateBinding(), motion(), pageBinding());
                 const bool             hit    = press.has_value() && press->has_value();
                 const std::string_view node   = hit ? (*press)->nodeId : std::string_view{};
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
                 if (pointer->kind == ms::PointerKind::Down) {
-                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView());
+                    keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView(), pageBinding());
                     // A repeating control activates at the press and is never also activated on release.
                     if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
                         latch_.cancel();
@@ -431,51 +453,51 @@ public:
                 }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
-                        static_cast<void>(keyboard_.enterDown(*screen_, *key, disabled_, views, tableBinding(), motion()));
+                        static_cast<void>(keyboard_.enterDown(*screen_, *key, disabled_, views, tableBinding(), motion(), pageBinding()));
                     } else {
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
-                        const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{});
+                        const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{}, pageBinding());
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
                     }
                 } else if (down && (key->key == ms::KeyCode::FocusGroupNext || key->key == ms::KeyCode::FocusGroupPrev)) {
                     if (key->key == ms::KeyCode::FocusGroupNext) {
-                        keyboard_.focusNextGroup(*screen_, disabled_, views, tableBinding());
+                        keyboard_.focusNextGroup(*screen_, disabled_, views, tableBinding(), pageBinding());
                     } else {
-                        keyboard_.focusPreviousGroup(*screen_, disabled_, views, tableBinding());
+                        keyboard_.focusPreviousGroup(*screen_, disabled_, views, tableBinding(), pageBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Back) {
                     // Back leaves what is engaged or open; going back a screen is the product host's.
                     if (!keyboard_.leave()) {
-                        if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
+                        if (const auto action = keyboard_.escape(*screen_, *key, views, motion(), pageBinding()); action && action->has_value()) {
                             activate(**action, outcome);
                         }
                     }
                 } else if (key->key == ms::KeyCode::DirectionUp || key->key == ms::KeyCode::DirectionDown || key->key == ms::KeyCode::DirectionLeft
                            || key->key == ms::KeyCode::DirectionRight || key->key == ms::KeyCode::CaretLeft || key->key == ms::KeyCode::CaretRight) {
-                    keyboard_.move(*screen_, *key, disabled_, views, tableBinding(), motion());
+                    keyboard_.move(*screen_, *key, disabled_, views, tableBinding(), motion(), pageBinding());
                     latch_.cancel();
                 } else if (down && (key->key == ms::KeyCode::FocusNext || key->key == ms::KeyCode::FocusPrev)) {
                     if (key->key == ms::KeyCode::FocusNext) {
-                        keyboard_.focusNext(*screen_, disabled_, views, tableBinding());
+                        keyboard_.focusNext(*screen_, disabled_, views, tableBinding(), pageBinding());
                     } else {
-                        keyboard_.focusPrevious(*screen_, disabled_, views, tableBinding());
+                        keyboard_.focusPrevious(*screen_, disabled_, views, tableBinding(), pageBinding());
                     }
                     latch_.cancel();
                 } else if (down && key->key == ms::KeyCode::Cancel) {
                     if (keyboard_.leave()) {
                         continue;  // the staged value is dropped and the focus stays
                     }
-                    if (const auto action = keyboard_.escape(*screen_, *key, views, motion()); action && action->has_value()) {
+                    if (const auto action = keyboard_.escape(*screen_, *key, views, motion(), pageBinding()); action && action->has_value()) {
                         activate(**action, outcome);
                     } else {
                         keyboard_.blur();
                     }
                 }
             } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&*event)) {
-                keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion());
+                keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion(), pageBinding());
                 latch_.cancel();
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 // A field entered again puts its caret after the last scalar.
@@ -483,7 +505,7 @@ public:
                     field.editor->focus(*focus);
                 }
                 if (focus->kind == ms::FocusKind::Enter) {
-                    keyboard_.focus(*screen_, focus->nodeId, disabled_, selectionBinding(), tableBinding());
+                    keyboard_.focus(*screen_, focus->nodeId, disabled_, selectionBinding(), tableBinding(), pageBinding());
                 } else {
                     latch_.cancel();
                     held_.cancel();
@@ -494,7 +516,7 @@ public:
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
         if (held_.holding()) {
-            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView(), dateBinding(), motion());
+            const auto under = ms::resolvePress(*screen_, at_.x, at_.y, selectionBinding(), tableBinding(), keyboardView(), dateBinding(), motion(), pageBinding());
             held_.moved(under.has_value() ? *under : std::nullopt);
         }
         if (const auto due = held_.advance(nowMs); due.has_value()) {
@@ -537,6 +559,12 @@ public:
                                        ? static_cast<std::uint32_t>(slot.shown.year * 100 + slot.shown.month)
                                        : 0U;
                 control.open     = false;
+            }
+            for (const mdux::medui::PageSlot& slot : pages_) {
+                if (slot.nodeId == control.nodeId) {
+                    control.hasValue = true;
+                    control.value    = slot.page;
+                }
             }
             for (const mdux::medui::RangeSlot& slot : ranges_) {
                 if (slot.nodeId == control.nodeId) {
@@ -668,7 +696,8 @@ public:
                        *dates,
                        motion(),
                        extras.alarms,
-                       extras.parameters);
+                       extras.parameters,
+                       pageBinding());
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -684,6 +713,25 @@ private:
     }
 
     std::vector<std::string_view> disabled_{};
+
+    /// Shows `page` of `nodeId`, or none. The pages are the host's: what was held on the page left is voided,
+    /// so that a hidden control neither repeats nor stays armed (ADR-070).
+    void showPage(std::string_view nodeId, std::optional<std::uint32_t> page) {
+        std::erase_if(pages_, [&](const mdux::medui::PageSlot& slot) { return slot.nodeId == nodeId; });
+        if (page.has_value()) {
+            // The slot views the screen's own id, which outlives a scenario's text.
+            if (const auto found = std::ranges::find(pagedNodes_, nodeId); found != pagedNodes_.end()) {
+                pages_.push_back({.nodeId = *found, .page = *page});
+            }
+        }
+        held_.cancel();
+        keyboard_.revalidate(*screen_, disabled_, selectionBinding(), tableBinding(), pageBinding());
+    }
+
+    [[nodiscard]] mdux::medui::PageBinding pageBinding() const noexcept {
+        const auto made = mdux::medui::PageBinding::create(*screen_, pages_);
+        return made ? *made : mdux::medui::PageBinding{};
+    }
 
     /// Starts the transition a node declares, from the page it showed. A node that declares none changes at once.
     void startTransition(std::string_view nodeId, const mdux::medui::TransitionSpec& spec, std::uint32_t fromFirst) {
@@ -894,6 +942,17 @@ private:
         if (node == nullptr) {
             return;
         }
+        if (const auto* paged = std::get_if<ms::PagedSpec>(&node->payload)) {
+            if (paged->kind == ms::PagedKind::Tabs) {
+                showPage(node->id, action.option);
+            } else if (const auto slot = std::ranges::find(pages_, node->id, &ms::PageSlot::nodeId); slot != pages_.end()) {
+                // A step past either end is refused by `pagerPage()` and moves nothing.
+                if (const auto next = ms::pagerPage(*paged, slot->page, action.command == ms::SelectionCommand::NextPage)) {
+                    showPage(node->id, *next);
+                }
+            }
+            return;
+        }
         if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
             // A press on an option selects it; a press on a boolean control asks for the other value, and
             // from no value for "on", which is this host's decision: the library's press carries none.
@@ -1015,6 +1074,8 @@ private:
     std::deque<TableRows>                   tableRows_{};
     mutable std::vector<mdux::medui::TableSlot> shownTables_{};
     std::vector<mdux::medui::DateTimeSlot>  dates_{};
+    std::vector<mdux::medui::PageSlot>      pages_{};
+    std::vector<std::string_view>           pagedNodes_{};  ///< the screen's `Tabs` and `Pager`, whose ids `pages_` views
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};

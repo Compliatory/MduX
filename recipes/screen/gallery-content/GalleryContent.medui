@@ -140,4 +140,29 @@ Screen GalleryContent {
             source: img("brand-mark");
         }
     }
+
+    Label {
+        id: card-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-CARD");
+        color: Theme.Colors.Title;
+    }
+
+    Card {
+        id: card-demo;
+        width: 600px;
+        height: 96px;
+        title: t("STR-GA-CARD-TITLE");
+        background: Theme.Colors.TopbarBackground;
+        border: Theme.Stroke.Thin;
+
+        Label {
+            id: card-text;
+            width: 464px;
+            height: 24px;
+            text: t("STR-GA-BODY");
+            color: Theme.Colors.Title;
+        }
+    }
 }

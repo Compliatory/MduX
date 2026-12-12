@@ -72,7 +72,9 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
     const auto* table = std::get_if<ms::TableSpec>(&payload);
     // A date control's buttons and day cells (#489). A picker's columns have the same rectangles in every locale.
     const bool date = std::holds_alternative<ms::DateTimeSpec>(payload);
-    if (choice || range || group || date || (table != nullptr && ms::tablePaged(*table))) {
+    // The tabs of a `Tabs` and the two buttons of a `Pager` (#532).
+    const bool paged = std::holds_alternative<ms::PagedSpec>(payload);
+    if (choice || range || group || date || paged || (table != nullptr && ms::tablePaged(*table))) {
         for (std::size_t part = 0; part < ms::controlParts(payload); ++part) {
             add(part, ms::controlPressArea(payload, bounds, part));
         }
@@ -173,7 +175,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             continue;
         }
         for (std::size_t later = target.node + 1; later < screen.nodes.size(); ++later) {
-            if (ms::sharesPixel(target.area, screen.nodes[later].bounds)) {
+            if (ms::shownTogether(screen.nodes[target.node], screen.nodes[later]) && ms::sharesPixel(target.area, screen.nodes[later].bounds)) {
                 refuse(target.node,
                        later,
                        1,
@@ -189,6 +191,10 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             const bool         same = a.node == b.node;
             // Two locales' keys of one keyboard are never shown together.
             if (same && a.keys != b.keys) {
+                continue;
+            }
+            // Nor are two pages of one Tabs or Pager (#532).
+            if (!ms::shownTogether(screen.nodes[a.node], screen.nodes[b.node])) {
                 continue;
             }
             // While a list is open only it and a CriticalButton are pressed: not another list, which

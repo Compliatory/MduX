@@ -341,9 +341,10 @@ private:
     /// finite for any source.
     static constexpr std::size_t maxContainerDepth = 4;
 
-    /// `Row` is the pinned container; `Column`, `Grid` and `Overlay` are local extensions.
+    /// `Row` is the pinned container; every other one is a local extension.
     [[nodiscard]] static bool isContainer(std::string_view component) noexcept {
-        return component == "Row" || component == "Column" || component == "Grid" || component == "Overlay" || component == "Dialog";
+        return component == "Row" || component == "Column" || component == "Grid" || component == "Overlay" || component == "Dialog"
+               || component == "Card" || component == "Tabs" || component == "Pager";
     }
 
     bool parseNodeInto(std::vector<ast::Node>& into, std::vector<ast::Annotation> annotations,
@@ -417,7 +418,7 @@ private:
                 if (!container) {
                     report(Code::UnexpectedToken,
                            std::format("'{}' cannot contain another component", node.component),
-                           "only a container (Row, Column, Grid, Overlay or Dialog) holds child "
+                           "only a container (Row, Column, Grid, Overlay, Card, Tabs, Pager or Dialog) holds child "
                            "components; move this out, or make the parent a container");
                     recover();
                     continue;

@@ -9,17 +9,17 @@
     {
       "locale": "fr-FR",
       "packageId": "alarm-panel-fr-fr",
-      "packageSha256": "a7b9e8c5ee207b14811baf1753bd50ccb22f8cf4ab0c3ce5ffa60644f0643d87"
+      "packageSha256": "0ec4368daaad24210f61758a8b25cfe8a5e9d59083255be5314ebc6553fe0550"
     },
     {
       "locale": "ru-RU",
       "packageId": "alarm-panel-ru-ru",
-      "packageSha256": "0038bab9491df6bc9ad52928d5b7768b1dcfb6ed81d09953d3823f36694a7544"
+      "packageSha256": "c977db6ae78016451211b90782dad354f3f157c5f911a34e78dedf2b00115529"
     },
     {
       "locale": "vi-VN",
       "packageId": "alarm-panel-vi-vn",
-      "packageSha256": "2112087ab5ca267029c4e9dc3ab32bd19fe5f70da3f9b8b3ffb12b6d85a1a3ed"
+      "packageSha256": "9b4b11974d7f6cd19a240ceb379e2513722c042d5f4974f50bca3a50d4d187f2"
     }
   ],
   "approvedThemes": [

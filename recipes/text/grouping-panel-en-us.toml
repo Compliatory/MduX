@@ -1,0 +1,21 @@
+# The words of the `grouping-panel` screen (#532) in en-US.
+#
+# The words name no real clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "grouping-panel-en-us"
+atlas   = "dejavu-ui"
+locale  = "en-US"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-GP-SUMMARY", "STR-GP-SUMMARY-TEXT", "STR-GP-DISPLAY", "STR-GP-SERVICE", "STR-GP-ABOUT", "STR-GP-DISPLAY-TEXT", "STR-GP-SERVICE-TEXT", "STR-GP-ABOUT-TEXT", "STR-GP-DIM", "STR-GP-SELF-TEST", "STR-GP-HALT"]
+values = ["Summary", "Three groups of settings", "Display", "Service", "About", "Screen brightness", "Checks run on request", "Demonstration content", "Dim", "Self test", "Halt"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = "."
+group     = ","
+minus     = "-"
+zeroDigit = "0"

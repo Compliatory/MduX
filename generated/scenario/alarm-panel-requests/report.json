@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/alarm-panel/package.json",
-      "sha256": "48a6fb6ada46ff602f5ca237ee24977a3e9467c6da8293a5612104e592c58ece"
+      "sha256": "3c8143e3f9563d9069b9690ace1f3e82ae4595a524601d7d28517c2ec47c4d7e"
     }
   ],
   "options": {
@@ -30,7 +30,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "8bb1d67cd04f522d4986c1010f0898259df777c7d3a8d6374aa0f0fe1c5a3d72"
+      "sha256": "29a3989e07eb419d6dcc0c95e0ca3024ad22b0916b7ede10c366b66be7b0fc62"
     }
   ],
   "recipe": {

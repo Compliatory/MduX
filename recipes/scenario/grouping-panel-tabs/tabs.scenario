@@ -1,0 +1,51 @@
+# A tab press selects only that tab, and a control of a page that is not shown cannot be pressed (#532, ADR-070).
+#
+# Nothing is selected until the host binds a tab or a press asks for one. `dim` and `selfTest` occupy the
+# same place on two pages: which one a press reaches is which page is shown.
+
+scenario grouping-panel-tabs
+screen grouping-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-GP-TABS SRS-GP-HALT
+
+# No tab selected: the buttons of every page are hidden.
+pointer down dim
+pointer up dim
+advance
+expect activations dim 0
+expect button dim ""
+
+pointer down details 0
+pointer up details 0
+advance
+expect value details 0
+pointer down dim
+pointer up dim
+advance
+expect activations dim 1
+expect activations selfTest 0
+expect button dim DIM
+
+pointer down details 1
+pointer up details 1
+advance
+expect value details 1
+pointer down dim
+pointer up dim
+advance
+expect activations dim 1
+expect activations selfTest 1
+expect button selfTest SELF_TEST
+capture service
+
+# The third page has no control: the same press now resolves to nothing.
+bind details 2
+advance
+pointer down dim
+pointer up dim
+advance
+expect activations dim 1
+expect activations selfTest 1
+expect button dim ""
+capture about

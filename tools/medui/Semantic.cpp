@@ -388,6 +388,18 @@ constexpr std::array messageBoxFields{field("id", true, Identifier),     field("
                                       field("source", true, String),     field("requirement", false, String),
                                       field("position", false, Point)};
 
+// Grouping (#532, A2-DRAFT-D1). Each holds child content; `Tabs` and `Pager` take one container per page.
+constexpr std::array cardFields{field("id", true, Identifier),        field("width", true, Size),
+                                field("height", true, Size),          field("background", true, ColorToken),
+                                field("title", false, TextKey),       field("border", false, StrokeToken),
+                                field("spacing", false, Size),        field("requirement", false, String)};
+constexpr std::array tabsFields{field("id", true, Identifier),        field("width", true, Size),
+                                field("height", true, Size),          field("tabs", true, TextKeyList),
+                                field("source", true, String),        field("requirement", false, String)};
+constexpr std::array pagerFields{field("id", true, Identifier),       field("width", true, Size),
+                                 field("height", true, Size),         field("pages", true, Number),
+                                 field("source", true, String),       field("requirement", false, String)};
+
 // Alarm presentation (#537, A2-DRAFT-E1). The priority is bound by the host, never authored.
 constexpr std::array alarmBannerFields{field("id", true, Identifier),     field("width", true, Size),
                                        field("height", true, Size),       field("source", true, String),
@@ -548,7 +560,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 54> componentRules{
+constexpr std::array<ComponentRule, 57> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -604,6 +616,9 @@ constexpr std::array<ComponentRule, 54> componentRules{
      {"ParameterTile", parameterTileFields},
      {"Dialog", dialogFields},
      {"MessageBox", messageBoxFields},
+     {"Card", cardFields},
+     {"Tabs", tabsFields},
+     {"Pager", pagerFields},
      }
 };
 
@@ -703,6 +718,7 @@ constexpr std::int64_t maxWritten = 65535;
         case KeypadKeysName:
         case MaskName:
         case DialogButtonsName:
+        case StrokeToken:
             return value.kind == ast::ValueKind::Identifier;
         case NavigationName:
             // The one domain that may name a screen.
@@ -766,6 +782,8 @@ constexpr std::int64_t maxWritten = 65535;
         case NavigationName:
             // `Show` is written `screen("ID")`, whose text is the screen; only the other actions are identifiers.
             return mdux::medui::navigationActionFromWire(text).has_value() && text != "Show";
+        case StrokeToken:
+            return mdux::medui::resolveStrokeToken(text).has_value();
         case TypographyToken:
             return std::ranges::any_of(mdux::medui::themeTypography, [text](const mdux::medui::ThemeTypography& role) {
                 return role.token == text;
@@ -825,6 +843,8 @@ constexpr std::int64_t maxWritten = 65535;
         case CellKindName:
         case CellKindList:
             return "Text, Numeric, State";
+        case StrokeToken:
+            return "Theme.Stroke.Hairline, Theme.Stroke.Thin, Theme.Stroke.Thick";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
@@ -901,6 +921,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "a named value";
         case TypographyToken:
             return "Theme.Typography.<Role>";
+        case StrokeToken:
+            return "Theme.Stroke.<Token>";
     }
     return "the field's declared value domain";
 }
@@ -954,6 +976,10 @@ public:
         for (const ast::Node& node : screen.nodes) {
             analyzeDialogCount(node, dialogs);
         }
+        std::size_t switchers = 0;
+        for (const ast::Node& node : screen.nodes) {
+            analyzePaged(node, switchers, {});
+        }
         if (std::ranges::any_of(screen.nodes, [](const ast::Node& node) { return holdsCriticalButton(node); })) {
             for (const ast::Node& node : screen.nodes) {
                 analyzeCriticalMotion(node);
@@ -990,6 +1016,89 @@ private:
         }
         for (const ast::Node& child : node.children) {
             analyzeDialogCount(child, dialogs);
+        }
+    }
+
+    /// The rules of `Tabs` and `Pager` (#532, ADR-070): one a screen, one container per page, and nothing in a
+    /// page that must stay on screen. `holder` is the switcher around `node`, or empty.
+    void analyzePaged(const ast::Node& node, std::size_t& switchers, std::string_view holder) {
+        const bool paged = mdux::medui::pagedKindFromWire(node.component).has_value();
+        if (!holder.empty()) {
+            analyzeHidden(node, holder);
+        }
+        if (paged) {
+            if (!holder.empty() || ++switchers > 1) {
+                report(Code::MultiplePagedContainers,
+                       node.position,
+                       std::format("'{}' is the screen's second Tabs or Pager, or is inside one", node.component));
+            }
+            analyzePageCount(node);
+        }
+        for (const ast::Node& child : node.children) {
+            if (paged && child.component != "Column" && child.component != "Grid" && child.component != "Overlay" && child.component != "Card") {
+                report(Code::ForbiddenConstruct,
+                       child.position,
+                       std::format("a page of '{}' is a Column, Grid, Overlay or Card, not '{}'", node.component, child.component));
+            }
+            analyzePaged(child, switchers, paged ? std::string_view{node.component} : holder);
+        }
+    }
+
+    void analyzeHidden(const ast::Node& node, std::string_view holder) {
+        // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
+        static constexpr std::array<std::string_view, 26> visibleAlways{
+            "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
+            "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
+            "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
+            "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager"};
+        const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
+        if (!critical && std::ranges::find(visibleAlways, std::string_view{node.component}) == visibleAlways.end()) {
+            return;
+        }
+        if (mdux::medui::pagedKindFromWire(node.component).has_value()) {
+            return;  // reported as a second switcher
+        }
+        report(Code::NodeMayNotBeHidden,
+               node.position,
+               std::format("'{}'{} is inside '{}', which can hide it", node.component, critical ? ", marked @safety_critical," : "", holder));
+    }
+
+    void analyzePageCount(const ast::Node& node) {
+        const bool        tabs  = node.component == "Tabs";
+        const std::size_t most  = tabs ? mdux::medui::maxTabs : mdux::medui::maxPages;
+        const ast::Field* field = fieldFor(node, tabs ? "tabs" : "pages");
+        if (field == nullptr || field->value == nullptr) {
+            return;
+        }
+        std::size_t declared = 0;
+        if (tabs) {
+            if (!listContains(*field->value, ast::ValueKind::TextKey)) {
+                return;
+            }
+            const auto& keys = field->value->list;
+            declared         = keys.size();
+            for (std::size_t later = 1; later < keys.size(); ++later) {
+                for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                    if (keys[later]->text == keys[earlier]->text) {
+                        report(Code::DuplicateListMember, keys[later]->position, std::format("'tabs' names the key '{}' twice", keys[later]->text));
+                        return;
+                    }
+                }
+            }
+        } else if (field->value->kind != ast::ValueKind::Number || field->value->number <= 0) {
+            return;
+        } else {
+            declared = static_cast<std::size_t>(field->value->number);
+        }
+        if (declared != node.children.size()) {
+            report(Code::ListLengthMismatch,
+                   field->value->position,
+                   std::format("'{}' declares {} page(s) and the component holds {} child(ren)", tabs ? "tabs" : "pages", declared, node.children.size()));
+        }
+        if (declared < mdux::medui::leastPages || declared > most) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   field->value->position,
+                   std::format("a {} takes {} to {} pages, not {}", node.component, mdux::medui::leastPages, most, declared));
         }
     }
 

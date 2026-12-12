@@ -365,7 +365,7 @@ const mdux::spec::Register everyTokenAndDomainIsPublished{
                       }
 
                       const std::span<const json::Value> domains = arrayAt(document(), "fieldDomains");
-                      checks.expect(domains.size() == 44, std::format("forty-four field domains are published, got {}", domains.size()));
+                      checks.expect(domains.size() == 45, std::format("forty-five field domains are published, got {}", domains.size()));
                       for (const json::Value& domain : domains) {
                           checks.expect(!stringAt(domain, "name").empty(), "every domain publishes its enumerator name");
                           checks.expect(!stringAt(domain, "form").empty(), "and the written form an author has to produce");

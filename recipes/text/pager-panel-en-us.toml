@@ -1,0 +1,21 @@
+# The words of the `pager-panel` screen (#532) in en-US.
+#
+# The words name no real clinical function. The translations have not been reviewed by a clinician or a translator.
+
+[package]
+id      = "pager-panel-en-us"
+atlas   = "dejavu-ui"
+locale  = "en-US"
+font    = "generated/font/dejavu-ui/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-PG-FIRST", "STR-PG-PREPARE", "STR-PG-MIDDLE", "STR-PG-MIDDLE-TEXT", "STR-PG-LAST", "STR-PG-HALT"]
+values = ["Step one: prepare", "Prepare", "Step two", "Check the connections", "Step three: finish", "Halt"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = "."
+group     = ","
+minus     = "-"
+zeroDigit = "0"

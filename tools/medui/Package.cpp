@@ -367,6 +367,20 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                   .repeat      = repeatOf(),
                                   .navigation  = navigationOf()};
     }
+    if (resolved.component == "Card") {
+        const std::string_view stroke = textOf(source, "border");
+        return ms::CardSpec{.titleKey   = name("title"),
+                            .colorToken = name("background"),
+                            .stroke     = static_cast<std::uint8_t>(stroke.empty() ? 0 : ms::resolveStrokeToken(stroke).value_or(0))};
+    }
+    if (const auto kind = ms::pagedKindFromWire(resolved.component); kind.has_value()) {
+        const bool tabs = *kind == ms::PagedKind::Tabs;
+        return ms::PagedSpec{.kind        = *kind,
+                             .tabKeys     = tabs ? document.internList(listOf(source, "tabs")) : std::span<const std::string_view>{},
+                             .pages       = static_cast<std::uint8_t>(tabs ? 0 : numberOf(source, "pages")),
+                             .source      = name("source"),
+                             .requirement = name("requirement")};
+    }
     if (const auto kind = ms::dialogKindFromWire(resolved.component); kind.has_value()) {
         return ms::DialogSpec{.kind        = *kind,
                               .buttons     = ms::dialogButtonsFromWire(textOf(source, "buttons")).value_or(ms::DialogButtons::Unspecified),
@@ -1075,6 +1089,23 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putNavigation(spec, iconButton->navigation);
         putName(spec, "requirement", iconButton->requirement);
         putName(spec, "source", iconButton->source);
+    } else if (const auto* card = std::get_if<ms::CardSpec>(&payload)) {
+        putName(spec, "colorToken", card->colorToken);
+        put(spec, "stroke", json::Value::unsignedInteger(card->stroke));
+        putName(spec, "titleKey", card->titleKey);
+    } else if (const auto* paged = std::get_if<ms::PagedSpec>(&payload)) {
+        if (paged->kind == ms::PagedKind::Pager) {
+            put(spec, "pages", json::Value::unsignedInteger(paged->pages));
+        }
+        putName(spec, "requirement", paged->requirement);
+        putName(spec, "source", paged->source);
+        if (paged->kind == ms::PagedKind::Tabs) {
+            std::vector<json::Value> keys;
+            for (const std::string_view key : paged->tabKeys) {
+                keys.push_back(json::Value::string(std::string{key}));
+            }
+            put(spec, "tabKeys", json::Value::array(std::move(keys)));
+        }
     } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&payload)) {
         putName(spec, "buttons", ms::toWire(dialog->buttons));
         putName(spec, "requirement", dialog->requirement);
@@ -1576,6 +1607,12 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
     document.setFontSheet(inputs.fontSheet);
 
     for (const ResolvedNode& resolved : layout.nodes) {
+        // The holder precedes its pages in paint order, so its 1-based position is already known.
+        ms::PageRef page{};
+        if (!resolved.pageOf.empty()) {
+            const auto holder = std::ranges::find(layout.nodes, resolved.pageOf, &ResolvedNode::id);
+            page              = {.owner = static_cast<std::uint16_t>(holder - layout.nodes.begin() + 1), .child = static_cast<std::uint8_t>(resolved.page)};
+        }
         document.addNode(ms::CompiledNode{
             .id      = document.intern(resolved.id),
             .bounds  = ms::NodeRect{.x      = narrow(resolved.bounds.x, "node x"),
@@ -1592,7 +1629,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.labelFont,
                                   inputs.numericTemplates,
                                   inputs.keyboards,
-                                  inputs.dates)
+                                  inputs.dates),
+            .page = page
         });
     }
     document.arrangeMirrored();
@@ -1627,6 +1665,13 @@ std::string writePackage(const ms::ScreenPackage& package) {
         put(entry, "kind", json::Value::string(std::string{ms::kindName(node)}));
         // The right-to-left slot (ADR-056). Its content rule follows from the kind, so it is not stored.
         put(entry, "mirroredBounds", writeRect(ms::reflectedAcross(node.bounds, package.surfaceWidth)));
+        // Written only for a node of a tab or page (#532), so every other screen keeps its bytes.
+        if (node.page.owner != 0) {
+            json::Value page = json::Value::emptyObject();
+            put(page, "child", json::Value::unsignedInteger(node.page.child));
+            put(page, "owner", json::Value::unsignedInteger(node.page.owner));
+            put(entry, "page", std::move(page));
+        }
         put(entry, "spec", writeSpec(node.payload));
         nodes.push_back(std::move(entry));
     }
@@ -1681,6 +1726,9 @@ std::string writePackage(const ms::ScreenPackage& package) {
                 put(entry, "node", json::Value::string(std::string{stop.nodeId}));
                 put(entry, "part", json::Value::unsignedInteger(stop.part));
                 put(entry, "towards", json::Value::array(std::move(towards)));
+                if (stop.view != 0) {
+                    put(entry, "view", json::Value::unsignedInteger(stop.view));
+                }
                 entries.push_back(std::move(entry));
             }
             return json::Value::array(std::move(entries));
@@ -2419,6 +2467,55 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                      .rects       = document.internIconRects(*rects),
                                      .repeat      = *repeat,
                                      .navigation  = *navigation};
+        return true;
+    }
+    if (kind == "Card") {
+        static constexpr std::array<std::string_view, 3> cardMembers{"colorToken", "stroke", "titleKey"};
+        if (!expectObject(*spec, where, cardMembers, sink)) {
+            return false;
+        }
+        const auto colorToken = name("colorToken");
+        const auto stroke     = readUInt32(*spec, "stroke", where, sink);
+        const auto titleKey   = name("titleKey");
+        if (!colorToken || !stroke || !titleKey) {
+            return false;
+        }
+        if (*stroke > std::numeric_limits<std::uint8_t>::max()) {
+            return sink.fail(memberWrong, std::format("{} member 'stroke' is not a stroke width", where));
+        }
+        payload = ms::CardSpec{.titleKey = *titleKey, .colorToken = *colorToken, .stroke = static_cast<std::uint8_t>(*stroke)};
+        return true;
+    }
+    if (const auto pagedKind = ms::pagedKindFromWire(kind); pagedKind.has_value()) {
+        const bool tabs = *pagedKind == ms::PagedKind::Tabs;
+        static constexpr std::array<std::string_view, 3> tabsMembers{"requirement", "source", "tabKeys"};
+        static constexpr std::array<std::string_view, 3> pagerMembers{"pages", "requirement", "source"};
+        if (!expectObject(*spec, where, tabs ? tabsMembers : pagerMembers, sink)) {
+            return false;
+        }
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        if (!requirement || !source) {
+            return false;
+        }
+        ms::PagedSpec paged{.kind = *pagedKind, .source = *source, .requirement = *requirement};
+        if (tabs) {
+            const auto keys = readNames(*spec, "tabKeys", where, sink);
+            if (!keys) {
+                return false;
+            }
+            paged.tabKeys = document.internList(*keys);
+        } else {
+            const auto pages = readUInt32(*spec, "pages", where, sink);
+            if (!pages) {
+                return false;
+            }
+            if (*pages > ms::maxPages) {
+                return sink.fail(memberWrong, std::format("{} member 'pages' is above {}", where, ms::maxPages));
+            }
+            paged.pages = static_cast<std::uint8_t>(*pages);
+        }
+        payload = paged;
         return true;
     }
     if (const auto dialogKind = ms::dialogKindFromWire(kind); dialogKind.has_value()) {
@@ -3231,7 +3328,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
 [[nodiscard]] bool readFocus(const json::Value& focus, ScreenDocument& document, const Sink& sink) {
     static constexpr std::array<std::string_view, 4> members{"initial", "mirroredNeighbours", "neighbours", "order"};
     static constexpr std::array<std::string_view, 2> orderMembers{"group", "node"};
-    static constexpr std::array<std::string_view, 3> stopMembers{"node", "part", "towards"};
+    static constexpr std::array<std::string_view, 4> stopMembers{"node", "part", "towards", "view"};
     if (!expectObject(focus, "the focus", members, sink)) {
         return false;
     }
@@ -3271,6 +3368,13 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                 return sink.fail(memberWrong, "a focus neighbour needs a node, a part and four directions");
             }
             ms::FocusNeighbours stop{.nodeId = name(*node->asString()), .part = static_cast<std::uint8_t>(*part->asUInt())};
+            if (const json::Value* view = entry.find("view"); view != nullptr) {
+                // Omitted when zero, so zero is not a spelling the writer produced.
+                if (!view->asUInt() || *view->asUInt() == 0 || *view->asUInt() > 255) {
+                    return sink.fail(memberWrong, "a focus neighbour's view is 1 to 255");
+                }
+                stop.view = static_cast<std::uint8_t>(*view->asUInt());
+            }
             for (std::size_t direction = 0; direction < 4; ++direction) {
                 const auto next = towards->elements()[direction].asInt();
                 if (!next || *next < -1 || *next >= ms::noFocusNeighbour) {
@@ -3320,7 +3424,7 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
                                                                   "surfaceHeight",
                                                                   "surfaceWidth"};
     static constexpr std::array<std::string_view, 3> budgetMembers{"maxCommands", "maxIndices", "maxVertices"};
-    static constexpr std::array<std::string_view, 6> nodeMembers{"bounds", "glyphBound", "id", "kind", "mirroredBounds", "spec"};
+    static constexpr std::array<std::string_view, 7> nodeMembers{"bounds", "glyphBound", "id", "kind", "mirroredBounds", "page", "spec"};
     static constexpr std::array<std::string_view, 3> approvalMembers{"locale", "packageId", "packageSha256"};
     static constexpr std::array<std::string_view, 4> imageApprovalMembers{"height", "packageId", "packageSha256", "width"};
     static constexpr std::array<std::string_view, 2>  themeApprovalMembers{"id", "packageSha256"};
@@ -3569,7 +3673,25 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
             }
             glyphBound = static_cast<std::uint32_t>(*counted);
         }
-        document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload, .glyphBound = glyphBound});
+        ms::PageRef page{};
+        if (const json::Value* placed = entry.find("page"); placed != nullptr) {
+            static constexpr std::array<std::string_view, 2> pageMembers{"child", "owner"};
+            if (!expectObject(*placed, what + " page", pageMembers, sink)) {
+                return result;
+            }
+            const auto child = readUInt32(*placed, "child", what, sink);
+            const auto owner = readUInt32(*placed, "owner", what, sink);
+            if (!child.has_value() || !owner.has_value()) {
+                return result;
+            }
+            // Checked before the narrowing; an owner of zero is omitted, never written.
+            if (*child >= ms::maxPages || *owner == 0 || *owner > std::numeric_limits<std::uint16_t>::max()) {
+                sink.fail(memberWrong, std::format("{} 'page' does not name a page", what));
+                return result;
+            }
+            page = {.owner = static_cast<std::uint16_t>(*owner), .child = static_cast<std::uint8_t>(*child)};
+        }
+        document.addNode(ms::CompiledNode{.id = document.intern(*nodeId), .bounds = *bounds, .payload = payload, .glyphBound = glyphBound, .page = page});
     }
 
     if (const json::Value* stated = root.find("requiresStatedQuality"); stated != nullptr) {

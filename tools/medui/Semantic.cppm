@@ -108,6 +108,8 @@ enum class FieldDomain : std::uint8_t {
     NavigationName,
     /// Local extension (#533): the closed `dialog_buttons` set, `Ok | OkCancel | YesNo | ConfirmCancel`.
     DialogButtonsName,
+    /// Local extension (#532): `Theme.Stroke.<Token>`, a governed stroke width.
+    StrokeToken,
 };
 
 /// One field admitted by a component and the value form that field accepts.

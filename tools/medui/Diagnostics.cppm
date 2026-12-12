@@ -151,6 +151,9 @@ enum class Code : std::uint8_t {
     GlossaryTermMissing,     ///< MDUX-X036 (#558)
     CriticalActionMoves,     ///< MDUX-X037 (#531)
     BudgetBelowWorstCase,    ///< MDUX-X038 (#561)
+    NodeMayNotBeHidden,      ///< MDUX-X039 (#532)
+    MultiplePagedContainers, ///< MDUX-X040 (#532)
+    KeyboardTargetOnAnotherPage,  ///< MDUX-X041 (#532)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

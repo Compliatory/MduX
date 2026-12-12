@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
   "pattern": "grouping-panels-and-pagers",
-  "title": "Panels, tabs and pagers group content with compiled, refusable selection",
+  "title": "Cards, tabs and pagers group content with compiled, refusable selection",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-070-grouping-containers.md",
     "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
   ],
   "components": [
-    "Panel",
+    "Card",
     "Tabs",
     "Pager"
   ],
@@ -20,23 +21,70 @@
       "id": "REQ-IP-GROUP-01",
       "title": "A tab or page index outside the child count shall be refused, and paging shall refuse at either end.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-D1."
+      "verification_intent": "Binding and press cases."
+    },
+    {
+      "id": "REQ-IP-GROUP-02",
+      "title": "A control on a page that is not shown shall not be drawn, pressed, focused or typed into.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Press, focus and render cases, and a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-GROUP-03",
+      "title": "A safety-critical node, a measured or alarmed value or an alarm region shall not be placed where a tab or page can hide it.",
+      "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
+      "verification_intent": "Compile refusals."
     }
   ],
-  "hazards": [],
+  "hazards": [
+    {
+      "id": "HAZ-IP-GROUP-02",
+      "description": "A press reaches a control the operator cannot see.",
+      "controlled_by": [
+        "REQ-IP-GROUP-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-GROUP-03",
+      "description": "A tab hides a critical control, a reading or an alarm.",
+      "controlled_by": [
+        "REQ-IP-GROUP-03"
+      ]
+    }
+  ],
   "open_hazards": [
     {
       "id": "HAZ-IP-GROUP-01",
-      "description": "Content on another tab or page is taken not to exist. Open: no design says that another page holds something that matters."
+      "description": "Content on another tab or page is taken not to exist. Open: the refused set is closed, and nothing says that another page holds something else that matters."
     }
   ],
   "verification_cases": [
     {
       "id": "VER-IP-GROUP-01",
       "requirement_id": "REQ-IP-GROUP-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
+        "tests/medui/GroupingTests.cpp",
+        "generated/screen/pager-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-GROUP-02",
+      "requirement_id": "REQ-IP-GROUP-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/GroupingTests.cpp",
+        "generated/scenario/grouping-panel-tabs"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-GROUP-03",
+      "requirement_id": "REQ-IP-GROUP-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/GroupingCompileTests.cpp"
       ],
       "passed": false
     }

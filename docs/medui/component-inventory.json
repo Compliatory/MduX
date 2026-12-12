@@ -466,6 +466,18 @@
     {
       "entry": "MDUX-X038",
       "proposal": "A2-DRAFT-H2"
+    },
+    {
+      "entry": "MDUX-X039",
+      "proposal": "A2-DRAFT-D1"
+    },
+    {
+      "entry": "MDUX-X040",
+      "proposal": "A2-DRAFT-D1"
+    },
+    {
+      "entry": "MDUX-X041",
+      "proposal": "A2-DRAFT-D1"
     }
   ],
   "components": [
@@ -5081,21 +5093,6 @@
       }
     },
     {
-      "name": "Panel",
-      "status": "proposed",
-      "workstream": "D1"
-    },
-    {
-      "name": "Tabs",
-      "status": "proposed",
-      "workstream": "D1"
-    },
-    {
-      "name": "Pager",
-      "status": "proposed",
-      "workstream": "D1"
-    },
-    {
       "name": "Dialog",
       "status": "provisional",
       "contract": "local-extension",
@@ -5612,6 +5609,259 @@
       "name": "RegionSelector",
       "status": "proposed",
       "workstream": "E13"
+    },
+    {
+      "name": "Card",
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D1",
+      "workstream": "D1",
+      "issue": 532,
+      "stateCarriers": [],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/GroupingTests.cpp"
+          ],
+          "note": "the page is an index within the compiled children; the content is fixed at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer and focus traversal are covered; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "no data-quality state applies to a grouping container, and no state of a tab or button is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/grouping-panels-and-pagers.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tabs",
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D1",
+      "workstream": "D1",
+      "issue": 532,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/GroupingTests.cpp"
+          ],
+          "note": "the page is an index within the compiled children; the content is fixed at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer and focus traversal are covered; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "no data-quality state applies to a grouping container, and no state of a tab or button is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/grouping-panels-and-pagers.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pager",
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D1",
+      "workstream": "D1",
+      "issue": 532,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/GroupingTests.cpp"
+          ],
+          "note": "the page is an index within the compiled children; the content is fixed at build time"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer and focus traversal are covered; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "no data-quality state applies to a grouping container, and no state of a tab or button is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "drawn and verified on the committed screen, which pins no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "words keyed in every approved locale; no native review"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/grouping-panels-and-pagers.json"
+          ]
+        }
+      }
     }
   ]
 }

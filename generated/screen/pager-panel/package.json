@@ -1,0 +1,509 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "pager-panel-en-us",
+      "packageSha256": "00a6a00b34bc72d017e31f07a5de59e356f4682f62da954570b6cd452df30807"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "pager-panel-fr-fr",
+      "packageSha256": "66f4ff5f5b3d128bc9442212a5815af92fc3cd27d94622b2f38ae87bd1308147"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "pager-panel-ru-ru",
+      "packageSha256": "f3c69e71590b72d63c0605c0c35a7f54c9dc66443521726dd298faff9b9662e1"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "pager-panel-vi-vn",
+      "packageSha256": "297f44167810936b9cb57699668da363bdc6837b04777be0c79085b46c9be648"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 12288,
+    "maxVertices": 8192
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          -1,
+          2,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          5,
+          6,
+          4,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          5,
+          6,
+          -1,
+          3
+        ],
+        "view": 1
+      },
+      {
+        "node": "prepare",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          -1,
+          9,
+          8,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          -1,
+          9,
+          -1,
+          7
+        ],
+        "view": 2
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          7,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          -1,
+          12,
+          11,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          -1,
+          12,
+          -1,
+          10
+        ],
+        "view": 3
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          10,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 3
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          -1,
+          2,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          5,
+          6,
+          -1,
+          4
+        ],
+        "view": 1
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          5,
+          6,
+          3,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "prepare",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          -1,
+          9,
+          -1,
+          8
+        ],
+        "view": 2
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          -1,
+          9,
+          7,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          7,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 2
+      },
+      {
+        "node": "steps",
+        "part": 0,
+        "towards": [
+          -1,
+          12,
+          -1,
+          11
+        ],
+        "view": 3
+      },
+      {
+        "node": "steps",
+        "part": 1,
+        "towards": [
+          -1,
+          12,
+          10,
+          -1
+        ],
+        "view": 3
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          10,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 3
+      }
+    ],
+    "order": []
+  },
+  "id": "pager-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 264,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "id": "steps",
+      "kind": "Pager",
+      "mirroredBounds": {
+        "height": 264,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "spec": {
+        "pages": 3,
+        "source": "view.page"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 464,
+        "x": 0,
+        "y": 0
+      },
+      "glyphBound": 22,
+      "id": "firstText",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 464,
+        "x": 16,
+        "y": 0
+      },
+      "page": {
+        "child": 0,
+        "owner": 1
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-PG-FIRST"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 224,
+        "x": 0,
+        "y": 48
+      },
+      "glyphBound": 8,
+      "id": "prepare",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 224,
+        "x": 256,
+        "y": 48
+      },
+      "page": {
+        "child": 0,
+        "owner": 1
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-PG-PREPARE",
+        "source": "PREPARE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 208,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "glyphBound": 10,
+      "id": "middlePage",
+      "kind": "Card",
+      "mirroredBounds": {
+        "height": 208,
+        "width": 480,
+        "x": 0,
+        "y": 0
+      },
+      "page": {
+        "child": 1,
+        "owner": 1
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.TopbarBackground",
+        "stroke": 0,
+        "titleKey": "STR-PG-MIDDLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 448,
+        "x": 8,
+        "y": 40
+      },
+      "glyphBound": 23,
+      "id": "middleText",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 448,
+        "x": 24,
+        "y": 40
+      },
+      "page": {
+        "child": 1,
+        "owner": 1
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-PG-MIDDLE-TEXT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 464,
+        "x": 0,
+        "y": 0
+      },
+      "glyphBound": 22,
+      "id": "lastText",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 464,
+        "x": 16,
+        "y": 0
+      },
+      "page": {
+        "child": 2,
+        "owner": 1
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-PG-LAST"
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 480,
+        "x": 0,
+        "y": 272
+      },
+      "glyphBound": 5,
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 480,
+        "x": 0,
+        "y": 272
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-PG-HALT",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-PG-HALT"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 360,
+  "surfaceWidth": 480
+}

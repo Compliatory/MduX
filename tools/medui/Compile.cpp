@@ -199,6 +199,10 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here = run(icon->labelKey);
         } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
             here = sum(group->keys);
+        } else if (const auto* card = std::get_if<ms::CardSpec>(&node.payload)) {
+            here = card->titleKey.empty() ? 0U : run(card->titleKey);
+        } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload)) {
+            here = sum(paged->tabKeys);
         } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&node.payload)) {
             here = run(dialog->titleKey) + (dialog->kind == ms::DialogKind::MessageBox ? run(dialog->textKey) : 0U);
             for (std::size_t answer = 0; answer < ms::dialogAnswers(dialog->buttons); ++answer) {

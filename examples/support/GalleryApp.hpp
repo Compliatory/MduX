@@ -480,12 +480,12 @@ private:
 
     /// The value a control or a reading starts with. A control not listed starts with none.
     [[nodiscard]] static std::optional<std::int64_t> initialValue(std::string_view nodeId) {
-        static constexpr std::array<std::pair<std::string_view, std::int64_t>, 20> values{
+        static constexpr std::array<std::pair<std::string_view, std::int64_t>, 22> values{
             {
              {"lock", 1},          {"lamp", 0},         {"mode", 1},    {"mode-wide", 0}, {"view", 2},          {"category", 0b10},
              {"profile", 0b100},   {"items", 0b1001},   {"level", 40},  {"count", 20},    {"turn", 50},         {"appointment", 20261208},
              {"start-time", 1430}, {"month", 20261208}, {"records", 7}, {"channels", 5},  {"temperature", 375}, {"condition", 1},
-             {"progress", 40},     {"fill", 85},
+             {"progress", 40},     {"fill", 85},       {"tabs-demo", 0}, {"pager-demo", 0},
              }
         };
         for (const auto& [id, value] : values) {

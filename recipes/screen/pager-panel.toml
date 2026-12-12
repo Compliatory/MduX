@@ -1,0 +1,46 @@
+# Paging (#532, ADR-070): a three-page pager, in every approved theme.
+
+[package]
+id            = "pager-panel"
+source        = "recipes/screen/pager-panel/PagerPanel.medui"
+surfaceWidth  = 480
+surfaceHeight = 360
+
+[budget]
+maxVertices = 8192
+maxIndices  = 12288
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/pager-panel-en-us/package.json",
+    "generated/text/pager-panel-fr-fr/package.json",
+    "generated/text/pager-panel-ru-ru/package.json",
+    "generated/text/pager-panel-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# The panel this demonstration screen declares (ADR-049). The touch minima it is held to are provisional and
+# not clinically validated.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+# A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
+[viewing]
+distanceMillimetres = 700

@@ -1,0 +1,80 @@
+// Paging (#532, ADR-070): three pages, each compiled in full, turned one at a time by the host. The content
+// names no real clinical function.
+Screen PagerPanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 360px;
+
+    Pager {
+        id: steps;
+        width: 480px;
+        height: 264px;
+        pages: 3;
+        source: "view.page";
+
+        Column {
+            id: firstPage;
+            width: Fill;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: firstText;
+                width: 464px;
+                height: 40px;
+                text: t("STR-PG-FIRST");
+                color: Theme.Colors.Title;
+            }
+
+            Button {
+                id: prepare;
+                width: 224px;
+                height: 56px;
+                label: t("STR-PG-PREPARE");
+                color: Theme.Colors.PrimaryAction;
+                source: "PREPARE";
+            }
+        }
+
+        Card {
+            id: middlePage;
+            width: Fill;
+            height: Fill;
+            title: t("STR-PG-MIDDLE");
+            background: Theme.Colors.TopbarBackground;
+
+            Label {
+                id: middleText;
+                width: 448px;
+                height: 40px;
+                text: t("STR-PG-MIDDLE-TEXT");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: lastPage;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: lastText;
+                width: 464px;
+                height: 40px;
+                text: t("STR-PG-LAST");
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+
+    // Outside the pager, so no page can hide it.
+    @safety_critical(cv_check: [Bounds])
+    CriticalButton {
+        id: halt;
+        requirement: "SRS-PG-HALT";
+        width: 480px;
+        height: 72px;
+        label: t("STR-PG-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+    }
+}

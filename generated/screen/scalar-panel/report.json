@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "bcc827a2778b8eb2315f883daf2ab89ae93bdf7cfc050e88811995b84fa5f824"
+      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
     },
     {
       "path": "generated/text/scalar-panel-en-us/package.json",
@@ -26,19 +26,19 @@
     },
     {
       "path": "generated/text/scalar-panel-ru-ru/package.json",
-      "sha256": "57c86c3bb01f663fa5bddc2b50c5b92a979523287c2e29f50ad3132dfb138260"
+      "sha256": "91397d0f1a5d6a96445545679d3998823cf386136b4441e99dc9aeb52843c6cc"
     },
     {
       "path": "generated/text/scalar-panel-ru-ru/runs.bin",
-      "sha256": "d91b64f17f0cd511ea7e687ed302f0770f6676fde6758cb3279115ebb9e9ad5d"
+      "sha256": "ec979772c564943c3e76636a9864528b1e326b146009c6fdcf52a01775d957d3"
     },
     {
       "path": "generated/text/scalar-panel-vi-vn/package.json",
-      "sha256": "f19ae9cd9b09db266a23b918af240993a7ac96467ec32c2c931024e88f72fba3"
+      "sha256": "2d76b22ef24a29a09e7f3da0f58ebae7418c2bc0c50bfd3f7fa9011719af3de4"
     },
     {
       "path": "generated/text/scalar-panel-vi-vn/runs.bin",
-      "sha256": "c11370b851eaef6352a7696624bcd71e7fabe6cafb2be664a7cf1cbf2922c052"
+      "sha256": "f8c2da3ac91316ce215dbc4dcb923d79dc2fa89737b99c27a6426e2a6d80a7ed"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -112,7 +112,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "545d75052993b300585db7f5e171fa835e8f97337eabfff05b2c65c13a8dceb1"
+      "sha256": "c31effda83661bf0a2d0018cc623e39bbb230a61fa3f2845383fde645e1f4cc0"
     },
     {
       "path": "states.json",
@@ -120,7 +120,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "fddc14f34ced2dce675840b57a1c2de4091be23a6388d6dae3ab2331fff1be94"
+      "sha256": "781954bf8b7dfc0b6db44170af59361f17799132b87441c4796e5e962c1d4b49"
     }
   ],
   "recipe": {

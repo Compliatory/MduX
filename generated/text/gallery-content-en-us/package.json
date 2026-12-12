@@ -63,12 +63,24 @@
       "byteOffset": 990,
       "id": "STR-GA-C-IMAGE",
       "sha256": "f5a9cc6d0148a3c478704d29fc85d50d07855a60ef3f0df882ec7a0e9d7d1a5b"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 1020,
+      "id": "STR-GA-C-CARD",
+      "sha256": "a30f837e9dfb2b2e0571df7b02afdf4bb790f2d9bac80d8af705716d23badd7b"
+    },
+    {
+      "byteLength": 48,
+      "byteOffset": 1044,
+      "id": "STR-GA-CARD-TITLE",
+      "sha256": "9c279d1f9718e2c6dbabc7eb5ebe4c3b6e21db96ce4521a82454baaf6105df59"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 1020,
+    "byteLength": 1092,
     "path": "runs.bin",
-    "sha256": "0092a9e7f06a6ff32e0d79d86b103b7a6dfde6b1439404250afa4709e8d2f72f"
+    "sha256": "f7d5ea497bb1a06db173b039fc2faecb2517ea3bc091c76cc8e321881dee8cdb"
   }
 }

@@ -41,6 +41,12 @@ construct the compiler resolves away, as `Row` is.
 
 **list-length-mismatch** for `tabs` or `pages` against the child count.
 
+### Implementation note (MduX, not part of the record)
+
+MduX implements the authored `Panel` as `Card`, because `Panel` already names the node it synthesises under a
+container's background ([ADR-070](../../adr/ADR-070-grouping-containers.md)). The name is for the shared record to
+settle. MduX also admits one `Tabs` or `Pager` a screen and refuses to hide a closed set of components.
+
 ### Conformance cases
 
 - semantics: one `*-valid` per component; `tabs-children-count`, `pager-children-count`.

@@ -519,6 +519,14 @@ mdux_bake_artifact(
         recipes/text/tile-panel-fr-fr.toml
         recipes/text/tile-panel-ru-ru.toml
         recipes/text/tile-panel-vi-vn.toml
+        recipes/text/grouping-panel-en-us.toml
+        recipes/text/grouping-panel-fr-fr.toml
+        recipes/text/grouping-panel-ru-ru.toml
+        recipes/text/grouping-panel-vi-vn.toml
+        recipes/text/pager-panel-en-us.toml
+        recipes/text/pager-panel-fr-fr.toml
+        recipes/text/pager-panel-ru-ru.toml
+        recipes/text/pager-panel-vi-vn.toml
         recipes/text/selection-panel-en-us.toml
         recipes/text/button-panel-en-us.toml
         recipes/text/range-panel-fr-fr.toml
@@ -1490,6 +1498,159 @@ mdux_bake_artifact(
         package.json
         report.json
         runs.bin
+)
+
+# Cards, tabs and pagers (#532, ADR-070), with their own words.
+mdux_bake_artifact(
+    KIND text
+    ID grouping-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/grouping-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID grouping-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/grouping-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID grouping-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/grouping-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID grouping-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/grouping-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID pager-panel-en-us
+    TOOL mdux-textbake
+    RECIPE recipes/text/pager-panel-en-us.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID pager-panel-fr-fr
+    TOOL mdux-textbake
+    RECIPE recipes/text/pager-panel-fr-fr.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID pager-panel-ru-ru
+    TOOL mdux-textbake
+    RECIPE recipes/text/pager-panel-ru-ru.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+mdux_bake_artifact(
+    KIND text
+    ID pager-panel-vi-vn
+    TOOL mdux-textbake
+    RECIPE recipes/text/pager-panel-vi-vn.toml
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/report.json
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+    OUTPUTS
+        package.json
+        report.json
+        runs.bin
+)
+
+mdux_compile_screen(
+    ID grouping-panel
+    RECIPE recipes/screen/grouping-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/grouping-panel-en-us/package.json
+        generated/text/grouping-panel-en-us/runs.bin
+        generated/text/grouping-panel-fr-fr/package.json
+        generated/text/grouping-panel-fr-fr/runs.bin
+        generated/text/grouping-panel-ru-ru/package.json
+        generated/text/grouping-panel-ru-ru/runs.bin
+        generated/text/grouping-panel-vi-vn/package.json
+        generated/text/grouping-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
+)
+mdux_compile_screen(
+    ID pager-panel
+    RECIPE recipes/screen/pager-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/text/pager-panel-en-us/package.json
+        generated/text/pager-panel-en-us/runs.bin
+        generated/text/pager-panel-fr-fr/package.json
+        generated/text/pager-panel-fr-fr/runs.bin
+        generated/text/pager-panel-ru-ru/package.json
+        generated/text/pager-panel-ru-ru/runs.bin
+        generated/text/pager-panel-vi-vn/package.json
+        generated/text/pager-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-ui/atlas.bin
 )
 
 # The parameter tile screen (#538).
@@ -3073,6 +3234,41 @@ add_test(NAME "verify.scenario.button-panel-repeat"
         "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
 )
 set_tests_properties("verify.scenario.button-panel-repeat" PROPERTIES LABELS "verify")
+
+mdux_bake_artifact(
+    KIND scenario
+    ID grouping-panel-tabs
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/grouping-panel-tabs.toml
+    SOURCES
+        recipes/scenario/grouping-panel-tabs/tabs.scenario
+        generated/screen/grouping-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/grouping-panel-en-us/package.json
+        generated/text/grouping-panel-en-us/runs.bin
+        generated/text/grouping-panel-fr-fr/package.json
+        generated/text/grouping-panel-fr-fr/runs.bin
+        generated/text/grouping-panel-ru-ru/package.json
+        generated/text/grouping-panel-ru-ru/runs.bin
+        generated/text/grouping-panel-vi-vn/package.json
+        generated/text/grouping-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.grouping-panel-tabs"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/grouping-panel-tabs"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.grouping-panel-tabs" PROPERTIES LABELS "verify")
 
 # The ECG model package as compile-time-validated source (issue #153). Only metadata, layer
 # descriptors and golden vectors are emitted; weights remain the separately embedded blob.

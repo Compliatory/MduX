@@ -1,0 +1,106 @@
+// Grouping (#532, ADR-070): a card, and a set of tabs whose pages are each compiled in full. Which tab shows is
+// the host's selection. The content names no real clinical function.
+Screen GroupingPanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 480px, 360px;
+
+    Card {
+        id: summary;
+        width: 480px;
+        height: 96px;
+        title: t("STR-GP-SUMMARY");
+        background: Theme.Colors.TopbarBackground;
+        border: Theme.Stroke.Thin;
+
+        Label {
+            id: summaryText;
+            width: 464px;
+            height: 40px;
+            text: t("STR-GP-SUMMARY-TEXT");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Tabs {
+        id: details;
+        width: 480px;
+        height: 176px;
+        tabs: [t("STR-GP-DISPLAY"), t("STR-GP-SERVICE"), t("STR-GP-ABOUT")];
+        source: "view.tab";
+        requirement: "SRS-GP-TABS";
+
+        Column {
+            id: displayPage;
+            width: Fill;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: displayText;
+                width: 464px;
+                height: 40px;
+                text: t("STR-GP-DISPLAY-TEXT");
+                color: Theme.Colors.Title;
+            }
+
+            Button {
+                id: dim;
+                width: 224px;
+                height: 56px;
+                label: t("STR-GP-DIM");
+                color: Theme.Colors.PrimaryAction;
+                source: "DIM";
+            }
+        }
+
+        Column {
+            id: servicePage;
+            width: Fill;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: serviceText;
+                width: 464px;
+                height: 40px;
+                text: t("STR-GP-SERVICE-TEXT");
+                color: Theme.Colors.Title;
+            }
+
+            Button {
+                id: selfTest;
+                width: 224px;
+                height: 56px;
+                label: t("STR-GP-SELF-TEST");
+                color: Theme.Colors.PrimaryAction;
+                source: "SELF_TEST";
+            }
+        }
+
+        Column {
+            id: aboutPage;
+            width: Fill;
+            height: Fill;
+
+            Label {
+                id: aboutText;
+                width: 464px;
+                height: 40px;
+                text: t("STR-GP-ABOUT-TEXT");
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+
+    // Outside the tabs, so no tab can hide it.
+    @safety_critical(cv_check: [Bounds])
+    CriticalButton {
+        id: halt;
+        requirement: "SRS-GP-HALT";
+        width: 480px;
+        height: 72px;
+        label: t("STR-GP-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+    }
+}

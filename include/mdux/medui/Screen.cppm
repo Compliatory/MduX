@@ -461,6 +461,10 @@ enum class ScreenError : std::uint8_t {
     ChartAbscissaOutOfRange,      ///< a point's x lies outside the x axis
     ChartAbscissaNotIncreasing,   ///< a `LineChart` series goes back, or stands still, along x
     UnknownTableNode,             ///< a table slot names no `Table` or `List` on this screen
+    UnknownPageNode,              ///< a page slot names no `Tabs` or `Pager` on this screen
+    DuplicatePageSlot,            ///< two page slots name the same node
+    PageOutOfRange,               ///< a page index outside the node's children
+    PagerAtEnd,                   ///< a step past the first or the last page
     UnknownMotionNode,            ///< an active transition names no node with a declared transition, or names one twice
     DuplicateTable,               ///< two table slots name the same node
     TableTooManyRows,             ///< more rows than the node's `max_rows`
@@ -1825,6 +1829,75 @@ private:
 static_assert(!std::is_aggregate_v<TableBinding>, "a TableBinding must only be obtainable through create()");
 
 /**
+ * @brief The page one `Tabs` or `Pager` shows (#532, ADR-070), held by the host.
+ *
+ * `page` is a child index. A node nobody bound shows no page at all, which is not "the first page".
+ */
+struct PageSlot {
+    std::string_view nodeId{};
+    std::uint32_t    page{0};
+};
+
+/// The page before or after `page`, or `PagerAtEnd`; `PageOutOfRange` for an index the node does not have.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError> pagerPage(const PagedSpec& spec, std::uint32_t page, bool forward) noexcept;
+
+/**
+ * @brief Which page each `Tabs` and `Pager` of a screen shows, once the join is proved.
+ *
+ * `render()`, `resolvePress()` and `KeyboardOperator` prove the slots again before using them. An index
+ * outside the child count is refused, never clamped.
+ */
+class PageBinding {
+public:
+    constexpr PageBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<PageBinding, ScreenError> create(const ScreenPackage& screen, std::span<const PageSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const PageSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const PageSlot* find(std::string_view nodeId) const noexcept {
+        for (const PageSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const PageBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr PageBinding(std::string_view screenId, std::span<const PageSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const PageSlot> slots_{};
+    std::string_view          screenId_{};
+    mdux::evidence::Digest    targets_{};
+};
+
+static_assert(!std::is_aggregate_v<PageBinding>, "a PageBinding must only be obtainable through create()");
+
+/// Whether `node` is on screen: outside every `Tabs` and `Pager`, or in the page its holder shows.
+[[nodiscard]] constexpr bool nodeShown(const ScreenPackage& screen, const CompiledNode& node, const PageBinding& pages) noexcept {
+    if (node.page.owner == 0) {
+        return true;
+    }
+    if (node.page.owner > screen.nodes.size()) {
+        return false;
+    }
+    const PageSlot* slot = pages.find(screen.nodes[node.page.owner - 1U].id);
+    return slot != nullptr && slot->page == node.page.child;
+}
+
+/**
  * @brief What one selection control shows (#486): the chosen options and where the list stands.
  *
  * `selected` is the chosen set, bit `i` standing for option `i`; absent means the host does not know
@@ -2468,7 +2541,8 @@ struct MotionView {
                                                                  const DateTimeBinding&  dates      = {},
                                                                  const MotionView&       motion     = {},
                                                                  const AlarmBinding&     alarms     = {},
-                                                                 const ParameterBinding& parameters = {}) noexcept;
+                                                                 const ParameterBinding& parameters = {},
+                                                                 const PageBinding&      pages      = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2589,7 +2663,8 @@ resolvePress(const ScreenPackage& screen,
              const TableBinding&     tables     = {},
              const KeyboardView&     keyboards  = {},
              const DateTimeBinding&  dates      = {},
-             const MotionView&       motion     = {}) noexcept;
+             const MotionView&       motion     = {},
+             const PageBinding&      pages      = {}) noexcept;
 
 /**
  * @brief Hold-to-repeat of one held pointer press, driven by injected time (#487, ADR-044).
@@ -2748,18 +2823,18 @@ public:
     }
 
     /// Takes the screen's initial focus, or none. Drops what was engaged or armed.
-    void enter(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void enter(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
 
     /// A modal layer opened over `beneath`: remembers the focus, confines it to `layer` (later calls pass
     /// `layer` as the screen) and enters it. One layer at a time, as `Navigator` opens them.
     void openLayer(const ScreenPackage& layer, const ScreenPackage& beneath, Ineligible ineligible = {}, const SelectionBinding& selections = {},
-                   const TableBinding& tables = {}) noexcept;
+                   const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
     /// The layer closed: lifts the confinement and restores the focus that opened it, if still focusable.
-    void closeLayer(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void closeLayer(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
 
     /// The first stop of the next or previous focus group, wrapping.
-    void focusNextGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
-    void focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void focusNextGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
+    void focusPreviousGroup(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
 
     /// A directional key (`Direction*`, or `CaretLeft`/`CaretRight` that no field consumed): moves focus by
     /// the compiled table, or steps the engaged value (up and right increase). A repeat moves focus and
@@ -2769,7 +2844,8 @@ public:
               Ineligible                   ineligible = {},
               const SelectionBinding&      selections = {},
               const TableBinding&          tables     = {},
-              const MotionView&            motion     = {}) noexcept;
+              const MotionView&            motion     = {},
+              const PageBinding&           pages      = {}) noexcept;
 
     /// Starts a new accepted batch: `maxDetentsPerBatch` detents may be applied again.
     constexpr void beginBatch() noexcept {
@@ -2783,7 +2859,8 @@ public:
                 Ineligible                      ineligible = {},
                 const SelectionBinding&         selections = {},
                 const TableBinding&             tables     = {},
-                const MotionView&               motion     = {}) noexcept;
+                const MotionView&               motion     = {},
+                const PageBinding&              pages      = {}) noexcept;
 
     /// The slider being adjusted, or empty, and the value staged for it, which the host shows.
     [[nodiscard]] constexpr std::string_view engaged() const noexcept {
@@ -2814,12 +2891,12 @@ public:
     }
 
     /// Focuses the next focusable node, wrapping, and clears the arm.
-    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void focusNext(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
     /// `focusNext()` backwards. An MduX addition: the keyboard rules name only the forward step.
-    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void focusPrevious(const ScreenPackage& screen, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
 
     /// Focuses `nodeId` on the host's request; clears focus if it names no focusable node.
-    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}) noexcept;
+    void focus(const ScreenPackage& screen, std::string_view nodeId, Ineligible ineligible = {}, const SelectionBinding& selections = {}, const TableBinding& tables = {}, const PageBinding& pages = {}) noexcept;
 
     /// A primary pointer press at a surface coordinate: focuses the eligible `TextInput` it hits,
     /// and clears focus otherwise.
@@ -2829,7 +2906,8 @@ public:
                    std::int32_t            y,
                    Ineligible              ineligible = {},
                    const SelectionBinding& selections = {},
-                   const KeyboardView&     keyboards  = {}) noexcept;
+                   const KeyboardView&     keyboards  = {},
+                   const PageBinding&      pages      = {}) noexcept;
     /// A primary pointer release: withdraws a key arm and never activates it.
     constexpr void pointerReleased() noexcept {
         armed_ = {};
@@ -2853,7 +2931,8 @@ public:
     void revalidate(const ScreenPackage& screen,
                     Ineligible              ineligible = {},
                     const SelectionBinding& selections = {},
-                    const TableBinding&     tables     = {}) noexcept;
+                    const TableBinding&     tables     = {},
+                    const PageBinding&      pages      = {}) noexcept;
 
     /// `Enter` (`KeyCode::Commit`) going down. Arms a focused button, or returns the commit of a
     /// focused `TextInput`. A repeated or modified press does neither.
@@ -2863,7 +2942,8 @@ public:
               Ineligible                   ineligible = {},
               const SelectionBinding&      selections = {},
               const TableBinding&          tables     = {},
-              const MotionView&            motion     = {}) noexcept;
+              const MotionView&            motion     = {},
+              const PageBinding&           pages      = {}) noexcept;
 
     /// `Enter` going up. Yields the armed button's action if that button is still focused and
     /// eligible and no modifier is held; clears the arm either way. Refuses a `CriticalButton`
@@ -2876,18 +2956,20 @@ public:
             const SelectionBinding&      selections = {},
             const TableBinding&          tables     = {},
             const MotionView&            motion     = {},
-            const RangeBinding&          ranges     = {}) noexcept;
+            const RangeBinding&          ranges     = {},
+            const PageBinding&           pages      = {}) noexcept;
 
     /// Escape (`KeyCode::Cancel`) going down while a `Dropdown` is open: its `Cancel`. Nothing otherwise.
     [[nodiscard]] mdux::core::Result<std::optional<PressAction>, ScreenError>
     escape(const ScreenPackage&         screen,
            const mdux::medui::KeyEvent& event,
            const SelectionBinding&      selections,
-           const MotionView&            motion = {}) noexcept;
+           const MotionView&            motion = {},
+           const PageBinding&           pages  = {}) noexcept;
 
 private:
-    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;
-    void crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, bool forward) noexcept;
+    void traverse(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, bool forward) noexcept;
+    void crossGroup(const ScreenPackage& screen, Ineligible ineligible, const SelectionBinding& selections, const TableBinding& tables, const PageBinding& pages, bool forward) noexcept;
     void take(std::string_view nodeId, std::size_t part, bool beneath) noexcept;
     [[nodiscard]] const ScreenPackage& owner(const ScreenPackage& screen) const noexcept {
         return onBeneath_ && beneath_.has_value() ? *beneath_ : screen;
