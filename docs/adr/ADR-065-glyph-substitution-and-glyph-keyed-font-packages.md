@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** (maintainer acceptance), 2026-12-10. Delivers the first part of
+**Accepted** (2026-12-10, by maintainer instruction), 2026-12-10. Delivers the first part of
 [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) D2 and D7 for Tier 1 (#551). Amends
 [ADR-039](ADR-039-mark-positioning-and-normalisation.md): `ccmp` and `locl` are now applied.
 

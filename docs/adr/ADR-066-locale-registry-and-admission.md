@@ -1,7 +1,7 @@
 # ADR-066: A generated locale registry, and admission kept apart from approval
 
 ## Status
-**Proposed** (maintainer acceptance). Epic #388 child F14, issue #559. Implements the `docs/i18n/locales.json` of
+**Accepted** (2026-12-10, by maintainer instruction). Epic #388 child F14, issue #559. Implements the `docs/i18n/locales.json` of
 [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) D5. No contract change, no new locale.
 
 ## Context

@@ -1,7 +1,7 @@
 # ADR-057: Lifecycle records per interaction pattern
 
 ## Status
-Proposed (maintainer acceptance)
+**Accepted** (2026-12-10, by maintainer instruction)
 
 ## Context
 

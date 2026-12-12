@@ -1,7 +1,7 @@
 # ADR-067: Translation exchange, approval records, a pseudo-locale gate and a review catalogue
 
 ## Status
-**Proposed** (maintainer acceptance). Epic #388 child F13, issue #558. Produces evidence item L6 of
+**Accepted** (2026-12-10, by maintainer instruction). Epic #388 child F13, issue #558. Produces evidence item L6 of
 [ADR-028](ADR-028-script-support-shaping-in-the-baker.md) D5. No contract change, no new locale, and no
 approval record: nobody has reviewed a translation.
 
@@ -46,7 +46,8 @@ against which packages, and a layout's tolerance to a longer translation showed 
 
 ## Consequences
 
-- No locale has an approval record, so none is approved: issue #558's third acceptance item waits for reviewers.
+- No locale has an approval record, so none is approved. The maintainer decided on 2026-12-10 to keep the locales
+  admitted without records: issue #558's third acceptance item is not delivered and no follow-up is planned.
 - The pseudo gate bakes and verifies each screen once more.
 
 ## Medical Device Considerations

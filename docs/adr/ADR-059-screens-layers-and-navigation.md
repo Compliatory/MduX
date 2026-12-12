@@ -1,6 +1,6 @@
 # ADR-059: Screens, navigation and layers
 
-- **Status:** Proposed (maintainer acceptance)
+- **Status:** Accepted (2026-12-10, by maintainer instruction)
 - **Date:** 2026-12-09
 - **Issue:** #529 (epic #388, child A7)
 
