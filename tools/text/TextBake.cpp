@@ -33,6 +33,7 @@ import mdux.tools.truetype;
 import mdux.tools.gpos;
 import mdux.tools.gsub;
 import mdux.tools.joining;
+import mdux.tools.linebreak;
 import mdux.tools.normalize;
 import mdux.tools.bidi;
 import mdux.tools.atlaspacker;
@@ -2005,6 +2006,13 @@ struct SubsetPlan {
     return drawn;
 }
 
+/// Whether a string is broken by UAX #14 and not by the space-and-hyphen rule: it holds an East Asian character (ADR-089
+/// decision 2). No character of the Latin, Greek, Cyrillic, Hebrew or Arabic repertoire is one, so those strings are
+/// broken exactly as they always were.
+[[nodiscard]] bool breaksByUnicodeRules(std::u32string_view points) {
+    return std::ranges::any_of(points, linebreak::isEastAsian);
+}
+
 /// The most places a wrapped string may break at: its candidate lines grow with the square of this count.
 constexpr std::size_t maxLineBreaks = 256;
 
@@ -2019,12 +2027,29 @@ template <typename Visit>
     }
     std::vector<std::size_t> starts{0};
     std::vector<std::size_t> ends{points.size()};
-    for (std::size_t i = 1; i < points.size(); ++i) {
-        if (points[i] != U' ' && (points[i - 1] == U' ' || points[i - 1] == U'-')) {
-            starts.push_back(i);
+    if (breaksByUnicodeRules(points)) {
+        // Every boundary UAX #14 offers is a place a line may start or end (ADR-089). A string it cannot answer for is
+        // broken nowhere here and is refused when its lines are cut.
+        const auto opportunities = linebreak::opportunitiesOf(points);
+        if (!opportunities.has_value()) {
+            return visit(points);
         }
-        if (points[i - 1] != U' ' && (points[i] == U' ' || points[i - 1] == U'-')) {
-            ends.push_back(i);
+        for (std::size_t i = 1; i < points.size(); ++i) {
+            if ((*opportunities)[i] != linebreak::Opportunity::Prohibited && points[i] != U' ') {
+                starts.push_back(i);
+            }
+            if ((*opportunities)[i] != linebreak::Opportunity::Prohibited && points[i - 1] != U' ') {
+                ends.push_back(i);
+            }
+        }
+    } else {
+        for (std::size_t i = 1; i < points.size(); ++i) {
+            if (points[i] != U' ' && (points[i - 1] == U' ' || points[i - 1] == U'-')) {
+                starts.push_back(i);
+            }
+            if (points[i - 1] != U' ' && (points[i] == U' ' || points[i - 1] == U'-')) {
+                ends.push_back(i);
+            }
         }
     }
     if (starts.size() > maxLineBreaks || ends.size() > maxLineBreaks) {
@@ -2920,7 +2945,7 @@ constexpr std::array<RepertoireRange, 5> arabicRepertoire{{
 
 /// What the line-breaking core found: the half-open code-point ranges of the lines, or why it stopped.
 struct BreakCore {
-    enum class Stop : std::uint8_t { None, LeadingSpace, WordTooWide };
+    enum class Stop : std::uint8_t { None, LeadingSpace, WordTooWide, Refused };
 
     std::vector<std::pair<std::size_t, std::size_t>> lines;
     Stop                                             stop{Stop::None};
@@ -2948,6 +2973,32 @@ template <typename Width>
     if (!points.empty() && points[0] == U' ') {
         result.stop = BreakCore::Stop::LeadingSpace;
         return result;
+    }
+    if (breaksByUnicodeRules({points.data(), points.size()})) {
+        // UAX #14, with no boundary inside a value and its unit offered. A line ends at an allowed boundary, and the
+        // spaces before it are dropped, as in the rule below. A hard break is not something a wrapped string may hold.
+        const auto opportunities = linebreak::opportunitiesOf({points.data(), points.size()});
+        if (!opportunities.has_value()) {
+            result.stop = BreakCore::Stop::Refused;
+            return result;
+        }
+        std::size_t begin = 0;
+        for (std::size_t at = 1; at <= points.size(); ++at) {
+            if ((*opportunities)[at] == linebreak::Opportunity::Prohibited) {
+                continue;
+            }
+            if ((*opportunities)[at] == linebreak::Opportunity::Mandatory && at < points.size()) {
+                result.stop = BreakCore::Stop::Refused;
+                return result;
+            }
+            std::size_t visibleEnd = at;
+            while (visibleEnd > begin && points[visibleEnd - 1] == U' ') {
+                --visibleEnd;
+            }
+            chunks.push_back(Chunk{begin, visibleEnd, at});
+            begin = at;
+        }
+        i = points.size();
     }
     while (i < points.size()) {
         const std::size_t begin = i;
@@ -3787,6 +3838,13 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
                "A wrapped string may not start with spaces; remove them, or leave the key out of [wrap].");
         return std::nullopt;
     }
+    if (core.stop == BreakCore::Stop::Refused) {
+        report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
+               std::format("the wrapped value for '{}' holds East Asian text that UAX #14 cannot break here", key),
+               "A wrapped string may not hold a hard break, a number written in full-width digits, or a mark that normalisation may "
+               "reorder (ADR-089).");
+        return std::nullopt;
+    }
     if (core.stop == BreakCore::Stop::WordTooWide) {
         report(diagnostics, std::string{recipePath}, 0, wordTooWide,
                std::format("in the value for '{}', the word at code point {} needs {}px and the line is {}px",
@@ -3899,6 +3957,13 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
         }
         lines = std::move(*broken);
         if (elideAtLines != 0 && lines.size() > elideAtLines) {
+            if (breaksByUnicodeRules({points.data(), points.size()})) {
+                report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
+                       std::format("the value for '{}' holds East Asian text and needs more than {} lines, and its truncation is not designed", entry.key,
+                                   elideAtLines),
+                       "Truncating East Asian text at a break opportunity is a decision no reader has made: allow the lines it needs (ADR-089).");
+                return std::nullopt;
+            }
             if (!elide(font, shaping, points, lines, elideAtLines, *wrapWidth, entry.key, recipePath, diagnostics, rightToLeftLocale)) {
                 return std::nullopt;
             }
@@ -4419,6 +4484,10 @@ BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t
     const BreakCore core = breakCore(points, maxWidth, width);
     if (core.stop == BreakCore::Stop::LeadingSpace) {
         result.stop = BreakStop::LeadingSpace;
+        return result;
+    }
+    if (core.stop == BreakCore::Stop::Refused) {
+        result.stop = BreakStop::Refused;
         return result;
     }
     if (core.stop == BreakCore::Stop::WordTooWide) {

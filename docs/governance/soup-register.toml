@@ -197,6 +197,13 @@ BidiCharacterTest d04a51a90052dcd71c4e91ee5b3a9d973ee35c12406b5a99875ac8163c8f28
 ArabicShaping.txt (Joining_Type and Joining_Group), committed beside them, gives tools/text/generate_joining.py the table
 of mdux.tools.joining that selects an Arabic letter's form (ADR-088); sha256
 764f420cedfc8b43d9fec251c957a5d55fc45d40f6573f162990ed1dce7e36e0. A test holds the generated table to that digest.
+LineBreak.txt, EastAsianWidth.txt and emoji-data.txt (Extended_Pictographic), committed beside them, give
+tools/text/generate_linebreak.py the table of mdux.tools.linebreak, UAX #14 (ADR-089); LineBreakTest.txt under
+tests/text/unicode-16.0.0/ is its test fixture, run whole. sha256:
+LineBreak e97e4259d0d20fab150b9c7b4b28abfae5cd78ca97e7f4ac6ed20d685d5f4a7c,
+EastAsianWidth 43adc76c0686a42cb370764eb8cfe2b2a45b10b855e5572a2db4a0eecce15d5b,
+emoji-data f1365a5173eee18e1f98b240cdc492e84a25f1ce7e0c9d1094eb29c41a22696a,
+LineBreakTest 910759a611a479f37df4f535d2e64d7589be3c5ac5f7491cf1fb4fa4cdb211e9.
 """
 
 [[entries]]
