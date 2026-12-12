@@ -112,9 +112,14 @@ public:
         if (!navigator_.open(product_.start)) {
             return false;
         }
-        events_.clear();
-        appliedDrug_          = 0;
-        appliedConcentration_ = 0;
+        // Only a real start takes the demonstration values. A change of presentation rebuilds the panels and puts what the host
+        // validated back: the drug in force, the quantities and limits confirmed, and the journal.
+        if (!started_) {
+            started_ = true;
+            events_.clear();
+            appliedDrug_          = 0;
+            appliedConcentration_ = 0;
+        }
         seed();
         return true;
     }
@@ -155,6 +160,22 @@ public:
         return events_;
     }
     /// The drug and concentration in force (positions in their lists): changed only by a confirmed dialog.
+    /// The values the host holds as confirmed, in the fixed point of their controls.
+    [[nodiscard]] std::int64_t rateInForce() const noexcept {
+        return rate_;
+    }
+    [[nodiscard]] std::pair<std::int64_t, std::int64_t> pressureLimitsInForce() const noexcept {
+        return {pressureLow_, pressureHigh_};
+    }
+    /// The value a page's control is bound to now, or nothing.
+    [[nodiscard]] std::optional<std::int64_t> boundValue(std::size_t page, std::string_view node) {
+        for (const mdux::medui::NamedControl& control : pages_[page].host->observe()) {
+            if (control.nodeId == node && control.hasValue) {
+                return control.value;
+            }
+        }
+        return std::nullopt;
+    }
     [[nodiscard]] std::uint32_t drugInForce() const noexcept {
         return appliedDrug_;
     }
@@ -309,9 +330,9 @@ public:
         if (id == "infusion-alarms") {
             alarms.push_back({.nodeId = "active", .entries = entries});
         } else if (id == "infusion-home") {
-            parameters.push_back({.nodeId = "tile-rate", .rendering = "###.# mL/h", .value = 125, .low = 10, .high = 250});
+            parameters.push_back({.nodeId = "tile-rate", .rendering = "###.# mL/h", .value = rate_, .low = rateLow_, .high = rateHigh_});
             parameters.push_back({.nodeId = "tile-infused", .rendering = "###.# mL", .value = 453, .low = 0, .high = 5000});
-            parameters.push_back({.nodeId = "tile-pressure", .rendering = "### mmHg", .value = 120, .low = 40, .high = 300});
+            parameters.push_back({.nodeId = "tile-pressure", .rendering = "### mmHg", .value = 120, .low = pressureLow_, .high = pressureHigh_});
             statuses.push_back({.nodeId = "run-state", .state = 1});
             statuses.push_back({.nodeId = "drug-in-force", .state = appliedDrug_});
         } else if (id == "infusion-device") {
@@ -436,13 +457,13 @@ private:
             }
         };
         bind(pages_[0], "remaining", 5'400'000);
-        bind(pages_[1], "drug-list", 1);
-        bind(pages_[1], "concentration", 1);
-        bind(pages_[2], "rate", 125);
-        bind(pages_[2], "volume", 250);
-        bind(pages_[3], "dose", 100);
-        bind(pages_[4], "pressure-limits", 80, 300);
-        bind(pages_[4], "rate-limits", 10, 250);
+        bind(pages_[1], "drug-list", std::int64_t{1} << appliedDrug_);
+        bind(pages_[1], "concentration", std::int64_t{1} << appliedConcentration_);
+        bind(pages_[2], "rate", rate_);
+        bind(pages_[2], "volume", volume_);
+        bind(pages_[3], "dose", dose_);
+        bind(pages_[4], "pressure-limits", pressureLow_, pressureHigh_);
+        bind(pages_[4], "rate-limits", rateLow_, rateHigh_);
     }
 
     [[nodiscard]] static std::vector<mdux::medui::StateSlot> armed(const Panel& panel) {
@@ -465,12 +486,28 @@ private:
         }
         if (outcome.committed) {
             const mdux::medui::QuantityCommit& c = *outcome.committed;
+            // What was confirmed is what is in force: it is shown wherever it is shown, and kept through a change of presentation.
+            if (c.nodeId == "rate") {
+                rate_ = c.value;
+            } else if (c.nodeId == "volume") {
+                volume_ = c.value;
+            } else if (c.nodeId == "dose") {
+                dose_ = c.value;
+            }
             events_.push_back(std::format("{}: quantity committed node={} source={} requirement={} unit={} value={} digits={} breach={} sequence={}",
                                           screenId, c.nodeId, c.source, c.requirement, c.unitId, c.value, static_cast<unsigned>(c.fractionDigits),
                                           static_cast<unsigned>(c.breach), c.sequence));
         }
         if (outcome.limit) {
             const mdux::medui::LimitCommit& c = *outcome.limit;
+            const bool                      low = c.side == mdux::medui::LimitSide::Low;
+            if (c.nodeId == "pressure-limits") {
+                (low ? pressureLow_ : pressureHigh_) = c.value;
+                (low ? pressureHigh_ : pressureLow_) = c.partner;
+            } else if (c.nodeId == "rate-limits") {
+                (low ? rateLow_ : rateHigh_) = c.value;
+                (low ? rateHigh_ : rateLow_) = c.partner;
+            }
             events_.push_back(std::format("{}: limit committed node={} source={} requirement={} unit={} side={} value={} previous={} partner={} digits={} sequence={}",
                                           screenId, c.nodeId, c.source, c.requirement, c.unitId, static_cast<unsigned>(c.side), c.value, c.previous,
                                           c.partner, static_cast<unsigned>(c.fractionDigits), c.sequence));
@@ -534,6 +571,14 @@ private:
     std::uint64_t                  now_{0};
     std::string_view               lastAction_{};
     std::vector<std::string>       events_{};
+    bool                           started_{false};
+    std::int64_t                   rate_{125};
+    std::int64_t                   volume_{250};
+    std::int64_t                   dose_{100};
+    std::int64_t                   pressureLow_{80};
+    std::int64_t                   pressureHigh_{300};
+    std::int64_t                   rateLow_{10};
+    std::int64_t                   rateHigh_{250};
     std::uint32_t                  appliedDrug_{0};
     std::uint32_t                  appliedConcentration_{0};
     mdux::medui::PressLatch        latch_{};

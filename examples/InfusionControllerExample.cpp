@@ -301,6 +301,20 @@ int runCheck(const mx::InfusionAssets& assets) {
         expect(count("node=start") == startsBefore, "a start armed before focus was lost is not completed after it");
     }
 
+    // What the home page shows is what the host validated: its draw list is taken before and after a confirmed rate.
+    const auto homeBytes = [&]() {
+        nav("nav-home");
+        Frame shown{*app};
+        std::vector<std::byte> bytes;
+        if (shown.record(*app)) {
+            const auto raw = std::as_bytes(shown.page->vertices());
+            bytes.assign(raw.begin(), raw.end());
+        }
+        return bytes;
+    };
+    const auto homeBefore = homeBytes();
+    expect(!homeBefore.empty(), "the home page records");
+
     // A quantity is read back and confirmed once, and its payload reaches the host whole.
     nav("nav-rate");
     const auto press = [&](std::string_view node, std::string_view part) {
@@ -312,22 +326,25 @@ int runCheck(const mx::InfusionAssets& assets) {
             expect(false, "the part to press exists");
         }
     };
-    for (const std::string_view key : {"0", "1", "9", "4", "commit"}) {
-        press("rate-keys", key);  // 12.5, read back
+    for (const std::string_view key : {"0", "2", "9", "4", "commit"}) {
+        press("rate-keys", key);  // 13.5, read back
     }
     nav("nav-home");  // a read-back left open is cancelled by the move
     nav("nav-rate");
     now += 1000;
     press("rate", "confirm");
     expect(count("quantity committed") == 0, "a read-back abandoned by a move confirms nothing");
-    for (const std::string_view key : {"0", "1", "9", "4", "commit"}) {
+    for (const std::string_view key : {"0", "2", "9", "4", "commit"}) {
         press("rate-keys", key);
     }
     now += 1000;
     app->advance(now);
     press("rate", "confirm");
-    expect(count("quantity committed node=rate source=infusion.rate.entry requirement=SRS-IC-ENTRY-RATE unit=mL-per-h value=125 digits=1") == 1,
+    expect(count("quantity committed node=rate source=infusion.rate.entry requirement=SRS-IC-ENTRY-RATE unit=mL-per-h value=135 digits=1") == 1,
            "the confirmed quantity reaches the host with its node, value, unit and requirement");
+
+    expect(app->rateInForce() == 135, "the confirmed rate is the one in force");
+    expect(homeBytes() != homeBefore, "the home page shows the confirmed rate, not the demonstration one");
 
     // An alarm limit: one track pressed proposes a value, the second answer confirms it, and the payload arrives whole.
     nav("nav-limits");
@@ -345,6 +362,21 @@ int runCheck(const mx::InfusionAssets& assets) {
     press("pressure-limits", "confirm");
     expect(count("limit committed node=pressure-limits") == 1 && count("requirement=SRS-IC-LIMIT-PRESSURE") >= 1 && count("unit=mmHg") >= 1,
            "the confirmed limit reaches the host with its node, side, value, unit and requirement");
+
+    // A change of presentation keeps what the host validated and ends only what was pending.
+    const auto limitsBefore = app->pressureLimitsInForce();
+    const auto journal      = app->events().size();
+    expect(limitsBefore.second != 300, "the confirmed limit differs from the demonstration one");
+    if (!app->show(1, 1, false)) {
+        return 1;
+    }
+    expect(app->rateInForce() == 135 && app->drugInForce() == 2, "a new locale and theme keep the rate and the drug in force");
+    expect(app->pressureLimitsInForce() == limitsBefore, "a new locale and theme keep the limits in force");
+    expect(app->events().size() == journal, "a new locale and theme keep the journal");
+    expect(app->boundValue(2, "rate") == 135, "the rate page is bound to the confirmed rate in the new locale");
+    expect(app->boundValue(4, "pressure-limits") == limitsBefore.first, "the limits page is bound to the confirmed limits");
+    expect(app->screen() == "infusion-home", "a presentation change returns to the start page");
+    expect(!app->locked(), "the lock state is kept through the change");
 
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
