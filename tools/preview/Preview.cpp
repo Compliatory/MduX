@@ -212,7 +212,7 @@ V requirements(const ms::ScreenPackage& screen) {
             key = s->streamSource;
         else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload))
             key = viewport->streamSource;
-        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
+        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "DeviceStatus" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
                  && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
@@ -407,8 +407,11 @@ struct Fixtures {
                 if (!slot)
                     fail("invalid date or time value");
                 dates.push_back(*slot);
-            } else if (std::holds_alternative<ms::StatusIndicatorSpec>(n.payload)) {
-                const auto& v     = lookup("statuses", n.id);
+            } else if (std::holds_alternative<ms::StatusIndicatorSpec>(n.payload) || std::holds_alternative<ms::DeviceStatusSpec>(n.payload)) {
+                const auto& v = lookup("statuses", n.id);
+                // A DeviceStatus with no value shows no state, which a null says explicitly (ADR-081).
+                if (v.kind() == V::Kind::Null && std::holds_alternative<ms::DeviceStatusSpec>(n.payload))
+                    continue;
                 auto        state = v.asUInt();
                 if (!state || *state > std::numeric_limits<std::uint32_t>::max())
                     fail("invalid status index");

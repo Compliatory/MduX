@@ -657,6 +657,18 @@ mdux_bake_artifact(
     TOOL mdux-iconbake
     RECIPE recipes/icon/ui-symbols.toml
     SOURCES
+        recipes/icon/ui-symbols/battery-full-24.txt
+        recipes/icon/ui-symbols/battery-low-24.txt
+        recipes/icon/ui-symbols/battery-charging-24.txt
+        recipes/icon/ui-symbols/mains-on-24.txt
+        recipes/icon/ui-symbols/mains-off-24.txt
+        recipes/icon/ui-symbols/link-up-24.txt
+        recipes/icon/ui-symbols/link-down-24.txt
+        recipes/icon/ui-symbols/signal-good-24.txt
+        recipes/icon/ui-symbols/signal-weak-24.txt
+        recipes/icon/ui-symbols/signal-none-24.txt
+        recipes/icon/ui-symbols/storage-free-24.txt
+        recipes/icon/ui-symbols/storage-full-24.txt
         recipes/icon/ui-symbols/warning-24.txt
         recipes/icon/ui-symbols/warning-48.txt
         recipes/icon/ui-symbols/check-24x22.txt
@@ -2443,6 +2455,7 @@ mdux_compile_screen(
         generated/theme/light/package.json
         generated/theme/dark/package.json
         generated/theme/high-contrast/package.json
+        generated/icon/ui-symbols/package.json
         generated/unit/ui-units/package.json
 )
 mdux_compile_screen(

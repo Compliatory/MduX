@@ -190,6 +190,9 @@ outside the span refuses the frame, and time never mirrors. Read [ADR-079](docs/
 a duration, whether it is elapsed or remaining and its run state; the device keeps no time. A value past its format
 refuses the frame, and a countdown is zero exactly when expired. Read
 [ADR-080](docs/adr/ADR-080-time-critical-displays.md) before touching them.
+`#546` has added `DeviceStatus`, a local extension: one index selects a state's symbol, word and tint, and two states
+never differ by tint alone. A status that is unbound or not `Valid` shows an empty face, never a state, so a stale one
+is never read as healthy. Read [ADR-081](docs/adr/ADR-081-device-status.md) before touching it.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.

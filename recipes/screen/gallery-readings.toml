@@ -41,6 +41,9 @@ names      = ["TPL-GA-TEMPERATURE"]
 renderings = ["##.# °C"]
 units      = ["degC"]
 
+[icons]
+packages = ["generated/icon/ui-symbols/package.json"]
+
 [samples]
 nodes      = ["temperature", "pending", "infusion", "body-temperature", "timer", "countdown", "stopwatch"]
 values     = ["375", "5", "125,0", "389,360,385", "754000", "90000", "3599000"]

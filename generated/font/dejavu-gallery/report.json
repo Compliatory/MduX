@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "c32d32562242fc6b798915fed219266e6e2053264f1b0e7003dcaf2614bf33c6"
+      "sha256": "cea0b8de902bc867e230b3f34578778f34444b377d6cd1c0c23f599a4d191452"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "b235c5427986de69301223d29994ce3db1be7d4fa9da76dfab8aa111efa8a145"
+      "sha256": "f2144ea07e40ca0e4530309c4c89b06e16d277648dc13603b5652bdf98fbca98"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "13a661aca51b9221317d9c4e285f72cee5e3d4304c52568c19ee71e0505d1b69"
+      "sha256": "8ea3858d255e49bacf0dc99d5cc11f56cfba70d1e6c8e07d208404ea4aeda10e"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "b2950deb98492bb3c9452ce68eff87da470a11cac87c1403b106542574e6d4c0"
+      "sha256": "d0ad7d1154c6103a0cdba84298d3582ec948d609c8104838364c3c78482a3816"
     }
   ],
   "options": {
@@ -925,7 +925,8 @@
           "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
           "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT",
-          "text:gallery-vi-vn/STR-GA-TREND-DRUG"
+          "text:gallery-vi-vn/STR-GA-TREND-DRUG",
+          "text:gallery-vi-vn/STR-GA-LINK-UP"
         ]
       },
       {
@@ -980,6 +981,9 @@
           "text:gallery-fr-fr/STR-GA-PAGE-QUANTITIES",
           "text:gallery-fr-fr/STR-LIMIT-CROSSED",
           "text:gallery-fr-fr/STR-GA-TREND-DRUG",
+          "text:gallery-fr-fr/STR-GA-MAINS-ON",
+          "text:gallery-fr-fr/STR-GA-LINK-DOWN",
+          "text:gallery-fr-fr/STR-GA-STORAGE-FULL",
           "text:gallery-fr-fr/MSG-GA-INFUSION",
           "text:gallery-fr-fr/clock.DateFull",
           "text:gallery-fr-fr/clock.DateAbbreviated",
@@ -1017,7 +1021,17 @@
         "codePoint": 237,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-vi-vn/STR-GA-CHECK-AIR"
+          "text:gallery-vi-vn/STR-GA-CHECK-AIR",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-GOOD",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-WEAK",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE"
+        ]
+      },
+      {
+        "codePoint": 242,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-vi-vn/STR-GA-STORAGE-FREE"
         ]
       },
       {
@@ -1027,7 +1041,8 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
           "text:gallery-vi-vn/STR-GA-LOCK",
           "text:gallery-vi-vn/STR-GA-FREEZE",
-          "text:gallery-vi-vn/STR-DIALOG-YES"
+          "text:gallery-vi-vn/STR-DIALOG-YES",
+          "text:gallery-vi-vn/STR-GA-MAINS-ON"
         ]
       },
       {
@@ -1103,6 +1118,8 @@
           "text:gallery-vi-vn/STR-GA-PAGE-QUANTITIES",
           "text:gallery-vi-vn/STR-SWEEP-FROZEN",
           "text:gallery-vi-vn/STR-GA-TREND-DRUG",
+          "text:gallery-vi-vn/STR-GA-BATTERY-CHARGING",
+          "text:gallery-vi-vn/STR-GA-LINK-UP",
           "text:gallery-vi-vn/MSG-GA-PENDING"
         ]
       },
@@ -1124,6 +1141,10 @@
           "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
           "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/STR-GA-TREND-ALARM",
+          "text:gallery-vi-vn/STR-GA-BATTERY-FULL",
+          "text:gallery-vi-vn/STR-GA-MAINS-ON",
+          "text:gallery-vi-vn/STR-GA-MAINS-OFF",
+          "text:gallery-vi-vn/STR-GA-STORAGE-FULL",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -1137,6 +1158,8 @@
           "text:gallery-vi-vn/STR-GA-PAGE-QUANTITIES",
           "text:gallery-vi-vn/STR-LIMIT-LOW",
           "text:gallery-vi-vn/STR-LIMIT-NEW-LOW",
+          "text:gallery-vi-vn/STR-GA-MAINS-ON",
+          "text:gallery-vi-vn/STR-GA-MAINS-OFF",
           "text:gallery-vi-vn/MSG-GA-INFUSION",
           "text:gallery-vi-vn/clock.DateFull"
         ]
@@ -1216,7 +1239,9 @@
           "text:gallery-ru-ru/STR-GA-VALUE",
           "text:gallery-ru-ru/STR-ALARM-LOW",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
-          "text:gallery-ru-ru/STR-GA-STEP-PRIME"
+          "text:gallery-ru-ru/STR-GA-STEP-PRIME",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING"
         ]
       },
       {
@@ -1260,6 +1285,7 @@
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-VERDICT-NONE",
           "text:gallery-ru-ru/STR-GA-PAGE-MENUS",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
           "text:gallery-ru-ru/calendar.field"
         ]
       },
@@ -1277,7 +1303,11 @@
           "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
           "text:gallery-ru-ru/STR-LIMIT-LOW",
           "text:gallery-ru-ru/STR-LIMIT-NEW-LOW",
-          "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH"
+          "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-MAINS-OFF",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE"
         ]
       },
       {
@@ -1332,7 +1362,8 @@
           "text:gallery-ru-ru/STR-LIMIT-CROSSED",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
-          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL"
         ]
       },
       {
@@ -1361,7 +1392,11 @@
           "text:gallery-ru-ru/STR-ALARM-MEDIUM",
           "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
           "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
-          "text:gallery-ru-ru/STR-SWEEP-FROZEN"
+          "text:gallery-ru-ru/STR-SWEEP-FROZEN",
+          "text:gallery-ru-ru/STR-GA-MAINS-ON",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK"
         ]
       },
       {
@@ -1506,6 +1541,13 @@
           "text:gallery-ru-ru/STR-GA-TREND-ALARM",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1528,6 +1570,7 @@
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1571,6 +1614,8 @@
           "text:gallery-ru-ru/STR-GA-TREND-ALARM",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1592,6 +1637,9 @@
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
           "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/STR-GA-TREND-ALARM",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
           "text:gallery-ru-ru/calendar.month",
@@ -1621,6 +1669,8 @@
           "text:gallery-ru-ru/STR-GA-PRESSURE",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
+          "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1686,6 +1736,13 @@
           "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/STR-GA-TREND-ALARM",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-GA-MAINS-ON",
+          "text:gallery-ru-ru/STR-GA-MAINS-OFF",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1706,6 +1763,7 @@
           "text:gallery-ru-ru/STR-GA-PAGE-CONFIRMS",
           "text:gallery-ru-ru/STR-LIMIT-LOW",
           "text:gallery-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1733,6 +1791,9 @@
           "text:gallery-ru-ru/STR-GA-CHECK-AIR",
           "text:gallery-ru-ru/STR-GA-POST-NOTICE",
           "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
           "text:gallery-ru-ru/MSG-GA-INFUSION"
         ]
       },
@@ -1789,6 +1850,12 @@
           "text:gallery-ru-ru/STR-GA-PRESSURE",
           "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-MAINS-OFF",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1812,6 +1879,9 @@
           "text:gallery-ru-ru/STR-LIMIT-HIGH",
           "text:gallery-ru-ru/STR-LIMIT-NEW-LOW",
           "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1861,6 +1931,8 @@
           "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
           "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1897,6 +1969,10 @@
           "text:gallery-ru-ru/STR-GA-PRESSURE",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1924,6 +2000,7 @@
           "text:gallery-ru-ru/STR-GA-ALARM-2",
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
           "text:gallery-ru-ru/calendar.month",
@@ -1996,6 +2073,11 @@
           "text:gallery-ru-ru/STR-GA-PRESSURE",
           "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -2057,6 +2139,9 @@
           "text:gallery-ru-ru/STR-GA-PRESSURE",
           "text:gallery-ru-ru/STR-GA-TREND-ALARM",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2088,6 +2173,7 @@
           "text:gallery-ru-ru/STR-LIMIT-LOW",
           "text:gallery-ru-ru/STR-LIMIT-HIGH",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
           "text:gallery-ru-ru/calendar.month",
@@ -2145,6 +2231,10 @@
           "text:gallery-ru-ru/STR-GA-TREND-ALARM",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -2178,6 +2268,13 @@
           "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
           "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/STR-LIMIT-CROSSED",
+          "text:gallery-ru-ru/STR-GA-MAINS-ON",
+          "text:gallery-ru-ru/STR-GA-MAINS-OFF",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2250,6 +2347,13 @@
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
+          "text:gallery-ru-ru/STR-GA-MAINS-ON",
+          "text:gallery-ru-ru/STR-GA-MAINS-OFF",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2304,7 +2408,8 @@
           "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
           "text:gallery-ru-ru/STR-LIMIT-HIGH",
           "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
-          "text:gallery-ru-ru/STR-GA-RESP"
+          "text:gallery-ru-ru/STR-GA-RESP",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD"
         ]
       },
       {
@@ -2348,7 +2453,8 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
           "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
-          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT"
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD"
         ]
       },
       {
@@ -2377,7 +2483,8 @@
           "text:gallery-ru-ru/STR-LIMIT-NEW-LOW",
           "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
-          "text:gallery-ru-ru/STR-GA-RESP"
+          "text:gallery-ru-ru/STR-GA-RESP",
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK"
         ]
       },
       {
@@ -2394,6 +2501,10 @@
           "text:gallery-ru-ru/STR-GA-OPEN-DRAWER",
           "text:gallery-ru-ru/STR-GA-POST-NOTICE",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-MAINS-ON",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
@@ -2433,6 +2544,12 @@
           "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
           "text:gallery-ru-ru/STR-GA-PAGE-CONFIRMS",
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
+          "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
+          "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-GA-LINK-UP",
+          "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -2468,7 +2585,8 @@
           "text:gallery-vi-vn/STR-LIMIT-NEW-LOW",
           "text:gallery-vi-vn/STR-LIMIT-NEW-HIGH",
           "text:gallery-vi-vn/STR-LIMIT-CROSSED",
-          "text:gallery-vi-vn/STR-GA-PAGE-LIMITS"
+          "text:gallery-vi-vn/STR-GA-PAGE-LIMITS",
+          "text:gallery-vi-vn/STR-GA-BATTERY-CHARGING"
         ]
       },
       {
@@ -2498,7 +2616,10 @@
           "text:gallery-vi-vn/STR-GA-QUALITY",
           "text:gallery-vi-vn/STR-GA-ALARM-1",
           "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT",
-          "text:gallery-vi-vn/STR-GA-RESP"
+          "text:gallery-vi-vn/STR-GA-RESP",
+          "text:gallery-vi-vn/STR-GA-MAINS-OFF",
+          "text:gallery-vi-vn/STR-GA-LINK-DOWN",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE"
         ]
       },
       {
@@ -2508,7 +2629,9 @@
           "text:gallery-vi-vn/STR-GA-COMPONENT-PREVIOUS",
           "text:gallery-vi-vn/STR-GA-COMPONENT-NEXT",
           "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
-          "text:gallery-vi-vn/STR-GA-FIRST-PAGE"
+          "text:gallery-vi-vn/STR-GA-FIRST-PAGE",
+          "text:gallery-vi-vn/STR-GA-BATTERY-FULL",
+          "text:gallery-vi-vn/STR-GA-STORAGE-FULL"
         ]
       },
       {
@@ -2568,7 +2691,11 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-END",
           "text:gallery-vi-vn/STR-GA-NEXT-ITEM",
           "text:gallery-vi-vn/STR-GA-ALARM-1",
-          "text:gallery-vi-vn/STR-GA-ALARM-3"
+          "text:gallery-vi-vn/STR-GA-ALARM-3",
+          "text:gallery-vi-vn/STR-GA-BATTERY-LOW",
+          "text:gallery-vi-vn/STR-GA-LINK-UP",
+          "text:gallery-vi-vn/STR-GA-LINK-DOWN",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-WEAK"
         ]
       },
       {
@@ -2597,7 +2724,12 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-THEME",
           "text:gallery-vi-vn/STR-GA-TILE-TEMPERATURE",
-          "text:gallery-vi-vn/STR-GA-TREND-CAL"
+          "text:gallery-vi-vn/STR-GA-TREND-CAL",
+          "text:gallery-vi-vn/STR-GA-MAINS-ON",
+          "text:gallery-vi-vn/STR-GA-MAINS-OFF",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-GOOD",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-WEAK",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE"
         ]
       },
       {
@@ -2655,6 +2787,9 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-OTHER",
           "text:gallery-vi-vn/STR-GA-CHECK-TUBING",
           "text:gallery-vi-vn/STR-GA-TREND-DRUG",
+          "text:gallery-vi-vn/STR-GA-LINK-UP",
+          "text:gallery-vi-vn/STR-GA-LINK-DOWN",
+          "text:gallery-vi-vn/STR-GA-SIGNAL-GOOD",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -2680,7 +2815,8 @@
         "codePoint": 7895,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-vi-vn/STR-GA-FAULT"
+          "text:gallery-vi-vn/STR-GA-FAULT",
+          "text:gallery-vi-vn/STR-GA-STORAGE-FREE"
         ]
       },
       {
@@ -2691,6 +2827,7 @@
           "text:gallery-vi-vn/STR-GA-TILE-TEMPERATURE",
           "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
           "text:gallery-vi-vn/STR-GA-TREND-ALARM",
+          "text:gallery-vi-vn/STR-GA-STORAGE-FULL",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -2705,6 +2842,9 @@
           "text:gallery-vi-vn/STR-LIMIT-NEW-HIGH",
           "text:gallery-vi-vn/STR-LIMIT-CROSSED",
           "text:gallery-vi-vn/STR-GA-PAGE-LIMITS",
+          "text:gallery-vi-vn/STR-GA-MAINS-ON",
+          "text:gallery-vi-vn/STR-GA-MAINS-OFF",
+          "text:gallery-vi-vn/STR-GA-STORAGE-FULL",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -2866,11 +3006,11 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
+      "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
     },
     {
       "path": "atlas.bin",
-      "sha256": "5199b95d6de6356dc0d1b85226ba3ad12b073e55f89a7633fff1753d3161f056"
+      "sha256": "15134fe02084fff0bc82d312d0937db7518ce2c518161f6ef8a0b0f58e6818b5"
     }
   ],
   "recipe": {

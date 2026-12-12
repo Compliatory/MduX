@@ -78,6 +78,9 @@
 //   the field in that tint, and the state's own word over it when a locale is bound. Without a slot
 //   the node is deferred exactly as before, because a default state is a reading nobody supplied.
 //   See `StatusSlot` for why the state is a position in a closed list rather than a name.
+// - `DeviceStatus` (#546, ADR-081) draws one bound state as its tint, symbol and word together. With no
+//   state bound, or with a data quality other than `Valid`, it draws an empty neutral face: neither an
+//   unknown nor a stale device status is shown as any state.
 // - `Image` draws when the caller supplies the exact baked package the screen approved (#256).
 //   Without an `ImageBinding` it is deferred, just as a Label is without text.
 //
@@ -406,7 +409,7 @@ enum class ScreenError : std::uint8_t {
     ReadingRefused,                ///< a reading could not be drawn - see `ReadingError` for which way
     ReadingOverflowsNode,          ///< a drawn reading's ink is wider or taller than the node that holds it
     ReadingUnitMismatch,           ///< a reading's rendering does not write the unit its node declares (#496)
-    UnknownStatusNode,             ///< a status slot names no `StatusIndicator` on this screen
+    UnknownStatusNode,             ///< a status slot names no `StatusIndicator` or `DeviceStatus` on this screen
     DuplicateStatus,               ///< two status slots name the same node
     StateOutOfRange,               ///< a slot's state is not a position in that node's closed `states` list
     StatusHasNoTint,               ///< a bound indicator declares no per-state colours, so its states look alike
@@ -1260,7 +1263,8 @@ private:
 static_assert(!std::is_aggregate_v<ReadingBinding>, "a ReadingBinding must only be obtainable through create()");
 
 /**
- * @brief One live state the caller offers a `StatusIndicator`: which node, and which of its states.
+ * @brief One live state the caller offers a `StatusIndicator` or a `DeviceStatus` (#546): which node, and which
+ * of its states.
  *
  * `nodeId` for `ReadingSlot`'s reason: an indicator shows one state in one box, and its id is the
  * handle a golden reference, a requirement trace and the layout solver already address it by. Its
@@ -1275,7 +1279,7 @@ static_assert(!std::is_aggregate_v<ReadingBinding>, "a ReadingBinding must only 
  * and never drawn as a blank box, because each of those shows a state the device is not in.
  */
 struct StatusSlot {
-    std::string_view nodeId{};  ///< the `StatusIndicator` node this state is for
+    std::string_view nodeId{};  ///< the `StatusIndicator` or `DeviceStatus` node this state is for
     std::uint32_t    state{0};  ///< the position in that node's `states:` list, and nothing else
 };
 
@@ -1392,14 +1396,15 @@ static_assert(!std::is_aggregate_v<ParameterBinding>, "a ParameterBinding must o
  * the ones actually available here, and each closes a way a wrong state reaches a screen looking
  * like a right one:
  *
- * - every slot names a `StatusIndicator` on this screen, because a mistyped node id is otherwise an
+ * - every slot names a `StatusIndicator` or a `DeviceStatus` on this screen, because a mistyped node id is otherwise an
  *   indicator that silently never leaves the state it was born in;
  * - no two slots name the same node, because which of them would win is arbitrary and the wrong
  *   answer is undetectable from the frame;
  * - every `state` is a position in that node's `states:` list, which is the closed-list rule this
  *   type exists for. Checked once here, and again in `render()` before the list is indexed;
- * - every bound node declares `colors:`, so its states are told apart on the frame rather than only
- *   in the caller's variable. See below - this is the one refusal that is about appearance.
+ * - every bound `StatusIndicator` declares `colors:`, so its states are told apart on the frame rather
+ *   than only in the caller's variable. See below - this is the one refusal that is about appearance. A
+ *   `DeviceStatus` may omit them: its states differ by symbol (ADR-081).
  *
  * A screen need **not** have a slot for every indicator. A state that has not arrived is a normal
  * state of a device that is still starting up, and its node is deferred exactly as it was before
@@ -1435,7 +1440,8 @@ public:
     /// An unbound binding: no states, every `StatusIndicator` deferred as it was before #259.
     constexpr StatusBinding() noexcept = default;
 
-    /// Proves every slot names a distinct, tinted `StatusIndicator` on `screen` and holds one of its states.
+    /// Proves every slot names a distinct `DeviceStatus` or tinted `StatusIndicator` on `screen` and holds one of
+    /// its states.
     [[nodiscard]] static mdux::core::Result<StatusBinding, ScreenError> create(const ScreenPackage& screen, std::span<const StatusSlot> slots) noexcept;
 
     /// Whether this binding carries slots. False for a default-constructed one.
@@ -2610,7 +2616,7 @@ struct FrameStats {
     std::uint32_t sweeps{0};      ///< `SweepWaveform` channels whose samples were expanded
     std::uint32_t waterfalls{0};  ///< `VulkanViewport` nodes whose grid was expanded
     std::uint32_t readings{0};    ///< `NumericDisplay`, `Clock` and duration nodes whose value was drawn
-    std::uint32_t states{0};      ///< `StatusIndicator` nodes whose bound state was drawn
+    std::uint32_t states{0};      ///< `StatusIndicator` and `DeviceStatus` nodes whose bound state was drawn
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
     std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
     std::uint32_t selections{0};  ///< selection controls whose bound choice was drawn (#486)

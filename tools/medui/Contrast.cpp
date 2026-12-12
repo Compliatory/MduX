@@ -113,7 +113,7 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 53> components{
+    constexpr std::array<std::string_view, 54> components{
         "ConfirmAction", "QuantityInput", "LimitEditor", "SweepWaveform", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "TrendChart", "Table",  "List",
@@ -121,7 +121,7 @@ bool drawsText(std::string_view component) noexcept {
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
         "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox",
-        "Timer",      "Countdown",   "Stopwatch"};
+        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -311,6 +311,11 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
                 for (const std::string_view token : status->colorTokens) {
                     face(token);
+                }
+            } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload)) {
+                // Each state's word and symbol are in the ink paired with its face (#546).
+                for (std::size_t state = 0; state < device->stateKeys.size(); ++state) {
+                    face(ms::deviceStatusToken(*device, state));
                 }
             } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {
                 const auto fill = ms::inputFillTokenFor(theme.binding, input->colorToken);

@@ -12,5 +12,17 @@
       "ColorHash"
     ],
     "nodeId": "temperature"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 240,
+      "x": 8,
+      "y": 608
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "device-battery"
   }
 ]

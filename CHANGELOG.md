@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### DeviceStatus, the device's own state (#546, ADR-081)
+
+- `DeviceStatus` is a local extension over a closed set of kinds (`Battery`, `Mains`, `Connectivity`,
+  `SignalQuality`, `Storage`). One host-bound index selects a state's symbol, word and tint; an index outside the list
+  is refused.
+- A status that is unbound, `Stale`, `Invalid` or `OutOfRange` shows an empty neutral face, never a state. Two states
+  must differ in word and symbol (`MDUX-X057`).
+- Twelve original symbols are added to `ui-symbols`; one `DeviceStatus` per kind is on the `gallery-readings` page.
+  The symbol, font, gallery text, screen, product and scenario artifacts are re-baked.
+
 ### Timer, Countdown and Stopwatch, time-critical displays (#545, ADR-080)
 
 - `Timer`, `Countdown` and `Stopwatch` are local extensions over a closed set of formats, `MinutesSeconds` and

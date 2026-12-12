@@ -433,6 +433,15 @@ font, text packages, contrast minima and, in the recipe, `[samples]` in millisec
 binds a `DurationSlot`: meaning, run state (`Running`, `Stopped`, `Expired`) and milliseconds. Nothing counts on
 the device; a value past its format refuses the frame. The committed example is `recipes/screen/timer-panel/`.
 
+## Device status (local extension, ADR-081)
+
+`DeviceStatus` takes `kind: Battery`, `Mains`, `Connectivity`, `SignalQuality` or `Storage`, `source`, `requirement`,
+`states: [t("KEY"), ...]` (at most 8), `icons: [icon("ID"), ...]` and optionally `colors: [Theme.Colors.<Token>, ...]`,
+one entry per state in each list. The screen's recipe names the symbol package under `[icons]`. Two states may not
+share a word in any locale or a symbol drawing (`MDUX-X057`; `MDUX-X002` if their tints differ). The host binds a
+`StatusSlot`. With none, or a data quality other than `Valid`, the face is empty: do not rely on it to say "fault".
+The committed examples are on `recipes/screen/gallery-readings/`.
+
 ## Tables and lists (local extensions, ADR-047)
 
 `Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one

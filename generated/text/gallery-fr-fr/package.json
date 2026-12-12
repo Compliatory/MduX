@@ -1581,634 +1581,712 @@
       "sha256": "2f8f78f1aee7bb869ecbc260dca231ec6f48b3d8dbf260c387960c10ddc909e6"
     },
     {
-      "byteLength": 114,
+      "byteLength": 72,
       "byteOffset": 10428,
+      "id": "STR-GA-C-DEVICESTATUS",
+      "sha256": "a3b9784351a0e523491e79c9dc06bd713ba66aab714666f33414e0c4b02b8eb2"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 10500,
+      "id": "STR-GA-BATTERY-FULL",
+      "sha256": "eb487edafd864e1cb64c864938f74d97adc93de4921a71d49b461e93abec7238"
+    },
+    {
+      "byteLength": 54,
+      "byteOffset": 10590,
+      "id": "STR-GA-BATTERY-CHARGING",
+      "sha256": "071a6cc81684b88006d99c63906035d0145415fe2859419e3c9506b4a4d54fa5"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 10644,
+      "id": "STR-GA-BATTERY-LOW",
+      "sha256": "2e4b71d677f6aa793ea2f23fed4efcfdc3561ea32d0f5a3c5aef2bc88fc002b5"
+    },
+    {
+      "byteLength": 90,
+      "byteOffset": 10734,
+      "id": "STR-GA-MAINS-ON",
+      "sha256": "ca673da740c8c29a926a376690c3d95b2c2944f84bebb1bab756688ca6a32079"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 10824,
+      "id": "STR-GA-MAINS-OFF",
+      "sha256": "e4426a467a72e863b6c37a5f3fd2829061cf4ba37fc31ecc5f14f85305adef68"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 10908,
+      "id": "STR-GA-LINK-UP",
+      "sha256": "6e7771473af085a7aba9e4eefbb37f637947e30e2affe2ea7c06a201524d2d46"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 10992,
+      "id": "STR-GA-LINK-DOWN",
+      "sha256": "25ce562bc82ce960826e54e6eb67ccfe7fe33cb6f8897170047ca122dfb4e39d"
+    },
+    {
+      "byteLength": 60,
+      "byteOffset": 11076,
+      "id": "STR-GA-SIGNAL-GOOD",
+      "sha256": "750f3570edc94357b92dd96bf76c48c838989d4b28ed3669b912253372394bff"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 11136,
+      "id": "STR-GA-SIGNAL-WEAK",
+      "sha256": "24e0a4795fb652067c9b882949996e4e22d2ab636f5e63848c69ebc033723224"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 11214,
+      "id": "STR-GA-SIGNAL-NONE",
+      "sha256": "df4847aa788a4420059d5dbcf6d42547ded7da696a1698851645b691bad59986"
+    },
+    {
+      "byteLength": 72,
+      "byteOffset": 11286,
+      "id": "STR-GA-STORAGE-FREE",
+      "sha256": "24b3e101fd48af8ed0792931a962d5cd4828b114e070b07199fd81e9767f7b68"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 11358,
+      "id": "STR-GA-STORAGE-FULL",
+      "sha256": "c5efb8494b92572e8a2b3709527b154dbeac885a55a736d88170624342309a97"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 11442,
       "id": "MSG-GA-PENDING.0.1",
       "sha256": "d8c3ba26995c38f6940c5b682735f8b932740d8afb89075a45394e266b4a3838"
     },
     {
       "byteLength": 120,
-      "byteOffset": 10542,
+      "byteOffset": 11556,
       "id": "MSG-GA-PENDING.1.1",
       "sha256": "ed0faedfc1885749c6b62a32867f66d23da1b2a41d86c72aa2f081c73220f93a"
     },
     {
       "byteLength": 54,
-      "byteOffset": 10662,
+      "byteOffset": 11676,
       "id": "MSG-GA-INFUSION.0.0",
       "sha256": "73dfd737692aad2574260b0295cbcc3c55ca0780cc5a9523a247d4c1ece5cd8d"
     },
     {
       "byteLength": 18,
-      "byteOffset": 10716,
+      "byteOffset": 11730,
       "id": "MSG-GA-INFUSION.0.2",
       "sha256": "1e9ddec02ee4db8705f0cfac78e390fa2ba9519519894ed247e55a26fffe935a"
     },
     {
       "byteLength": 60,
-      "byteOffset": 10734,
+      "byteOffset": 11748,
       "id": "MSG-GA-INFUSION.0.3.0",
       "sha256": "cb5674875baeef5ab6207074e222d40558ce931326e886af5c838c34704b55fe"
     },
     {
       "byteLength": 42,
-      "byteOffset": 10794,
+      "byteOffset": 11808,
       "id": "MSG-GA-INFUSION.0.3.1",
       "sha256": "9f5d451d34f75f77d3a3ab47771755209dd5313095c9f43b554036f2305473e0"
     },
     {
       "byteLength": 30,
-      "byteOffset": 10836,
+      "byteOffset": 11850,
       "id": "clock.DateFull.0.0.0",
       "sha256": "7882a9b2b015fecc4b965ca6d3c2c2dfa0bda30d832854ccbe064815976b9502"
     },
     {
       "byteLength": 30,
-      "byteOffset": 10866,
+      "byteOffset": 11880,
       "id": "clock.DateFull.0.0.1",
       "sha256": "ef565a50be828ed75176166db698f8f8f201e903dc2bda1ed890142ccf16409f"
     },
     {
       "byteLength": 48,
-      "byteOffset": 10896,
+      "byteOffset": 11910,
       "id": "clock.DateFull.0.0.2",
       "sha256": "deca4ba60f63955d7f866929cf967bd762c6167140c2e8bf7f44b0cc1400f5fa"
     },
     {
       "byteLength": 30,
-      "byteOffset": 10944,
+      "byteOffset": 11958,
       "id": "clock.DateFull.0.0.3",
       "sha256": "14671bac230f7f6b4cfd1ea5559b1c9f3bd6b7e23e02751a6f175b6da94f4239"
     },
     {
       "byteLength": 48,
-      "byteOffset": 10974,
+      "byteOffset": 11988,
       "id": "clock.DateFull.0.0.4",
       "sha256": "dbadbba5f7f68b73c44c82623292cbe979c0e507231f353c677056ed9193c675"
     },
     {
       "byteLength": 36,
-      "byteOffset": 11022,
+      "byteOffset": 12036,
       "id": "clock.DateFull.0.0.5",
       "sha256": "1997f40ed1a789afcc048f0cb6d0df3332bfb5d1ab1e72560bf6f5971b19a00b"
     },
     {
       "byteLength": 48,
-      "byteOffset": 11058,
+      "byteOffset": 12072,
       "id": "clock.DateFull.0.0.6",
       "sha256": "4a57509b86108dc31be77b4a8f72d3ae1ef1c4961309b5518fa6eef624f6b05d"
     },
     {
       "byteLength": 6,
-      "byteOffset": 11106,
+      "byteOffset": 12120,
       "id": "clock.DateFull.0.1",
       "sha256": "b40c256d1db831bf99ad7aff85e3b1209c10a894cd4924b1785a736af6338b55"
     },
     {
       "byteLength": 6,
-      "byteOffset": 11112,
+      "byteOffset": 12126,
       "id": "clock.DateFull.0.3",
       "sha256": "212d8116c4fe253c8cb3247096850c29849a13ca0355a513171bd37e0b2f0595"
     },
     {
       "byteLength": 42,
-      "byteOffset": 11118,
+      "byteOffset": 12132,
       "id": "clock.DateFull.0.4.0",
       "sha256": "36e64579c8b753bce300d75511f58d4696845879497a70f5a1612770aa293394"
     },
     {
       "byteLength": 42,
-      "byteOffset": 11160,
+      "byteOffset": 12174,
       "id": "clock.DateFull.0.4.1",
       "sha256": "b4b0015f621f045fc7768b61a1e695f7449bb4dfeedb3b8758cde6ebf57d4f3c"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11202,
+      "byteOffset": 12216,
       "id": "clock.DateFull.0.4.2",
       "sha256": "3ea7939f56af9d2b4fcba6c3afbc04ae09ecad30a351a1c8d9dbcc755fdcb57e"
     },
     {
       "byteLength": 30,
-      "byteOffset": 11226,
+      "byteOffset": 12240,
       "id": "clock.DateFull.0.4.3",
       "sha256": "a47a0aca9b17728e1e9e6cd1a0f03e0784265c91043bd12990f6cecb4b70dc85"
     },
     {
       "byteLength": 18,
-      "byteOffset": 11256,
+      "byteOffset": 12270,
       "id": "clock.DateFull.0.4.4",
       "sha256": "ef9813b497c32c99f06ebcb6caa5e34346901b4ff45d94bb148fdb9894ca8efd"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11274,
+      "byteOffset": 12288,
       "id": "clock.DateFull.0.4.5",
       "sha256": "f169a80a0a26e8c0d13ca107d591fa7cd46a7c68865fc9fd97568d1309af0b70"
     },
     {
       "byteLength": 42,
-      "byteOffset": 11298,
+      "byteOffset": 12312,
       "id": "clock.DateFull.0.4.6",
       "sha256": "a2607323f762acfebf64f4a4096d8c728ff38fcb86079db88ad22725ba915928"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11340,
+      "byteOffset": 12354,
       "id": "clock.DateFull.0.4.7",
-      "sha256": "d74dd9973626de3808b7d92bb31562cc74cbba559bd5ae7cd9dfd2d7b8d1c491"
+      "sha256": "d9b11582bacaf396f254360915c2b1df82f3f27d8db9ee243678bcb0deca6984"
     },
     {
       "byteLength": 54,
-      "byteOffset": 11364,
+      "byteOffset": 12378,
       "id": "clock.DateFull.0.4.8",
       "sha256": "bf7ec5219cc18290ae620eedb4966ea79b521d85714ea3d3eb937d2612e89bed"
     },
     {
       "byteLength": 42,
-      "byteOffset": 11418,
+      "byteOffset": 12432,
       "id": "clock.DateFull.0.4.9",
       "sha256": "8117cd1dd45f0e76cbbef4e27b12369be35f11113158a8a99526cb3b22609aa4"
     },
     {
       "byteLength": 48,
-      "byteOffset": 11460,
+      "byteOffset": 12474,
       "id": "clock.DateFull.0.4.10",
       "sha256": "e4a6ea397290b5ae3fe4bc86e54a945c096497b84e2e20c1becd3859005e2daf"
     },
     {
       "byteLength": 48,
-      "byteOffset": 11508,
+      "byteOffset": 12522,
       "id": "clock.DateFull.0.4.11",
       "sha256": "5233d4a58bd38ddc900fe70098ea178134490f6f1e1ee8a67b7d88d9785c7736"
     },
     {
       "byteLength": 6,
-      "byteOffset": 11556,
+      "byteOffset": 12570,
       "id": "clock.DateFull.0.5",
       "sha256": "b6760bdaa4774b57e6e802800a2e1c37664199464814c0da9d15fc997bba9fba"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11562,
+      "byteOffset": 12576,
       "id": "clock.DateAbbreviated.0.0.0",
       "sha256": "e0913587cfbbf30e1f29df78d8303559a0f4c5cb12d86ea0f79e628bc46a3958"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11586,
+      "byteOffset": 12600,
       "id": "clock.DateAbbreviated.0.0.1",
       "sha256": "a354b3b118473dc537781e89e49b891b3ed52fad3e7535b52acce91996e39519"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11610,
+      "byteOffset": 12624,
       "id": "clock.DateAbbreviated.0.0.2",
       "sha256": "34c7d284a659f4e34d15ef062d50fe3fd2302119c1e9003381311599f052d049"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11634,
+      "byteOffset": 12648,
       "id": "clock.DateAbbreviated.0.0.3",
       "sha256": "89a8d7c8fadfdcec84a1e4fa44635c80a709143707fa6e06f8b65b17ca5fc343"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11658,
+      "byteOffset": 12672,
       "id": "clock.DateAbbreviated.0.0.4",
       "sha256": "973f9b14fa6df3848b72bbc24852487054f17bb75057539d7ca48d9a6e1f297d"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11682,
+      "byteOffset": 12696,
       "id": "clock.DateAbbreviated.0.0.5",
       "sha256": "733b703a87dc6194dee558685664b43ea809f3ece9715fb8ca9223ce5c858fda"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11706,
+      "byteOffset": 12720,
       "id": "clock.DateAbbreviated.0.0.6",
       "sha256": "65ff640887e982344b3430661baaf47d07df45785cf98eb7716404487f9bf64b"
     },
     {
       "byteLength": 6,
-      "byteOffset": 11730,
+      "byteOffset": 12744,
       "id": "clock.DateAbbreviated.0.1",
       "sha256": "3963d1f501e38aa8593da6b72aabbd7df1b9e4af9c2d06c21402a097fa0dc2ea"
     },
     {
       "byteLength": 6,
-      "byteOffset": 11736,
+      "byteOffset": 12750,
       "id": "clock.DateAbbreviated.0.3",
       "sha256": "9a486d9bcbb659989b1a08285c32005d7af9ac095ca2a505ed734b2c8e41a9a2"
     },
     {
       "byteLength": 30,
-      "byteOffset": 11742,
+      "byteOffset": 12756,
       "id": "clock.DateAbbreviated.0.4.0",
       "sha256": "0a524dbab779c60aa1138a2b09261d677e6fa31b97bda375b4a8185887fde129"
     },
     {
       "byteLength": 30,
-      "byteOffset": 11772,
+      "byteOffset": 12786,
       "id": "clock.DateAbbreviated.0.4.1",
       "sha256": "ee524106eaf86e1305be8199ebae539ab474af591379986eea583ad18af953f9"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11802,
+      "byteOffset": 12816,
       "id": "clock.DateAbbreviated.0.4.2",
       "sha256": "35bf8841690b8153d7f141a54140660fbbf9e87e5abe82a884a05020dc7277b3"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11826,
+      "byteOffset": 12840,
       "id": "clock.DateAbbreviated.0.4.3",
       "sha256": "c9c66ce40453760a9fb6212ba2f93891ef91250a6b36f0994ae0732e43d5da45"
     },
     {
       "byteLength": 18,
-      "byteOffset": 11850,
+      "byteOffset": 12864,
       "id": "clock.DateAbbreviated.0.4.4",
       "sha256": "df8d21ec84ca74374afe127d60634c16ddce9808aa9040210c456f1e69b253a4"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11868,
+      "byteOffset": 12882,
       "id": "clock.DateAbbreviated.0.4.5",
       "sha256": "71de807f7981de43e3608e91b585d200e134f43cf25cb576cbaaaf45234014bf"
     },
     {
       "byteLength": 30,
-      "byteOffset": 11892,
+      "byteOffset": 12906,
       "id": "clock.DateAbbreviated.0.4.6",
       "sha256": "42b318f09d3ba4720ba2b1015f7a6b036462ff37fa7d84950afeb4d8c88a14d1"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11922,
+      "byteOffset": 12936,
       "id": "clock.DateAbbreviated.0.4.7",
-      "sha256": "d23594e4e2ef9359c6e3754507174570896f2d3895f7324fd52fe83bbba4ee80"
+      "sha256": "bf27048e05d9032b44546d74aa71aac0a86974cdb6150c46e28856cbd503f0b1"
     },
     {
       "byteLength": 30,
-      "byteOffset": 11946,
+      "byteOffset": 12960,
       "id": "clock.DateAbbreviated.0.4.8",
       "sha256": "c1d625f0391e7f088f217e5d922aab45abf0745abc65bff62c75358a24fcfe1a"
     },
     {
       "byteLength": 24,
-      "byteOffset": 11976,
+      "byteOffset": 12990,
       "id": "clock.DateAbbreviated.0.4.9",
       "sha256": "c46effbfa0b4c861543f9e7d89c934f66087ff1b74eaa8fc7d17041cb8f0ea12"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12000,
+      "byteOffset": 13014,
       "id": "clock.DateAbbreviated.0.4.10",
       "sha256": "789f248061e55d9b7020ad2514a745aa195ef4dc0fab8c5ac6296c0278ff8b84"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12024,
+      "byteOffset": 13038,
       "id": "clock.DateAbbreviated.0.4.11",
       "sha256": "131a83e5f7761dff62720a623e1df5e619edf495741bdc1c749886fa0cbb2b2f"
     },
     {
       "byteLength": 6,
-      "byteOffset": 12048,
+      "byteOffset": 13062,
       "id": "clock.DateAbbreviated.0.5",
       "sha256": "fc2d6565ae9b579501a8b94cea2b4cce4da5de39d3a9afe5bd67aa02a1e6c2e9"
     },
     {
       "byteLength": 18,
-      "byteOffset": 12054,
+      "byteOffset": 13068,
       "id": "clock.Time12.0.1",
       "sha256": "ddc3450f511808ff5ff0e395f57051922438fe6b921aa3f9f22b928ad48a88c2"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12072,
+      "byteOffset": 13086,
       "id": "clock.Time12.0.3",
       "sha256": "76c2087e1bceb06a50678bb0620fd2e5eee92955bb96d20e3292cde640c79eb0"
     },
     {
       "byteLength": 18,
-      "byteOffset": 12102,
+      "byteOffset": 13116,
       "id": "clock.Time12.0.5",
       "sha256": "43f80cb34283cdc6c673c6add2886ff1e46360ccffc96ad14bedcd2d75fcccd8"
     },
     {
       "byteLength": 12,
-      "byteOffset": 12120,
+      "byteOffset": 13134,
       "id": "clock.Time12.0.6.0",
       "sha256": "8e899b46791e75ab23f08faa30abfe4bf043209a5c4f421e50ae3a0fd7dfb9bb"
     },
     {
       "byteLength": 12,
-      "byteOffset": 12132,
+      "byteOffset": 13146,
       "id": "clock.Time12.0.6.1",
       "sha256": "10eb31b5300e04100f415f81dbe3e5c3edcd517316e40e99b6acc99373af19e8"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12144,
+      "byteOffset": 13158,
       "id": "calendar.field.0.0.0",
       "sha256": "039d69a699b1b8261b2fab1032ed910082071fe30f3bfd400caa0f1b771ae4f5"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12168,
+      "byteOffset": 13182,
       "id": "calendar.field.0.0.1",
       "sha256": "f2502838d71441d85353ee398b3742e17acb4f2b34cacd6b04e88787f02cd86b"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12192,
+      "byteOffset": 13206,
       "id": "calendar.field.0.0.2",
       "sha256": "0f725886a197fcbbd8b79010bae2b6c84c3cf3a83034a94440114f76d9e3bd1d"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12222,
+      "byteOffset": 13236,
       "id": "calendar.field.0.0.3",
       "sha256": "b09ae616c13b07bfbc2d08d1ca70c84d259b795f8bef091dbf6bf860daaa55fe"
     },
     {
       "byteLength": 36,
-      "byteOffset": 12252,
+      "byteOffset": 13266,
       "id": "calendar.field.0.0.4",
       "sha256": "f441ccba770c42d7d93d2a6104608dca5220ed53c45ad6605cbc5df6a32de9af"
     },
     {
       "byteLength": 42,
-      "byteOffset": 12288,
+      "byteOffset": 13302,
       "id": "calendar.month.0.0.0",
       "sha256": "3d18c9f441b31ed60932bba386c72b6cb05b7e70593e329e92b9cd216f46b2ba"
     },
     {
       "byteLength": 42,
-      "byteOffset": 12330,
+      "byteOffset": 13344,
       "id": "calendar.month.0.0.1",
       "sha256": "24e562544d0f3fb45b42c8a2c91c7e573bcdfdfb9f4ef038ebbc9f1da66cc7b8"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12372,
+      "byteOffset": 13386,
       "id": "calendar.month.0.0.2",
       "sha256": "ad7ab4fcfd827a74a29f0b3c6bfe6110a1aabef62b6cdb9ebd5d0dc0d0f6a3bd"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12396,
+      "byteOffset": 13410,
       "id": "calendar.month.0.0.3",
       "sha256": "bb3e021d4925c25f9a7650396a8cc9b3917e54c6b5bce3f43d4e6505dc2691d8"
     },
     {
       "byteLength": 18,
-      "byteOffset": 12426,
+      "byteOffset": 13440,
       "id": "calendar.month.0.0.4",
       "sha256": "665c09fd3b1b69e20942fc7d1e47ef6856bc2e06dc803e859b61d0e1d0c913cf"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12444,
+      "byteOffset": 13458,
       "id": "calendar.month.0.0.5",
       "sha256": "dd4fc3c137277e02c9b17dc549fd626f10df6b77b8e6e64851cf0f6e0cc8d625"
     },
     {
       "byteLength": 42,
-      "byteOffset": 12468,
+      "byteOffset": 13482,
       "id": "calendar.month.0.0.6",
       "sha256": "36840cc219ea1387ebee2e06ee7b9fe2c29889fbb5a35259fa57d2878915e6e2"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12510,
+      "byteOffset": 13524,
       "id": "calendar.month.0.0.7",
-      "sha256": "8bafdca5adf6fb63a7bcb5074ad27aa72b6b2502e047a3fa66854396ae2041b2"
+      "sha256": "07f37200e453439a345cbacc377c9502472ae612b7ab340f3a3d737613532461"
     },
     {
       "byteLength": 54,
-      "byteOffset": 12534,
+      "byteOffset": 13548,
       "id": "calendar.month.0.0.8",
       "sha256": "b57f5bb827cc3db50f83a3603922e5423663b8d00b3a2cf43526513fd7096870"
     },
     {
       "byteLength": 42,
-      "byteOffset": 12588,
+      "byteOffset": 13602,
       "id": "calendar.month.0.0.9",
       "sha256": "dd48564f4f0405b51f0883f130bf802dccd35e1504991659a85135c8b4248043"
     },
     {
       "byteLength": 48,
-      "byteOffset": 12630,
+      "byteOffset": 13644,
       "id": "calendar.month.0.0.10",
       "sha256": "91919ecd2b75ef82246d6e4ec7586807d981553f2113b8ef8fe837b7acb9220c"
     },
     {
       "byteLength": 48,
-      "byteOffset": 12678,
+      "byteOffset": 13692,
       "id": "calendar.month.0.0.11",
       "sha256": "eea7c222443594355a2b92e8f5757c28ced4b4c1e3b9658840c6c5ade24139d3"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12726,
+      "byteOffset": 13740,
       "id": "calendar.monthShort.0.0.0",
       "sha256": "ac2b34b1b61dc68cac7cff1b4f3d42477014ca1ce72537922e0cae43283c21dd"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12756,
+      "byteOffset": 13770,
       "id": "calendar.monthShort.0.0.1",
       "sha256": "28324e24f39de36d2ee3802bfb5ee0a4e1f1fb86a1acdd226cceafa692c51025"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12786,
+      "byteOffset": 13800,
       "id": "calendar.monthShort.0.0.2",
       "sha256": "ad7ab4fcfd827a74a29f0b3c6bfe6110a1aabef62b6cdb9ebd5d0dc0d0f6a3bd"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12810,
+      "byteOffset": 13824,
       "id": "calendar.monthShort.0.0.3",
       "sha256": "a7316c8cc768e30909267f60b2bc1e44a7b4d60455cd120458f4563e68b41900"
     },
     {
       "byteLength": 18,
-      "byteOffset": 12834,
+      "byteOffset": 13848,
       "id": "calendar.monthShort.0.0.4",
       "sha256": "665c09fd3b1b69e20942fc7d1e47ef6856bc2e06dc803e859b61d0e1d0c913cf"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12852,
+      "byteOffset": 13866,
       "id": "calendar.monthShort.0.0.5",
       "sha256": "dd4fc3c137277e02c9b17dc549fd626f10df6b77b8e6e64851cf0f6e0cc8d625"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12876,
+      "byteOffset": 13890,
       "id": "calendar.monthShort.0.0.6",
       "sha256": "9bdf097817a2cb5c531359409885e254234a361edc686a452ddef542ccb7ed8e"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12906,
+      "byteOffset": 13920,
       "id": "calendar.monthShort.0.0.7",
-      "sha256": "8bafdca5adf6fb63a7bcb5074ad27aa72b6b2502e047a3fa66854396ae2041b2"
+      "sha256": "07f37200e453439a345cbacc377c9502472ae612b7ab340f3a3d737613532461"
     },
     {
       "byteLength": 30,
-      "byteOffset": 12930,
+      "byteOffset": 13944,
       "id": "calendar.monthShort.0.0.8",
       "sha256": "9acfdbd20727de600ea8be46990fc5dfe1cc6f8c8f834bcddd2302a2082636a1"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12960,
+      "byteOffset": 13974,
       "id": "calendar.monthShort.0.0.9",
       "sha256": "846514789f4f127b0787740e039351ee8e7f3214570e72184922634718b80ce3"
     },
     {
       "byteLength": 24,
-      "byteOffset": 12984,
+      "byteOffset": 13998,
       "id": "calendar.monthShort.0.0.10",
       "sha256": "aeb4f6ba50b847bb087c2678fdafe1f9a55655479401ce14ff9bf5fa50f7f0dd"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13008,
+      "byteOffset": 14022,
       "id": "calendar.monthShort.0.0.11",
       "sha256": "7bc461f3295b93ca3e261cebe32154d7e0a1173888115bfc82441208b0d36ca8"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13032,
+      "byteOffset": 14046,
       "id": "calendar.weekday.0.0.0",
       "sha256": "e0913587cfbbf30e1f29df78d8303559a0f4c5cb12d86ea0f79e628bc46a3958"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13056,
+      "byteOffset": 14070,
       "id": "calendar.weekday.0.0.1",
       "sha256": "a354b3b118473dc537781e89e49b891b3ed52fad3e7535b52acce91996e39519"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13080,
+      "byteOffset": 14094,
       "id": "calendar.weekday.0.0.2",
       "sha256": "34c7d284a659f4e34d15ef062d50fe3fd2302119c1e9003381311599f052d049"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13104,
+      "byteOffset": 14118,
       "id": "calendar.weekday.0.0.3",
       "sha256": "89a8d7c8fadfdcec84a1e4fa44635c80a709143707fa6e06f8b65b17ca5fc343"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13128,
+      "byteOffset": 14142,
       "id": "calendar.weekday.0.0.4",
       "sha256": "973f9b14fa6df3848b72bbc24852487054f17bb75057539d7ca48d9a6e1f297d"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13152,
+      "byteOffset": 14166,
       "id": "calendar.weekday.0.0.5",
       "sha256": "733b703a87dc6194dee558685664b43ea809f3ece9715fb8ca9223ce5c858fda"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13176,
+      "byteOffset": 14190,
       "id": "calendar.weekday.0.0.6",
       "sha256": "65ff640887e982344b3430661baaf47d07df45785cf98eb7716404487f9bf64b"
     },
     {
       "byteLength": 42,
-      "byteOffset": 13200,
+      "byteOffset": 14214,
       "id": "calendar.title.0.0.0",
       "sha256": "3d18c9f441b31ed60932bba386c72b6cb05b7e70593e329e92b9cd216f46b2ba"
     },
     {
       "byteLength": 42,
-      "byteOffset": 13242,
+      "byteOffset": 14256,
       "id": "calendar.title.0.0.1",
       "sha256": "24e562544d0f3fb45b42c8a2c91c7e573bcdfdfb9f4ef038ebbc9f1da66cc7b8"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13284,
+      "byteOffset": 14298,
       "id": "calendar.title.0.0.2",
       "sha256": "ad7ab4fcfd827a74a29f0b3c6bfe6110a1aabef62b6cdb9ebd5d0dc0d0f6a3bd"
     },
     {
       "byteLength": 30,
-      "byteOffset": 13308,
+      "byteOffset": 14322,
       "id": "calendar.title.0.0.3",
       "sha256": "bb3e021d4925c25f9a7650396a8cc9b3917e54c6b5bce3f43d4e6505dc2691d8"
     },
     {
       "byteLength": 18,
-      "byteOffset": 13338,
+      "byteOffset": 14352,
       "id": "calendar.title.0.0.4",
       "sha256": "665c09fd3b1b69e20942fc7d1e47ef6856bc2e06dc803e859b61d0e1d0c913cf"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13356,
+      "byteOffset": 14370,
       "id": "calendar.title.0.0.5",
       "sha256": "dd4fc3c137277e02c9b17dc549fd626f10df6b77b8e6e64851cf0f6e0cc8d625"
     },
     {
       "byteLength": 42,
-      "byteOffset": 13380,
+      "byteOffset": 14394,
       "id": "calendar.title.0.0.6",
       "sha256": "36840cc219ea1387ebee2e06ee7b9fe2c29889fbb5a35259fa57d2878915e6e2"
     },
     {
       "byteLength": 24,
-      "byteOffset": 13422,
+      "byteOffset": 14436,
       "id": "calendar.title.0.0.7",
-      "sha256": "8bafdca5adf6fb63a7bcb5074ad27aa72b6b2502e047a3fa66854396ae2041b2"
+      "sha256": "07f37200e453439a345cbacc377c9502472ae612b7ab340f3a3d737613532461"
     },
     {
       "byteLength": 54,
-      "byteOffset": 13446,
+      "byteOffset": 14460,
       "id": "calendar.title.0.0.8",
       "sha256": "b57f5bb827cc3db50f83a3603922e5423663b8d00b3a2cf43526513fd7096870"
     },
     {
       "byteLength": 42,
-      "byteOffset": 13500,
+      "byteOffset": 14514,
       "id": "calendar.title.0.0.9",
       "sha256": "dd48564f4f0405b51f0883f130bf802dccd35e1504991659a85135c8b4248043"
     },
     {
       "byteLength": 48,
-      "byteOffset": 13542,
+      "byteOffset": 14556,
       "id": "calendar.title.0.0.10",
       "sha256": "91919ecd2b75ef82246d6e4ec7586807d981553f2113b8ef8fe837b7acb9220c"
     },
     {
       "byteLength": 48,
-      "byteOffset": 13590,
+      "byteOffset": 14604,
       "id": "calendar.title.0.0.11",
       "sha256": "eea7c222443594355a2b92e8f5757c28ced4b4c1e3b9658840c6c5ade24139d3"
     },
     {
       "byteLength": 6,
-      "byteOffset": 13638,
+      "byteOffset": 14652,
       "id": "calendar.title.0.1",
       "sha256": "8160e1bf5faa4df57e03db50205f74d4ba2e6080886dc3d50b34863ec74f1629"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
-    "byteLength": 13644,
+    "byteLength": 14658,
     "path": "runs.bin",
-    "sha256": "ec8dd238b400b101336d4f2274caf09e92baa34fc3c484081e3c396d8f402997"
+    "sha256": "59c9249a1913031f717f8075c9a193a83b4be77a5bec60df93b93495d0c41177"
   }
 }

@@ -538,6 +538,10 @@
     {
       "entry": "MDUX-X056",
       "proposal": "A2-DRAFT-E8"
+    },
+    {
+      "entry": "MDUX-X057",
+      "proposal": "A2-DRAFT-E10"
     }
   ],
   "components": [
@@ -6598,8 +6602,95 @@
     },
     {
       "name": "DeviceStatus",
-      "status": "proposed",
-      "workstream": "E10"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E10",
+      "workstream": "E10",
+      "issue": 546,
+      "stateCarriers": [
+        "keyed-text",
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/DeviceStatusTests.cpp"
+          ],
+          "note": "an index outside the list and a malformed package are refused; unbound or not Valid shows no state"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every state is rendered and its symbol compared pixel for pixel by mdux-verify-ui; no pixel test pins it"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/gallery-readings/goldens.json",
+            "generated/screen/gallery-readings/verification.json",
+            "generated/screen/gallery-readings/states.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/TextBudget.cpp",
+            "tools/medui/Carrier.cpp",
+            "include/mdux/medui/Schema.cppm"
+          ],
+          "note": "words budgeted and distinct per approved locale; symbols mirror only when directional"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds one"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/device-status.json"
+          ]
+        }
+      }
     },
     {
       "name": "PatientBanner",

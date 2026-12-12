@@ -18,7 +18,7 @@
     },
     {
       "path": "generated/icon/ui-symbols/package.json",
-      "sha256": "4329c4c298842972ad89350a182440253928495af8d7fa9c226e8a25f50adeca"
+      "sha256": "7a63c2e0733b8902570d5313a0f817fae1a6f0d2805cb23b628903fbebe459ef"
     }
   ],
   "options": {
@@ -72,7 +72,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "96fcb911a4da1e273ac01070b92db765aa1ef497091277c59c2d88f8e697b76a"
+      "sha256": "f34b6a0b511390208e62f75757b0b9a0b3a899232a9df58982df5a3404bb5c38"
     },
     {
       "path": "states.json",
@@ -80,7 +80,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "c3ab21f11537d7b6f9baaf54f5c822343844e74796a750b7a981446f9fb39a68"
+      "sha256": "c82676e78c414d1d2cf0a7b277f279c7acc73b1d6db42cec1644b8f3e0631061"
     }
   ],
   "recipe": {

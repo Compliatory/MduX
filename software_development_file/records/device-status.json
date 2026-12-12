@@ -3,8 +3,9 @@
   "pattern": "device-status",
   "title": "Device status is carried by text and symbol as well as tint",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-081-device-status.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -18,7 +19,19 @@
       "id": "REQ-IP-DEVSTAT-01",
       "title": "Each state shall have its own text and symbol, and a state index outside the list shall be refused.",
       "source_clause": "IEC 62366-1:2015 §5.3 Identify known or foreseeable hazards and hazardous situations",
-      "verification_intent": "Planned: binding and rendered cases of A2-DRAFT-E10."
+      "verification_intent": "Binding, compile and runtime cases."
+    },
+    {
+      "id": "REQ-IP-DEVSTAT-02",
+      "title": "A status that is unbound or whose data quality is not Valid shall show no state.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Runtime cases and the screen verifier."
+    },
+    {
+      "id": "REQ-IP-DEVSTAT-03",
+      "title": "Two states of a device status shall differ in word and in symbol, never in tint alone.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile, package validation and screen verifier cases."
     }
   ],
   "hazards": [
@@ -26,7 +39,15 @@
       "id": "HAZ-IP-DEVSTAT-01",
       "description": "A device state is not told apart because only a tint carries it.",
       "controlled_by": [
-        "REQ-IP-DEVSTAT-01"
+        "REQ-IP-DEVSTAT-01",
+        "REQ-IP-DEVSTAT-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-DEVSTAT-03",
+      "description": "An unreported, stale or invalid device status is read as healthy.",
+      "controlled_by": [
+        "REQ-IP-DEVSTAT-02"
       ]
     }
   ],
@@ -34,15 +55,46 @@
     {
       "id": "HAZ-IP-DEVSTAT-02",
       "description": "A low battery or lost signal goes unnoticed. Open: no design draws attention to a change."
+    },
+    {
+      "id": "HAZ-IP-DEVSTAT-04",
+      "description": "The symbols, words, sizes and the empty face of an unknown status are unvalidated, and no kind requires particular states. Open: clinical and usability review."
+    },
+    {
+      "id": "HAZ-IP-DEVSTAT-05",
+      "description": "A host that stops updating a status leaves its last state looking current. Open: a host obligation to state Stale."
     }
   ],
   "verification_cases": [
     {
       "id": "VER-IP-DEVSTAT-01",
       "requirement_id": "REQ-IP-DEVSTAT-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/DeviceStatusTests.cpp",
+        "tests/medui/DeviceStatusCompileTests.cpp",
+        "generated/screen/gallery-readings/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-DEVSTAT-02",
+      "requirement_id": "REQ-IP-DEVSTAT-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DeviceStatusTests.cpp",
+        "generated/screen/gallery-readings/states.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-DEVSTAT-03",
+      "requirement_id": "REQ-IP-DEVSTAT-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DeviceStatusTests.cpp",
+        "tests/medui/DeviceStatusCompileTests.cpp",
+        "generated/screen/gallery-readings/verification.json"
       ],
       "passed": false
     }

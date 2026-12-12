@@ -457,6 +457,41 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The states node '{}' shows: their words, symbols and tints.\n", escape(package.nodes[index].id));
+            for (std::size_t state = 0; state < device->symbols.size(); ++state) {
+                out += std::format("inline constexpr mdux::medui::IconRect {}State{}[] = {{\n", arrayName("statusRects", index), state);
+                for (const ms::IconRect& rect : device->symbols[state].rects) {
+                    out += std::format("    {{.x = {}, .y = {}, .width = {}, .height = {}}},\n", rect.x, rect.y, rect.width, rect.height);
+                }
+                out += "};\n";
+            }
+            out += std::format("inline constexpr mdux::medui::DeviceStatusSymbol {}[] = {{\n", arrayName("statusSymbols", index));
+            for (std::size_t state = 0; state < device->symbols.size(); ++state) {
+                const ms::DeviceStatusSymbol& symbol = device->symbols[state];
+                out += std::format("    {{.iconId = {}, .directional = {}, .width = {}, .height = {}, .rects = {}State{}}},\n",
+                                   quoted(symbol.iconId),
+                                   symbol.directional ? "true" : "false",
+                                   symbol.width,
+                                   symbol.height,
+                                   arrayName("statusRects", index),
+                                   state);
+            }
+            out += "};\n";
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("stateKeys", index));
+            for (std::size_t key = 0; key < device->stateKeys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(device->stateKeys[key]));
+            }
+            out += "};\n";
+            if (!device->colorTokens.empty()) {
+                out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("colorTokens", index));
+                for (std::size_t token = 0; token < device->colorTokens.size(); ++token) {
+                    out += std::format("{}{}", token == 0 ? "" : ", ", quoted(device->colorTokens[token]));
+                }
+                out += "};\n";
+            }
+            out += "\n";
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&package.nodes[index].payload);
         if (status == nullptr) {
             continue;
@@ -831,6 +866,16 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "source", status->source);
         appendSpan(out, first, "stateKeys", arrayName("stateKeys", index));
         if (!status->colorTokens.empty()) {
+            appendSpan(out, first, "colorTokens", arrayName("colorTokens", index));
+        }
+    } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload)) {
+        out = "mdux::medui::DeviceStatusSpec{";
+        appendName(out, first, "requirement", device->requirement);
+        appendName(out, first, "source", device->source);
+        appendMember(out, first, "kind", "DeviceStatusKind", device->kind);
+        appendSpan(out, first, "stateKeys", arrayName("stateKeys", index));
+        appendSpan(out, first, "symbols", arrayName("statusSymbols", index));
+        if (!device->colorTokens.empty()) {
             appendSpan(out, first, "colorTokens", arrayName("colorTokens", index));
         }
     } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {

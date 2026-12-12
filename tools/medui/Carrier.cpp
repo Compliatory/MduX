@@ -303,6 +303,42 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload); device != nullptr) {
+            // The word has to tell every state apart on its own, in every locale, as the symbol does (ADR-081).
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            const std::size_t line   = source != layout.nodes.end() ? source->source.position.line : 0;
+            const std::size_t column = source != layout.nodes.end() ? source->source.position.column : 0;
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                drawn.reserve(device->stateKeys.size());
+                for (const std::string_view key : device->stateKeys) {
+                    drawn.push_back(drawnAs(font, locale, key));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        const bool tinted = ms::deviceStatusToken(*device, later) != ms::deviceStatusToken(*device, earlier);
+                        diagnostics.push_back(diagnose(tinted ? Code::ColorOnlyState : Code::DeviceStatesNotDistinct,
+                                                       std::string{file},
+                                                       line,
+                                                       column,
+                                                       std::format("node '{}': states {} ('{}') and {} ('{}') draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   earlier,
+                                                                   device->stateKeys[earlier],
+                                                                   later,
+                                                                   device->stateKeys[later],
+                                                                   std::string_view{locale.package->locale})));
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
         const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload);
         if (status == nullptr || status->colorTokens.size() != status->stateKeys.size()) {
             continue;

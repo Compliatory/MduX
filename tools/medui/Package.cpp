@@ -195,6 +195,7 @@ constexpr std::string_view schemaRefused = "SCP005";
             case ast::ValueKind::String:
             case ast::ValueKind::TextKey:
             case ast::ValueKind::ImageRef:
+            case ast::ValueKind::IconRef:
             case ast::ValueKind::ScreenRef:
             case ast::ValueKind::ColorToken:
             case ast::ValueKind::Identifier:
@@ -592,6 +593,31 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                        .source      = name("source"),
                                        .stateKeys   = document.internList(listOf(source, "states")),
                                        .colorTokens = document.internList(listOf(source, "colors"))};
+    }
+    if (resolved.component == "DeviceStatus") {
+        const ms::NodeRect bounds{.x      = static_cast<std::int32_t>(resolved.bounds.x),
+                                  .y      = static_cast<std::int32_t>(resolved.bounds.y),
+                                  .width  = static_cast<std::int32_t>(resolved.bounds.width),
+                                  .height = static_cast<std::int32_t>(resolved.bounds.height)};
+        std::vector<ms::DeviceStatusSymbol> chosen;
+        for (const std::string& id : listOf(source, "icons")) {
+            const mdux::icon::Symbol* symbol = iconButtonSymbol(symbols, id, bounds, ms::LabelPlacement::End);
+            // The compiler refuses an unknown id (MEDUI-E035) and a symbol no size of which fits (MDUX-X004) first.
+            if (symbol == nullptr) {
+                throw std::logic_error(std::format("'{}' names no symbol '{}' that fits: symbol resolution is a required gate", resolved.id, id));
+            }
+            chosen.push_back({.iconId      = document.intern(id),
+                              .directional = symbol->directional,
+                              .width       = static_cast<std::uint16_t>(symbol->width),
+                              .height      = static_cast<std::uint16_t>(symbol->height),
+                              .rects       = document.internIconRects(symbol->rects)});
+        }
+        return ms::DeviceStatusSpec{.requirement = name("requirement"),
+                                    .source      = name("source"),
+                                    .kind        = ms::deviceStatusKindFromWire(textOf(source, "kind")).value_or(ms::DeviceStatusKind::Unspecified),
+                                    .stateKeys   = document.internList(listOf(source, "states")),
+                                    .symbols     = document.internDeviceSymbols(chosen),
+                                    .colorTokens = document.internList(listOf(source, "colors"))};
     }
     if (const auto kind = ms::dateTimeKindFromWire(resolved.component); kind.has_value()) {
         const auto held = std::ranges::find(dates, resolved.id, &ResolvedDates::nodeId);
@@ -1383,6 +1409,23 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "requirement", status->requirement);
         putName(spec, "source", status->source);
         put(spec, "stateKeys", writeNames(status->stateKeys));
+    } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&payload)) {
+        put(spec, "colorTokens", writeNames(device->colorTokens));
+        putName(spec, "requirement", device->requirement);
+        putName(spec, "source", device->source);
+        put(spec, "stateKeys", writeNames(device->stateKeys));
+        putName(spec, "statusKind", ms::toWire(device->kind));
+        std::vector<json::Value> symbols;
+        for (const ms::DeviceStatusSymbol& symbol : device->symbols) {
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "directional", json::Value::boolean(symbol.directional));
+            put(entry, "height", json::Value::unsignedInteger(symbol.height));
+            putName(entry, "iconId", symbol.iconId);
+            put(entry, "rects", writeIconRects(symbol.rects));
+            put(entry, "width", json::Value::unsignedInteger(symbol.width));
+            symbols.push_back(std::move(entry));
+        }
+        put(spec, "symbols", json::Value::array(std::move(symbols)));
     } else if (const auto* input = std::get_if<ms::TextInputSpec>(&payload)) {
         putName(spec, "charset", input->charset);
         // Omitted with the name rather than written empty, for `putName()`'s reason and one more:
@@ -1665,6 +1708,10 @@ std::span<const ms::ScaleTick> ScreenDocument::internTicks(std::span<const ms::S
 std::span<const ms::IconRect> ScreenDocument::internIconRects(std::span<const ms::IconRect> rects) {
     std::vector<ms::IconRect>& stored = storedIconRects.emplace_back(rects.begin(), rects.end());
     return stored;
+}
+
+std::span<const ms::DeviceStatusSymbol> ScreenDocument::internDeviceSymbols(std::span<const ms::DeviceStatusSymbol> symbols) {
+    return storedDeviceSymbols.emplace_back(symbols.begin(), symbols.end());
 }
 
 std::span<const std::string_view> ScreenDocument::internList(std::span<const std::string> items) {
@@ -3231,6 +3278,62 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                           .source      = *source,
                                           .stateKeys   = document.internList(*stateKeys),
                                           .colorTokens = document.internList(*colorTokens)};
+        return true;
+    }
+    if (kind == "DeviceStatus") {
+        static constexpr std::array<std::string_view, 6> deviceMembers{"colorTokens", "requirement", "source", "stateKeys", "statusKind", "symbols"};
+        static constexpr std::array<std::string_view, 5> symbolMembers{"directional", "height", "iconId", "rects", "width"};
+        if (!expectObject(*spec, where, deviceMembers, sink)) {
+            return false;
+        }
+        const auto         requirement = name("requirement");
+        const auto         source      = name("source");
+        const auto         written     = name("statusKind");
+        const auto         stateKeys   = readNames(*spec, "stateKeys", where, sink);
+        const auto         colorTokens = readNames(*spec, "colorTokens", where, sink);
+        const json::Value* entries     = spec->find("symbols");
+        if (!requirement.has_value() || !source.has_value() || !written.has_value() || !stateKeys.has_value() || !colorTokens.has_value()) {
+            return false;
+        }
+        const auto statusKind = ms::deviceStatusKindFromWire(*written);
+        if (!statusKind.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'statusKind' names no device status kind", where));
+        }
+        if (entries == nullptr || entries->kind() != json::Value::Kind::Array) {
+            return sink.fail(memberWrong, std::format("{} member 'symbols' is missing or is not an array", where));
+        }
+        std::vector<ms::DeviceStatusSymbol> symbols;
+        for (const json::Value& entry : entries->elements()) {
+            const std::string at = std::format("{} symbol", where);
+            if (!expectObject(entry, at, symbolMembers, sink)) {
+                return false;
+            }
+            const json::Value* iconId = entry.find("iconId");
+            const auto         iconName = iconId != nullptr ? iconId->asString() : decltype(iconId->asString()){};
+            const json::Value* flag     = entry.find("directional");
+            const auto         turned   = flag != nullptr ? flag->asBool() : decltype(flag->asBool()){};
+            const auto         width    = readUInt32(entry, "width", at, sink);
+            const auto         height   = readUInt32(entry, "height", at, sink);
+            const auto         rects    = readIconRects(entry, at, sink);
+            if (!width.has_value() || !height.has_value() || !rects.has_value()) {
+                return false;
+            }
+            if (!iconName.has_value() || !turned.has_value() || *width > std::numeric_limits<std::uint16_t>::max()
+                || *height > std::numeric_limits<std::uint16_t>::max()) {
+                return sink.fail(memberWrong, std::format("{} needs a string 'iconId', a boolean 'directional' and 16-bit extents", at));
+            }
+            symbols.push_back({.iconId      = document.intern(*iconName),
+                               .directional = *turned,
+                               .width       = static_cast<std::uint16_t>(*width),
+                               .height      = static_cast<std::uint16_t>(*height),
+                               .rects       = document.internIconRects(*rects)});
+        }
+        payload = ms::DeviceStatusSpec{.requirement = *requirement,
+                                       .source      = *source,
+                                       .kind        = *statusKind,
+                                       .stateKeys   = document.internList(*stateKeys),
+                                       .symbols     = document.internDeviceSymbols(symbols),
+                                       .colorTokens = document.internList(*colorTokens)};
         return true;
     }
     if (kind == "Keyboard" || kind == "NumericKeypad") {

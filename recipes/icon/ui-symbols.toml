@@ -7,6 +7,9 @@
 # node's width and height select one, and nothing is scaled. `directional` is true for a symbol a
 # mirrored layout must flip (F5 reads it; nothing mirrors today).
 #
+# The device status symbols (#546, ADR-081) are original too: a cell and its charge, a plug, two blocks joined
+# or parted, three bars and a drive. They are not the symbols of any standard.
+#
 # To change a symbol, edit its bitmap and run
 #
 #   cmake --build <build-dir> --target mdux-bake-update
@@ -17,8 +20,8 @@
 id = "ui-symbols"
 
 [symbols]
-ids         = ["warning", "warning", "check", "arrow-forward"]
-sources     = ["recipes/icon/ui-symbols/warning-24.txt", "recipes/icon/ui-symbols/warning-48.txt", "recipes/icon/ui-symbols/check-24x22.txt", "recipes/icon/ui-symbols/arrow-forward-24x24.txt"]
-directional = [false, false, false, true]
-licences    = ["EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2"]
-origins     = ["original", "original", "original", "original"]
+ids         = ["warning", "warning", "check", "arrow-forward", "battery-full", "battery-low", "battery-charging", "mains-on", "mains-off", "link-up", "link-down", "signal-good", "signal-weak", "signal-none", "storage-free", "storage-full"]
+sources     = ["recipes/icon/ui-symbols/warning-24.txt", "recipes/icon/ui-symbols/warning-48.txt", "recipes/icon/ui-symbols/check-24x22.txt", "recipes/icon/ui-symbols/arrow-forward-24x24.txt", "recipes/icon/ui-symbols/battery-full-24.txt", "recipes/icon/ui-symbols/battery-low-24.txt", "recipes/icon/ui-symbols/battery-charging-24.txt", "recipes/icon/ui-symbols/mains-on-24.txt", "recipes/icon/ui-symbols/mains-off-24.txt", "recipes/icon/ui-symbols/link-up-24.txt", "recipes/icon/ui-symbols/link-down-24.txt", "recipes/icon/ui-symbols/signal-good-24.txt", "recipes/icon/ui-symbols/signal-weak-24.txt", "recipes/icon/ui-symbols/signal-none-24.txt", "recipes/icon/ui-symbols/storage-free-24.txt", "recipes/icon/ui-symbols/storage-full-24.txt"]
+directional = [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false]
+licences    = ["EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2", "EUPL-1.2"]
+origins     = ["original", "original", "original", "original", "original", "original", "original", "original", "original", "original", "original", "original", "original", "original", "original", "original"]

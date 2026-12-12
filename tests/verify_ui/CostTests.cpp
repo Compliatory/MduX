@@ -105,6 +105,8 @@ struct Fullest {
             alarms.push_back({.nodeId = node.id, .entries = entries});
         } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
             statuses.push_back({node.id, static_cast<std::uint32_t>(state % status->stateKeys.size())});
+        } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload)) {
+            statuses.push_back({node.id, static_cast<std::uint32_t>(state % device->stateKeys.size())});
         } else if (const auto* input = std::get_if<ms::TextInputSpec>(&node.payload)) {
             const char32_t glyph = input->charsetRanges.empty() ? U'0' : static_cast<char32_t>(input->charsetRanges.front().first);
             text.assign(static_cast<std::size_t>(input->maxLength), glyph);

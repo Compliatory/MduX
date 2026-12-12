@@ -39,7 +39,7 @@ SOURCES = "tools/medui"
 
 _BOUND = {
     "readings": ("NumericDisplay",),
-    "statuses": ("StatusIndicator",),
+    "statuses": ("StatusIndicator", "DeviceStatus"),
     "fields": ("TextInput", "TextArea"),
     "signals": ("SignalTrace",),
     "sweeps": ("SweepWaveform",),

@@ -242,6 +242,8 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             }
         } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
             here = widest(status->stateKeys);
+        } else if (const auto* device = std::get_if<ms::DeviceStatusSpec>(&node.payload)) {
+            here = widest(device->stateKeys);  // one state at a time
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
             // A switch writes the one word of its value; every other choice writes each option's.
             here = choice->kind == ms::ChoiceKind::Switch ? widest(choice->keys) : sum(choice->keys);
@@ -2188,8 +2190,77 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
             return std::nullopt;
         }
     }
+    // Every symbol of a DeviceStatus fits its symbol area at a baked size, as an IconButton's does (ADR-081).
+    for (const ResolvedNode& node : layout.nodes) {
+        if (node.component != "DeviceStatus") {
+            continue;
+        }
+        const auto icons = std::ranges::find(node.source.fields, std::string_view{"icons"}, &ast::Field::name);
+        if (icons == node.source.fields.end() || icons->value == nullptr) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::format("DeviceStatus '{}' reached layout without symbols", node.id));
+            return std::nullopt;
+        }
+        const mdux::medui::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                           .y      = static_cast<std::int32_t>(node.bounds.y),
+                                           .width  = static_cast<std::int32_t>(node.bounds.width),
+                                           .height = static_cast<std::int32_t>(node.bounds.height)};
+        const mdux::medui::NodeRect area = mdux::medui::deviceStatusIconArea(bounds);
+        std::vector<mdux::medui::DeviceStatusSymbol> chosen;
+        for (const auto& element : icons->value->list) {
+            const mdux::icon::Symbol* const symbol =
+                element == nullptr ? nullptr : iconButtonSymbol(symbols, element->text, bounds, mdux::medui::LabelPlacement::End);
+            if (element != nullptr && symbol == nullptr) {
+                diagnostics.push_back(diagnose(Code::IconSizeUnbaked,
+                                               recipe.source,
+                                               element->position.line,
+                                               element->position.column,
+                                               std::format("DeviceStatus '{}' leaves {}x{} for a symbol, and no baked size of '{}' fits it",
+                                                           node.id,
+                                                           area.width,
+                                                           area.height,
+                                                           element->text),
+                                               "make the node taller, or add a smaller bitmap to the symbol recipe"));
+                return std::nullopt;
+            }
+            if (symbol != nullptr) {
+                chosen.push_back({.iconId      = element->text,
+                                  .directional = symbol->directional,
+                                  .width       = static_cast<std::uint16_t>(symbol->width),
+                                  .height      = static_cast<std::uint16_t>(symbol->height),
+                                  .rects       = symbol->rects});
+            }
+        }
+        // Two ids can name one picture (ADR-081). One id used twice was reported by semantic analysis.
+        const auto colors = std::ranges::find(node.source.fields, std::string_view{"colors"}, &ast::Field::name);
+        const auto tintOf = [&](std::size_t state) -> std::string_view {
+            if (colors == node.source.fields.end() || colors->value == nullptr || state >= colors->value->list.size()
+                || colors->value->list[state] == nullptr) {
+                return {};
+            }
+            return colors->value->list[state]->text;
+        };
+        for (std::size_t later = 1; later < chosen.size(); ++later) {
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (!mdux::medui::deviceStatusSymbolsLookAlike(chosen[earlier], chosen[later])) {
+                    continue;
+                }
+                diagnostics.push_back(diagnose(tintOf(earlier) != tintOf(later) ? Code::ColorOnlyState : Code::DeviceStatesNotDistinct,
+                                               recipe.source,
+                                               node.source.position.line,
+                                               node.source.position.column,
+                                               std::format("DeviceStatus '{}': states {} and {} draw the same picture, '{}' and '{}'",
+                                                           node.id,
+                                                           earlier,
+                                                           later,
+                                                           chosen[earlier].iconId,
+                                                           chosen[later].iconId),
+                                               "give each state a symbol of its own drawing"));
+                return std::nullopt;
+            }
+        }
+    }
     const bool hasIcon = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return node.component == "Icon" || node.component == "IconButton";
+        return node.component == "Icon" || node.component == "IconButton" || node.component == "DeviceStatus";
     });
     if (!hasIcon && !iconApprovals.empty()) {
         report(diagnostics,

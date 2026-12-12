@@ -2282,6 +2282,12 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
                 faces.emplace_back(shown);
             }
         }
+        // A DeviceStatus (#546) is marked over its empty face and over every state it can show.
+        if (const auto* device = std::get_if<mdux::medui::DeviceStatusSpec>(&node.payload); device != nullptr) {
+            for (std::uint32_t shown = 0; shown < device->stateKeys.size(); ++shown) {
+                faces.emplace_back(shown);
+            }
+        }
         for (const std::optional<std::uint32_t> face : faces) {
             for (const std::optional<std::uint32_t> value : values) {
                 for (std::size_t member = 1; member < mdux::medui::interactionStateCount; ++member) {
@@ -2377,8 +2383,13 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const std::array<mdux::medui::StatusSlot, 1> shownSlot{
                 mdux::medui::StatusSlot{.nodeId = item.nodeId, .state = item.status.value_or(0)}
             };
-            const auto shown = item.status.has_value() ? mdux::medui::StatusBinding::create(screen, shownSlot).value_or(mdux::medui::StatusBinding{})
-                                                       : mdux::medui::StatusBinding{};
+            // A DeviceStatus under a data quality withholds its state (ADR-081), so its mark is what is added to
+            // the empty face: the unmarked frame it is compared with binds no state either.
+            const mdux::medui::CompiledNode* const held     = screen.find(item.nodeId);
+            const bool                             withheld = item.quality != 0 && held != nullptr && std::holds_alternative<mdux::medui::DeviceStatusSpec>(held->payload);
+            const auto shown = item.status.has_value() && !withheld
+                                   ? mdux::medui::StatusBinding::create(screen, shownSlot).value_or(mdux::medui::StatusBinding{})
+                                   : mdux::medui::StatusBinding{};
             const Shown values = valuesOf(screen, item.nodeId, item.value);
             const auto  chosen = mdux::medui::ChoiceBinding::create(screen, values.choices).value_or(mdux::medui::ChoiceBinding{});
             const auto  ranged = mdux::medui::RangeBinding::create(screen, values.ranges).value_or(mdux::medui::RangeBinding{});
@@ -3139,6 +3150,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::DurationSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::DeviceStatusSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::IconSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
@@ -5285,6 +5297,130 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             return Marked{.pixels = {marked->begin(), marked->end()},
                           .cost   = {drawList->vertices().size(), drawList->indices().size(), drawList->commands().size()}};
         };
+
+        // Every state of every DeviceStatus (#546, ADR-081), in this theme and locale: the frame holds that state's
+        // symbol, pixel for pixel, in the ink paired with its face, with a word beside it, and no two states look
+        // alike. Under any quality other than Valid the frame is that of a node with no state, so a status that is
+        // unknown or stale is never shown as one of them.
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto* status = std::get_if<mdux::medui::DeviceStatusSpec>(&node.payload);
+            if (status == nullptr) {
+                continue;
+            }
+            const auto failed = [&](std::string_view what) {
+                report(result.diagnostics, packagePath, "VUI023", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+            };
+            const auto idle = renderStates({}, {}, Shown{});
+            if (!idle.has_value()) {
+                return result;
+            }
+            std::vector<std::vector<mdux::core::ColorRgba8>> withheld;
+            for (std::size_t quality = 1; quality < mdux::medui::dataQualityCount; ++quality) {
+                const std::array<mdux::medui::StateSlot, 1> slot{
+                    mdux::medui::StateSlot{.nodeId = node.id, .quality = static_cast<std::uint8_t>(quality)}
+                };
+                auto frameOf = renderStates(slot, {}, Shown{});
+                if (!frameOf.has_value()) {
+                    return result;
+                }
+                withheld.push_back(std::move(frameOf->pixels));
+            }
+            if (idle->pixels.size() != unmarked.size()) {
+                failed("the screen runtime refused the node with no state");
+                continue;
+            }
+            const bool                     worded = hasText && !scope.isLocaleFree();
+            const mdux::medui::NodeRect    label  = mdux::medui::facing(node, mdux::medui::deviceStatusLabel(node.bounds));
+            std::vector<std::vector<mdux::core::ColorRgba8>> states;
+            std::vector<std::vector<mdux::core::ColorRgba8>> shownWords;
+            for (std::uint32_t state = 0; state < status->stateKeys.size(); ++state) {
+                const std::array<mdux::medui::StatusSlot, 1> shown{
+                    mdux::medui::StatusSlot{.nodeId = node.id, .state = state}
+                };
+                const auto frameOf = renderStates({}, shown, Shown{});
+                if (!frameOf.has_value()) {
+                    return result;
+                }
+                const auto colour = theme.resolve(mdux::medui::deviceStatusToken(*status, state));
+                if (frameOf->pixels.size() != unmarked.size() || !colour.has_value()) {
+                    failed("the screen runtime refused a state of the device status");
+                    continue;
+                }
+                const auto ink = theme.inkOnFace(mdux::medui::quantise(*colour));
+                if (!ink.has_value()) {
+                    failed("the screen runtime refused a state of the device status");
+                    continue;
+                }
+                const mdux::core::ColorRgba8 face = mdux::medui::quantise(*colour);
+                const auto view = mv::FramebufferView::createPacked(frameOf->pixels, screen.surfaceWidth, screen.surfaceHeight);
+                if (!view.has_value()) {
+                    failed("a state of the device status has no readable frame");
+                    continue;
+                }
+                for (std::size_t index = 0; index < frameOf->pixels.size(); ++index) {
+                    const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                    const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                    const bool within = x >= node.bounds.x && x < node.bounds.x + node.bounds.width && y >= node.bounds.y && y < node.bounds.y + node.bounds.height;
+                    if (!within && frameOf->pixels[index] != idle->pixels[index]) {
+                        failed("a state of the device status changed the frame outside its node");
+                        break;
+                    }
+                }
+                const mdux::medui::DeviceStatusSymbol& symbol = status->symbols[state];
+                const mdux::medui::NodeRect            placed = mdux::medui::facing(node, mdux::medui::deviceStatusSymbol(symbol, node.bounds));
+                const bool                             turned = node.mirrored && symbol.directional;
+                const auto near = [](mdux::core::ColorRgba8 a, mdux::core::ColorRgba8 b) {
+                    const auto close = [](std::uint8_t p, std::uint8_t q) { return p > q ? p - q <= 1 : q - p <= 1; };
+                    return close(a.r, b.r) && close(a.g, b.g) && close(a.b, b.b);
+                };
+                bool drawn = true;
+                for (std::int32_t y = 0; y < placed.height && drawn; ++y) {
+                    for (std::int32_t at = 0; at < placed.width && drawn; ++at) {
+                        const std::int32_t x       = turned ? placed.width - 1 - at : at;
+                        const bool         covered = std::ranges::any_of(symbol.rects, [&](const mdux::medui::IconRect& rect) {
+                            return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+                        });
+                        const auto pixel = view->pixelAt(placed.x + at, placed.y + y);
+                        drawn            = pixel.has_value() && near(*pixel, covered ? *ink : face);
+                    }
+                }
+                if (!drawn) {
+                    failed(std::format("state {} does not show its symbol '{}' in the ink of its face", state, symbol.iconId));
+                }
+                std::vector<mdux::core::ColorRgba8> word;
+                bool                                written = false;
+                for (std::int32_t y = label.y; y < label.y + label.height; ++y) {
+                    for (std::int32_t x = label.x; x < label.x + label.width; ++x) {
+                        const auto pixel = view->pixelAt(x, y);
+                        word.push_back(pixel.value_or(mdux::core::ColorRgba8{}));
+                        written = written || (pixel.has_value() && !near(*pixel, face));
+                    }
+                }
+                if (worded && !written) {
+                    failed(std::format("state {} shows no word", state));
+                }
+                if (worded && std::ranges::contains(shownWords, word)) {
+                    failed(std::format("state {} writes the same word as an earlier state", state));
+                }
+                shownWords.push_back(std::move(word));
+                if (frameOf->pixels == idle->pixels || std::ranges::contains(states, frameOf->pixels)) {
+                    failed(std::format("state {} is not told apart from the empty face or an earlier state", state));
+                }
+                states.push_back(frameOf->pixels);
+                for (std::size_t quality = 1; quality < mdux::medui::dataQualityCount; ++quality) {
+                    const std::array<mdux::medui::StateSlot, 1> slot{
+                        mdux::medui::StateSlot{.nodeId = node.id, .quality = static_cast<std::uint8_t>(quality)}
+                    };
+                    const auto stale = renderStates(slot, shown, Shown{});
+                    if (!stale.has_value()) {
+                        return result;
+                    }
+                    if (stale->pixels.empty() || stale->pixels != withheld[quality - 1]) {
+                        failed(std::format("state {} shows through a data quality that is not Valid", state));
+                    }
+                }
+            }
+        }
 
         // Every state of every confirmed action (#540, ADR-075), against this scope's unmarked frame: each is drawn,
         // is told apart from the unarmed face and from every other, changes nothing outside its node and keeps the
