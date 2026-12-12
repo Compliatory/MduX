@@ -580,8 +580,8 @@ using Glyphs = std::vector<gsub::Glyph>;
     if (reph && std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, rephRole); }) != 1) {
         return no(refusal, Reason::Feature, syllable.begin, "a lookup after the reordering lost or split the reph glyph, which this shaper cannot place");
     }
-    if (leftSign.has_value() && !std::ranges::any_of(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, signRole); })) {
-        return no(refusal, Reason::Feature, syllable.begin, "a lookup after the reordering dropped the vowel sign drawn before the consonant");
+    if (leftSign.has_value() && std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, signRole); }) != 1) {
+        return no(refusal, Reason::Feature, syllable.begin, "a lookup after the reordering dropped or split the vowel sign drawn before the consonant");
     }
     return unapplied();
 }
