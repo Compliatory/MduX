@@ -16,6 +16,8 @@ module mdux.tools.thaibreak;
 
 import std;
 import mdux.evidence.digest;
+import mdux.tools.linebreak;
+import mdux.tools.normalize;
 
 namespace mdux::tools::thaibreak {
 
@@ -38,13 +40,15 @@ namespace {
     return point >= 0x0E40 && point <= 0x0E44;
 }
 
+[[nodiscard]] bool mayBeginLineOutsideThai(char32_t point) noexcept;
+
 /// A character that belongs to the cluster before it, or repeats the word before it, so no line may begin with it: a vowel written after or
 /// above or below its consonant (U+0E30..U+0E3A, U+0E45, U+0E47), the signs over it (U+0E48..U+0E4E), the repetition sign (U+0E46) and the
 /// abbreviation sign (U+0E2F), and a character of the block this list does not name. Anything in the block that is neither a consonant, a
 /// leading vowel nor a digit nor a symbol that stands alone is refused as a start.
 [[nodiscard]] bool mayBeginLine(char32_t point) noexcept {
     if (!isThaiPoint(point)) {
-        return true;  // another script: the Thai-block rules say nothing about it
+        return mayBeginLineOutsideThai(point);
     }
     if ((point >= 0x0E01 && point <= 0x0E2E) || isLeadingVowel(point) || isThaiDigit(point) || point == 0x0E3F || point == 0x0E4F || point == 0x0E5A ||
         point == 0x0E5B) {
@@ -67,6 +71,49 @@ namespace {
 [[nodiscard]] bool isLetterlessSymbol(char32_t point) noexcept {
     return (point >= 0x2010 && point <= 0x2015) || point == 0x2212 || point == 0x2030 || point == 0x2031 || point == 0xFF05 || point == 0xFE6A ||
            point == 0x301C;
+}
+
+/// For a character outside the Thai block, from the pinned Line_Break data (a combining mark of any script is CM, a joiner ZWJ or WJ, a
+/// no-break character GL, a virama VI): a line may not begin with a character that continues the one before it, or with a closing or
+/// non-starter character. A character that is not a Unicode scalar value is refused too.
+[[nodiscard]] bool mayBeginLineOutsideThai(char32_t point) noexcept {
+    namespace lb = mdux::tools::linebreak;
+    if (!lb::isScalar(point)) {
+        return false;
+    }
+    switch (lb::classOf(point)) {
+        case lb::Class::CM:
+        case lb::Class::ZWJ:
+        case lb::Class::WJ:
+        case lb::Class::GL:
+        case lb::Class::VI:
+        case lb::Class::CL:
+        case lb::Class::CP:
+        case lb::Class::EX:
+        case lb::Class::IS:
+        case lb::Class::SY:
+        case lb::Class::NS: return false;
+        default: return true;
+    }
+}
+
+/// Whether a line may end after `point`: not after an opening character, a joiner, a no-break character or a virama, which bind to what follows.
+[[nodiscard]] bool mayEndLineOutsideThai(char32_t point) noexcept {
+    namespace lb = mdux::tools::linebreak;
+    if (!lb::isScalar(point)) {
+        return false;
+    }
+    if (mdux::tools::normalize::combiningClass(point) == 9) {  // a virama or killer: what follows is joined to it in a conjunct
+        return false;
+    }
+    switch (lb::classOf(point)) {
+        case lb::Class::OP:
+        case lb::Class::ZWJ:
+        case lb::Class::WJ:
+        case lb::Class::GL:
+        case lb::Class::VI: return false;
+        default: return true;
+    }
 }
 
 [[nodiscard]] bool isSign(char32_t point) noexcept {
@@ -227,16 +274,19 @@ bool validate(std::u32string_view text, std::span<const std::size_t> offsets, Re
         if (isWhitespace(text[at])) {
             return fail(Reason::AtSpace, at, std::format("a line would begin with the space at offset {}: commit the offset after the spaces", at));
         }
-        if (!mayBeginLine(text[at])) {
-            return fail(Reason::InsideCluster, at, std::format("U+{:04X} at offset {} belongs to the cluster before it, or repeats the word before it, so no line may begin with it", static_cast<std::uint32_t>(text[at]), at));
-        }
-        if (isLeadingVowel(text[at - 1])) {
-            return fail(Reason::InsideCluster, at, std::format("U+{:04X} before offset {} is written before its consonant, which must stay on its line", static_cast<std::uint32_t>(text[at - 1]), at));
-        }
         for (const auto& [begin, end] : runs) {
             if (at > begin && at < end) {
                 return fail(Reason::InsideValue, at, std::format("offset {} is inside a value and its unit (characters {} to {})", at, begin, end));
             }
+        }
+        if (!mayBeginLine(text[at])) {
+            return fail(Reason::InsideCluster, at, std::format("U+{:04X} at offset {} belongs to the cluster before it, or repeats the word before it, so no line may begin with it", static_cast<std::uint32_t>(text[at]), at));
+        }
+        if (!isThaiPoint(text[at - 1]) && !mayEndLineOutsideThai(text[at - 1])) {
+            return fail(Reason::InsideCluster, at, std::format("U+{:04X} before offset {} binds to what follows it", static_cast<std::uint32_t>(text[at - 1]), at));
+        }
+        if (isLeadingVowel(text[at - 1])) {
+            return fail(Reason::InsideCluster, at, std::format("U+{:04X} before offset {} is written before its consonant, which must stay on its line", static_cast<std::uint32_t>(text[at - 1]), at));
         }
     }
     return true;

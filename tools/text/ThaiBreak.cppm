@@ -19,6 +19,8 @@ export module mdux.tools.thaibreak;
 
 import std;
 import mdux.evidence.digest;
+import mdux.tools.linebreak;
+import mdux.tools.normalize;
 
 export namespace mdux::tools::thaibreak {
 

@@ -222,6 +222,53 @@ const mdux::spec::Register valueUnitAcrossWhitespace{
             .Execute();
     }};
 
+const mdux::spec::Register otherScriptsInThaiText{
+    "An opportunity is refused before a combining mark, joiner or closing character of any script, and after an opening one, in a Thai string", "evidence-unit", [] {
+        return speclab::Test("thaibreak-other-scripts")
+            .Given("a Thai string holding other scripts' marks, joiners and brackets", [] {})
+            .When("an opportunity is committed beside each", [] {})
+            .Then("it is refused, and an opportunity at a plain letter of another script is accepted",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const std::u32string thaiWord = U"\u0E22\u0E32";  // medicine
+                      const auto           refusedBefore = [&](char32_t point, std::string_view what) {
+                          const std::u32string text = thaiWord + U"e" + std::u32string(1, point) + U"x";
+                          thai::Refusal        refusal;
+                          const Offsets        at{3};  // before `point`
+                          checks.expect(!thai::validate(text, at, refusal) && (refusal.reason == thai::Reason::InsideCluster || refusal.reason == thai::Reason::AtSpace),
+                                        std::string{what} + ": refused before it");
+                      };
+                      refusedBefore(0x0301, "Latin combining acute");
+                      refusedBefore(0x05B0, "Hebrew point sheva");
+                      refusedBefore(0x064E, "Arabic fatha");
+                      refusedBefore(0x093E, "Devanagari vowel sign aa");
+                      refusedBefore(0x094D, "Devanagari virama");
+                      refusedBefore(0x200D, "zero width joiner");
+                      refusedBefore(0xFE0F, "variation selector 16");
+                      refusedBefore(0x2060, "word joiner");
+                      refusedBefore(0x00A0, "no-break space");
+                      refusedBefore(U')', "closing bracket");
+                      refusedBefore(U'!', "exclamation mark");
+                      refusedBefore(0x3041, "small kana (a non-starter)");
+                      refusedBefore(0xD800, "a value that is not a scalar value");
+                      const auto refusedAfter = [&](char32_t point, std::string_view what) {
+                          const std::u32string text = thaiWord + std::u32string(1, point) + U"x";
+                          thai::Refusal        refusal;
+                          const Offsets        at{3};
+                          checks.expect(!thai::validate(text, at, refusal), std::string{what} + ": refused after it");
+                      };
+                      refusedAfter(U'(', "opening bracket");
+                      refusedAfter(0x200D, "zero width joiner");
+                      refusedAfter(0x094D, "Devanagari virama");
+                      refusedAfter(0x2060, "word joiner");
+                      thai::Refusal refusal;
+                      const Offsets plain{3};
+                      checks.expect(thai::validate(thaiWord + U"e" + U"x", plain, refusal), "before a plain Latin letter, after a Latin letter");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register textFormAndDigest{
     "A list is read from its text form, and tied to its string by the SHA-256 of the string's UTF-8", "evidence-unit", [] {
         return speclab::Test("thaibreak-text-form")
