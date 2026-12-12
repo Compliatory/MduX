@@ -41,6 +41,13 @@ machinery, tested on synthetic fonts built inside the tests.
 7. **Nothing committed changes.** Every path applies only to text holding these scripts; every existing package stays
    byte-identical.
 
+## Limitations
+
+- A pre-base vowel sign (the i-matra) whose glyph the font classes as a GDEF mark is refused (`TXT031`, with a message naming the sign): it is
+  drawn before its base, so it would need a mark-to-base anchor against the base that follows, and that relation is not designed. It stays
+  refused until a font that needs it has been reviewed. A font that classes the sign as a base glyph, the usual case, is shaped.
+- A reph or sign that a late lookup fuses into another glyph keeps its flag; one that is dropped or split is refused.
+
 ## Medical-device considerations
 
 A misplaced matra or reph changes a word (HAZ-SCRIPT-003), a dropped tone mark changes it too (HAZ-SCRIPT-002), and a line

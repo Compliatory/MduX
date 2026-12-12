@@ -364,6 +364,7 @@ struct DevanagariOptions {
     std::string                                   script{"dev2"};
     std::vector<std::pair<std::string, Lookup>>   extraGsub;      ///< (feature, lookup) appended after the standard ones
     std::vector<std::pair<std::string, Lookup>>   extraGpos;
+    std::vector<std::uint16_t>                    extraMarks;  ///< glyphs GDEF additionally classes as marks
     std::optional<std::uint16_t>                  forgetMark;  ///< a mark glyph GDEF leaves out
     bool                                          gdef{true};  ///< whether the font has a GDEF table
 };
@@ -423,12 +424,14 @@ struct DevanagariOptions {
     for (const auto& [glyph, anchors] : bases) {
         baseGlyphs.push_back(glyph);
     }
-    std::vector<std::uint16_t> classed;
+    std::vector<std::uint16_t> classed(options.extraMarks.begin(), options.extraMarks.end());
     for (const std::uint16_t mark : marks) {
         if (mark != options.forgetMark) {
             classed.push_back(mark);
         }
     }
+    std::ranges::sort(classed);
+    std::erase_if(baseGlyphs, [&](std::uint16_t glyph) { return std::ranges::find(classed, glyph) != classed.end(); });
     std::vector<std::pair<std::string, Bytes>> tables{{"GSUB", layoutTable(options.script, features, lookups)},
                                                       {"GPOS", layoutTable(options.script, positionFeatures, positions)}};
     if (options.gdef) {
@@ -495,6 +498,11 @@ const mdux::spec::Register rephDecidesTheBase{
                       const auto nukta = shape(U"\u0930\u093C\u094D\u0915\u093F");
                       checks.expect(!nukta.shaped.has_value() && nukta.refusal.reason == indic::Reason::NotDrawable,
                                     "Ra and a nukta compose to U+0931 in NFC, a letter of its own that this font does not draw, and not a reph candidate");
+                      // The documented limitation: a pre-base sign that GDEF classes as a mark is refused, with its own message.
+                      const auto markedSign = shape(U"\u0924\u093F", {.extraMarks = {gI}});
+                      checks.expect(!markedSign.shaped.has_value() && markedSign.refusal.reason == indic::Reason::MarkUnanchored &&
+                                        markedSign.refusal.message.find("pre-base vowel sign") != std::string::npos,
+                                    "a pre-base sign classed as a mark by GDEF is refused with the documented message");
                       // A mark the font does not class as one is never taken for a base.
                       const auto forgotten = shape(U"\u0915\u0902", {.forgetMark = gAnusvara});
                       checks.expect(!forgotten.shaped.has_value() && forgotten.refusal.reason == indic::Reason::MarkUnanchored, "anusvara left out of GDEF");
