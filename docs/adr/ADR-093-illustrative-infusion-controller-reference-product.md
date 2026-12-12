@@ -93,6 +93,10 @@ Scenarios: `infusion-rate-entry`, `infusion-home-start`, `infusion-bolus-confirm
 (locales, themes, right to left, pseudo-locale), `verify.product.infusion-controller` (and `.rtl`, `.theme.*`), the case
 `screen-infusion-controller-no-allocation` in `medui_noheap_spec`, and the three `example.infusion.*` tests.
 
+A change of locale, theme or arrangement in the reference host reopens the page that was shown (with the frame), closes any
+modal layer, ends every pending gesture and keeps what the host validated and the lock; the countdown runs from the moment of the
+change.
+
 ## References
 [ADR-010](ADR-010-no-on-device-text-shaping.md), [ADR-026](ADR-026-component-admission-criteria.md),
 [ADR-056](ADR-056-right-to-left-layout-variant.md), [ADR-059](ADR-059-screens-layers-and-navigation.md),

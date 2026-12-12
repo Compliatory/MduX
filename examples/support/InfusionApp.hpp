@@ -93,7 +93,8 @@ public:
 
     explicit InfusionApp(const InfusionAssets& assets) : assets_{&assets}, navigator_{product_} {}
 
-    /// Presents the product in a locale, theme and arrangement. Everything an operator had begun ends; the lock is kept.
+    /// Presents the product in a locale, theme and arrangement. Everything an operator had begun ends and an open layer closes;
+    /// the page shown, the lock and what the host validated are kept.
     [[nodiscard]] bool show(std::size_t locale, std::size_t theme, bool rightToLeft) {
         namespace ms = mdux::medui;
         // An index outside the approved set is refused before anything changes (ADR-091): no fallback to another locale.
@@ -121,7 +122,9 @@ public:
             }
         }
         frame_.host->setLocked(locked_);
-        if (!navigator_.open(product_.start)) {
+        // The page the operator was on is reopened, with the frame; an open modal layer is closed, as is every pending gesture.
+        const std::string_view shown = started_ && product_.indexOf(navigator_.screen()) < pageCount ? navigator_.screen() : product_.start;
+        if (!navigator_.open(shown)) {
             return false;
         }
         // Only a real start takes the demonstration values. A change of presentation rebuilds the panels and puts what the host
@@ -133,6 +136,7 @@ public:
             appliedConcentration_ = 0;
         }
         seed();
+        tickAll();  // the rebuilt countdown runs from now, not from the next update
         return true;
     }
 

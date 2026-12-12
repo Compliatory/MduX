@@ -169,6 +169,7 @@ int runCheck(const mx::InfusionAssets& assets) {
     if (!app->show(0, 0, false)) {
         return 1;
     }
+    static_cast<void>(app->open("infusion-home"));
     expect(app->locked(), "the screen starts locked");
     std::uint64_t now = 0;
     const auto    nav = [&](std::string_view node) {
@@ -387,6 +388,7 @@ int runCheck(const mx::InfusionAssets& assets) {
     expect(leftBefore.has_value() && *leftBefore < 5'400'000, "the countdown has run down");
     // A change of presentation keeps what the host validated and ends only what was pending.
     const auto limitsBefore = app->pressureLimitsInForce();
+    const std::string shownBefore{app->screen()};
     const auto journal      = app->events().size();
     expect(limitsBefore.second != 300, "the confirmed limit differs from the demonstration one");
     if (!app->show(1, 1, false)) {
@@ -403,19 +405,20 @@ int runCheck(const mx::InfusionAssets& assets) {
     expect(app->events().size() == journal, "a new locale and theme keep the journal");
     expect(app->boundValue(2, "rate") == 135, "the rate page is bound to the confirmed rate in the new locale");
     expect(app->boundValue(4, "pressure-limits") == limitsBefore.first, "the limits page is bound to the confirmed limits");
-    expect(app->screen() == "infusion-home", "a presentation change returns to the start page");
+    expect(app->screen() == shownBefore, "a presentation change reopens the page that was shown");
     expect(!app->locked(), "the lock state is kept through the change");
 
     // An index outside the set is refused and nothing changes.
     const auto rateBefore = app->rateInForce();
     expect(!app->show(mx::infusionLocales.size(), 0, false), "a locale outside the approved set is refused");
     expect(!app->show(0, mx::infusionThemes.size(), false), "a theme outside the set is refused");
-    expect(app->rateInForce() == rateBefore && app->screen() == "infusion-home" && !app->locked(), "a refused presentation changes nothing");
+    expect(app->rateInForce() == rateBefore && app->screen() == shownBefore && !app->locked(), "a refused presentation changes nothing");
 
     // A press begun on a navigation button does not cross a locale: its release afterwards activates nothing.
     if (!app->show(0, 0, false)) {
         return 1;
     }
+    static_cast<void>(app->open("infusion-home"));
     if (const auto button = mx::InfusionApp::centre(app->frameScreen(), "nav-drug")) {
         now += 1000;
         app->pointer(ms::PointerKind::Down, button->x, button->y, now);
@@ -467,6 +470,8 @@ int runCheck(const mx::InfusionAssets& assets) {
     if (!app->show(0, 0, false)) {
         return 1;
     }
+    static_cast<void>(app->open("infusion-home"));
+    now += 1000;  // the host clock never goes back
     app->advance(now);
     const auto startLeft = app->boundValue(0, "remaining");
     nav("nav-device");
@@ -483,6 +488,36 @@ int runCheck(const mx::InfusionAssets& assets) {
     }
     const auto rebuiltLeft = app->boundValue(0, "remaining");
     expect(backLeft && rebuiltLeft && *backLeft - *rebuiltLeft >= 29'000, "a presentation change away from home keeps the time that passed");
+
+    // A presentation change away from home keeps the page and closes an open layer.
+    nav("nav-drug");
+    if (const auto apply = mx::InfusionApp::centre(app->pageScreen(), "apply")) {
+        now += 1000;
+        app->tap(apply->x, apply->y, now);
+    }
+    expect(app->layer() == "infusion-drug-dialog", "the dialog is open before the change");
+    if (!app->show(3, 1, false)) {
+        return 1;
+    }
+    expect(app->screen() == "infusion-drug" && app->layer().empty(), "the drug page is reopened and the layer closed");
+    nav("nav-limits");
+    if (!app->show(0, 0, true)) {
+        return 1;
+    }
+    expect(app->screen() == "infusion-limits", "a change of arrangement keeps the page");
+
+    // The rebuilt countdown runs from the moment of the change, not from the next update.
+    now += 1000;
+    app->advance(now);
+    if (!app->show(1, 1, false)) {
+        return 1;
+    }
+    static_cast<void>(app->open("infusion-home"));
+    const auto atShow = app->boundValue(0, "remaining");
+    now += 5000;
+    app->advance(now);
+    const auto later = app->boundValue(0, "remaining");
+    expect(atShow && later && *atShow - *later >= 5000, "the interval after a presentation change is not lost");
 
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
