@@ -255,13 +255,27 @@ int runCheck(const mx::InfusionAssets& assets) {
     }
     expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=start requirement=SRS-IC-START"); }),
            "the confirmed start reaches the host with its trace");
+    expect(app->runStateInForce() == 1, "a confirmed start puts the infusion in the running state the home page shows");
     if (const auto stop = mx::InfusionApp::centre(app->pageScreen(), "stop")) {
         now += 1000;
         app->tap(stop->x, stop->y, now);
         app->advance(now + 10);
     }
     expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=stop"); }), "the stop reaches the host");
+    expect(app->runStateInForce() == 0, "a stop puts it back to stopped");
 
+    // The frame's banner and the alarms page read one list: an acknowledgement the host receives changes both.
+    const auto frameBytes = [&]() {
+        Frame shown{*app};
+        std::vector<std::byte> bytes;
+        if (shown.record(*app)) {
+            const auto raw = std::as_bytes(shown.frame->vertices());
+            bytes.assign(raw.begin(), raw.end());
+        }
+        return bytes;
+    };
+    const auto bannerBefore = frameBytes();
+    expect(app->unacknowledgedAlarms() == 2 && !app->audioPaused(), "two alarms are unacknowledged at the start");
     // Alarm requests are the host's to act on: they arrive as events too.
     nav("nav-alarms");
     for (const std::string_view node : {"acknowledge", "pause-audio"}) {
@@ -273,6 +287,8 @@ int runCheck(const mx::InfusionAssets& assets) {
         expect(std::ranges::any_of(app->events(), [&](const std::string& line) { return line.contains(std::format("node={}", node)); }),
                "an alarm request reaches the host");
     }
+    expect(app->unacknowledgedAlarms() == 1 && app->audioPaused(), "the host acknowledged the most urgent alarm and paused the audio");
+    expect(frameBytes() != bannerBefore, "the frame's banner follows the acknowledgement: it now shows the next unacknowledged alarm");
 
     // Nothing armed survives a move: arm the start, leave and return within its time, and one press only arms again.
     const auto count = [&](std::string_view needle) {
@@ -363,12 +379,24 @@ int runCheck(const mx::InfusionAssets& assets) {
     expect(count("limit committed node=pressure-limits") == 1 && count("requirement=SRS-IC-LIMIT-PRESSURE") >= 1 && count("unit=mmHg") >= 1,
            "the confirmed limit reaches the host with its node, side, value, unit and requirement");
 
+    // The time left runs on through a change of presentation instead of restarting.
+    now += 60'000;
+    app->advance(now);
+    nav("nav-home");
+    const auto leftBefore = app->boundValue(0, "remaining");
+    expect(leftBefore.has_value() && *leftBefore < 5'400'000, "the countdown has run down");
     // A change of presentation keeps what the host validated and ends only what was pending.
     const auto limitsBefore = app->pressureLimitsInForce();
     const auto journal      = app->events().size();
     expect(limitsBefore.second != 300, "the confirmed limit differs from the demonstration one");
     if (!app->show(1, 1, false)) {
         return 1;
+    }
+    {
+        const auto leftAfter = app->boundValue(0, "remaining");
+        expect(leftAfter.has_value() && leftBefore.has_value() && *leftAfter <= *leftBefore && *leftBefore - *leftAfter <= 1000,
+               "the countdown keeps the time left through a presentation change");
+        expect(app->unacknowledgedAlarms() == 1 && app->audioPaused(), "the alarm state is kept through a presentation change");
     }
     expect(app->rateInForce() == 135 && app->drugInForce() == 2, "a new locale and theme keep the rate and the drug in force");
     expect(app->pressureLimitsInForce() == limitsBefore, "a new locale and theme keep the limits in force");

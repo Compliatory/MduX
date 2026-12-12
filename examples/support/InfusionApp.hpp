@@ -101,6 +101,11 @@ public:
             return false;
         }
         owner_ = Owner::None;
+        if (started_) {
+            if (const auto left = boundValue(0, "remaining")) {
+                remainingMs_ = *left;  // the time left runs on through a change of presentation
+            }
+        }
         latch_.cancel();  // a press does not cross a locale: its release after the change activates nothing
         locale_      = locale;
         theme_       = theme;
@@ -181,6 +186,16 @@ public:
             }
         }
         return std::nullopt;
+    }
+    [[nodiscard]] std::uint32_t runStateInForce() const noexcept {
+        return runState_;
+    }
+    [[nodiscard]] bool audioPaused() const noexcept {
+        return audioPaused_;
+    }
+    /// The number of alarms the host holds unacknowledged.
+    [[nodiscard]] std::size_t unacknowledgedAlarms() const noexcept {
+        return static_cast<std::size_t>(std::count_if(alarms_.begin(), alarms_.begin() + static_cast<std::ptrdiff_t>(alarmCount_), [](const mdux::medui::AlarmEntry& e) { return !e.acknowledged; }));
     }
     [[nodiscard]] std::uint32_t drugInForce() const noexcept {
         return appliedDrug_;
@@ -332,9 +347,10 @@ public:
         const std::array<ms::PatientSlot, 1> identities{
             {{.nodeId = "identity", .name = name, .identifier = id, .dateOfBirth = ms::CivilDate{.year = 2000, .month = 1, .day = 1}, .confirmed = true}}
         };
-        static constexpr std::array<ms::AlarmEntry, 1> entries{{{.priority = ms::AlarmPriority::Medium, .message = 2, .acknowledged = false}}};
-        const std::array<ms::AlarmSlot, 1>  alarms{{{.nodeId = "banner", .entries = entries}}};
-        const std::array<ms::StatusSlot, 2> statuses{{{.nodeId = "battery", .state = 0}, {.nodeId = "mains", .state = 0}}};
+        // The banner shows the one alarm that matters most (the first unacknowledged of the host's list, else the first), from the
+        // same list the alarms page shows.
+        const std::array<ms::AlarmSlot, 1>  alarms{{{.nodeId = "banner", .entries = bannerEntries()}}};
+        const std::array<ms::StatusSlot, 2> statuses{{{.nodeId = "battery", .state = battery_}, {.nodeId = "mains", .state = mains_}}};
         PanelExtras                         extras;
         extras.theme = frame_.theme;
         if (!take(ms::PatientBinding::create(frame_.screen, identities), extras.patients) || !take(ms::AlarmBinding::create(frame_.screen, alarms), extras.alarms)
@@ -351,29 +367,24 @@ public:
         PanelExtras  extras;
         extras.theme = page.theme;
 
-        static constexpr std::array<ms::AlarmEntry, 3> entries{
-            {{.priority = ms::AlarmPriority::High, .message = 0, .acknowledged = false},
-             {.priority = ms::AlarmPriority::Medium, .message = 2, .acknowledged = false},
-             {.priority = ms::AlarmPriority::Low, .message = 3, .acknowledged = true}}
-        };
         std::vector<ms::AlarmSlot>     alarms;
         std::vector<ms::ParameterSlot> parameters;
         std::vector<ms::StatusSlot>    statuses;
         const std::string_view         id = page.screen.id;
         if (id == "infusion-alarms") {
-            alarms.push_back({.nodeId = "active", .entries = entries});
+            alarms.push_back({.nodeId = "active", .entries = std::span<const ms::AlarmEntry>{alarms_}.first(alarmCount_)});
         } else if (id == "infusion-home") {
             parameters.push_back({.nodeId = "tile-rate", .rendering = "###.# mL/h", .value = rate_, .low = rateLow_, .high = rateHigh_});
-            parameters.push_back({.nodeId = "tile-infused", .rendering = "###.# mL", .value = 453, .low = 0, .high = 5000});
-            parameters.push_back({.nodeId = "tile-pressure", .rendering = "### mmHg", .value = 120, .low = pressureLow_, .high = pressureHigh_});
-            statuses.push_back({.nodeId = "run-state", .state = 1});
+            parameters.push_back({.nodeId = "tile-infused", .rendering = "###.# mL", .value = infused_, .low = 0, .high = 5000});
+            parameters.push_back({.nodeId = "tile-pressure", .rendering = "### mmHg", .value = pressure_, .low = pressureLow_, .high = pressureHigh_});
+            statuses.push_back({.nodeId = "run-state", .state = runState_});
             statuses.push_back({.nodeId = "drug-in-force", .state = appliedDrug_});
         } else if (id == "infusion-device") {
-            statuses.push_back({.nodeId = "device-battery", .state = 0});
-            statuses.push_back({.nodeId = "device-mains", .state = 0});
-            statuses.push_back({.nodeId = "device-link", .state = 0});
-            statuses.push_back({.nodeId = "device-line", .state = 0});
-            statuses.push_back({.nodeId = "device-storage", .state = 0});
+            statuses.push_back({.nodeId = "device-battery", .state = battery_});
+            statuses.push_back({.nodeId = "device-mains", .state = mains_});
+            statuses.push_back({.nodeId = "device-link", .state = link_});
+            statuses.push_back({.nodeId = "device-line", .state = line_});
+            statuses.push_back({.nodeId = "device-storage", .state = storage_});
         }
         if (!take(ms::AlarmBinding::create(page.screen, alarms), extras.alarms) || !take(ms::ParameterBinding::create(page.screen, parameters), extras.parameters)
             || !take(ms::StatusBinding::create(page.screen, statuses), extras.status)) {
@@ -491,7 +502,7 @@ private:
                 std::cerr << "infusion: " << node << " refused its demonstration value\n";
             }
         };
-        bind(pages_[0], "remaining", 5'400'000);
+        bind(pages_[0], "remaining", remainingMs_);
         bind(pages_[1], "drug-list", std::int64_t{1} << appliedDrug_);
         bind(pages_[1], "concentration", std::int64_t{1} << appliedConcentration_);
         bind(pages_[2], "rate", rate_);
@@ -511,6 +522,21 @@ private:
     void consume(std::string_view screenId, const PanelHost::Outcome& outcome) {
         if (outcome.criticalAction) {
             const mdux::medui::ActionTrace& trace = *outcome.criticalAction;
+            // What the host does about it, in its one state: both the frame's banner and the alarms page read it.
+            if (trace.nodeId == "acknowledge") {
+                for (std::size_t index = 0; index < alarmCount_; ++index) {
+                    if (!alarms_[index].acknowledged) {
+                        alarms_[index].acknowledged = true;  // the most urgent unacknowledged alarm
+                        break;
+                    }
+                }
+            } else if (trace.nodeId == "pause-audio") {
+                audioPaused_ = true;
+            } else if (trace.nodeId == "start") {
+                runState_ = 1;
+            } else if (trace.nodeId == "stop") {
+                runState_ = 0;
+            }
             events_.push_back(std::format("{}: action node={} requirement={} event={} sequence={} mode={}",
                                           screenId,
                                           trace.nodeId,
@@ -551,6 +577,17 @@ private:
 
     /// A gesture begun on a page ends when the operator moves, a layer opens or focus is lost: a confirmation, a quantity or
     /// a limit being entered, a hold, and the lock's attempt.
+    /// The one alarm the frame's banner shows: the first unacknowledged of the list (kept highest priority first), else the first.
+    [[nodiscard]] std::span<const mdux::medui::AlarmEntry> bannerEntries() const noexcept {
+        const std::span<const mdux::medui::AlarmEntry> all{alarms_.data(), alarmCount_};
+        for (std::size_t index = 0; index < all.size(); ++index) {
+            if (!all[index].acknowledged) {
+                return all.subspan(index, 1);
+            }
+        }
+        return all.first(std::min<std::size_t>(all.size(), 1));
+    }
+
     void releaseGestures() {
         owner_ = Owner::None;
         latch_.cancel();
@@ -608,6 +645,21 @@ private:
     std::string_view               lastAction_{};
     std::vector<std::string>       events_{};
     bool                           started_{false};
+    std::int64_t                   remainingMs_{5'400'000};
+    std::int64_t                   infused_{453};
+    std::int64_t                   pressure_{120};
+    std::uint32_t                  runState_{0};  ///< 0 stopped, 1 running: set by a confirmed start or stop
+    std::uint32_t                  battery_{0};
+    std::uint32_t                  mains_{0};
+    std::uint32_t                  link_{0};
+    std::uint32_t                  line_{0};
+    std::uint32_t                  storage_{0};
+    bool                           audioPaused_{false};
+    std::size_t                    alarmCount_{3};
+    std::array<mdux::medui::AlarmEntry, 4> alarms_{{{.priority = mdux::medui::AlarmPriority::High, .message = 0, .acknowledged = false},
+                                                    {.priority = mdux::medui::AlarmPriority::Medium, .message = 2, .acknowledged = false},
+                                                    {.priority = mdux::medui::AlarmPriority::Low, .message = 3, .acknowledged = true},
+                                                    {}}};
     std::int64_t                   rate_{125};
     std::int64_t                   volume_{250};
     std::int64_t                   dose_{100};
