@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "pattern": "gallery-review-catalogue",
+  "title": "The component gallery is reviewed against a generated coverage matrix, and a combination with no evidence fails",
+  "registration": "prospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md"
+  ],
+  "components": [],
+  "issues": [
+    "#560"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-GAL-01",
+      "title": "Every combination of component, interaction or data-quality state, theme, approved locale and layout direction shall be recorded as verified, not applicable with a reason, or missing, and a missing combination shall fail the gate.",
+      "source_clause": "IEC 62366-1:2015 §5.7 Establish user interface evaluation plan",
+      "verification_intent": "Generator cases for each way a cell can lack evidence; the Lint step on the committed matrix."
+    },
+    {
+      "id": "REQ-IP-GAL-02",
+      "title": "A screen shall be verified in every approved theme and in both layout directions when it is baked, and the result of each run, including a run that holds every outcome and still fails, shall be committed with the bundle.",
+      "source_clause": "IEC 62304:2006 §5.7 Software system testing",
+      "verification_intent": "Artifact writer case; the byte-compared bundle of every screen."
+    },
+    {
+      "id": "REQ-IP-GAL-03",
+      "title": "The review catalogue shall name the commit and the digest of every committed artifact it was rendered from, shall be deterministic for them, and shall not be an input to any verification.",
+      "source_clause": "IEC 62304:2006 §5.8 Software release",
+      "verification_intent": "Catalogue generator case and the sample render on every verify leg."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-GAL-01",
+      "description": "A review treats the gallery as complete when a state, theme, locale or direction was never rendered, so a defect there is not seen by the reviewer.",
+      "controlled_by": [
+        "REQ-IP-GAL-01",
+        "REQ-IP-GAL-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-GAL-02",
+      "description": "Review material rendered from other inputs than the release, or read as verification evidence, supports a conclusion about a build it does not show.",
+      "controlled_by": [
+        "REQ-IP-GAL-03"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-GAL-03",
+      "description": "The data quality of a Table or List cell rests on the page run's table check, not on a per-member outcome; a state frame is not rendered as an image; no native reader, clinician or usability review has used the catalogue."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-GAL-01",
+      "requirement_id": "REQ-IP-GAL-01",
+      "method": "test",
+      "evidence_refs": [
+        "tools/docs-lint/test_generate_gallery_matrix.py",
+        "docs/medui/gallery-matrix.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-GAL-02",
+      "requirement_id": "REQ-IP-GAL-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/verify_ui/ArtifactTests.cpp",
+        "generated/screen/gallery-toasts/appearances.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-GAL-03",
+      "requirement_id": "REQ-IP-GAL-03",
+      "method": "test",
+      "evidence_refs": [
+        "tools/gallery/test_catalogue.py"
+      ],
+      "passed": false
+    }
+  ]
+}
