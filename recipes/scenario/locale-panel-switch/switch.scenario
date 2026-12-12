@@ -1,0 +1,46 @@
+# Runtime locale selection (#557, ADR-091). The host selects one member of the screen's approved set at a time and no
+# fallback runs between them: en-US, then fr-FR, vi-VN and ru-RU, each frame drawn and verified in the locale in force
+# at its capture. A press begun in one locale is ended by the switch to the next, and the release that follows it does
+# nothing; the values the host holds are carried across unchanged.
+
+scenario locale-panel-switch
+screen locale-panel
+version 1
+clock 2026-12-08 15:04:09
+requirement SRS-LP-LIMIT SRS-LP-RATE
+
+bind temperature-limit 375
+bind flow-rate 125
+advance
+expect locale en-US
+expect value flow-rate 125
+capture en-US
+
+# A press on the stepper's increase part, begun in en-US and not yet released.
+pointer down flow-rate increase
+advance
+expect locale en-US
+
+# The switch ends it: nothing is armed in fr-FR, the release is a stray one, and the value is as the press left it.
+locale fr-FR
+advance
+expect locale fr-FR
+expect latch -
+pointer up flow-rate increase
+advance
+expect value flow-rate 125
+expect value temperature-limit 375
+capture fr-FR
+
+locale vi-VN
+advance
+expect locale vi-VN
+expect value flow-rate 125
+capture vi-VN
+
+locale ru-RU
+advance
+expect locale ru-RU
+expect value flow-rate 125
+expect value temperature-limit 375
+capture ru-RU

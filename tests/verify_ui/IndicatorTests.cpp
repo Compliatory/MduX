@@ -23,6 +23,7 @@ import mdux.tools.verify.driver;
 import mdux.verify;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -226,7 +227,7 @@ constexpr std::array<ms::CompiledNode, 1> chartNodes{
     const std::array                     slots{ms::ChartSlot{"trend", 0, points}};
     const auto                           bound = ms::ChartBinding::create(screen, std::span{slots}.first(points.empty() ? 0 : 1));
     Assertions::require(list.has_value() && words.has_value() && bound.has_value(), "the chart's bindings are made");
-    const auto stats = ms::render(screen, *list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
+    const auto stats = ms::render(screen, *list, mdux::spec::localeOf(screen, *words), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
     Assertions::require(stats.has_value(), "the chart is drawn: {}", stats.has_value() ? std::string_view{} : ms::describe(stats.error()));
     std::vector<ColorRgba8> frame(std::size_t{200} * 120, ms::ThemeBinding{}.ground());
     const auto              all = list->vertices();

@@ -127,3 +127,5 @@ not vectors of the pinned corpus.
 ## References
 - Issue #548; `docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md`
 - ADR-018, ADR-034, ADR-044, ADR-058, ADR-059, ADR-060, ADR-062, ADR-072, ADR-075, ADR-082
+
+Note (#557): ADR-091: `LockBinding::speaking()` carries the locale key, and a switch ends an unlock attempt.

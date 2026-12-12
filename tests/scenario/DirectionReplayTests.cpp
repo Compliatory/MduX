@@ -71,7 +71,7 @@ void replayBothWays(mdux::spec::Checks& checks, const ms::CompiledScenario& scen
     }
     for (const ms::ScreenPackage* arranged : std::initializer_list<const ms::ScreenPackage*>{&screen, &*rtl}) {
         std::array<ms::StepOutcome, ms::maxScenarioExpectations> storage{};
-        const ms::ReplayReport report = mx::replayPanelScenario(scenario, *arranged, font, "en-US", storage, [](const mx::PanelCaptureContext&) {}, {}, {}, images);
+        const ms::ReplayReport report = mx::replayPanelScenario(scenario, *arranged, font, {}, storage, [](const mx::PanelCaptureContext&) {}, {}, images);
         const std::string_view way    = arranged == &screen ? "left-to-right" : "right-to-left";
         checks.expect(report.fault == ms::ReplayFault::None,
                       std::format("{} passes {}: fault {} at step {}", scenario.id, way, ms::describe(report.fault), report.faultStep));
@@ -131,13 +131,13 @@ const mdux::spec::Register theInitialFocusOnARegionIsTakenOverItsPicture{
                       speclab::core::Assertions::require(bound.has_value(), "the committed picture binds");
                       const mdux::font::FontPackage font = committedUiFont();
 
-                      const mx::PanelHost early{screen, font, "en-US", {}, *bound};
+                      const mx::PanelHost early{screen, font, {}, *bound};
                       checks.expect(early.focused() == "site", "made with its picture, the region is focused");
-                      mx::PanelHost late{screen, font, "en-US"};
+                      mx::PanelHost late{screen, font};
                       checks.expect(late.focused().empty(), "without the picture there is nothing to focus");
                       late.showImage(*bound);
                       checks.expect(late.focused() == "site", "given the picture, the initial focus is taken");
-                      mx::PanelHost never{screen, font, "en-US"};
+                      mx::PanelHost never{screen, font};
                       never.showImage({});
                       checks.expect(never.focused().empty(), "never given it, nothing is focused");
                       checks.raise();

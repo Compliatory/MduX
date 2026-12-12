@@ -866,7 +866,10 @@ void render(V&                            out,
             const InputReader&            reader,
             std::vector<cli::Diagnostic>& ds) {
     const auto&                     localeValue = member(request, "locale");
-    std::optional<va::LocaleAssets> locale;
+    // Every locale the screen approves is loaded and proved together; the one requested is selected (ADR-091).
+    std::vector<va::LocaleAssets> locales;
+    std::size_t                   localeIndex = 0;
+    const va::LocaleAssets*       locale      = nullptr;
     if (compiled.approvedTextPackages.empty()) {
         if (localeValue.kind() != V::Kind::Null)
             fail("locale must be null for a locale-free screen");
@@ -875,12 +878,15 @@ void render(V&                            out,
         auto approval = std::ranges::find(compiled.approvedTextPackages, tag, &ms::TextPackageApproval::locale);
         if (approval == compiled.approvedTextPackages.end())
             fail("locale is not approved");
-        locale = va::loadLocale(*approval, compiled.fontSheet, inputs.root / "generated", ds, reader);
-        if (!locale)
+        auto loaded = va::loadLocales(compiled, inputs.root / "generated", ds, reader);
+        if (!loaded)
             fail("locale assets refused");
+        locales     = std::move(*loaded);
+        localeIndex = static_cast<std::size_t>(approval - compiled.approvedTextPackages.begin());
+        locale      = &locales[localeIndex];
     }
     // A right-to-left locale is drawn on the arrangement compiled for it (ADR-056).
-    const bool              rightToLeft = locale.has_value() && locale->text.direction == "rtl";
+    const bool              rightToLeft = locale != nullptr && locale->text.direction == "rtl";
     const auto              arranged    = compiled.variant(rightToLeft ? ms::LayoutDirection::RightToLeft : ms::LayoutDirection::LeftToRight);
     if (!arranged)
         fail("the screen carries no right-to-left arrangement");
@@ -895,11 +901,10 @@ void render(V&                            out,
     }
     const auto&      fixture = member(request, "fixture");
     Fixtures         f(screen, recipe, fixture);
-    ms::TextBinding  text;
-    ms::ImageBinding images;
+    ms::LocaleBinding text;
+    ms::ImageBinding  images;
     if (locale)
-        text = checked(
-            ms::TextBinding::create(screen, locale->font, locale->text, std::as_bytes(std::span{locale->textJson}), locale->runs, locale->rolePointers()));
+        text = checked(va::bindLocales(screen, locales, localeIndex));
     if (image)
         images = checked(ms::ImageBinding::create(screen, image->image, std::as_bytes(std::span{image->imageJson}), image->pixels));
     auto                                 signals   = checked(ms::SignalBinding::create(screen, f.signals));
@@ -913,7 +918,7 @@ void render(V&                            out,
     auto                                 gauged    = checked(ms::ScalarBinding::create(screen, f.scalars));
     auto                                 plotted   = checked(ms::ChartBinding::create(screen, f.charts));
     auto                                 paged     = checked(ms::TableBinding::create(screen, f.tables));
-    auto                                 dated     = checked(ms::DateTimeBinding::create(screen, f.dates, locale ? std::string_view{locale->text.locale} : std::string_view{}));
+    auto                                 dated     = checked(ms::DateTimeBinding::create(screen, f.dates, text));
     auto                                 marked    = checked(ms::StateBinding::create(screen, f.states));
     auto                                 measured  = checked(ms::ParameterBinding::create(screen, f.parameters));
     auto                                 alarmed   = checked(ms::AlarmBinding::create(screen, f.alarms));

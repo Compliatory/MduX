@@ -18,6 +18,7 @@
 import std;
 import speclab;
 import mdux.medui.scenario;
+import mdux.evidence.digest;
 import mdux.medui.input;
 import mdux.tools.cli;
 import mdux.tools.scenario;
@@ -543,6 +544,122 @@ const mdux::spec::Register productScripts{
                       checks.expect(!over("advance\ncapture c\n"), "no frame is captured");
                       std::vector<cli::Diagnostic> diags;
                       checks.expect(!parse("turn data 0\nadvance\n", diags).has_value(), "a screen script turns no page");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register aLocaleStepNamesAnApprovedLocaleFirstInItsBatch{
+    "A locale step names a locale the screen approves, first in its batch, and is replayed in order",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-locale")
+            .Given("a screen approving two locales", [] {})
+            .When("scripts that select, and expect, a locale are parsed and run", [] {})
+            .Then("an unapproved locale, a late step and a bad arity are refused, and the runner asks the host for the index",
+                  [] {
+                      mdux::spec::Checks                 checks;
+                      const std::array<std::string, 2>   approved{"en-US", "fr-FR"};
+                      const auto                         parseWith = [&](std::string_view body, std::vector<cli::Diagnostic>& diags) {
+                          const std::string text = std::string{header} + std::string{body};
+                          return sc::parseScript(text, "fixture.scenario", "screen-x", fixtureNodes(), diags, {}, approved);
+                      };
+                      std::vector<cli::Diagnostic> diags;
+                      auto ok = parseWith("locale fr-FR\nadvance\nexpect locale fr-FR\ncapture c\n", diags);
+                      checks.expect(ok.has_value(), std::format("it parsed, first code {}", firstCode(diags)));
+                      if (ok) {
+                          checks.expect(ok->steps[0].kind == ms::StepKind::Locale && ok->steps[0].stateNode == "fr-FR" && ok->steps[0].stateValue == 1,
+                                        "the step carries the tag and its position in the approved list");
+                          checks.expect(ok->steps[2].expect.kind == ms::ExpectKind::Locale && ok->steps[2].expect.nodeId == "fr-FR", "and the expectation the tag");
+                      }
+                      diags.clear();
+                      checks.expect(!parseWith("locale de-DE\nadvance\n", diags).has_value() && firstCode(diags) == "SCN005", "a locale the screen does not approve is SCN005");
+                      diags.clear();
+                      checks.expect(!parseWith("expect locale de-DE\n", diags).has_value(), "nor may it be expected");
+                      diags.clear();
+                      checks.expect(!parseWith("pointer down freeze\nlocale fr-FR\nadvance\n", diags).has_value() && firstCode(diags) == "SCN008", "after an event of its batch it is SCN008");
+                      diags.clear();
+                      checks.expect(!parseWith("locale\nadvance\n", diags).has_value() && firstCode(diags) == "SCN007", "without a tag it is SCN007");
+                      diags.clear();
+                      checks.expect(!parse("locale fr-FR\nadvance\n", diags).has_value(), "a script given no approved set names no locale");
+
+                      // The runner hands the index to the host once, in the batch it opens, and fails the replay when told to.
+                      const std::array<ms::ScenarioStep, 2> steps{ms::ScenarioStep{.kind = ms::StepKind::Locale, .stateValue = 1, .locale = "fr-FR"},
+                                                                    ms::ScenarioStep{.kind = ms::StepKind::Advance}};
+                      const ms::CompiledScenario            scenario{.id = "s", .screenId = "screen-x", .schemaVersion = ms::currentScenarioSchemaVersion,
+                                                                     .pinnedClock = {.year = 2026, .month = 1, .day = 2}, .steps = steps};
+                      std::array<ms::StepOutcome, 4> outcomes{};
+                      std::array<ms::InputEvent, 8>  storage{};
+                      ms::EventQueue                 queue{storage};
+                      ms::ScenarioRunner             runner{scenario, outcomes};
+                      static_cast<void>(runner.loadNextBatch(queue));
+                      checks.expect(runner.localeIndex() == std::optional<std::uint8_t>{1} && runner.localeTag() == "fr-FR", "the batch asks for member 1");
+                      runner.refuseLocale();
+                      runner.observe({});
+                      runner.finish();
+                      checks.expect(runner.report().fault == ms::ReplayFault::LocaleRefused, "a host that cannot select it fails the run");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// Bakes a two-screen product's script over a scratch root. `differ` gives the second screen another approved locale.
+[[nodiscard]] std::optional<std::string> bakeProductLocale(bool differ, std::string_view body, std::string* why = nullptr) {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / std::format("mdux-product-locale-{}", differ ? "differ" : "same");
+    fs::remove_all(root);
+    const auto readAll = [](const fs::path& path) {
+        std::ifstream in{path, std::ios::binary};
+        return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    };
+    const auto put = [](const fs::path& path, const std::string& bytes) {
+        fs::create_directories(path.parent_path());
+        std::ofstream out{path, std::ios::binary};
+        out << bytes;
+    };
+    std::string rows;
+    for (const std::string_view id : {"gallery-layout", "gallery-shell"}) {
+        std::string bytes = readAll(repoRoot() / "generated" / "screen" / id / "package.json");
+        if (differ && id == "gallery-shell") {
+            for (std::size_t at = bytes.find("fr-FR"); at != std::string::npos; at = bytes.find("fr-FR", at)) {
+                bytes.replace(at, 5, "de-DE");
+            }
+        }
+        put(root / "generated" / "screen" / id / "package.json", bytes);
+        const auto digest = mdux::evidence::sha256(std::as_bytes(std::span{bytes.data(), bytes.size()}));
+        const auto hex    = mdux::evidence::toHex(digest);
+        rows += std::format("{}{{\"id\": \"{}\", \"sha256\": \"{}\"}}", rows.empty() ? "" : ",", id, std::string_view{hex.data(), hex.size()});
+    }
+    put(root / "generated" / "product" / "pt" / "product.json",
+        std::format("{{\"edges\": [], \"layers\": [], \"pagers\": [], \"screens\": [{}], \"start\": \"gallery-layout\", \"terminal\": []}}", rows));
+    put(root / "s.scenario", std::string{"scenario pt-locale\nproduct pt\nversion 1\nclock 2026-12-10 08:00:00\nrequirement SRS-GA-REVIEW\n\n"} + std::string{body});
+    const sc::Recipe recipe{.id = "pt-locale", .source = "s.scenario", .screen = {}, .product = "pt"};
+    std::vector<cli::Diagnostic> diags;
+    const std::string            recipeText = "recipe";
+    const auto baked = sc::run(recipe, "r.toml", std::as_bytes(std::span{recipeText.data(), recipeText.size()}), root, diags);
+    if (why != nullptr && !diags.empty()) {
+        *why = std::format("{}: {}", diags.front().code, diags.front().message);
+    }
+    fs::remove_all(root);
+    return baked.has_value() ? std::optional<std::string>{baked->scenarioJson} : std::nullopt;
+}
+
+const mdux::spec::Register aProductScriptTakesNoLocaleStep{
+    "A product script takes no locale step, whatever locales its screens approve",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-product-locale")
+            .Given("a product of two screens, approving the same locales or different ones", [] {})
+            .When("a script selects fr-FR over it", [] {})
+            .Then("it is refused either way, with no index read from whichever package was read last, and one without is unaffected",
+                  [] {
+                      mdux::spec::Checks checks;
+                      constexpr std::string_view body = "advance\nexpect screen gallery-layout\nlocale fr-FR\nadvance\n";
+                      std::string                same;
+                      std::string                differ;
+                      checks.expect(!bakeProductLocale(false, body, &same).has_value() && same.starts_with("SCN005"), "the same set on every screen is refused: " + same);
+                      checks.expect(!bakeProductLocale(true, body, &differ).has_value() && differ.starts_with("SCN005"), "and so are differing sets: " + differ);
+                      checks.expect(bakeProductLocale(true, "advance\nexpect screen gallery-layout\n").has_value(), "a product script with no locale step is unaffected");
                       checks.raise();
                   })
             .Execute();

@@ -1,0 +1,389 @@
+{
+  "captures": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "id": "locale-panel-switch",
+  "inputs": [
+    {
+      "id": "locale-panel-switch",
+      "role": "scenarioPackage",
+      "sha256": "cdd81a175bc7c0d58284b5eceb3a00d8dae69ee4f38715d7a80eff1756c2fe1c"
+    },
+    {
+      "id": "locale-panel",
+      "role": "screenPackage",
+      "sha256": "47a794a0c09d9a0244558ede6824fe354bae11eaa96522382a7479b62af08b3b"
+    },
+    {
+      "id": "locale-panel",
+      "role": "goldens",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "locale-panel-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "f386238a7a8c3d0b738667ba6945148d1276e644d91a81dcddcdd58a28335773"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
+    },
+    {
+      "id": "locale-panel-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "7f20d991bba23d29b9f06634abb115a4cc095876f51ab65739d85c428e0418c6"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
+    },
+    {
+      "id": "locale-panel-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "cde571c952f8f77dc8aeefc3c669a2fee70c93235a7bed365aef4fff9755c904"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
+    },
+    {
+      "id": "locale-panel-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "77857e81fccdf7123f892a9fdf0ee1b2a9b31db51813b748ed293fd1b0eb6567"
+    },
+    {
+      "id": "dejavu-ui",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
+    }
+  ],
+  "kind": "scenario",
+  "outcomes": [
+    {
+      "capture": "en-US",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "en-US",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "en-US",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "temperature-limit",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "en-US",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "flow-rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "en-US"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "temperature-limit",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "flow-rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "vi-VN",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "vi-VN",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "vi-VN",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "temperature-limit",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "vi-VN",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "flow-rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "temperature-limit",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "flow-rate",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 3
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 4
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 8
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 11
+    },
+    {
+      "expectKind": "latch",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 12
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 15
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 16
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 20
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "vi-VN",
+      "step": 21
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 25
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 26
+    },
+    {
+      "expectKind": "value",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 27
+    },
+    {
+      "capture": "en-US",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "en-US"
+    },
+    {
+      "capture": "fr-FR",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "vi-VN",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "vi-VN"
+    },
+    {
+      "capture": "ru-RU",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU",
+    "vi-VN"
+  ],
+  "schemaVersion": 1
+}

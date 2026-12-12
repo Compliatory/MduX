@@ -25,6 +25,22 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Runtime locale selection over the screen's approved set (#557, ADR-091)
+
+- `LocaleBinding` joins every locale a screen approves, proved once, and `render()` takes it in place of a
+  `TextBinding`. `select()` moves an index without allocating or hashing; an index past the set, a substituted or
+  foreign package, a partial or reordered set, members over different fonts and a right-to-left locale on the
+  left-to-right arrangement are each refused, and nothing falls back to another locale.
+- A switch ends every gesture and closes what was open: `ConfirmGate`, `QuantityEntry`, `LimitEntry`, `HeldRepeat`,
+  `KeyboardOperator` and `LockGate` compare a `LocaleKey` carried in `LockBinding::speaking()`; `HeldRepeat::press()` now
+  takes a `Lockout`. `PanelHost` cancels the primitives that are conformance-pinned.
+- Scenarios gain `locale <tag>` and `expect locale <tag>`; `mdux-verify-scenario` replays a switching scenario once and
+  scopes each step to the locale in force. Two committed scenarios: `locale-panel-switch` (en-US, fr-FR, vi-VN, ru-RU)
+  and `entry-panel-locale` (a switch with a field being edited).
+- The monitor example takes `--locale=ru-RU|vi-VN`; the gallery, preview and verifier join every approved locale.
+- Open for the maintainer: a left-to-right locale on the mirrored arrangement is still admitted (ADR-056 decision 4),
+  a host that states no key is not refused, and `QuantityContext`/`LimitContext` still carry host-supplied locale strings.
+
 ### Devanagari shaping, Thai mark stacking and baked Thai break opportunities (#556, ADR-090)
 
 - New `mdux.tools.indic` (syllable clustering, reordering and the D2 feature sequence for Devanagari, mark stacking for Thai) over a

@@ -28,6 +28,7 @@ import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.screen;
+import mdux.text.schema;
 import mdux.medui.trace;
 import mdux.medui.viewport;
 import mdux.medui.scenario;
@@ -35,6 +36,7 @@ import mdux.medui.generated.screen_endoscope_monitor;
 import mdux.medui.generated.scenario_endoscope_monitor_basics;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 #include "../../examples/support/MonitorApp.hpp"
 #include "../../examples/support/ScenarioReplay.hpp"
 
@@ -393,6 +395,65 @@ const mdux::spec::Register aMissingCaptureFailsTheRun{
                                      {"ghost"}};
                       const auto run = replay(s.scenario);
                       checks.expect(!run.passed(), "a scenario with an unproduced capture name does not pass");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// The monitor screen's approved set, joined from its four committed packages, member `selected` selected.
+[[nodiscard]] ms::LocaleBinding monitorLocales(std::uint32_t selected) {
+    std::vector<ms::TextBinding> members;
+    for (const ms::TextPackageApproval& approval : monitorScreen().approvedTextPackages) {
+        const mdux::spec::detail::Sibling& each = mdux::spec::detail::sibling(approval.packageId);
+        auto made = ms::TextBinding::create(monitorScreen(), committedFont(), each.text, std::as_bytes(std::span{each.json.data(), each.json.size()}),
+                                            std::as_bytes(std::span{each.runs.data(), each.runs.size()}));
+        speclab::core::Assertions::require(made.has_value(), "the committed text package binds");
+        members.push_back(*made);
+    }
+    auto joined = ms::LocaleBinding::from(monitorScreen(), members, selected);
+    speclab::core::Assertions::require(joined.has_value(), "the monitor's set joins");
+    return *joined;
+}
+
+const mdux::spec::Register theMonitorReplaySelectsALocale{
+    "The monitor replay selects the locale a step names, ends a press at the switch and refuses what it cannot select",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-replay-monitor-locale")
+            .Given("a scenario that arms the freeze button, switches to fr-FR and expects the locale", [] {})
+            .When("it replays with the monitor's four-locale set, without one, and with a tag the index does not name", [] {})
+            .Then("the switch is made and ends the press; the other two runs fail with LocaleRefused",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const ms::CompiledNode* const freeze = monitorScreen().find("freeze");
+                      checks.expect(freeze != nullptr, "the screen carries the freeze Button");
+                      if (freeze == nullptr) {
+                          checks.raise();
+                          return;
+                      }
+                      const mdux::core::Px x = freeze->bounds.x + freeze->bounds.width / 2;
+                      const mdux::core::Px y = freeze->bounds.y + freeze->bounds.height / 2;
+                      const auto         make = [&](std::string_view tag, std::string_view expected) {
+                          return HandScenario{"endoscope-monitor", kNoon,
+                                              {{.kind = ms::StepKind::Advance, .frames = 1},
+                                               {.kind = ms::StepKind::Pointer, .pointer = {.kind = ms::PointerKind::Down, .x = x, .y = y}},
+                                               {.kind = ms::StepKind::Advance, .frames = 1},
+                                               {.kind = ms::StepKind::Expect, .expect = {.kind = ms::ExpectKind::LatchArmed, .nodeId = "freeze"}},
+                                               {.kind = ms::StepKind::Locale, .stateValue = 1, .locale = tag},
+                                               {.kind = ms::StepKind::Advance, .frames = 1},
+                                               {.kind = ms::StepKind::Expect, .expect = {.kind = ms::ExpectKind::Locale, .nodeId = expected}},
+                                               {.kind = ms::StepKind::Expect, .expect = {.kind = ms::ExpectKind::LatchArmed}}}};
+                      };
+                      const auto run = [&](const HandScenario& s, const ms::LocaleBinding& set) {
+                          std::array<ms::StepOutcome, ms::maxScenarioExpectations> storage{};
+                          return mx::replayMonitorScenario(s.scenario, monitorScreen(), committedFont(), storage, mx::ScenarioCaptureFn{}, {}, set);
+                      };
+                      const HandScenario good = make("fr-FR", "fr-FR");
+                      const auto         ok   = run(good, monitorLocales(0));
+                      checks.expect(ok.passed(), std::format("the switch replays: {} at step {}", ms::describe(ok.fault), ok.faultStep));
+                      checks.expect(run(good, {}).fault == ms::ReplayFault::LocaleRefused, "a replay handed no set refuses the step");
+                      const HandScenario wrong = make("ru-RU", "ru-RU");
+                      checks.expect(run(wrong, monitorLocales(0)).fault == ms::ReplayFault::LocaleRefused, "a tag the index does not name is refused");
                       checks.raise();
                   })
             .Execute();

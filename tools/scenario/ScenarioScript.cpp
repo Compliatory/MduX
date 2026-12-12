@@ -419,7 +419,8 @@ std::optional<Script> parseScript(std::string_view              text,
                                   std::string_view              expectedScreen,
                                   std::span<const ScreenNode>   nodes,
                                   std::vector<cli::Diagnostic>& diagnostics,
-                                  const ProductNames&           product) {
+                                  const ProductNames&           product,
+                                  std::span<const std::string>  locales) {
     const bool overProduct = !product.id.empty();
     const auto listed      = [](const std::vector<std::string>& names, std::string_view name) {
         return std::ranges::find(names, name) != names.end();
@@ -842,6 +843,23 @@ std::optional<Script> parseScript(std::string_view              text,
             step.rotary = {.kind    = pushed ? ms::RotaryKind::PushTurn : ms::RotaryKind::Turn,
                            .detents = back ? -static_cast<std::int32_t>(*count) : static_cast<std::int32_t>(*count)};
             ++pendingEvents;
+        } else if (directive == "locale") {
+            // `locale <tag>`: select a member of the screen's approved locale set (#557). First in its batch.
+            const auto at = f.size() == 2 ? std::ranges::find(locales, f[1]) : locales.end();
+            if (f.size() != 2 || at == locales.end()) {
+                report(diagnostics, scriptPath, lineNo, f.size() != 2 ? badArity : unknownTarget,
+                       f.size() != 2 ? "`locale <tag>`" : std::format("the screen does not approve the locale '{}'", f[1]));
+                return std::nullopt;
+            }
+            if (pendingEvents != 0) {
+                report(diagnostics, scriptPath, lineNo, danglingBatch,
+                       "`locale` comes first in its batch: the switch is made before any event of it, so write it straight after an `advance`");
+                return std::nullopt;
+            }
+            step.kind       = ms::StepKind::Locale;
+            step.stateNode  = f[1];
+            step.stateValue = static_cast<std::uint8_t>(at - locales.begin());
+            ++pendingEvents;
         } else if (directive == "motion") {
             if (f.size() != 2 || (f[1] != "full" && f[1] != "reduced")) {
                 report(diagnostics, scriptPath, lineNo, badArity, "`motion <full|reduced>`");
@@ -1263,6 +1281,17 @@ std::optional<Script> parseScript(std::string_view              text,
                     step.expect.nodeId = args[0];
                     step.expect.value  = *value;
                     step.expect.source = args[2];
+                    break;
+                }
+                case ms::ExpectKind::Locale: {
+                    if (!arity(1, 1)) {
+                        return std::nullopt;
+                    }
+                    if (std::ranges::find(locales, args[0]) == locales.end()) {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen does not approve the locale '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
                     break;
                 }
                 case ms::ExpectKind::Entry: {

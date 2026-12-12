@@ -1,0 +1,12 @@
+# The endoscope monitor's locale-switching scenario (#557, ADR-091), replayed through the monitor loop.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/endoscope-monitor-locale/.
+
+[package]
+id     = "endoscope-monitor-locale"
+source = "recipes/scenario/endoscope-monitor-locale/switch.scenario"
+screen = "endoscope-monitor"

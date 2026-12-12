@@ -1,0 +1,33 @@
+# A date part pressed in the same batch that switches the locale (#557, ADR-091). The field order is the new locale's, so the
+# part is located after the switch: `day-up` steps the day in fr-FR, where the day is the first field, and not whatever en-US
+# put at that place.
+
+scenario schedule-panel-locale
+screen schedule-panel
+version 1
+clock 2026-12-08 08:00:00
+requirement SRS-SP-DATE
+
+bind appointment 20261110
+bind start-time 2345
+bind month-view 20261120
+advance
+expect locale en-US
+expect value appointment 20261110
+capture en-US
+
+locale fr-FR
+pointer down appointment day-up
+pointer up appointment day-up
+advance
+expect locale fr-FR
+expect value appointment 20261111
+capture fr-FR
+
+locale ru-RU
+pointer down appointment month-up
+pointer up appointment month-up
+advance
+expect locale ru-RU
+expect value appointment 20261211
+capture ru-RU

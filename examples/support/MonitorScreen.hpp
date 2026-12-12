@@ -38,15 +38,15 @@ namespace mdux::examples {
 /**
  * @brief The compiled `endoscope-monitor` screen and the committed packages a device joins it to.
  *
- * Held on the heap for the life of the program and never moved: `TextBinding` / `ImageBinding` keep
- * pointers into `font` / `text` / `image`, so a move would dangle them.
+ * Held on the heap for the life of the program and never moved: `LocaleBinding` / `ImageBinding` keep
+ * pointers into `font` / `texts` / `image`, so a move would dangle them.
  */
 struct BoundScreen {
     mdux::medui::ScreenPackage screen{mdux::medui::generated::screen_endoscope_monitor::package()};
     mdux::font::FontPackage    font{};
-    mdux::text::TextPackage    text{};
+    std::array<mdux::text::TextPackage, 4> texts{};
     mdux::image::ImagePackage  image{};
-    mdux::medui::TextBinding   textBinding{};
+    mdux::medui::LocaleBinding locales{};
     mdux::medui::ImageBinding  imageBinding{};
 
     BoundScreen()                              = default;
@@ -58,34 +58,45 @@ struct BoundScreen {
         return {screen.surfaceWidth, screen.surfaceHeight};
     }
 
-    /// Parses the embedded font / text / image packages for `locale` and builds the two bindings, or
-    /// prints why and returns `nullptr`.
+    /// Parses the embedded font / text / image packages and builds the locale set and the image binding, or
+    /// prints why and returns `nullptr`. Every approved locale is proved, in the screen's order, and `locale`
+    /// is the member selected (#557, ADR-091).
     [[nodiscard]] static std::unique_ptr<BoundScreen> load(Locale locale) {
         namespace ms = mdux::medui;
         auto        bound = std::make_unique<BoundScreen>();
 
-        const std::span<const std::byte> textJson =
-            locale == Locale::FrFr ? endoscopeTextFrFrPackageJson() : endoscopeTextEnUsPackageJson();
-        const std::span<const std::byte> textRuns =
-            locale == Locale::FrFr ? endoscopeTextFrFrRuns() : endoscopeTextEnUsRuns();
+        const std::array<std::span<const std::byte>, 4> textJson{endoscopeTextEnUsPackageJson(), endoscopeTextFrFrPackageJson(),
+                                                                 endoscopeTextRuRuPackageJson(), endoscopeTextViVnPackageJson()};
+        const std::array<std::span<const std::byte>, 4> textRuns{endoscopeTextEnUsRuns(), endoscopeTextFrFrRuns(), endoscopeTextRuRuRuns(),
+                                                                 endoscopeTextViVnRuns()};
 
         auto font  = mdux::font::FontPackage::parse(asText(dejavuUiPackageJson()));
-        auto text  = mdux::text::TextPackage::parse(asText(textJson));
         auto image = mdux::image::ImagePackage::parse(asText(brandMarkPackageJson()));
-        if (!font || !text || !image) {
+        if (!font || !image) {
             std::cerr << "monitor: a committed package did not parse\n";
             return nullptr;
         }
         bound->font  = std::move(*font);
-        bound->text  = std::move(*text);
         bound->image = std::move(*image);
+        for (std::size_t index = 0; index < bound->texts.size(); ++index) {
+            auto text = mdux::text::TextPackage::parse(asText(textJson[index]));
+            if (!text) {
+                std::cerr << "monitor: a committed text package did not parse\n";
+                return nullptr;
+            }
+            bound->texts[index] = std::move(*text);
+        }
 
-        auto textBinding = ms::TextBinding::create(bound->screen, bound->font, bound->text, textJson, textRuns);
-        if (!textBinding) {
-            std::cerr << "monitor: the committed text artifacts were refused: " << ms::describe(textBinding.error()) << '\n';
+        std::array<ms::LocalePackages, 4> members{};
+        for (std::size_t index = 0; index < members.size(); ++index) {
+            members[index] = {.font = &bound->font, .text = &bound->texts[index], .packageJson = textJson[index], .runs = textRuns[index], .roleFonts = {}};
+        }
+        auto locales = ms::LocaleBinding::create(bound->screen, members, static_cast<std::uint32_t>(locale));
+        if (!locales) {
+            std::cerr << "monitor: the committed text artifacts were refused: " << ms::describe(locales.error()) << '\n';
             return nullptr;
         }
-        bound->textBinding = *textBinding;
+        bound->locales = *locales;
 
         auto imageBinding = ms::ImageBinding::create(bound->screen, bound->image, brandMarkPackageJson(), brandMarkPixels());
         if (!imageBinding) {

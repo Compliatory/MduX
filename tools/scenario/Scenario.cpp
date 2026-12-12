@@ -120,6 +120,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             static_cast<void>(o.set("value", json::Value::integer(e.value)));
             static_cast<void>(o.set("limit", json::Value::string(e.source)));
             break;
+        case ms::ExpectKind::Locale:
+            static_cast<void>(o.set("locale", json::Value::string(e.nodeId)));
+            break;
         case ms::ExpectKind::Entry:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));  // empty = no entry
             static_cast<void>(o.set("stage", json::Value::string(e.source)));
@@ -264,6 +267,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             break;
         case ms::StepKind::Motion:
             static_cast<void>(o.set("reduced", json::Value::boolean(s.stateValue != 0)));
+            break;
+        case ms::StepKind::Locale:
+            static_cast<void>(o.set("locale", json::Value::string(s.stateNode)));
+            static_cast<void>(o.set("index", json::Value::unsignedInteger(s.stateValue)));
             break;
     }
     return o;
@@ -974,6 +981,14 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         step.expect.source = *limit;
                         break;
                     }
+                    case ms::ExpectKind::Locale: {
+                        const auto tag = reqStr("locale");
+                        if (!tag || tag->empty()) {
+                            return badShape("a locale expectation needs the locale's tag");
+                        }
+                        step.expect.nodeId = *tag;
+                        break;
+                    }
                     case ms::ExpectKind::Entry: {
                         const auto node  = reqStr("node");
                         const auto stage = reqStr("stage");
@@ -1057,6 +1072,16 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                     }
                     step.boundUpper = *upper->asInt();
                 }
+                break;
+            }
+            case ms::StepKind::Locale: {
+                const auto* tag   = stepValue.find("locale");
+                const auto* index = stepValue.find("index");
+                if (tag == nullptr || !tag->asString() || tag->asString()->empty() || index == nullptr || !index->asUInt() || *index->asUInt() >= ms::maxScenarioLocales) {
+                    return badShape("a locale step needs a tag and its position in the screen's approved list");
+                }
+                step.stateNode  = std::string{*tag->asString()};
+                step.stateValue = static_cast<std::uint8_t>(*index->asUInt());
                 break;
             }
             case ms::StepKind::Motion: {
@@ -1155,6 +1180,8 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
     ProductNames                      names;
     std::string                       start = recipe.screen;
 
+    // The locales the script's screen approves, in its order: what a `locale` step names (#557).
+    std::vector<std::string> locales;
     const auto readPackage = [&](const std::string& relative) -> std::optional<std::vector<ScreenNode>> {
         auto screenBytes = readFile(root / relative);
         if (!screenBytes.has_value()) {
@@ -1163,6 +1190,14 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
             return std::nullopt;
         }
         inputs.push_back(fileRecord(relative, *screenBytes));
+        if (const auto document = json::parse(std::string_view{reinterpret_cast<const char*>(screenBytes->data()), screenBytes->size()}); document.has_value()) {
+            const json::Value* const approved = document->find("approvedTextPackages");
+            locales.clear();  // a product reads several packages: see below, where a product's set is cleared
+            for (const json::Value& row : approved != nullptr ? approved->elements() : std::span<const json::Value>{}) {
+                const json::Value* const tag = row.find("locale");
+                locales.push_back(tag != nullptr && tag->asString().has_value() ? std::string{*tag->asString()} : std::string{});
+            }
+        }
         return readScreenNodes(root / relative, diagnostics);
     };
     const auto screenPath = [](std::string_view id) {
@@ -1241,10 +1276,14 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
             }
         }
         nodes.insert(nodes.end(), bare.begin(), bare.end());
+        // A product has one locale in force across its screens, layers and frame, and nothing here (nor the product replay,
+        // which holds no text) could select one: `locale` is refused over a product by the parser. The set read last must
+        // not stand in for it, so a product names no locale at all (#557).
+        locales.clear();
     }
 
     const std::string_view scriptText{reinterpret_cast<const char*>(scriptBytes->data()), scriptBytes->size()};
-    auto script = parseScript(scriptText, recipe.source, start, nodes, diagnostics, names);
+    auto script = parseScript(scriptText, recipe.source, start, nodes, diagnostics, names, locales);
     if (!script.has_value()) {
         return std::nullopt;
     }

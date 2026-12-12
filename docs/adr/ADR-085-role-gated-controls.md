@@ -90,3 +90,5 @@ roles. Not a component, so no inventory row beyond the epic child and its `local
 ## References
 - Issue #550; `docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md`
 - ADR-006, ADR-027, ADR-056, ADR-059, ADR-083
+
+Note (#557): ADR-091: the locale key is part of the lockout beside the role.

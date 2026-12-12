@@ -26,6 +26,7 @@ import mdux.tools.medui.package;
 import mdux.tools.verify.artifacts;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -90,7 +91,7 @@ struct Slots {
     if (!readings.has_value() || !ranges.has_value()) {
         return std::nullopt;
     }
-    if (!ms::render(only, *list, bound.text, {}, {}, *readings, {}, {}, {}, {}, {}, {}, *ranges).has_value()) {
+    if (!ms::render(only, *list, mdux::spec::localeOf(only, bound.text), {}, {}, *readings, {}, {}, {}, {}, {}, {}, *ranges).has_value()) {
         return std::nullopt;
     }
     std::vector<std::pair<int, int>> quads;

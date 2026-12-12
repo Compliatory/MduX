@@ -53,6 +53,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -337,11 +338,19 @@ const mdux::spec::Register rightToLeftTextNeedsTheMirroredArrangement{
                       auto                                     list = draw::DrawList::create(vertices, indices, commands, testBudget);
                       Assertions::require(list.has_value(), "scratch");
 
-                      const auto refused = ms::render(both, *list, *text);
+                      // The set is refused at the binding on the arrangement that cannot show it, and a set proved on the
+                      // mirrored one is refused again by a frame offered the other arrangement (ADR-056, ADR-091).
+                      const std::array<ms::TextBinding, 1> members{*text};
+                      const auto                           joinedHere = ms::LocaleBinding::from(both, members, 0);
+                      checks.expect(!joinedHere.has_value() && joinedHere.error() == ms::ScreenError::LayoutDirectionMismatch,
+                                    "the set is refused on the compiled order");
+                      const auto joined = ms::LocaleBinding::from(*mirrored, members, 0);
+                      Assertions::require(joined.has_value(), "the set joins on the mirrored arrangement");
+                      const auto refused = ms::render(both, *list, *joined);
                       checks.expect(!refused.has_value() && refused.error() == ms::ScreenError::LayoutDirectionMismatch,
                                     "the compiled order is refused");
                       checks.expect(list->vertices().empty(), "and nothing is recorded");
-                      checks.expect(ms::render(*mirrored, *list, *text).has_value(), "the mirrored arrangement draws");
+                      checks.expect(ms::render(*mirrored, *list, *joined).has_value(), "the mirrored arrangement draws");
                       checks.raise();
                   })
             .Execute();
@@ -414,7 +423,7 @@ const mdux::spec::Register aBoundButtonDrawsItsWordOverItsFace{
 
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, bindText(screen));
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, bindText(screen)));
 
                       mdux::spec::Checks checks;
                       checks.expect(frame.has_value(), "the frame is recorded");

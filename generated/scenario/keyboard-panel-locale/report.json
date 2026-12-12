@@ -1,0 +1,52 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/keyboard-panel-locale/switch.scenario",
+      "sha256": "f2b6511bbb9a7ddcbfcb5f5948dcb24daaa8917b7bfd2fcd0a45d913bccc08b5"
+    },
+    {
+      "path": "generated/screen/keyboard-panel/package.json",
+      "sha256": "124cbb276b3f34267a42285e4bbdd01f98a6bac53ef5c390d2b7eb55081678c3"
+    }
+  ],
+  "options": {
+    "id": "keyboard-panel-locale",
+    "screen": "keyboard-panel",
+    "source": "recipes/scenario/keyboard-panel-locale/switch.scenario",
+    "verification": {
+      "captures": [
+        "fr-FR",
+        "ru-RU"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "e60c3fdaf9eb4bf2a27e2c452415391f627cc008f15835a243091415a8947bc8"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "477d3afdb1384f2c1185b5e29d32e212d9f992118b2c6e512ad077358bdbf77b"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/keyboard-panel-locale.toml",
+    "sha256": "48b6ee5b4dd7f8ae1fef5c81c4a4723c074a2bf8db90dfb61922ebee7477e093"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

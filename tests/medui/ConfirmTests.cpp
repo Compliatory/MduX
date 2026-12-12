@@ -13,6 +13,7 @@ import speclab;
 import mdux.evidence.report;
 import mdux.medui.confirm;
 import mdux.medui.input;
+import mdux.evidence.digest;
 import mdux.medui.schema;
 import mdux.medui.screen;
 
@@ -403,6 +404,36 @@ const mdux::spec::Register confirmSlide{
                       gate.keyDown(screen, "slide", here, 400);
                       checks.expect(!gate.keyUp(screen, "slide", here, 420).has_value() && gate.view().phase == ms::ConfirmPhase::Idle,
                                     "no keyboard path");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// Two members of one locale set, as a host states them with every input call (#557, ADR-091).
+const ms::LocaleKey keyA{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 0};
+const ms::LocaleKey keyB{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 1};
+
+const mdux::spec::Register confirmEndsAtALocaleSwitch{
+    "An armed confirmation does not survive a locale switch",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-confirm-locale-switch")
+            .Given("a TwoStep control armed in the locale the host stated", [] {})
+            .When("the host states another member and the control is pressed again", [] {})
+            .Then("it is disarmed and the second press arms afresh, tracing nothing",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const ms::ConfirmContext inA{.lockout = ms::Lockout{ms::Lockout::NoLock, keyA}, .screen = "confirm"};
+                      const ms::ConfirmContext inB{.lockout = ms::Lockout{ms::Lockout::NoLock, keyB}, .screen = "confirm"};
+                      ms::ConfirmGate          gate;
+                      gate.pointerDown(screen, under(onArm), onArm.x, onArm.y, inA, 0);
+                      static_cast<void>(gate.pointerUp(screen, under(onArm), inA, 20));
+                      checks.expect(gate.view().phase == ms::ConfirmPhase::Armed, "armed in the first locale");
+                      gate.pointerDown(screen, under(onArm), onArm.x, onArm.y, inB, 400);
+                      checks.expect(!gate.pointerUp(screen, under(onArm), inB, 420).has_value(), "the second press traces nothing");
+                      checks.expect(gate.view().phase == ms::ConfirmPhase::Armed, "it arms afresh, in the new locale");
+                      gate.pointerDown(screen, under(onArm), onArm.x, onArm.y, inB, 800);
+                      checks.expect(tracedAs(gate.pointerUp(screen, under(onArm), inB, 820), "arm", ms::ConfirmMode::TwoStep), "and the next one is the second of a pair");
                       checks.raise();
                   })
             .Execute();

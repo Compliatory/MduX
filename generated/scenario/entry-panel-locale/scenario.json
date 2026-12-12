@@ -1,0 +1,193 @@
+{
+  "captureNames": [
+    "typing-en-US",
+    "switched-fr-FR",
+    "typing-fr-FR"
+  ],
+  "id": "entry-panel-locale",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 9,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-EN-ENTRY"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "entry-panel",
+  "steps": [
+    {
+      "focus": {
+        "node": "operator-name",
+        "transition": "Enter"
+      },
+      "kind": "focus"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "en-US"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 0,
+        "kind": "field",
+        "value": []
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "text",
+      "scalar": 65
+    },
+    {
+      "kind": "text",
+      "scalar": 100
+    },
+    {
+      "kind": "text",
+      "scalar": 97
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 3,
+        "kind": "field",
+        "value": [
+          65,
+          100,
+          97
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "typing-en-US"
+    },
+    {
+      "index": 1,
+      "kind": "locale",
+      "locale": "fr-FR"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "fr-FR"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "field",
+        "value": []
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "switched-fr-FR"
+    },
+    {
+      "kind": "text",
+      "scalar": 120
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "field",
+        "value": []
+      },
+      "kind": "expect"
+    },
+    {
+      "focus": {
+        "node": "operator-name",
+        "transition": "Enter"
+      },
+      "kind": "focus"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "text",
+      "scalar": 109
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "refused"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "fr-FR"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "caret": 4,
+        "kind": "field",
+        "value": [
+          65,
+          100,
+          97,
+          109
+        ]
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "typing-fr-FR"
+    }
+  ]
+}

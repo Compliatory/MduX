@@ -76,6 +76,10 @@ import mdux.shader.schema;
 #include "endoscopeTextEnUsRuns.hpp"
 #include "endoscopeTextFrFrPackageJson.hpp"
 #include "endoscopeTextFrFrRuns.hpp"
+#include "endoscopeTextRuRuPackageJson.hpp"
+#include "endoscopeTextRuRuRuns.hpp"
+#include "endoscopeTextViVnPackageJson.hpp"
+#include "endoscopeTextViVnRuns.hpp"
 
 #include "support/GlfwPresentationAdapter.hpp"
 #include "support/MonitorApp.hpp"
@@ -225,7 +229,7 @@ int runWindowed(bool smokeTest, Locale locale) {
             std::println("Field commit: node='{}' source='{}' - the host owns this action, not MduX", update.commit->nodeId, update.commit->source);
         }
 
-        auto list = recordMonitorFrame(bound->screen, bound->textBinding, bound->imageBinding, storage, state, clock);
+        auto list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock);
         if (!list) {
             return 1;
         }
@@ -394,7 +398,7 @@ int runHeadlessSmoke(Locale locale) {
     }
 
     mx::FrameStorage storage{bound->screen.budget};
-    auto         list = recordMonitorFrame(bound->screen, bound->textBinding, bound->imageBinding, storage, state, clock);
+    auto         list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock);
     if (!list) {
         return 1;
     }
@@ -490,7 +494,7 @@ int runReplay(std::string_view scenarioId, Locale locale) {
     bool         captureFailed = false;
 
     const auto captureFn = [&](const mx::ScenarioCaptureContext& ctx) {
-        auto list = recordMonitorFrame(bound->screen, bound->textBinding, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.stateSlots);
+        auto list = recordMonitorFrame(bound->screen, ctx.locales, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.stateSlots);
         if (!list) {
             captureFailed = true;
             return;
@@ -518,7 +522,7 @@ int runReplay(std::string_view scenarioId, Locale locale) {
 
     std::array<ms::StepOutcome, ms::maxScenarioExpectations> outcomeStorage{};
     const ms::ReplayReport report =
-        mx::replayMonitorScenario(scenario, bound->screen, bound->font, outcomeStorage, captureFn);
+        mx::replayMonitorScenario(scenario, bound->screen, bound->font, outcomeStorage, captureFn, {}, bound->locales);
 
     for (const ms::StepOutcome& o : report.outcomes) {
         if (!o.held) {
@@ -558,11 +562,15 @@ int main(int argc, char** argv) {
             replay = a.substr(std::string_view{"--replay="}.size());
         } else if (a == "--locale=fr-FR") {
             locale = Locale::FrFr;
+        } else if (a == "--locale=ru-RU") {
+            locale = Locale::RuRu;
+        } else if (a == "--locale=vi-VN") {
+            locale = Locale::ViVn;
         } else if (a == "--locale=en-US") {
             locale = Locale::EnUs;
         } else {
             std::cerr << "Usage: MedicalScreenMonitorExample [--smoke-test | --headless-smoke | --replay=<scenario-id>] "
-                         "[--locale=en-US|fr-FR]\n";
+                         "[--locale=en-US|fr-FR|ru-RU|vi-VN]\n";
             return 2;
         }
     }

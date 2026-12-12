@@ -95,3 +95,5 @@ a comma, orders a date differently or inflects a word for a count could not be s
 - Issue #496, #203, #244, #258, #260
 - [ADR-038](ADR-038-range-controls-over-a-baked-unit-table.md),
   [ADR-011](ADR-011-deterministic-medui-compile-boundary.md)
+
+Note (#557): ADR-091: the date binding and number format now follow one `LocaleBinding` selection.

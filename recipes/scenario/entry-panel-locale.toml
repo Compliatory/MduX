@@ -1,0 +1,12 @@
+# The entry-panel's locale-switching scenario (#557, ADR-091): a field being edited when the locale changes.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/entry-panel-locale/.
+
+[package]
+id     = "entry-panel-locale"
+source = "recipes/scenario/entry-panel-locale/switch.scenario"
+screen = "entry-panel"

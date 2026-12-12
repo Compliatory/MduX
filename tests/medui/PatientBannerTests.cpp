@@ -21,6 +21,7 @@ import mdux.medui.generated.screen_patient_panel;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -103,7 +104,7 @@ struct Frame {
     std::vector<draw::DrawCommand> commands(screen.budget.maxCommands);
     auto                           list = draw::DrawList::create(vertices, indices, commands, screen.budget);
     Assertions::require(list.has_value(), "the draw list is made");
-    const auto drawn = ms::render(screen, *list, text, {}, {}, {}, {}, {}, {}, {}, states, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    const auto drawn = ms::render(screen, *list, mdux::spec::localeOf(screen, text), {}, {}, {}, {}, {}, {}, {}, states, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                   {}, {}, {}, {}, {}, {}, patients);
     Frame frame{.error = drawn.has_value() ? std::nullopt : std::optional{drawn.error()}, .vertices = {}};
     if (drawn.has_value()) {

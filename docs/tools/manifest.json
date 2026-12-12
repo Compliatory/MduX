@@ -2956,6 +2956,38 @@
           ]
         },
         {
+          "id": "endoscope-monitor-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/endoscope-monitor-locale.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/screen/endoscope-monitor/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "recipes/scenario/endoscope-monitor-locale/switch.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "endoscope-monitor-states",
           "kind": "scenario",
           "outputs": [
@@ -2981,6 +3013,36 @@
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/scenario/endoscope-monitor-states/states.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "entry-panel-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/entry-panel-locale.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/entry-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/entry-panel-en-us/package.json",
+            "generated/text/entry-panel-en-us/runs.bin",
+            "generated/text/entry-panel-fr-fr/package.json",
+            "generated/text/entry-panel-fr-fr/runs.bin",
+            "generated/text/entry-panel-ru-ru/package.json",
+            "generated/text/entry-panel-ru-ru/runs.bin",
+            "generated/text/entry-panel-vi-vn/package.json",
+            "generated/text/entry-panel-vi-vn/runs.bin",
+            "recipes/scenario/entry-panel-locale/switch.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -3177,6 +3239,36 @@
           ]
         },
         {
+          "id": "keyboard-panel-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/keyboard-panel-locale.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/keyboard-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/keyboard-panel-en-us/package.json",
+            "generated/text/keyboard-panel-en-us/runs.bin",
+            "generated/text/keyboard-panel-fr-fr/package.json",
+            "generated/text/keyboard-panel-fr-fr/runs.bin",
+            "generated/text/keyboard-panel-ru-ru/package.json",
+            "generated/text/keyboard-panel-ru-ru/runs.bin",
+            "generated/text/keyboard-panel-vi-vn/package.json",
+            "generated/text/keyboard-panel-vi-vn/runs.bin",
+            "recipes/scenario/keyboard-panel-locale/switch.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "keyboard-panel-typing",
           "kind": "scenario",
           "outputs": [
@@ -3260,6 +3352,36 @@
             "generated/text/gallery-vi-vn/package.json",
             "generated/text/gallery-vi-vn/runs.bin",
             "recipes/scenario/limit-panel-pointer/pointer.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "locale-panel-switch",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/locale-panel-switch.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/locale-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/locale-panel-en-us/package.json",
+            "generated/text/locale-panel-en-us/runs.bin",
+            "generated/text/locale-panel-fr-fr/package.json",
+            "generated/text/locale-panel-fr-fr/runs.bin",
+            "generated/text/locale-panel-ru-ru/package.json",
+            "generated/text/locale-panel-ru-ru/runs.bin",
+            "generated/text/locale-panel-vi-vn/package.json",
+            "generated/text/locale-panel-vi-vn/runs.bin",
+            "recipes/scenario/locale-panel-switch/switch.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -3472,6 +3594,36 @@
             "generated/text/schedule-panel-vi-vn/package.json",
             "generated/text/schedule-panel-vi-vn/runs.bin",
             "recipes/scenario/schedule-panel-entry/entry.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "schedule-panel-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/schedule-panel-locale.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/schedule-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/schedule-panel-en-us/package.json",
+            "generated/text/schedule-panel-en-us/runs.bin",
+            "generated/text/schedule-panel-fr-fr/package.json",
+            "generated/text/schedule-panel-fr-fr/runs.bin",
+            "generated/text/schedule-panel-ru-ru/package.json",
+            "generated/text/schedule-panel-ru-ru/runs.bin",
+            "generated/text/schedule-panel-vi-vn/package.json",
+            "generated/text/schedule-panel-vi-vn/runs.bin",
+            "recipes/scenario/schedule-panel-locale/switch.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -7718,6 +7870,38 @@
           ]
         },
         {
+          "id": "endoscope-monitor-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/endoscope-monitor-locale.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/image/brand-mark/package.json",
+            "generated/image/brand-mark/pixels.rgba",
+            "generated/screen/endoscope-monitor/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "recipes/scenario/endoscope-monitor-locale/switch.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "endoscope-monitor-states",
           "kind": "scenario",
           "outputs": [
@@ -7743,6 +7927,36 @@
             "generated/text/endoscope-monitor-vi-vn/package.json",
             "generated/text/endoscope-monitor-vi-vn/runs.bin",
             "recipes/scenario/endoscope-monitor-states/states.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "entry-panel-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/entry-panel-locale.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/entry-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/entry-panel-en-us/package.json",
+            "generated/text/entry-panel-en-us/runs.bin",
+            "generated/text/entry-panel-fr-fr/package.json",
+            "generated/text/entry-panel-fr-fr/runs.bin",
+            "generated/text/entry-panel-ru-ru/package.json",
+            "generated/text/entry-panel-ru-ru/runs.bin",
+            "generated/text/entry-panel-vi-vn/package.json",
+            "generated/text/entry-panel-vi-vn/runs.bin",
+            "recipes/scenario/entry-panel-locale/switch.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -7900,6 +8114,36 @@
           ]
         },
         {
+          "id": "keyboard-panel-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/keyboard-panel-locale.toml",
+          "sources": [
+            "generated/font/dejavu-entry/atlas.bin",
+            "generated/font/dejavu-entry/package.json",
+            "generated/screen/keyboard-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/keyboard-panel-en-us/package.json",
+            "generated/text/keyboard-panel-en-us/runs.bin",
+            "generated/text/keyboard-panel-fr-fr/package.json",
+            "generated/text/keyboard-panel-fr-fr/runs.bin",
+            "generated/text/keyboard-panel-ru-ru/package.json",
+            "generated/text/keyboard-panel-ru-ru/runs.bin",
+            "generated/text/keyboard-panel-vi-vn/package.json",
+            "generated/text/keyboard-panel-vi-vn/runs.bin",
+            "recipes/scenario/keyboard-panel-locale/switch.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "keyboard-panel-typing",
           "kind": "scenario",
           "outputs": [
@@ -7983,6 +8227,36 @@
             "generated/text/gallery-vi-vn/package.json",
             "generated/text/gallery-vi-vn/runs.bin",
             "recipes/scenario/limit-panel-pointer/pointer.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "locale-panel-switch",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/locale-panel-switch.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/locale-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/locale-panel-en-us/package.json",
+            "generated/text/locale-panel-en-us/runs.bin",
+            "generated/text/locale-panel-fr-fr/package.json",
+            "generated/text/locale-panel-fr-fr/runs.bin",
+            "generated/text/locale-panel-ru-ru/package.json",
+            "generated/text/locale-panel-ru-ru/runs.bin",
+            "generated/text/locale-panel-vi-vn/package.json",
+            "generated/text/locale-panel-vi-vn/runs.bin",
+            "recipes/scenario/locale-panel-switch/switch.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -8195,6 +8469,36 @@
             "generated/text/schedule-panel-vi-vn/package.json",
             "generated/text/schedule-panel-vi-vn/runs.bin",
             "recipes/scenario/schedule-panel-entry/entry.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "schedule-panel-locale",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/schedule-panel-locale.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/schedule-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/schedule-panel-en-us/package.json",
+            "generated/text/schedule-panel-en-us/runs.bin",
+            "generated/text/schedule-panel-fr-fr/package.json",
+            "generated/text/schedule-panel-fr-fr/runs.bin",
+            "generated/text/schedule-panel-ru-ru/package.json",
+            "generated/text/schedule-panel-ru-ru/runs.bin",
+            "generated/text/schedule-panel-vi-vn/package.json",
+            "generated/text/schedule-panel-vi-vn/runs.bin",
+            "recipes/scenario/schedule-panel-locale/switch.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

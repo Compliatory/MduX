@@ -1,0 +1,12 @@
+# A key or date part pressed in the batch that switches the locale (#557, ADR-091).
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/schedule-panel-locale/.
+
+[package]
+id     = "schedule-panel-locale"
+source = "recipes/scenario/schedule-panel-locale/switch.scenario"
+screen = "schedule-panel"

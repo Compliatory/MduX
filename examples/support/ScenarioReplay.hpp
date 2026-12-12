@@ -41,6 +41,8 @@ struct ScenarioCaptureContext {
     std::uint64_t       frameIndex;  ///< 1-based, the frame the marker fell on
     /// The states the scenario has set (#455), for `recordMonitorFrame()`.
     std::span<const mdux::medui::StateSlot> stateSlots{};
+    /// The locale selection in force at the marker (#557): what a locale step selected, else the one the replay began in.
+    const mdux::medui::LocaleBinding& locales;
 };
 
 using ScenarioCaptureFn = std::function<void(const ScenarioCaptureContext&)>;
@@ -49,7 +51,7 @@ using ScenarioCaptureFn = std::function<void(const ScenarioCaptureContext&)>;
 /// `expect frame <stat> <N>` step. The example wires `render()` into a `DrawList`; the GPU-free
 /// test passes an empty function and the counts stay zero.
 using ScenarioFrameObserver =
-    std::function<mdux::medui::FrameCounts(const DemoState&, const MonitorClock&, std::span<const mdux::medui::StateSlot>)>;
+    std::function<mdux::medui::FrameCounts(const DemoState&, const MonitorClock&, std::span<const mdux::medui::StateSlot>, const mdux::medui::LocaleBinding&)>;
 
 /**
  * @brief Replays `scenario` over `updateMonitor()`.
@@ -60,6 +62,9 @@ using ScenarioFrameObserver =
  * @param outcomeStorage caller-owned; the returned `ReplayReport::outcomes` is a view into this
  * @param captureFn      invoked once per `capture` marker as the replay reaches it
  * @param frameObserver  optional; see `ScenarioFrameObserver`
+ * @param locales        the screen's approved set, selected at the locale the run begins in (#557, ADR-091). A `locale`
+ *                       step selects another member; every gesture ends at the switch and the latch, the keyboard focus
+ *                       and the field's editing are left, the field's text kept. Unbound, a `locale` step is refused.
  *
  * The report's whole-run verdict (`report.passed()`) is `false` on a failed expectation, a batch
  * that overflowed the queue, or a declared capture the replay never reached.
@@ -70,7 +75,8 @@ using ScenarioFrameObserver =
     const mdux::font::FontPackage&          font,
     std::span<mdux::medui::StepOutcome>     outcomeStorage,
     const ScenarioCaptureFn&               captureFn,
-    const ScenarioFrameObserver&           frameObserver = {}) {
+    const ScenarioFrameObserver&           frameObserver = {},
+    const mdux::medui::LocaleBinding&      locales       = {}) {
     namespace ms = mdux::medui;
 
     DemoState state;
@@ -89,10 +95,25 @@ using ScenarioFrameObserver =
     std::uint64_t                                  frameIndex = 0;
 
     ms::ScenarioRunner runner{scenario, outcomeStorage};
+    ms::LocaleBinding  selected = locales.approvedBy(screen) ? locales : ms::LocaleBinding{};
 
     while (!runner.finished()) {
         const ms::ScenarioRunner::BatchLoad load   = runner.loadNextBatch(queue);
         const std::uint32_t                 frames = runner.framesThisAdvance();
+        // A `locale` step is the first of its batch: the switch is made, and every gesture ends, before any of its events.
+        if (const auto wanted = runner.localeIndex(); wanted.has_value()) {
+            const auto next = selected.select(screen, *wanted);
+            if (!next.has_value() || next->locale() != runner.localeTag()) {
+                runner.refuseLocale();
+            } else if (next->key() != selected.key()) {
+                selected = *next;
+                latch.cancel();
+                state.keyboard.blur();
+                if (state.field && state.field->caret().has_value()) {
+                    state.field->focus(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = kPatientNode});
+                }
+            }
+        }
 
         MonitorUpdateOutcome batchOutcome{};
         for (std::uint32_t f = 0; f < frames; ++f) {
@@ -112,7 +133,8 @@ using ScenarioFrameObserver =
         };
 
         ms::ScenarioObservation obs{};
-        obs.clock = clock.now;
+        obs.clock  = clock.now;
+        obs.locale = selected.locale();
         if (state.field) {
             obs.fieldValue = state.field->value();
             obs.caret      = state.field->caret();
@@ -123,7 +145,7 @@ using ScenarioFrameObserver =
         obs.buttonSource =
             batchOutcome.buttonSource.has_value() ? std::string_view{*batchOutcome.buttonSource} : std::string_view{};
         obs.latchArmed = latch.armedNode();
-        obs.frame      = frameObserver ? frameObserver(state, clock, runner.states()) : ms::FrameCounts{};
+        obs.frame      = frameObserver ? frameObserver(state, clock, runner.states(), selected) : ms::FrameCounts{};
         obs.overflowed = batchOutcome.droppedBatch;
         obs.readings   = readings;
         obs.states     = states;
@@ -134,7 +156,7 @@ using ScenarioFrameObserver =
                 continue;  // no callback to honour the marker with - leave it outstanding so
                            // runner.finish() fails the run with CaptureNotInvoked
             }
-            captureFn(ScenarioCaptureContext{.name = name, .state = state, .clock = clock, .frameIndex = frameIndex, .stateSlots = runner.states()});
+            captureFn(ScenarioCaptureContext{.name = name, .state = state, .clock = clock, .frameIndex = frameIndex, .stateSlots = runner.states(), .locales = selected});
             runner.markCaptured(name);
         }
     }

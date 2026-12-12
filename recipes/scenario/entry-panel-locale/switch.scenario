@@ -1,0 +1,44 @@
+# A field being edited when the locale is switched (#557, ADR-091). The edit ends and the keyboard focus is cleared: the
+# text typed so far is the host's value and is kept, and a key pressed afterwards reaches no field until focus is
+# given again. Nothing typed in one locale is reinterpreted in the next.
+
+scenario entry-panel-locale
+screen entry-panel
+version 1
+clock 2026-12-09 08:00:00
+requirement SRS-EN-ENTRY
+
+focus enter operator-name
+advance
+expect locale en-US
+expect field "" caret 0
+
+text "Ada"
+advance
+expect refused 0
+expect field "Ada" caret 3
+capture typing-en-US
+
+# The switch ends the edit: no field is being edited and nothing has the focus. The text typed so far is the host's value
+# and is kept, as the last frame below shows.
+locale fr-FR
+advance
+expect locale fr-FR
+expect focus -
+expect field ""
+capture switched-fr-FR
+
+# A key typed now reaches nothing: the field is not being edited.
+text "x"
+advance
+expect field ""
+
+# Focus is given again, in the new locale, and typing resumes.
+focus enter operator-name
+advance
+text "m"
+advance
+expect refused 0
+expect locale fr-FR
+expect field "Adam" caret 4
+capture typing-fr-FR

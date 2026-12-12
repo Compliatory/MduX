@@ -24,6 +24,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -171,7 +172,7 @@ struct Frame {
         throw std::runtime_error("the frame's bindings were refused");
     }
     const auto stats = ms::render(
-        fixture.screen, *list, fixture.binding(), {}, {}, {}, {}, {}, {}, {}, *states_, {}, {}, {}, {}, {}, *bound);
+        fixture.screen, *list, mdux::spec::localeOf(fixture.screen, fixture.binding()), {}, {}, {}, {}, {}, {}, {}, *states_, {}, {}, {}, {}, {}, *bound);
     if (!stats) {
         throw std::runtime_error(std::string{ms::describe(stats.error())});
     }

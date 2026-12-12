@@ -19,6 +19,7 @@ import mdux.medui.limits;
 import mdux.medui.lock;
 import mdux.medui.navigation;
 import mdux.medui.quantity;
+import mdux.evidence.digest;
 import mdux.medui.schema;
 import mdux.medui.screen;
 
@@ -843,7 +844,7 @@ const mdux::spec::Register lockSilence{
                       ms::PressAction repeating{.nodeId = "apply", .requirement = "SRS-B"};
                       repeating.repeat = {.delayMs = 500, .intervalMs = 100};
                       ms::HeldRepeat held;
-                      checks.expect(held.press(repeating, 0).has_value() && held.advance(500, ms::lockout(child, open)).has_value(), "it repeats while open");
+                      checks.expect(held.press(repeating, 0, ms::Lockout::NoLock).has_value() && held.advance(500, ms::lockout(child, open)).has_value(), "it repeats while open");
                       checks.expect(!held.advance(600, ms::lockout(child, unsaid)).has_value() && !held.holding(), "HeldRepeat::advance");
 
                       checks.expect(ms::lockout(child, unsaid) == ms::Lockout::Locked && ms::lockout(child, open) == ms::Lockout::NoLock,
@@ -883,6 +884,38 @@ const mdux::spec::Register lockProduct{
                       checks.expect(!resolves(ms::LockBinding::create(frame, {}).value()), "no slot");
                       checks.expect(!resolves({}), "a default binding");
                       checks.expect(!resolves(ms::LockBinding::unbound(child)), "the child's binding says nothing of the frame's lock");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// Two members of one locale set, as a host states them with every input call (#557, ADR-091).
+const ms::LocaleKey keyA{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 0};
+const ms::LocaleKey keyB{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 1};
+
+const mdux::spec::Register lockHoldEndsAtALocaleSwitch{
+    "A hold to unlock does not complete across a locale switch",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-lock-locale-switch")
+            .Given("a hold begun in the locale the host stated", [] {})
+            .When("the host states another member before it is released", [] {})
+            .Then("the release asks for no unlock",
+                  [] {
+                      mdux::spec::Checks checks;
+                      Host               host;
+                      const auto         under = [&](const ms::LocaleKey& key) { return host.binding().speaking(key); };
+                      const auto         at    = [&](ms::PointerKind kind) {
+                          return ms::PointerEvent{.kind = kind, .x = static_cast<mdux::core::Px>(onHandle.x), .y = static_cast<mdux::core::Px>(onHandle.y)};
+                      };
+                      static_cast<void>(host.gate.take(at(ms::PointerKind::Down), *host.screen, under(keyA), host.context, 0));
+                      host.gate.advance(*host.screen, under(keyB), host.context, 2000);
+                      checks.expect(!host.gate.take(at(ms::PointerKind::Up), *host.screen, under(keyB), host.context, 2000).unlock.has_value(),
+                                    "a full hold across the switch unlocks nothing");
+                      static_cast<void>(host.gate.take(at(ms::PointerKind::Down), *host.screen, under(keyA), host.context, 10000));
+                      host.gate.advance(*host.screen, under(keyA), host.context, 12000);
+                      checks.expect(host.gate.take(at(ms::PointerKind::Up), *host.screen, under(keyA), host.context, 12000).unlock.has_value(),
+                                    "the same hold in one locale does");
                       checks.raise();
                   })
             .Execute();

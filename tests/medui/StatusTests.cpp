@@ -42,6 +42,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -537,7 +538,7 @@ const mdux::spec::Register aBoundStateDrawsItsOwnWord{
                       };
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, bindText(screen), {}, {}, {}, bindStatus(screen, slots));
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, bindText(screen)), {}, {}, {}, bindStatus(screen, slots));
 
                       checks.expect(frame.has_value(), "the frame is recorded");
                       if (!frame.has_value()) {
@@ -591,7 +592,7 @@ const mdux::spec::Register aWordThatDoesNotFitRefusesTheFrame{
                       };
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, bindText(screen), {}, {}, {}, bindStatus(screen, slots));
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, bindText(screen)), {}, {}, {}, bindStatus(screen, slots));
 
                       checks.expect(!frame.has_value(), "the frame is refused");
                       if (!frame.has_value()) {
@@ -609,7 +610,7 @@ const mdux::spec::Register aWordThatDoesNotFitRefusesTheFrame{
                       };
                       Scratch    second;
                       auto       secondList = second.list();
-                      const auto fits       = ms::render(screen, secondList, bindText(screen), {}, {}, {}, bindStatus(screen, narrow));
+                      const auto fits       = ms::render(screen, secondList, mdux::spec::localeOf(screen, bindText(screen)), {}, {}, {}, bindStatus(screen, narrow));
                       checks.expect(fits.has_value(), "the state whose word fits still draws");
                       checks.raise();
                   })

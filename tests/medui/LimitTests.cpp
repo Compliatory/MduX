@@ -15,6 +15,7 @@ import mdux.core.units;
 import mdux.evidence.report;
 import mdux.medui.input;
 import mdux.medui.limits;
+import mdux.evidence.digest;
 import mdux.medui.schema;
 import mdux.medui.screen;
 
@@ -508,6 +509,43 @@ const mdux::spec::Register limitPresses{
                                             && (*press)->source.empty() && !(*press)->value && !(*press)->event,
                                         std::format("part {}", part));
                       }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// Two members of one locale set, as a host states them with every input call (#557, ADR-091).
+const ms::LocaleKey keyA{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 0};
+const ms::LocaleKey keyB{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 1};
+
+const mdux::spec::Register limitEndsAtALocaleSwitch{
+    "A limit edit begun in one locale commits nothing in another",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-limit-locale-switch")
+            .Given("a limit being edited in the locale the host stated", [] {})
+            .When("the host states another member of the set and confirms", [] {})
+            .Then("the edit is gone and nothing is committed",
+                  [] {
+                      mdux::spec::Checks checks;
+                      ms::LimitContext   first = at(1000);
+                      first.lockout            = ms::Lockout{ms::Lockout::NoLock, keyA};
+                      ms::LimitEntry entry;
+                      entry.keyDown(screen, "pressure", 0, first);
+                      static_cast<void>(entry.keyUp(screen, "pressure", 0, first));
+                      checks.expect(entry.view().editing, "an edit is open");
+                      ms::LimitContext second = at(1100);
+                      second.lockout          = ms::Lockout{ms::Lockout::NoLock, keyB};
+                      entry.pointerDown(screen, on(ms::LimitPart::Confirm), second);
+                      checks.expect(!entry.pointerUp(screen, on(ms::LimitPart::Confirm), second).has_value(), "the confirm commits nothing");
+                      checks.expect(!entry.view().editing, "and the edit has ended");
+                      ms::LimitEntry again;
+                      again.keyDown(screen, "pressure", 0, first);
+                      static_cast<void>(again.keyUp(screen, "pressure", 0, first));
+                      ms::LimitContext same = at(1100);
+                      same.lockout          = ms::Lockout{ms::Lockout::NoLock, keyA};
+                      again.pointerDown(screen, on(ms::LimitPart::Confirm), same);
+                      checks.expect(again.view().editing, "the same member is never refused for it");
                       checks.raise();
                   })
             .Execute();

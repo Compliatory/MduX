@@ -14,10 +14,12 @@ module mdux.tools.verify.artifacts;
 
 import std;
 import mdux.tools.input;
+import mdux.core.result;
 import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.schema;
+import mdux.medui.screen;
 import mdux.shader.schema;
 import mdux.text.schema;
 import mdux.tools.cli;
@@ -275,6 +277,40 @@ std::optional<LocaleAssets> loadLocale(const mdux::medui::TextPackageApproval& a
     }
     assets.atlasRows = sheet.pages() * sheet.pageHeight;
     return assets;
+}
+
+std::optional<std::vector<LocaleAssets>> loadLocales(const mdux::medui::ScreenPackage&          screen,
+                                                     const std::filesystem::path&               artifactRoot,
+                                                     std::vector<cli::Diagnostic>&              diagnostics,
+                                                     const mdux::tools::InputReader&            reader) {
+    std::vector<LocaleAssets> loaded;
+    loaded.reserve(screen.approvedTextPackages.size());
+    for (const mdux::medui::TextPackageApproval& approval : screen.approvedTextPackages) {
+        auto assets = loadLocale(approval, screen.fontSheet, artifactRoot, diagnostics, reader);
+        if (!assets.has_value()) {
+            return std::nullopt;
+        }
+        loaded.push_back(std::move(*assets));
+    }
+    return loaded;
+}
+
+mdux::core::Result<mdux::medui::LocaleBinding, mdux::medui::ScreenError> bindLocales(const mdux::medui::ScreenPackage& screen,
+                                                                                  std::span<const LocaleAssets>     locales,
+                                                                                  std::size_t                       selected) {
+    std::vector<std::vector<const mdux::font::FontPackage*>> roles;
+    std::vector<mdux::medui::LocalePackages>                 members;
+    roles.reserve(locales.size());
+    members.reserve(locales.size());
+    for (const LocaleAssets& assets : locales) {
+        roles.push_back(assets.rolePointers());
+        members.push_back({.font        = &assets.font,
+                           .text        = &assets.text,
+                           .packageJson = std::as_bytes(std::span{assets.textJson}),
+                           .runs        = assets.runs,
+                           .roleFonts   = roles.back()});
+    }
+    return mdux::medui::LocaleBinding::create(screen, members, static_cast<std::uint32_t>(selected));
 }
 
 }  // namespace mdux::tools::verify

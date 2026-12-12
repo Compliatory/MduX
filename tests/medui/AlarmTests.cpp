@@ -20,6 +20,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -90,7 +91,7 @@ struct Drawn {
     const auto bound = ms::TextBinding::create(held, words().font, words().text, std::as_bytes(std::span{words().canonical.data(), words().canonical.size()}),
                                                std::as_bytes(std::span{words().sidecar.data(), words().sidecar.size()}));
     speclab::core::Assertions::require(bound.has_value(), "the committed text binds");
-    const auto stats = ms::render(held, *list, unworded ? ms::TextBinding{} : *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, alarms);
+    const auto stats = ms::render(held, *list, mdux::spec::localeOf(held, unworded ? ms::TextBinding{} : *bound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, alarms);
     if (!stats.has_value()) {
         if (refusal != nullptr) {
             *refusal = stats.error();

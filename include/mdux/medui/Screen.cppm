@@ -575,6 +575,12 @@ enum class ScreenError : std::uint8_t {
     PatientValueTooLong,           ///< a name or identifier longer than its field's cells; never cut
     PatientValueRefused,           ///< a character outside the field's charset, or not in the one bound form (ADR-053)
     PatientDateInvalid,            ///< a date of birth that is no date of the calendar
+    UnknownLocale,                 ///< a selected locale index is not a member of the screen's closed set (#557, ADR-091)
+    LocaleSetMismatch,             ///< the packages offered are not the screen's approved locale set, in its order
+    LocalePackageMissing,          ///< a locale of the set was offered no font or text package
+    TooManyLocales,                ///< more locales than `maxApprovedLocales`
+    LocaleMismatch,                ///< the input state names another locale than the frame is drawn in
+    LocaleFontMismatch,            ///< the members of a locale set are drawn from different font atlases
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -749,6 +755,195 @@ private:
 // its way past the checks - and if a future edit makes the members public "for convenience", this
 // fails here rather than silently reopening the bypass.
 static_assert(!std::is_aggregate_v<TextBinding>, "a TextBinding must only be obtainable through create()");
+
+/// The most locales one screen may approve at run time (#557). A set larger than this is `TooManyLocales`.
+inline constexpr std::size_t maxApprovedLocales = 8;
+
+struct KeyboardView;
+
+/**
+ * @brief The packages of one approved locale, as `LocaleBinding::create()` is offered them (#557).
+ *
+ * Pointers rather than references so that a locale left out is a value that can be refused
+ * (`LocalePackageMissing`), not an object that cannot be written down. Nothing is owned: these are
+ * the arguments of `TextBinding::create()`, one locale's worth, and carry its lifetime rule.
+ */
+struct LocalePackages {
+    const mdux::font::FontPackage*                  font{nullptr};
+    const mdux::text::TextPackage*                  text{nullptr};
+    std::span<const std::byte>                      packageJson{};
+    std::span<const std::byte>                      runs{};
+    std::span<const mdux::font::FontPackage* const> roleFonts{};
+};
+
+/**
+ * @brief What a gesture was begun in: the screen's locale set and the member selected (#557, ADR-091).
+ *
+ * A value, taken from `LocaleBinding::key()` and compared whole. It holds the SHA-256 that `create()` computed
+ * over the screen id, the size of the set, every member's package digest in order and nothing else, plus the index
+ * selected, so two keys are equal exactly when they name the same set and the same member. A gesture that was
+ * begun under one key and is continued under another ends: a press, a hold, a typed quantity or a confirmation
+ * never completes in a language it was not begun in. `none()` is what a host that states no locale carries.
+ */
+class LocaleKey {
+public:
+    constexpr LocaleKey() noexcept = default;
+
+    [[nodiscard]] static constexpr LocaleKey none() noexcept {
+        return {};
+    }
+    [[nodiscard]] constexpr bool stated() const noexcept {
+        return stated_;
+    }
+    [[nodiscard]] constexpr bool operator==(const LocaleKey&) const noexcept = default;
+    /// What a gate folds into the identity of a gesture: the set's digest (as four words) and the member selected.
+    [[nodiscard]] constexpr std::uint64_t setWord(std::size_t index) const noexcept {
+        return index == 0 ? w0_ : index == 1 ? w1_ : index == 2 ? w2_ : index == 3 ? w3_ : 0;
+    }
+    [[nodiscard]] constexpr std::uint32_t selected() const noexcept {
+        return selected_;
+    }
+
+    /// Taken from `LocaleBinding::key()`. Public because a friend declaration of the binding makes GCC load that class
+    /// (and its arrays) while importers are still reading the gesture contexts that hold a key by value.
+    constexpr LocaleKey(const mdux::evidence::Digest& set, std::uint32_t selected) noexcept
+        : w0_{word(set, 0)}, w1_{word(set, 1)}, w2_{word(set, 2)}, w3_{word(set, 3)}, selected_{selected}, stated_{true} {}
+
+private:
+    // Four words rather than an array: the digest is the set's identity and is compared whole, and a class that is
+    // held by value in every gesture's context stays free of a template its importers would have to load lazily.
+    [[nodiscard]] static constexpr std::uint64_t word(const mdux::evidence::Digest& set, std::size_t index) noexcept {
+        std::uint64_t value = 0;
+        for (std::size_t byte = 0; byte < 8; ++byte) {
+            value = (value << 8U) | set[index * 8 + byte];
+        }
+        return value;
+    }
+
+    std::uint64_t w0_{0};
+    std::uint64_t w1_{0};
+    std::uint64_t w2_{0};
+    std::uint64_t w3_{0};
+    std::uint32_t selected_{0};
+    bool          stated_{false};
+};
+
+/**
+ * @brief The locale a frame is drawn and operated in: one member of the screen's closed set, selected by index.
+ *
+ * `ThemeBinding`'s counterpart for language (ADR-030, ADR-091). `create()` is handed *every* locale the screen
+ * approved - font, text package, canonical bytes and sidecar - in the order the screen lists them, proves each
+ * through `TextBinding::create()` against the screen's own approval once, off the frame path, and selects one by
+ * position. An index past the set is `UnknownLocale`, never the first locale; a package that is not the approved
+ * one is `PackageNotApproved`; a missing, extra, reordered or partial set is `LocaleSetMismatch` or
+ * `LocalePackageMissing`. Nothing falls back from one locale to another.
+ *
+ * Everything that depends on the locale follows this one selection: the text package, the number format and the
+ * clock, message and date wording the baker put in it (ADR-051), the keyboard layout (`keyboards()`, ADR-054), the
+ * date-field order (`DateTimeBinding::create()` takes this binding, ADR-055) and the arrangement (`direction()`,
+ * ADR-056). A host cannot select them separately because `render()` takes no other way to name a locale.
+ *
+ * `select()` switches between frames. It allocates nothing and hashes nothing: every member's `TextBinding` was
+ * proved at `create()` and a switch copies the value and moves an index. Nothing is owned either; as for
+ * `TextBinding` the packages outlive the binding, which is why they are named here rather than copied.
+ *
+ * A default-constructed binding is *unbound* and means "this caller has no text": every text node is deferred.
+ */
+class LocaleBinding {
+public:
+    constexpr LocaleBinding() noexcept = default;
+
+    /// Proves the packages are exactly the screen's approved set, in its order, and selects member `selected`.
+    [[nodiscard]] static mdux::core::Result<LocaleBinding, ScreenError>
+    create(const ScreenPackage& screen, std::span<const LocalePackages> packages, std::uint32_t selected) noexcept;
+
+    /// Joins `TextBinding`s that `TextBinding::create()` has already proved, one per approved locale in order.
+    /// What `create()` does after proving them; offered for a host that holds bindings already.
+    [[nodiscard]] static mdux::core::Result<LocaleBinding, ScreenError>
+    from(const ScreenPackage& screen, std::span<const TextBinding> members, std::uint32_t selected) noexcept;
+
+    /// This set with member `index` selected, for the arrangement `screen` is drawn in. Allocates and hashes nothing.
+    /// `UnknownLocale` past the set; `LayoutDirectionMismatch` for a right-to-left member on a left-to-right
+    /// arrangement; `PackageNotApproved` when `screen` is not the one this set was proved for. Unbound: refused.
+    [[nodiscard]] mdux::core::Result<LocaleBinding, ScreenError> select(const ScreenPackage& screen, std::uint32_t index) const noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return count_ != 0;
+    }
+    /// How many locales the set holds; 0 when unbound.
+    [[nodiscard]] constexpr std::size_t count() const noexcept {
+        return count_;
+    }
+    /// The selected member's position in the screen's approved list; 0 when unbound.
+    [[nodiscard]] constexpr std::uint32_t selected() const noexcept {
+        return selected_;
+    }
+    /// The selected member's text binding; an unbound one when this is unbound.
+    [[nodiscard]] constexpr const TextBinding& text() const noexcept {
+        return members_[selected_];
+    }
+    /// Member `index`'s text binding, or null past the set.
+    [[nodiscard]] constexpr const TextBinding* member(std::size_t index) const noexcept {
+        return index < count_ ? &members_[index] : nullptr;
+    }
+    /// The selected locale's tag; empty when unbound.
+    [[nodiscard]] constexpr std::string_view locale() const noexcept {
+        return text().locale();
+    }
+    /// Whether the selected locale is written right to left.
+    [[nodiscard]] constexpr bool rightToLeft() const noexcept {
+        return bound() && text().text() != nullptr && text().text()->direction == "rtl";
+    }
+    /// The arrangement the selected locale needs at least: right to left for a right-to-left locale, else left to right.
+    [[nodiscard]] constexpr LayoutDirection direction() const noexcept {
+        return rightToLeft() ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight;
+    }
+    /// Whether this selection may be drawn on `arrangement`. ADR-056 decision 4: a right-to-left locale only on the
+    /// right-to-left arrangement; the converse is admitted, to prove a layout.
+    [[nodiscard]] constexpr bool admits(LayoutDirection arrangement) const noexcept {
+        return !rightToLeft() || arrangement == LayoutDirection::RightToLeft;
+    }
+    /// What a gesture begun now is compared with later.
+    [[nodiscard]] constexpr LocaleKey key() const noexcept {
+        return bound() ? LocaleKey{set_, selected_} : LocaleKey::none();
+    }
+    /// The keyboard view of the selected locale, `shifted` naming the keyboard showing its shifted keys (#488).
+    /// Empty when unbound: no keyboard can be pressed.
+    [[nodiscard]] KeyboardView keyboards(std::string_view shifted = {}) const noexcept;
+
+    /// Whether `screen` approved exactly the set this binding proved, in order, with the fonts it was proved with.
+    [[nodiscard]] bool approvedBy(const ScreenPackage& screen) const noexcept {
+        if (!bound()) {
+            return true;
+        }
+        // The screen's identity, copied at create(): two screens may approve the same packages over the same font sheet,
+        // and a set proved for one is no proof for the other. The set's digest (and so a gesture's key) names it too.
+        if (screen.id.size() != screenIdLength_ || !std::ranges::equal(screen.id, std::span{screenId_}.first(screenIdLength_))) {
+            return false;
+        }
+        if (screen.approvedTextPackages.size() != count_) {
+            return false;
+        }
+        for (std::size_t index = 0; index < count_; ++index) {
+            const TextPackageApproval& approval = screen.approvedTextPackages[index];
+            if (!members_[index].approvedBy(screen) || approval.locale != members_[index].locale() || approval.packageSha256 != approved_[index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+private:
+    std::size_t                                                 count_{0};
+    std::uint32_t                                               selected_{0};
+    std::array<char, 64>                                        screenId_{};
+    std::uint8_t                                                screenIdLength_{0};
+    mdux::evidence::Digest                                      set_{};
+    std::array<mdux::evidence::Digest, maxApprovedLocales>      approved_{};
+    std::array<TextBinding, maxApprovedLocales>                 members_{};
+};
+
+static_assert(!std::is_aggregate_v<LocaleBinding>, "a LocaleBinding must only be obtainable through create() or from()");
 
 /**
  * @brief One authenticated baked image joined to a compiled screen.
@@ -2395,9 +2590,18 @@ class DateTimeBinding {
 public:
     constexpr DateTimeBinding() noexcept = default;
 
-    /// `locale` is that of the bound text package; every slot is checked against its node.
+    /// `locale` is the one selection of the frame (#557): the field order and first weekday of its member are the ones
+    /// drawn and pressed, and a control with no entry for it is `DateLocaleMismatch`. An unbound `locale` states none.
+    [[nodiscard]] static mdux::core::Result<DateTimeBinding, ScreenError>
+    create(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, const LocaleBinding& locale) noexcept;
+
+    /// As above, for a locale named by its tag: a fixture with no text package to select from. `render()` refuses the
+    /// frame (`DateLocaleMismatch`) unless the tag is the selection's, so a host that names it separately is told at once.
     [[nodiscard]] static mdux::core::Result<DateTimeBinding, ScreenError>
     create(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, std::string_view locale) noexcept;
+
+    /// This binding proved again over the caller's slots, which may have changed since: what `render()` runs per frame.
+    [[nodiscard]] mdux::core::Result<DateTimeBinding, ScreenError> revalidated(const ScreenPackage& screen) const noexcept;
 
     [[nodiscard]] const DateTimeSlot* find(std::string_view nodeId) const noexcept {
         for (const DateTimeSlot& slot : slots_) {
@@ -3079,6 +3283,17 @@ public:
     [[nodiscard]] constexpr std::string_view role() const noexcept {
         return role_;
     }
+    /// This binding with the locale the host operates in (#557, ADR-091): `LocaleBinding::key()`. Like the role it is the
+    /// host's own state, passed on every call; a gesture begun under one key and continued under another ends. A binding
+    /// states no locale until this is called, which is `LocaleKey::none()` and never equal to a stated one.
+    [[nodiscard]] constexpr LockBinding speaking(const LocaleKey& locale) const noexcept {
+        LockBinding copy = *this;
+        copy.locale_     = locale;
+        return copy;
+    }
+    [[nodiscard]] constexpr const LocaleKey& localeKey() const noexcept {
+        return locale_;
+    }
     /// Whether this binding was built for `screen` and says its lock `nodeId` is open.
     [[nodiscard]] constexpr bool opens(const ScreenPackage& screen, std::string_view nodeId) const noexcept {
         if (screen.id != screenId_) {
@@ -3099,6 +3314,7 @@ private:
     std::span<const LockSlot> slots_{};
     std::string_view          screenId_{};
     std::string_view          role_{};          ///< the role the host operates as; empty states none
+    LocaleKey                 locale_{};        ///< the locale the host operates in; none states none (#557)
     bool                      required_{true};  ///< a slot must say open
 };
 
@@ -3126,10 +3342,23 @@ public:
     enum Value : std::uint8_t { NoLock, Open, Locked };
 
     constexpr Lockout(Value value) noexcept : value_{value} {}
-    [[nodiscard]] constexpr bool operator==(const Lockout&) const noexcept = default;
+    constexpr Lockout(Value value, const LocaleKey& locale) noexcept : value_{value}, locale_{locale} {}
+    /// Equal when the lock stands the same. The locale a gesture was begun in is `sameLocaleAs()`'s, kept apart so that
+    /// `lockout == Lockout::Locked` still asks only about the lock.
+    [[nodiscard]] constexpr bool operator==(const Lockout& other) const noexcept {
+        return value_ == other.value_;
+    }
+    /// The locale the host stated with this lock (#557, ADR-091). A gate compares it with what it remembered.
+    [[nodiscard]] constexpr const LocaleKey& locale() const noexcept {
+        return locale_;
+    }
+    [[nodiscard]] constexpr bool sameLocaleAs(const Lockout& other) const noexcept {
+        return locale_ == other.locale_;
+    }
 
 private:
-    Value value_;
+    Value     value_;
+    LocaleKey locale_{};
 };
 
 [[nodiscard]] Lockout lockout(const ScreenPackage& owner, const LockBinding& locks) noexcept;
@@ -3194,7 +3423,7 @@ struct MotionView {
 
 [[nodiscard]] mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                                  mdux::draw::DrawList&   list,
-                                                                 const TextBinding&      text       = {},
+                                                                 const LocaleBinding&    languages  = {},
                                                                  const ImageBinding&     image      = {},
                                                                  const SignalBinding&    signals    = {},
                                                                  const ReadingBinding&   readings   = {},
@@ -3396,12 +3625,14 @@ public:
     using Ineligible = std::span<const std::string_view>;
 
     /// A primary pointer press that resolved to `pressed` at `nowMs`. Returns the activation to perform
-    /// now for a repeating control; nothing for any other, which this object then does not hold.
-    [[nodiscard]] std::optional<PressAction> press(const std::optional<PressAction>& pressed, std::uint64_t nowMs) noexcept {
+    /// now for a repeating control; nothing for any other, which this object then does not hold. `lock` is
+    /// `lockout(owner, locks)`: the locale the hold began in is part of it (#557), and a hold goes on in no other.
+    [[nodiscard]] std::optional<PressAction> press(const std::optional<PressAction>& pressed, std::uint64_t nowMs, Lockout lock) noexcept {
         cancel();
         if (!pressed.has_value() || !pressed->repeat.active()) {
             return std::nullopt;
         }
+        locale_ = lock.locale();
         held_  = pressed;
         last_  = nowMs;
         since_ = nowMs;
@@ -3415,7 +3646,7 @@ public:
         if (!held_.has_value()) {
             return std::nullopt;
         }
-        if (nowMs < last_ || lock == Lockout::Locked || std::ranges::contains(ineligible, held_->nodeId)) {
+        if (nowMs < last_ || lock == Lockout::Locked || lock.locale() != locale_ || std::ranges::contains(ineligible, held_->nodeId)) {
             cancel();
             return std::nullopt;
         }
@@ -3443,9 +3674,10 @@ public:
     }
     void cancel() noexcept {
         held_.reset();
-        last_  = 0;
-        since_ = 0;
-        wait_  = 0;
+        last_   = 0;
+        since_  = 0;
+        wait_   = 0;
+        locale_ = LocaleKey::none();
     }
 
     [[nodiscard]] bool holding() const noexcept {
@@ -3457,6 +3689,7 @@ private:
     std::uint64_t              last_{0};
     std::uint64_t              since_{0};  ///< the activation the current wait is measured from
     std::uint32_t              wait_{0};
+    LocaleKey                  locale_{};  ///< the selection the hold began in (#557)
 };
 
 /// How many focus stops a node has: one per separately operated part, and none for a node the keyboard
@@ -3738,6 +3971,13 @@ private:
     [[nodiscard]] bool locked(const ScreenPackage& screen, const LockBinding& locks) noexcept {
         // The role the host operates as is part of what a focus, an arm or a staged value was begun under (#550, ADR-085):
         // when it differs from the one the last call stated, everything held ends. Copied, never viewed, and compared whole.
+        // The locale the host operates in is part of it too (#557, ADR-091): a focus, an arm or a staged value begun in
+        // one language is not carried into another.
+        if (locks.localeKey() != locale_) {
+            blur();
+            marked_ = {};
+            locale_ = locks.localeKey();
+        }
         const std::string_view stated = locks.role();
         if (stated != std::string_view{role_.data(), roleLength_}) {
             blur();
@@ -3782,6 +4022,7 @@ private:
     ImageBinding image_{};  ///< what `showImage()` was last given (#549)
     std::array<char, maxRoleNameLength> role_{};  ///< the role the last call stated, copied (#550)
     std::uint8_t                        roleLength_{0};
+    LocaleKey                           locale_{};  ///< the locale the last call stated (#557)
 };
 
 }  // namespace mdux::medui

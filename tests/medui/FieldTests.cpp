@@ -46,6 +46,7 @@ import mdux.text.schema;
 import mdux.theme.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -497,7 +498,7 @@ const mdux::spec::Register aNegativeBearingStaysInsideTheNode{
 
                       Scratch    frameScratch;
                       auto       frameList = frameScratch.list();
-                      const auto frame     = ms::render(screen, frameList, textOnlyBinding(screen), {}, {}, {}, {}, *binding);
+                      const auto frame     = ms::render(screen, frameList, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *binding);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           checks.expect(frame->fields == 1, std::format("the field was drawn, got {}", frame->fields));
@@ -548,7 +549,7 @@ const mdux::spec::Register anInputInTheFieldColourIsStillSeen{
                       }
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *binding);
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *binding);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value() && list.vertices().size() > 8) {
                           // Written out rather than resolved, as above: Neutral and Title of the default palette.
@@ -612,7 +613,7 @@ const mdux::spec::Register aThemeWithNoDistinctFieldRefusesTheFrame{
 
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed);
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *inputs, {}, *themed);
                       checks.expect(!frame.has_value() && frame.error() == ms::ScreenError::FieldNotLegible,
                                     "no field can be told from the ink, so the frame is refused rather than drawn invisible");
                       checks.expect(list.vertices().empty(), "and leaves nothing recorded");
@@ -675,7 +676,7 @@ const mdux::spec::Register aStateMarkOnANeutralInkInputIsJudgedAgainstItsDrawnFi
 
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed, *states);
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *inputs, {}, *themed, *states);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           const auto has = [&list](std::uint8_t level) {
@@ -740,7 +741,7 @@ const mdux::spec::Register aDeferredInputsMarkIsJudgedAgainstWhatLiesUnderIt{
 
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed, *states);
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *inputs, {}, *themed, *states);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           checks.expect(frame->deferred == 1, "the input is deferred");
@@ -795,7 +796,7 @@ const mdux::spec::Register aDeferredInputsMarkOnTheClearGroundStandsClearOfIt{
 
                       Scratch    scratch;
                       auto       list  = scratch.list();
-                      const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed, *states);
+                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *inputs, {}, *themed, *states);
                       checks.expect(frame.has_value(), std::format("the frame is recorded, got '{}'", frame.has_value() ? "" : ms::describe(frame.error())));
                       if (frame.has_value()) {
                           const std::uint32_t lost = mdux::draw::packColor(mdux::core::ColorRgba8{.r = 20, .g = 20, .b = 20, .a = 255});
@@ -994,7 +995,7 @@ const mdux::spec::Register aFieldTheInkAlmostMatchesFallsBack{
                           Assertions::require(themed.has_value(), "the theme binds");
                           Scratch    scratch;
                           auto       list  = scratch.list();
-                          const auto frame = ms::render(screen, list, textOnlyBinding(screen), {}, {}, {}, {}, *inputs, {}, *themed);
+                          const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, textOnlyBinding(screen)), {}, {}, {}, {}, *inputs, {}, *themed);
                           if (!frame.has_value()) {
                               *refused = frame.error();
                           } else if (list.vertices().size() > 8) {

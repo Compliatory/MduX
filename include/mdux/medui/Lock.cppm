@@ -178,12 +178,18 @@ private:
         mdux::evidence::Sha256 hash_{};
     };
 
-    [[nodiscard]] static mdux::evidence::Digest conditionsOf(const LockContext& context) noexcept {
+    [[nodiscard]] static mdux::evidence::Digest conditionsOf(const LockContext& context, const LocaleKey& key) noexcept {
         Identity identity;
         identity.add(context.screen);
         identity.add(context.layer);
         identity.add(context.frame);
         identity.add(context.locale);
+        // The selection the host states (#557, ADR-091): an attempt begun in one locale is not completed in another.
+        identity.add(std::uint64_t{key.stated()});
+        identity.add(std::uint64_t{key.selected()});
+        for (std::size_t word = 0; word < 4; ++word) {
+            identity.add(key.setWord(word));
+        }
         return identity.digest();
     }
 
@@ -231,6 +237,7 @@ private:
         // an engaged lock: it takes every event, as a lock does, but no gesture may begin or go on under it, so it can
         // never yield an unlock request, whatever the lock's own slot says.
         refused_          = roleRefused(owner, locks);
+        key_              = locks.localeKey();
         const bool locked = suppressedByLock(owner, locks);
         if (locked) {
             // What is down under the lock, pressed before it engaged or not, stays the lock's until it is released.
@@ -245,7 +252,7 @@ private:
         if (phase_ != LockPhase::Idle) {
             const CompiledNode* const   node = lockNode(owner);
             const ScreenLockSpec* const spec = specOf(node);
-            if (!locked || refused_ || context.moving || nowMs < lastMs_ || conditionsOf(context) != conditions_ || spec == nullptr
+            if (!locked || refused_ || context.moving || nowMs < lastMs_ || conditionsOf(context, key_) != conditions_ || spec == nullptr
                 || lockOf(owner, *node, *spec) != lock_) {
                 abandon(nowMs);
             }
@@ -295,7 +302,7 @@ private:
         bounds_     = node->bounds;
         mirrored_   = node->mirrored;
         screen_     = lockScreenKey(owner.id);
-        conditions_ = conditionsOf(context);
+        conditions_ = conditionsOf(context, key_);
         source_     = source;
         sinceMs_    = nowMs;
         progress_   = 0;
@@ -500,6 +507,7 @@ private:
     std::uint32_t holdMs_{0};
     mdux::evidence::Digest lock_{};
     mdux::evidence::Digest conditions_{};
+    LocaleKey              key_{};  ///< the locale the last call stated (#557)
     NodeRect      bounds_{};
     std::size_t   screen_{0};
     std::int32_t  grabX_{0};

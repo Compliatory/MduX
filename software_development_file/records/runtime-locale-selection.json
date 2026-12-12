@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "pattern": "runtime-locale-selection",
+  "title": "The locale in force is one selection over the screen's approved set, with no fallback",
+  "registration": "prospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-091-runtime-locale-selection-over-the-approved-set.md"
+  ],
+  "components": [],
+  "issues": [
+    "#557"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-LOC-01",
+      "title": "A locale shall be selected only from the screen's approved set, by an index; an index outside it, or a set that is not the whole approved set in order over one font, shall be refused, and no other locale shall be shown in its place.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Selection and set refusal cases."
+    },
+    {
+      "id": "REQ-IP-LOC-02",
+      "title": "Words, number format, date order and keyboard layout shall follow the one selection, and a right-to-left locale shall not be drawn on the left-to-right arrangement.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Frame and arrangement cases; verifier renders of every approved locale."
+    },
+    {
+      "id": "REQ-IP-LOC-03",
+      "title": "A gesture, an entry in progress and an open list begun in one locale shall end when another is selected, and a frame drawn for a locale other than the one the host states shall be refused.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "Gate cases beside each gate; the committed switching scenarios."
+    },
+    {
+      "id": "REQ-IP-LOC-04",
+      "title": "Selecting a locale and drawing in it shall allocate nothing.",
+      "source_clause": "IEC 62304:2006 \u00a75.2 Software requirements analysis",
+      "verification_intent": "No-allocation case."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-LOC-01",
+      "description": "The operator reads a screen in a language other than the one selected, or one locale's words are shown with another's number format.",
+      "controlled_by": [
+        "REQ-IP-LOC-01",
+        "REQ-IP-LOC-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-LOC-02",
+      "description": "A gesture begun in one language completes in another, so that an action is confirmed against words the operator did not read.",
+      "controlled_by": [
+        "REQ-IP-LOC-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-LOC-03",
+      "description": "A frame path that allocates fails when memory is short at the moment the language is changed.",
+      "controlled_by": [
+        "REQ-IP-LOC-04"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-LOC-04",
+      "description": "The host's statement of the locale, and of the key its gates compare, is not authenticated by this library; a host that states none is not refused."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-LOC-01",
+      "requirement_id": "REQ-IP-LOC-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LocaleSelectionTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOC-02",
+      "requirement_id": "REQ-IP-LOC-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LocaleSelectionTests.cpp",
+        "generated/scenario/locale-panel-switch/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOC-03",
+      "requirement_id": "REQ-IP-LOC-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ConfirmTests.cpp",
+        "tests/medui/QuantityTests.cpp",
+        "tests/medui/LimitTests.cpp",
+        "tests/medui/LockTests.cpp",
+        "tests/medui/ButtonFamilyTests.cpp",
+        "generated/scenario/entry-panel-locale/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LOC-04",
+      "requirement_id": "REQ-IP-LOC-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/ScreenNoHeapTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

@@ -23,6 +23,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -413,7 +414,7 @@ struct Bound {
         if (!list || !binding || !words) {
             throw std::runtime_error("the fixture frame cannot be set up");
         }
-        const auto frame = ms::render(package, *list, withText ? *words : ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding);
+        const auto frame = ms::render(package, *list, mdux::spec::localeOf(package, withText ? *words : ms::TextBinding{}), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding);
         if (!frame) {
             throw std::runtime_error(std::string{ms::describe(frame.error())});
         }

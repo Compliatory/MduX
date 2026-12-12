@@ -214,6 +214,19 @@ mdux_embed_blob(MedicalScreenMonitorExample
 mdux_embed_blob(MedicalScreenMonitorExample
     FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-fr-fr/runs.bin
     SYMBOL endoscopeTextFrFrRuns)
+# The screen approves four locales and a binding proves the whole set (#557, ADR-091), so all four are embedded.
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-ru-ru/package.json
+    SYMBOL endoscopeTextRuRuPackageJson)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-ru-ru/runs.bin
+    SYMBOL endoscopeTextRuRuRuns)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-vi-vn/package.json
+    SYMBOL endoscopeTextViVnPackageJson)
+mdux_embed_blob(MedicalScreenMonitorExample
+    FILE ${CMAKE_SOURCE_DIR}/generated/text/endoscope-monitor-vi-vn/runs.bin
+    SYMBOL endoscopeTextViVnRuns)
 mdux_embed_blob(MedicalScreenMonitorExample
     FILE ${CMAKE_SOURCE_DIR}/generated/image/brand-mark/package.json
     SYMBOL brandMarkPackageJson)

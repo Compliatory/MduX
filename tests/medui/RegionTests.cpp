@@ -24,6 +24,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -438,7 +439,7 @@ const mdux::spec::Register regionSelection{
                           Assertions::require(choice.has_value(), "a region of the list did not bind");
                           Recorded   own;
                           auto       list  = own.list();
-                          const auto frame = ms::render(fixture.screen, list, fixture.text, fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice);
+                          const auto frame = ms::render(fixture.screen, list, mdux::spec::localeOf(fixture.screen, fixture.text), fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice);
                           Assertions::require(frame.has_value(), "the selected frame was refused: {}", frame.has_value() ? "" : ms::describe(frame.error()));
                           const ms::NodeRect area = ms::regionArea(selector, nodeArea, index);
                           checks.expect(list.vertices().size() > resting, "a selection draws more than none");
@@ -536,11 +537,11 @@ const mdux::spec::Register regionUnseenMarks{
                                         "no picture: deferred, undecorated and empty");
                           Recorded   shown;
                           auto       drawn  = shown.list();
-                          const auto seen   = ms::render(fixture.screen, drawn, fixture.text, fixture.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          const auto seen   = ms::render(fixture.screen, drawn, mdux::spec::localeOf(fixture.screen, fixture.text), fixture.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
                           checks.expect(seen.has_value() && seen->decorated == 1 && !drawn.vertices().empty(), "with the picture the mark is drawn");
                           Recorded   wrong;
                           auto       refused = wrong.list();
-                          const auto other_  = ms::render(fixture.screen, refused, fixture.text, other.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
+                          const auto other_  = ms::render(fixture.screen, refused, mdux::spec::localeOf(fixture.screen, fixture.text), other.binding, {}, {}, {}, {}, {}, {}, *marks, *choice);
                           checks.expect(!other_.has_value() && other_.error() == ms::ScreenError::ImageNotApproved, "another picture refuses the frame");
                       }
                       checks.raise();
@@ -569,8 +570,19 @@ struct Drawn {
         {{.nodeId = "site", .interaction = static_cast<std::uint8_t>(state.has_value() ? state->first : ms::InteractionState::Enabled), .option = state.has_value() ? state->second : std::uint8_t{0}}}};
     const auto marks = ms::StateBinding::create(fixture.screen, std::span{marked}.first(state.has_value() ? 1U : 0U));
     Assertions::require(marks.has_value(), "the state did not bind");
-    Drawn      result;
-    const auto frame = ms::render(fixture.screen, list, text, image, {}, {}, {}, {}, {}, {}, *marks, *choice);
+    Drawn result;
+    // The words are joined without a throw: a package this screen did not approve is the refusal this helper reports.
+    ms::LocaleBinding languages;
+    if (text.bound()) {
+        const std::array<ms::TextBinding, 1> members{text};
+        const auto                           joined = ms::LocaleBinding::from(fixture.screen, members, 0);
+        if (!joined.has_value()) {
+            result.error = joined.error();
+            return result;
+        }
+        languages = *joined;
+    }
+    const auto frame = ms::render(fixture.screen, list, languages, image, {}, {}, {}, {}, {}, {}, *marks, *choice);
     result.ok        = frame.has_value();
     if (frame.has_value()) {
         result.stats = *frame;
@@ -595,7 +607,7 @@ struct Drawn {
     Assertions::require(choice.has_value(), "the selection did not bind");
     const ms::LockBinding locks = stated.empty() ? ms::LockBinding::unbound(fixture.screen) : ms::LockBinding::unbound(fixture.screen).operatingAs(stated);
     Drawn                 result;
-    const auto            frame = ms::render(fixture.screen, list, text, fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    const auto            frame = ms::render(fixture.screen, list, mdux::spec::localeOf(fixture.screen, text), fixture.binding, {}, {}, {}, {}, {}, {}, {}, *choice, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks);
     result.ok = frame.has_value();
     if (frame.has_value()) {

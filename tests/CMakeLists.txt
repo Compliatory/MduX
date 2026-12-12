@@ -959,6 +959,7 @@ add_executable(medui_spec
     medui/LockTests.cpp
     medui/RegionTests.cpp
     medui/RoleTests.cpp
+    medui/LocaleSelectionTests.cpp
     medui/SweepTests.cpp
     medui/TrendTests.cpp
     medui/DurationTests.cpp

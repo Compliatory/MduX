@@ -1,0 +1,137 @@
+{
+  "captureNames": [
+    "en-US",
+    "fr-FR",
+    "vi-VN",
+    "ru-RU"
+  ],
+  "id": "endoscope-monitor-locale",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "REQ-EM-002"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "endoscope-monitor",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "en-US"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "latch",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "en-US"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 542,
+        "y": 36
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "latch",
+        "node": "freeze"
+      },
+      "kind": "expect"
+    },
+    {
+      "index": 1,
+      "kind": "locale",
+      "locale": "fr-FR"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "fr-FR"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "latch",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "fr-FR"
+    },
+    {
+      "index": 3,
+      "kind": "locale",
+      "locale": "vi-VN"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "vi-VN"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "vi-VN"
+    },
+    {
+      "index": 2,
+      "kind": "locale",
+      "locale": "ru-RU"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "ru-RU"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "ru-RU"
+    }
+  ]
+}

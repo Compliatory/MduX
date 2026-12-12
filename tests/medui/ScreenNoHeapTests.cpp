@@ -46,6 +46,7 @@ import mdux.theme.schema;
 
 // The interposition itself. Included by exactly one translation unit in this binary.
 #include "../framework/CountingAllocations.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -266,6 +267,8 @@ const mdux::spec::Register patientBannerAllocatesNothing{
 
                 std::size_t       drawn  = 0;
                 std::size_t       turned = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto locales = mdux::spec::localeOf(panel, *bound);
                 const std::size_t before = allocations();
                 for (std::uint32_t round = 0; round < 3; ++round) {
                     slots[0].confirmed  = round == 0;
@@ -275,7 +278,7 @@ const mdux::spec::Register patientBannerAllocatesNothing{
                     turned += !rejected.has_value() && rejected.error() == ms::ScreenError::PatientValueBlank ? 1 : 0;
                     list.reset();
                     if (patients.has_value() && marked.has_value()) {
-                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, *marked, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                        const auto frame = ms::render(panel, list, locales, {}, {}, {}, {}, {}, {}, {}, *marked, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                       {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *patients);
                         drawn += frame.has_value() ? 1 : 0;
                     }
@@ -286,6 +289,116 @@ const mdux::spec::Register patientBannerAllocatesNothing{
                 checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
                 checks.raise();
             })
+            .Execute();
+    }};
+
+
+const mdux::spec::Register switchingLocalesAllocatesNothing{
+    "Selecting a locale, drawing in it and refusing a selection past the set allocates nothing (#557)", "noheap", [] {
+        return speclab::Test("screen-locale-switch-no-allocation")
+            .Given("a screen approving three locales, proved once", [] {})
+            .When("each is selected and drawn, a stale key is refused and an index past the set is offered", [] {})
+            .Then("frames are drawn and the allocation counter does not move",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static const mdux::font::FontPackage font = [] {
+                          mdux::font::FontPackage built;
+                          built.id                     = "noheap-ui";
+                          built.unitsPerEm             = 1000;
+                          built.pixelSize              = 10;
+                          built.locales                = {"en-US"};
+                          built.atlas.path             = "atlas.bin";
+                          built.atlas.width            = 8;
+                          built.atlas.height           = 8;
+                          built.atlas.byteLength       = 64;
+                          built.atlas.sha256           = std::string(64, 'a');
+                          built.atlas.occupancyPercent = 25;
+                          built.glyphs                 = {{.codePoint       = U'A',
+                                                           .glyphIndex      = 4,
+                                                           .advanceWidth    = 700,
+                                                           .leftSideBearing = 0,
+                                                           .x               = 0,
+                                                           .y               = 0,
+                                                           .width           = 4,
+                                                           .height          = 6,
+                                                           .bitmapOriginX   = 0,
+                                                           .bitmapOriginY   = 6}};
+                          built.restrictedCharset      = {{.first = U'A', .last = U'A'}};
+                          return built;
+                      }();
+                      static const std::array<std::byte, 6> records{};
+                      static const std::array<std::string_view, 3> tags{"en-US", "fr-FR", "vi-VN"};
+                      static const std::array<mdux::text::TextPackage, 3> texts = [] {
+                          std::array<mdux::text::TextPackage, 3> built;
+                          for (std::size_t index = 0; index < built.size(); ++index) {
+                              built[index].header.id         = std::format("noheap-text-{}", tags[index]);
+                              built[index].header.kind       = std::string{mdux::text::packageKind};
+                              built[index].atlasId           = "noheap-ui";
+                              built[index].locale            = std::string{tags[index]};
+                              built[index].sidecarPath       = "runs.bin";
+                              built[index].sidecarByteLength = records.size();
+                              built[index].sidecarSha256     = mdux::evidence::sha256(records);
+                              built[index].runs.push_back(
+                                  mdux::text::TextRun{.id = "STR-TITLE", .byteOffset = 0, .byteLength = records.size(), .sha256 = mdux::evidence::sha256(records)});
+                          }
+                          return built;
+                      }();
+                      static const std::array<std::string, 3> json = [] {
+                          std::array<std::string, 3> built;
+                          for (std::size_t index = 0; index < built.size(); ++index) {
+                              built[index] = texts[index].write().value_or(std::string{});
+                          }
+                          return built;
+                      }();
+                      std::array<ms::TextPackageApproval, 3> approvals{};
+                      std::array<ms::LocalePackages, 3>      members{};
+                      for (std::size_t index = 0; index < 3; ++index) {
+                          approvals[index] = {.locale = texts[index].locale, .packageId = texts[index].header.id, .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{json[index]}))};
+                          members[index]   = {.font = &font, .text = &texts[index], .packageJson = std::as_bytes(std::span{json[index]}), .runs = records, .roleFonts = {}};
+                      }
+                      ms::ScreenPackage owned    = screen;
+                      owned.approvedTextPackages = approvals;
+                      const auto joined          = ms::LocaleBinding::create(owned, members, 0);
+                      if (!joined.has_value()) {
+                          checks.expect(false, "the set joins");
+                          checks.raise();
+                          return;
+                      }
+                      static std::array<mdux::draw::UiVertex, 512>   vertices{};
+                      static std::array<mdux::draw::Index, 768>      indices{};
+                      static std::array<mdux::draw::DrawCommand, 16> commands{};
+                      auto created = mdux::draw::DrawList::create(vertices, indices, commands, budget);
+                      if (!created.has_value()) {
+                          checks.expect(false, "the storage satisfies the budget");
+                          checks.raise();
+                          return;
+                      }
+                      mdux::draw::DrawList list = std::move(*created);
+
+                      std::size_t       drawn   = 0;
+                      std::size_t       refused = 0;
+                      std::size_t       stale   = 0;
+                      ms::HeldRepeat    held;
+                      const std::size_t before = allocations();
+                      for (std::uint32_t round = 0; round < 9; ++round) {
+                          const auto chosen = joined->select(owned, round % 3);
+                          list.reset();
+                          if (chosen.has_value()) {
+                              const ms::LockBinding says = ms::LockBinding::unbound(owned).speaking(chosen->key());
+                              drawn += ms::render(owned, list, *chosen, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, says).has_value() ? 1U : 0U;
+                              stale += ms::render(owned, list, *joined, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, says).has_value() || chosen->key() == joined->key() ? 0U : 1U;
+                              static_cast<void>(held.advance(round, ms::lockout(owned, says)));
+                          }
+                          refused += joined->select(owned, 3 + round).has_value() ? 0U : 1U;
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(drawn == 9, std::format("every selected member is drawn, got {}", drawn));
+                      checks.expect(refused == 9, std::format("every index past the set is refused, got {}", refused));
+                      checks.expect(stale == 6, std::format("a frame of the first with another stated is refused, got {}", stale));
+                      checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
             .Execute();
     }};
 
@@ -408,7 +521,7 @@ const mdux::spec::Register rangesAllocateNothing{
                               continue;
                           }
                           list.reset();
-                          if (ms::render(rangeScreen, list, textBinding, {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
+                          if (ms::render(rangeScreen, list, mdux::spec::localeOf(rangeScreen, textBinding), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value()) {
                               ++drawn;
                           }
                           if (const auto next = ms::steppedValue(stepper, slots[1].value, true); next.has_value()) {
@@ -516,7 +629,7 @@ const mdux::spec::Register buttonFamiliesAllocateNothing{
                           drawn             += ms::render(buttonScreen, list).has_value() ? 1U : 0U;
                           const auto pressed = ms::resolvePress(buttonScreen, 100, 90, ms::LockBinding::unbound(buttonScreen));
                           if (pressed.has_value()) {
-                              activations += held.press(*pressed, 0).has_value() ? 1U : 0U;
+                              activations += held.press(*pressed, 0, ms::Lockout::NoLock).has_value() ? 1U : 0U;
                               held.moved(*pressed);
                               activations += held.advance(500, ms::Lockout::NoLock).has_value() ? 1U : 0U;
                               held.release();
@@ -723,7 +836,7 @@ const mdux::spec::Register confirmationsAllocateNothing{
                       std::size_t        refused = 0;
                       const auto         draw    = [&] {
                           list->reset();
-                          const auto drawn = ms::render(confirmScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(confirmScreen, *list, mdux::spec::localeOf(confirmScreen, *textBound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {}, {}, {}, gate.view());
                           refused += drawn.has_value() ? 0U : 1U;
                       };
@@ -847,7 +960,7 @@ const mdux::spec::Register regionSelectorAllocatesNothing{
                           const auto                          chosen = ms::ChoiceBinding::create(regionScreen, slots);
                           list->reset();
                           wrong += chosen.has_value()
-                                           && ms::render(regionScreen, *list, *said, *bound, {}, {}, {}, {}, {}, {}, {}, *chosen).has_value()
+                                           && ms::render(regionScreen, *list, mdux::spec::localeOf(regionScreen, *said), *bound, {}, {}, {}, {}, {}, {}, {}, *chosen).has_value()
                                        ? 0U
                                        : 1U;
                           const auto pressed = ms::resolvePress(regionScreen, 50, 10, ms::LockBinding::unbound(regionScreen), {}, {}, {}, {}, {}, {}, *bound);
@@ -939,7 +1052,7 @@ const mdux::spec::Register screenLockAllocatesNothing{
                       std::size_t refused = 0;
                       const auto  draw    = [&](const ms::LockBinding& locks) {
                           list->reset();
-                          const auto drawn = ms::render(lockScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(lockScreen, *list, mdux::spec::localeOf(lockScreen, *textBound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks, gate.view());
                           refused += drawn.has_value() ? 0U : 1U;
                       };
@@ -951,7 +1064,7 @@ const mdux::spec::Register screenLockAllocatesNothing{
                       const auto opened = ms::LockBinding::create(lockScreen, slots);
                       list->reset();
                       checks.expect(opened.has_value()
-                                        && ms::render(lockScreen, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                        && ms::render(lockScreen, *list, ms::LocaleBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                       {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *opened)
                                                .has_value(),
                                     "an open one draws nothing and needs none");
@@ -1031,7 +1144,7 @@ const mdux::spec::Register roleVariantsAllocateNothing{
                           const ms::ScreenPackage& shown = variant != nullptr ? *variant : variants[1];
                           const ms::LockBinding    locks = ms::LockBinding::unbound(shown).operatingAs(stated);
                           list->reset();
-                          const auto drawn = ms::render(shown, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(shown, *list, ms::LocaleBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks);
                           refused += drawn.has_value() ? 0U : 1U;
                           const auto at = ms::resolvePress(shown, 1, 1, locks);
@@ -1147,7 +1260,7 @@ const mdux::spec::Register quantitiesAllocateNothing{
                       std::size_t       refused   = 0;
                       const auto        draw      = [&] {
                           list->reset();
-                          const auto drawn = ms::render(quantityScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(quantityScreen, *list, mdux::spec::localeOf(quantityScreen, *textBound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {}, {}, {}, {}, *bound, entry.view());
                           refused += drawn.has_value() ? 0U : 1U;
                       };
@@ -1288,7 +1401,7 @@ const mdux::spec::Register sweepsAllocateNothing{
                               ++refused;
                               continue;
                           }
-                          const auto drawn = ms::render(sweepScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(sweepScreen, *list, mdux::spec::localeOf(sweepScreen, *textBound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {.nowMs = 12'000 + frame * 700}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
                           if (drawn.has_value()) {
                               channels += drawn->sweeps;
@@ -1390,7 +1503,7 @@ const mdux::spec::Register limitsAllocateNothing{
                       std::size_t    refused   = 0;
                       const auto     draw      = [&] {
                           list->reset();
-                          const auto drawn = ms::render(limitScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          const auto drawn = ms::render(limitScreen, *list, mdux::spec::localeOf(limitScreen, *textBound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                                         {}, {}, {}, {}, {}, {}, *bound, entry.view());
                           refused += drawn.has_value() ? 0U : 1U;
                       };
@@ -1508,7 +1621,7 @@ const mdux::spec::Register noticesAllocateNothing{
                       }
                       for (std::uint64_t nowMs = 0; nowMs <= 4000; nowMs += 100) {
                           list.reset();
-                          if (ms::render(noticeScreen, list, textBinding, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                          if (ms::render(noticeScreen, list, mdux::spec::localeOf(noticeScreen, textBinding), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
                                          {.nowMs = nowMs}, {}, {}, {}, queue)
                                   .has_value()) {
                               ++drawn;
@@ -1764,7 +1877,7 @@ const mdux::spec::Register alarmsAllocateNothing{
                           list->reset();
                           const auto bound = ms::AlarmBinding::create(alarmScreen, slots);
                           if (bound.has_value()
-                              && ms::render(alarmScreen, *list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = pass * 250}, *bound)
+                              && ms::render(alarmScreen, *list, mdux::spec::localeOf(alarmScreen, *words), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = pass * 250}, *bound)
                                      .has_value()) {
                               ++drawn;
                           }
@@ -1843,7 +1956,7 @@ const mdux::spec::Register tilesAllocateNothing{
                           list->reset();
                           const auto bound = ms::ParameterBinding::create(tileScreen, slots);
                           if (bound.has_value()
-                              && ms::render(tileScreen, *list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = pass * 250}, {}, *bound)
+                              && ms::render(tileScreen, *list, mdux::spec::localeOf(tileScreen, *words), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = pass * 250}, {}, *bound)
                                      .has_value()) {
                               ++drawn;
                           }
@@ -2106,7 +2219,7 @@ const mdux::spec::Register chartsAllocateNothing{
                           const std::array slots{ms::ChartSlot{"line", 0, points}, ms::ChartSlot{"line", 1, points}, ms::ChartSlot{"scatter", 0, points}};
                           const auto       bound = ms::ChartBinding::create(chartScreen, slots);
                           list.reset();
-                          if (bound.has_value() && ms::render(chartScreen, list, *words, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
+                          if (bound.has_value() && ms::render(chartScreen, list, mdux::spec::localeOf(chartScreen, *words), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound).has_value()) {
                               ++drawn;
                           }
                       }
@@ -2231,7 +2344,7 @@ const mdux::spec::Register tablesAllocateNothing{
                               const std::array slots{ms::TableSlot{.nodeId = "records", .cells = cells, .rows = 10, .first = first}};
                               const auto       bound = ms::TableBinding::create(tableScreen, slots);
                               list.reset();
-                              if (bound && ms::render(tableScreen, list, *words_, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound)) {
+                              if (bound && ms::render(tableScreen, list, mdux::spec::localeOf(tableScreen, *words_), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound)) {
                                   ++drawn;
                               }
                               const auto next = ms::tablePage(spec, 10, first, true);
@@ -2554,11 +2667,11 @@ const mdux::spec::Register textEntryAllocatesNothing{
                     const auto inputs = ms::TextInputBinding::create(screen, slots);
                     list.reset();
                     if (inputs.has_value()
-                        && ms::render(screen, list, *textBound, {}, {}, {}, {}, *inputs, {}, {}, {}, {}, {}, {}, {}, {}, {}, shown).has_value()) {
+                        && ms::render(screen, list, mdux::spec::localeOf(screen, *textBound), {}, {}, {}, {}, *inputs, {}, {}, {}, {}, {}, {}, {}, {}, {}, shown).has_value()) {
                         ++drawn;
                     }
                 }
-                const bool otherLocale = ms::render(screen, list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.locale = "fr-FR"}).has_value();
+                const bool otherLocale = ms::render(screen, list, mdux::spec::localeOf(screen, *textBound), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.locale = "fr-FR"}).has_value();
                 const bool           unbound     = ms::resolvePress(screen, 10, 70, ms::LockBinding::unbound(screen)).value_or(std::nullopt).has_value();
                 ms::KeyboardOperator operated;
                 operated.pointerPressed(screen, 10, 70, ms::LockBinding::unbound(screen));
@@ -2626,12 +2739,14 @@ const mdux::spec::Register trendAllocatesNothing{
                 const std::array slots{slot};
 
                 std::size_t       drawn  = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto locales = mdux::spec::localeOf(panel, *bound);
                 const std::size_t before = allocations();
                 for (std::size_t round = 0; round < 3; ++round) {
                     const auto trends = ms::TrendBinding::create(panel, slots);
                     list.reset();
                     if (trends.has_value()) {
-                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *trends);
+                        const auto frame = ms::render(panel, list, locales, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *trends);
                         drawn += frame.has_value() ? 1 : 0;
                     }
                 }
@@ -2683,13 +2798,15 @@ const mdux::spec::Register durationAllocatesNothing{
                     ms::DurationSlot{.nodeId = "countdown-hours", .meaning = ms::DurationMeaning::Remaining, .run = ms::DurationRun::Expired}};
 
                 std::size_t       drawn  = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto locales = mdux::spec::localeOf(panel, *bound);
                 const std::size_t before = allocations();
                 for (std::size_t round = 0; round < 3; ++round) {
                     slots[0].milliseconds += 1000;
                     const auto durations = ms::DurationBinding::create(panel, slots);
                     list.reset();
                     if (durations.has_value()) {
-                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *durations);
+                        const auto frame = ms::render(panel, list, locales, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *durations);
                         drawn += frame.has_value() ? 1 : 0;
                     }
                 }
@@ -2741,6 +2858,8 @@ const mdux::spec::Register deviceStatusAllocatesNothing{
                 std::array states{ms::StateSlot{.nodeId = "device-mains", .quality = static_cast<std::uint8_t>(ms::DataQuality::Stale)}};
 
                 std::size_t       drawn  = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto locales = mdux::spec::localeOf(panel, *bound);
                 const std::size_t before = allocations();
                 for (std::uint32_t round = 0; round < 3; ++round) {
                     slots[0].state    = round;
@@ -2748,7 +2867,7 @@ const mdux::spec::Register deviceStatusAllocatesNothing{
                     const auto marked = ms::StateBinding::create(panel, states);
                     list.reset();
                     if (status.has_value() && marked.has_value()) {
-                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, *status, {}, {}, {}, *marked);
+                        const auto frame = ms::render(panel, list, locales, {}, {}, {}, *status, {}, {}, {}, *marked);
                         drawn += frame.has_value() ? 1 : 0;
                     }
                 }
@@ -2806,12 +2925,14 @@ const mdux::spec::Register dateEntryAllocatesNothing{
                 std::size_t       drawn   = 0;
                 std::size_t       presses = 0;
                 std::size_t       steps   = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto locales = mdux::spec::localeOf(schedule, *bound);
                 const std::size_t before  = allocations();
                 for (std::size_t round = 0; round < 3; ++round) {
                     const auto dates = ms::DateTimeBinding::create(schedule, slots, "fr-FR");
                     list.reset();
                     if (dates.has_value()) {
-                        const auto frame = ms::render(schedule, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *dates);
+                        const auto frame = ms::render(schedule, list, locales, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *dates);
                         drawn += frame.has_value() && frame->dates == slots.size() ? 1 : 0;
                         for (std::int32_t y = 8; y < schedule.surfaceHeight; y += 16) {
                             for (std::int32_t x = 8; x < schedule.surfaceWidth; x += 16) {
@@ -3127,7 +3248,7 @@ const mdux::spec::Register drawingTextAllocatesNothing{
                     const std::size_t before = allocations();
                     for (int frame = 0; frame < 8; ++frame) {
                         list.reset();
-                        const auto recorded = ms::render(boundScreen, list, binding);
+                        const auto recorded = ms::render(boundScreen, list, mdux::spec::localeOf(boundScreen, binding));
                         if (!recorded.has_value()) {
                             allRecorded = false;
                             continue;
@@ -3381,7 +3502,7 @@ const mdux::spec::Register drawingAReadingAllocatesNothing{
                         now.second     = static_cast<std::uint8_t>(frame * 7);
 
                         list.reset();
-                        const auto recorded = ms::render(readingScreen, list, textBinding, {}, {}, readingBinding);
+                        const auto recorded = ms::render(readingScreen, list, mdux::spec::localeOf(readingScreen, textBinding), {}, {}, readingBinding);
                         if (!recorded.has_value()) {
                             allRecorded = false;
                             continue;
@@ -3515,7 +3636,7 @@ const mdux::spec::Register drawingAMessageAllocatesNothing{
                     values[1]  = frame % 2;
                     now.hour   = static_cast<std::uint8_t>(frame * 3);
                     list->reset();
-                    allRecorded = ms::render(screen, *list, *textBound, {}, {}, *bound).has_value() && allRecorded;
+                    allRecorded = ms::render(screen, *list, mdux::spec::localeOf(screen, *textBound), {}, {}, *bound).has_value() && allRecorded;
                 }
                 const std::size_t after = allocations();
 
@@ -3696,7 +3817,7 @@ const mdux::spec::Register drawingInTwoFontsAllocatesNothing{
                         now.second     = static_cast<std::uint8_t>(frame * 7);
 
                         list.reset();
-                        const auto recorded = ms::render(readingScreen, list, textBinding, {}, {}, readingBinding);
+                        const auto recorded = ms::render(readingScreen, list, mdux::spec::localeOf(readingScreen, textBinding), {}, {}, readingBinding);
                         if (!recorded.has_value()) {
                             allRecorded = false;
                             continue;
@@ -3864,7 +3985,7 @@ const mdux::spec::Register drawingAStateAllocatesNothing{
                           }
 
                           list.reset();
-                          const auto recorded = ms::render(statusScreen, list, textBinding, {}, {}, {}, *bound);
+                          const auto recorded = ms::render(statusScreen, list, mdux::spec::localeOf(statusScreen, textBinding), {}, {}, {}, *bound);
                           if (!recorded.has_value()) {
                               allRecorded = false;
                               continue;
@@ -4015,7 +4136,7 @@ const mdux::spec::Register drawingAFieldAllocatesNothing{
                         }
 
                         list.reset();
-                        const auto recorded = ms::render(fieldScreen, list, textBinding, {}, {}, {}, {}, *bound);
+                        const auto recorded = ms::render(fieldScreen, list, mdux::spec::localeOf(fieldScreen, textBinding), {}, {}, {}, {}, *bound);
                         if (!recorded.has_value()) {
                             allRecorded = false;
                             continue;
