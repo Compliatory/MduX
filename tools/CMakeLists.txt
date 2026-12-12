@@ -501,9 +501,11 @@ target_sources(MduXTextBakeLib
         FILES
             text/TextBake.cppm
             text/Cff.cppm
+            text/ThaiBreak.cppm
             text/Truetype.cppm
             text/Gpos.cppm
             text/Gsub.cppm
+            text/Indic.cppm
             text/Joining.cppm
             text/LineBreak.cppm
             text/OtLayout.cppm
@@ -514,9 +516,11 @@ target_sources(MduXTextBakeLib
     PRIVATE
         text/TextBake.cpp
         text/Cff.cpp
+        text/ThaiBreak.cpp
         text/Truetype.cpp
         text/Gpos.cpp
         text/Gsub.cpp
+        text/Indic.cpp
         text/Joining.cpp
         text/LineBreak.cpp
         text/OtLayout.cpp

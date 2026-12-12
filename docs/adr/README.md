@@ -92,6 +92,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-087](ADR-087-cff-and-cff2-outlines-in-the-baker.md) | CFF and CFF2 outlines in the baker | **Proposed** | 2026-12-11 |
 | [ADR-088](ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md) | Arabic joining, Hebrew points and the first right-to-left locale | **Proposed** | 2026-12-12 |
 | [ADR-089](ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md) | Line breaking with UAX #14 and the East Asian prohibitions | **Proposed** | 2026-12-12 |
+| [ADR-090](ADR-090-devanagari-shaping-thai-mark-stacking-and-baked-thai-break-opportunities.md) | Devanagari shaping, Thai mark stacking and baked Thai break opportunities | **Proposed** | 2026-12-12 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |
@@ -131,7 +132,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-090**.
+2. Take the next free number from the index above — currently **ADR-091**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

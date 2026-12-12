@@ -121,6 +121,10 @@ jobs:
     - name: Check the line-break table is what its generator writes
       run: python3 tools/text/generate_linebreak.py --check
 
+    # Issue #556 (ADR-090): the Indic category table of mdux.tools.indic is generated from the pinned Unicode 16.0.0 files.
+    - name: Check the Indic category table is what its generator writes
+      run: python3 tools/text/generate_indic.py --check
+
     # Bans decimal float formatting anywhere in the evidence pipeline (ADR-007). There used to be a
     # check that every committed report.json's toolGitSha was not "unknown"; that field no longer
     # exists (ADR-007 decision 5, issue #52), and toolVersion needs no check beyond validate()'s

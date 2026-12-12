@@ -34,6 +34,7 @@ import mdux.tools.gpos;
 import mdux.tools.gsub;
 import mdux.tools.joining;
 import mdux.tools.linebreak;
+import mdux.tools.thaibreak;
 import mdux.tools.normalize;
 import mdux.tools.bidi;
 import mdux.tools.atlaspacker;
@@ -50,6 +51,7 @@ namespace gpos     = mdux::tools::gpos;
 namespace gsub     = mdux::tools::gsub;
 namespace joining  = mdux::tools::joining;
 namespace normalize = mdux::tools::normalize;
+namespace thaibreak = mdux::tools::thaibreak;
 namespace atlas    = mdux::tools::atlas;
 namespace bidi     = mdux::tools::bidi;
 namespace raster   = mdux::text::raster;
@@ -296,6 +298,22 @@ json::Value Recipe::toOptions() const {
                 wrapped.push_back(std::move(entry));
             }
             static_cast<void>(options.set("wrap", json::Value::array(std::move(wrapped))));
+        }
+        if (breaks.has_value()) {
+            // Emitted only when present, so a recipe without `[breaks]` keeps the report it had. The offsets are what decided every Thai line.
+            std::vector<json::Value> committed;
+            for (std::size_t i = 0; i < breaks->keys.size(); ++i) {
+                json::Value entry = json::Value::emptyObject();
+                static_cast<void>(entry.set("key", json::Value::string(breaks->keys[i])));
+                static_cast<void>(entry.set("digest", json::Value::string(breaks->digests[i])));
+                std::vector<json::Value> at;
+                for (const std::size_t offset : breaks->offsets[i]) {
+                    at.push_back(json::Value::unsignedInteger(offset));
+                }
+                static_cast<void>(entry.set("offsets", json::Value::array(std::move(at))));
+                committed.push_back(std::move(entry));
+            }
+            static_cast<void>(options.set("breaks", json::Value::array(std::move(committed))));
         }
         if (!fontOverrides.empty()) {
             std::vector<json::Value> overridden;
@@ -959,6 +977,60 @@ namespace {
 }
 
 /**
+ * @brief Reads an optional `[breaks]` table: parallel `keys`, `digests` and `offsets` (#556, ADR-090 decision 6).
+ *
+ * `offsets[i]` is the text form `"3,9,14"` of the code point offsets where a line of `keys[i]` may begin, `digests[i]` the
+ * SHA-256 of that string's normalised text. Each key is a `[wrap]` key naming a string that holds Thai, once. Whether the offsets are
+ * safe for the string is checked when the string is broken, with the digest, so that a list committed for another text is refused.
+ */
+[[nodiscard]] bool parseBreaks(const toml::Document& document, Recipe& recipe, std::string_view recipePath,
+                               std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("breaks");
+    if (table == nullptr) {
+        return true;
+    }
+    BreakSpec spec;
+    try {
+        spec.keys    = table->require("keys").asStringArray();
+        spec.digests = table->require("digests").asStringArray();
+        for (const std::string& list : table->require("offsets").asStringArray()) {
+            thaibreak::Refusal refusal;
+            auto               parsed = thaibreak::parseOffsets(list, refusal);
+            if (!parsed.has_value()) {
+                report(diagnostics, std::string{recipePath}, 0, thaibreak::codeOf(refusal.reason), "[breaks] offsets: " + refusal.message,
+                       "Each entry of 'offsets' is comma-separated decimal offsets, strictly increasing, such as \"3,9,14\".");
+                return false;
+            }
+            spec.offsets.push_back(std::move(*parsed));
+        }
+    } catch (const toml::TomlError& error) {
+        report(diagnostics, std::string{recipePath}, error.line(), recipeWrapMalformed, error.what(),
+               "[breaks] needs parallel 'keys', 'digests' and 'offsets' arrays.");
+        return false;
+    }
+    if (spec.keys.empty() || spec.keys.size() != spec.digests.size() || spec.keys.size() != spec.offsets.size()) {
+        report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
+               std::format("[breaks] has {} keys, {} digests and {} offsets", spec.keys.size(), spec.digests.size(), spec.offsets.size()),
+               "The three arrays are parallel and non-empty.");
+        return false;
+    }
+    for (std::size_t i = 0; i < spec.keys.size(); ++i) {
+        const bool wrapped = recipe.wrap.has_value() && std::ranges::find(recipe.wrap->keys, spec.keys[i]) != recipe.wrap->keys.end();
+        const auto text    = std::ranges::find(recipe.strings, spec.keys[i], &TextString::key);
+        const bool digest  = spec.digests[i].size() == 64 &&
+                            std::ranges::all_of(spec.digests[i], [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+        if (!wrapped || text == recipe.strings.end() || std::ranges::count(spec.keys, spec.keys[i]) != 1 || !digest) {
+            report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
+                   std::format("[breaks] entry '{}' names no wrapped string, names one twice, or has a digest that is not 64 lower-case hexadecimal digits", spec.keys[i]),
+                   "Each key is a [wrap] key, named once, with the SHA-256 of the string's normalised text.");
+            return false;
+        }
+    }
+    recipe.breaks = std::move(spec);
+    return true;
+}
+
+/**
  * @brief Reads the optional `[fonts]` table: parallel `keys` and `packages` (#452).
  *
  * A key listed here is positioned against that font package instead of `[package] font`. A wrapped key cannot be
@@ -1085,7 +1157,7 @@ namespace {
         recipe.strings.push_back(TextString{.key = keys[i], .text = values[i]});
     }
     return parseWrap(document, recipe, recipePath, diagnostics) && parseElide(document, recipe, recipePath, diagnostics)
-           && parseFonts(document, recipe, recipePath, diagnostics);
+           && parseBreaks(document, recipe, recipePath, diagnostics) && parseFonts(document, recipe, recipePath, diagnostics);
 }
 
 [[nodiscard]] std::optional<std::vector<char32_t>> decodeUtf8(std::string_view input);
@@ -2021,13 +2093,26 @@ constexpr std::size_t maxLineBreaks = 256;
 /// be truncated. A superset of what `breakLines()` and `elide()` try. Stops when `visit` returns false; false too,
 /// before any call, for a wrapped string with more than `maxLineBreaks` break points.
 template <typename Visit>
-[[nodiscard]] bool forEachPossibleLine(const std::u32string& points, bool wrapped, bool elided, Visit visit) {
+[[nodiscard]] bool forEachPossibleLine(const std::u32string& points, bool wrapped, bool elided, Visit visit,
+                                       const std::vector<std::size_t>* committed = nullptr) {
     if (!wrapped) {
         return visit(points);
     }
     std::vector<std::size_t> starts{0};
     std::vector<std::size_t> ends{points.size()};
-    if (breaksByUnicodeRules(points)) {
+    if (thaibreak::containsThai(points)) {
+        // A line of Thai text begins and ends where a committed opportunity says (ADR-090 decision 6). Without a list the string is
+        // broken nowhere here, and refused when its lines are cut.
+        if (committed == nullptr) {
+            return visit(points);
+        }
+        for (const std::size_t offset : *committed) {
+            if (offset > 0 && offset < points.size()) {
+                starts.push_back(offset);
+                ends.push_back(offset);
+            }
+        }
+    } else if (breaksByUnicodeRules(points)) {
         // Every boundary UAX #14 offers is a place a line may start or end (ADR-089). A string it cannot answer for is
         // broken nowhere here and is refused when its lines are cut.
         const auto opportunities = linebreak::opportunitiesOf(points);
@@ -2157,6 +2242,13 @@ struct ShapedPlan {
                 elided        = at < text->wrap->elideAtLines.size() && text->wrap->elideAtLines[at] != 0;
             }
             bool       refused = false;
+            const std::vector<std::size_t>* committed = nullptr;
+            if (text->breaks.has_value()) {
+                const auto listed = std::ranges::find(text->breaks->keys, entry.key);
+                if (listed != text->breaks->keys.end()) {
+                    committed = &text->breaks->offsets[static_cast<std::size_t>(listed - text->breaks->keys.begin())];
+                }
+            }
             const bool bounded = forEachPossibleLine(points, wrapped, elided, [&](const std::u32string& line) {
                 std::vector<std::optional<FaceGlyph>> mapped;
                 for (const char32_t point : line) {
@@ -2182,7 +2274,7 @@ struct ShapedPlan {
                     }
                 }
                 return true;
-            });
+            }, committed);
             if (!bounded) {
                 if (!refused) {
                     report(diagnostics, std::string{recipePath}, 0, recipeShapingMalformed,
@@ -2961,7 +3053,8 @@ struct BreakCore {
  * sibling implementation check itself against those vectors. `breakLines()` states the rule.
  */
 template <typename Width>
-[[nodiscard]] BreakCore breakCore(const std::vector<char32_t>& points, std::int64_t maxWidth, const Width& width) {
+[[nodiscard]] BreakCore breakCore(const std::vector<char32_t>& points, std::int64_t maxWidth, const Width& width,
+                                  const std::vector<std::size_t>* committed = nullptr) {
     struct Chunk {
         std::size_t begin;
         std::size_t visibleEnd;  // one past the last non-space code point
@@ -2974,7 +3067,32 @@ template <typename Width>
         result.stop = BreakCore::Stop::LeadingSpace;
         return result;
     }
-    if (breaksByUnicodeRules({points.data(), points.size()})) {
+    if (thaibreak::containsThai({points.data(), points.size()})) {
+        // A string that holds Thai breaks at the opportunities committed for it and nowhere else (ADR-090 decision 6). Without a list, or
+        // with one that is not increasing and inside the string, it is not broken at all: the callers say which, with their own codes.
+        if (committed == nullptr) {
+            result.stop = BreakCore::Stop::Refused;
+            return result;
+        }
+        std::size_t begin = 0;
+        const auto  close = [&](std::size_t end) {
+            std::size_t visibleEnd = end;
+            while (visibleEnd > begin && points[visibleEnd - 1] == U' ') {
+                --visibleEnd;
+            }
+            chunks.push_back(Chunk{begin, visibleEnd, end});
+            begin = end;
+        };
+        for (const std::size_t offset : *committed) {
+            if (offset <= begin || offset >= points.size()) {
+                result.stop = BreakCore::Stop::Refused;
+                return result;
+            }
+            close(offset);
+        }
+        close(points.size());
+        i = points.size();
+    } else if (breaksByUnicodeRules({points.data(), points.size()})) {
         // UAX #14, with no boundary inside a value and its unit offered. A line ends at an allowed boundary, and the
         // spaces before it are dropped, as in the rule below. A hard break is not something a wrapped string may hold.
         const auto opportunities = linebreak::opportunitiesOf({points.data(), points.size()});
@@ -3830,12 +3948,42 @@ template <typename Fail>
 [[nodiscard]] std::optional<std::vector<std::pair<std::size_t, std::size_t>>>
 breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::vector<char32_t>& points,
            std::int32_t maxWidth, std::string_view key, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics,
-           bool rightToLeftLocale) {
+           bool rightToLeftLocale, const BreakSpec* breaks) {
     const auto widthPx = [&](std::size_t begin, std::size_t end) {
         return lineWidthPx(font, shaping, points, begin, end, rightToLeftLocale);
     };
 
-    const BreakCore core = breakCore(points, maxWidth, widthPx);
+    // The opportunities committed for this string, checked against it before any line is cut (ADR-090 decision 6).
+    const std::u32string_view      text{points.data(), points.size()};
+    const std::vector<std::size_t>* committed = nullptr;
+    if (breaks != nullptr) {
+        const auto listed = std::ranges::find(breaks->keys, key);
+        if (listed != breaks->keys.end()) {
+            const auto at = static_cast<std::size_t>(listed - breaks->keys.begin());
+            committed     = &breaks->offsets[at];
+            thaibreak::Refusal why;
+            if (!thaibreak::containsThai(text)) {
+                why = {thaibreak::Reason::NotThai, 0, "a list of break opportunities is for a string that holds Thai, and this one holds none"};
+            } else if (thaibreak::digestOf(text) != breaks->digests[at]) {
+                why = {thaibreak::Reason::Stale, 0,
+                       "the list was committed for another text than this string's: its digest is not the digest of the string as it is now"};
+            } else if (thaibreak::validate(text, *committed, why)) {
+                why.message.clear();
+            }
+            if (!why.message.empty()) {
+                report(diagnostics, std::string{recipePath}, 0, thaibreak::codeOf(why.reason),
+                       std::format("[breaks] for '{}': {}", key, why.message), "Commit the list again for the string as it is, and have it reviewed (ADR-090).");
+                return std::nullopt;
+            }
+        }
+    }
+    if (thaibreak::containsThai(text) && committed == nullptr) {
+        report(diagnostics, std::string{recipePath}, 0, thaibreak::codeOf(thaibreak::Reason::Missing),
+               std::format("the wrapped value for '{}' holds Thai and has no committed break opportunities", key),
+               "Thai is written without spaces and the baker segments nothing: add a [breaks] entry for this key, reviewed by a native reader (ADR-090).");
+        return std::nullopt;
+    }
+    const BreakCore core = breakCore(points, maxWidth, widthPx, committed);
     if (core.stop == BreakCore::Stop::LeadingSpace) {
         // Indentation is not something this breaker can honour: it would either be dropped, changing
         // the text, or kept on a line it did not choose. Refused so the author removes it.
@@ -3941,7 +4089,8 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
                                                                  std::int32_t lineAdvance,
                                                                  bool rightToLeftLocale,
                                                                  std::string_view recipePath,
-                                                                 std::vector<cli::Diagnostic>& diagnostics) {
+                                                                 std::vector<cli::Diagnostic>& diagnostics,
+                                                                 const BreakSpec* breaks) {
     std::vector<std::byte> records;
     records.reserve(points.size() * text::recordSize);
 
@@ -3957,15 +4106,15 @@ breakLines(const fontpkg::FontPackage& font, const Shaping& shaping, const std::
     // One half-open range of code points per line. Without a wrap width this is the whole string.
     std::vector<std::pair<std::size_t, std::size_t>> lines;
     if (wrapWidth.has_value()) {
-        auto broken = breakLines(font, shaping, points, *wrapWidth, entry.key, recipePath, diagnostics, rightToLeftLocale);
+        auto broken = breakLines(font, shaping, points, *wrapWidth, entry.key, recipePath, diagnostics, rightToLeftLocale, breaks);
         if (!broken.has_value()) {
             return std::nullopt;
         }
         lines = std::move(*broken);
         if (elideAtLines != 0 && lines.size() > elideAtLines) {
-            if (breaksByUnicodeRules({points.data(), points.size()})) {
+            if (breaksByUnicodeRules({points.data(), points.size()}) || thaibreak::containsThai({points.data(), points.size()})) {
                 report(diagnostics, std::string{recipePath}, 0, recipeWrapMalformed,
-                       std::format("the value for '{}' holds East Asian text and needs more than {} lines, and its truncation is not designed", entry.key,
+                       std::format("the value for '{}' holds East Asian or Thai text and needs more than {} lines, and its truncation is not designed", entry.key,
                                    elideAtLines),
                        "Truncating East Asian text at a break opportunity is a decision no reader has made: allow the lines it needs (ADR-089).");
                 return std::nullopt;
@@ -4478,8 +4627,21 @@ struct PendingRun {
 }  // namespace
 
 BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t> advances, std::int32_t maxWidth,
-                          std::int32_t lineAdvance) {
+                          std::int32_t lineAdvance, const std::vector<std::size_t>* committed) {
     BrokenText                result;
+    // Thai text breaks at the committed opportunities, which must be safe for it, and a list is for Thai text only (ADR-090).
+    const bool thai = thaibreak::containsThai(text);
+    if (thai && committed == nullptr) {
+        result.stop = BreakStop::NoCommittedBreaks;
+        return result;
+    }
+    if (committed != nullptr) {
+        thaibreak::Refusal why;
+        if (!thaibreak::validate(text, *committed, why)) {
+            result.stop = BreakStop::CommittedBreaksRefused;
+            return result;
+        }
+    }
     const std::vector<char32_t> points{text.begin(), text.end()};
     std::vector<std::int64_t> prefix(points.size() + 1, 0);
     for (std::size_t i = 0; i < points.size(); ++i) {
@@ -4487,7 +4649,7 @@ BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t
     }
     const auto width = [&prefix](std::size_t begin, std::size_t end) { return prefix[end] - prefix[begin]; };
 
-    const BreakCore core = breakCore(points, maxWidth, width);
+    const BreakCore core = breakCore(points, maxWidth, width, committed);
     if (core.stop == BreakCore::Stop::LeadingSpace) {
         result.stop = BreakStop::LeadingSpace;
         return result;
@@ -4664,7 +4826,8 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
                                    recipe.wrap.has_value() ? recipe.wrap->lineAdvance : 0,
                                    text::isRightToLeftLocale(recipe.locale),
                                    recipePath,
-                                   diagnostics);
+                                   diagnostics,
+                                   recipe.breaks.has_value() ? &*recipe.breaks : nullptr);
         if (!records.has_value()) {
             return std::nullopt;
         }

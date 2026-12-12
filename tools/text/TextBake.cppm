@@ -237,6 +237,15 @@ struct WrapSpec {
     std::vector<std::uint32_t> elideAtLines{};
 };
 
+/// The committed break opportunities of Thai strings (`[breaks]`, #556, ADR-090 decision 6). Thai is written without spaces between words and the baker
+/// segments nothing: a reviewer commits, per string, the code point offsets where a line may end, and the digest of the string the list was
+/// committed for. A wrapped string that holds Thai breaks at those offsets only, and a string that has none is refused.
+struct BreakSpec {
+    std::vector<std::string>              keys;
+    std::vector<std::string>              digests;  ///< parallel to `keys`: `thaibreak::digestOf()` of the string's normalised text
+    std::vector<std::vector<std::size_t>> offsets;  ///< parallel to `keys`: the first code point of each line that may begin there
+};
+
 /// A parsed and resolved recipe. Every default is expanded here rather than at the point of use,
 /// so `report.json`'s `options` records what the bake actually did - ADR-007's rule that a
 /// silently changed default must not leave every report looking unchanged.
@@ -257,6 +266,9 @@ struct Recipe {
     /// Set when the recipe carries a `[wrap]` table (#402). Absent for every recipe before it, so
     /// their reports are unchanged.
     std::optional<WrapSpec> wrap{};
+
+    /// The committed break opportunities of Thai strings, when the recipe carries a `[breaks]` table.
+    std::optional<BreakSpec> breaks{};
 
     std::vector<FontOverride> fontOverrides{};
 
@@ -357,7 +369,9 @@ enum class BreakStop : std::uint8_t {
     None,          ///< the text was broken into lines
     LeadingSpace,  ///< the text begins with U+0020, which the baker refuses (TXT029)
     WordTooWide,   ///< a word is wider than the line, which is never split (TXT030)
-    Refused        ///< East Asian text UAX #14 cannot answer for: a hard break, a full-width number, a reorderable mark (ADR-089)
+    Refused,       ///< East Asian text UAX #14 cannot answer for: a hard break, a full-width number, a reorderable mark (ADR-089)
+    NoCommittedBreaks,       ///< a string that holds Thai and no committed list of break opportunities (TXT067, ADR-090)
+    CommittedBreaksRefused   ///< a committed list that fails `thaibreak::validate()` for its string (TXT068, ADR-090)
 };
 
 struct BrokenText {
@@ -375,7 +389,7 @@ struct BrokenText {
  * implementation to reproduce. `advances` must hold one entry per scalar.
  */
 [[nodiscard]] BrokenText breakByAdvance(std::u32string_view text, std::span<const std::int32_t> advances,
-                                        std::int32_t maxWidth, std::int32_t lineAdvance);
+                                        std::int32_t maxWidth, std::int32_t lineAdvance, const std::vector<std::size_t>* committed = nullptr);
 
 /// Writes `outputs` into `outputDir`, creating it if needed. Appends a diagnostic and returns
 /// false on any write failure.

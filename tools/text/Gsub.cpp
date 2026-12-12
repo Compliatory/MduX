@@ -3,11 +3,12 @@
 // Created: 2026-12-10
 //
 // MduX — mdux.tools.gsub
-// Role: Parsing and applying `GSUB` lookup types 1, 2, 4, 5, 6 and 7 for the closed feature lists of Tier 1 and Tier 2.
+// Role: Parsing and applying `GSUB` lookup types 1, 2, 4, 5, 6 and 7 for the closed feature lists of Tiers 1, 2 and 4.
 // Zone: host-tool | Alloc: unrestricted | Throws: never
 // Compliance: ADR-028 Script support, shaping in the baker (D3: LookupList order, integers only)
 // Compliance: ADR-065 Glyph substitution and glyph-keyed font packages
 // Compliance: ADR-088 Arabic joining, Hebrew points and the first right-to-left locale
+// Compliance: ADR-090 Devanagari shaping, Thai mark stacking and baked Thai break opportunities
 // LLM: Lookups apply in LookupList order over the whole sequence. Parsing and application are both bounded (entries,
 //      nesting depth, steps, sequence length) because the font is untrusted. The Arabic stages are in apply(): a
 //      positional lookup is tried only at a glyph of its form, and a nested lookup is not gated.
@@ -33,7 +34,7 @@ constexpr std::size_t maxSteps    = std::size_t{1} << 16;
 
 }  // namespace
 
-std::optional<Substitution> Substitution::parse(std::span<const std::byte> font, std::string& error, bool tier2) {
+std::optional<Substitution> Substitution::parse(std::span<const std::byte> font, std::string& error, bool tier2, bool tier4) {
     const auto fail = [&error](std::string message) -> std::optional<Substitution> {
         error = std::move(message);
         return std::nullopt;
@@ -45,6 +46,7 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
     }
     result.gdef_    = std::move(*definitions);
     result.tier2_   = tier2;
+    result.tier4_   = tier4;
     const auto bytes = otlayout::table(font, "GSUB");
     if (!bytes.has_value()) {
         return fail("the GSUB table runs past the end of the font");
@@ -72,7 +74,7 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
     // Which lookups each script and language system names, by feature.
     const std::size_t lookupCount  = r.u16(lookups);
     const std::size_t featureCount = r.u16(features);
-    const auto        select       = [&](std::size_t language, std::span<const std::string_view> list) {
+    const auto        select       = [&](std::size_t language, std::span<const std::string_view> list, bool strict) {
         Selection  selection;
         const auto collect = [&](std::uint16_t index, bool required) {
             if (index >= featureCount) {
@@ -81,7 +83,9 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
             }
             const std::string tag    = r.tag(features + 2 + 6 * index);
             const bool        listed = std::ranges::find(list, std::string_view{tag}) != list.end();
-            if (!listed && !required) {
+            // A Tier 4 script also keeps the lookups of a default-on feature the baker does not apply, so that a string reaching one is refused.
+            const bool unapplied = strict && std::ranges::find(unappliedDefaultFeatures, std::string_view{tag}) != unappliedDefaultFeatures.end();
+            if (!listed && !required && !unapplied) {
                 return;
             }
             const std::size_t   feature = features + r.u16(features + 6 + 6 * index);
@@ -107,12 +111,17 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
         }
         return selection;
     };
-    constexpr std::array<std::string_view, 5> tags{"latn", "grek", "cyrl", "arab", "hebr"};
+    constexpr std::array<std::string_view, 7> tags{"latn", "grek", "cyrl", "arab", "hebr", "dev2", "thai"};
     const std::uint16_t                       scriptCount = r.u16(scripts);
-    for (std::size_t script = 0; script < (tier2 ? tags.size() : std::size_t{3}); ++script) {
-        const std::span<const std::string_view> list = script == static_cast<std::size_t>(Script::Arabic)
-                                                           ? std::span<const std::string_view>{arabicFeatures}
-                                                           : std::span<const std::string_view>{tier1Features};
+    for (std::size_t script = 0; script < tags.size(); ++script) {
+        const bool tierFour = script >= static_cast<std::size_t>(Script::Devanagari);
+        if ((script >= 3 && script < 5 && !tier2) || (tierFour && !tier4)) {
+            continue;
+        }
+        const std::span<const std::string_view> list = script == static_cast<std::size_t>(Script::Arabic)       ? std::span<const std::string_view>{arabicFeatures}
+                                                       : script == static_cast<std::size_t>(Script::Devanagari) ? std::span<const std::string_view>{devanagariFeatures}
+                                                       : script == static_cast<std::size_t>(Script::Thai)       ? std::span<const std::string_view>{thaiFeatures}
+                                                                                                                : std::span<const std::string_view>{tier1Features};
         std::optional<std::size_t> found;
         std::optional<std::size_t> fallback;
         for (std::size_t i = 0; i < scriptCount && !r.overrun; ++i) {
@@ -120,7 +129,7 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
             const std::size_t at  = scripts + r.u16(scripts + 6 + 6 * i);
             if (tag == tags[script]) {
                 found = at;
-            } else if (tag == "DFLT") {
+            } else if (tag == "DFLT" && !tierFour) {  // a Tier 4 script the font does not declare is refused, not read as the default's
                 fallback = at;
             }
         }
@@ -130,11 +139,11 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
         }
         auto& selections = result.selections_[script];
         if (const std::uint16_t at = r.u16(*table); at != 0) {
-            selections[""] = select(*table + at, list);
+            selections[""] = select(*table + at, list, tierFour);
         }
         const std::uint16_t languages = r.u16(*table + 2);
         for (std::size_t i = 0; i < languages && spend(0); ++i) {
-            selections[r.tag(*table + 4 + 6 * i)] = select(*table + r.u16(*table + 8 + 6 * i), list);
+            selections[r.tag(*table + 4 + 6 * i)] = select(*table + r.u16(*table + 8 + 6 * i), list, tierFour);
         }
     }
 
@@ -510,7 +519,8 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             for (const std::uint16_t id : found->second) {
                 // A glyph that skipped one between its components keeps that fact through a replacement: any of what
                 // replaces it may be the base a following mark would attach to.
-                produced.push_back({.id = id, .source = source, .substituted = true, .interleaved = glyphs[at].interleaved, .form = glyphs[at].form});
+                produced.push_back({.id = id, .source = source, .substituted = true, .interleaved = glyphs[at].interleaved, .form = glyphs[at].form,
+                                    .role = glyphs[at].role});
             }
             produced.front().order = glyphs[at].order;  // the first stands where the replaced glyph stood
             const auto where = glyphs.erase(glyphs.begin() + static_cast<std::ptrdiff_t>(at));
@@ -542,6 +552,7 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 std::size_t previous = at;
                 for (const std::size_t component : matched) {
                     glyphs[at].interleaved = glyphs[at].interleaved || glyphs[component].interleaved || component - previous > 1;
+                    glyphs[at].role        = static_cast<std::uint8_t>(glyphs[at].role | glyphs[component].role);  // flags: a consumed glyph's mark is not lost
                     previous               = component;
                 }
                 for (auto it = matched.rbegin(); it != matched.rend(); ++it) {
@@ -652,12 +663,21 @@ std::optional<Refusal> Substitution::apply(Script script, std::string_view langu
         // A table read without them has no lookups for these scripts, which would read as "nothing to substitute".
         return Refusal{"the GSUB table was read for Tier 1 only, so its Arabic and Hebrew lookups are unknown"};
     }
+    if (script == Script::Devanagari) {
+        return Refusal{"Devanagari is substituted feature by feature with applyFeature(), never as one sequence"};
+    }
+    if (script == Script::Thai && !tier4_) {
+        return Refusal{"the GSUB table was read without the Tier 4 scripts, so its Thai lookups are unknown"};
+    }
     const auto& selections = selections_[static_cast<std::size_t>(script)];
     auto        found      = selections.find(language);
     if (found == selections.end()) {
         found = selections.find(std::string_view{});
     }
     if (found == selections.end()) {
+        if (script == Script::Thai) {
+            return Refusal{"the font declares no Thai script (thai) in its GSUB table"};
+        }
         return std::nullopt;
     }
     const Selection& selection = found->second;
@@ -764,6 +784,83 @@ std::optional<Refusal> Substitution::apply(Script script, std::string_view langu
         }
     }
     return std::nullopt;
+}
+
+std::optional<Refusal> Substitution::applyFeature(Script script, std::string_view language, std::string_view feature, std::vector<Glyph>& glyphs,
+                                                  const Permit& permit) const {
+    if (script != Script::Devanagari && script != Script::Thai) {
+        return Refusal{"applyFeature() is for the Tier 4 scripts"};
+    }
+    if (!tier4_) {
+        return Refusal{"the GSUB table was read without the Tier 4 scripts, so its Devanagari and Thai lookups are unknown"};
+    }
+    const auto& selections = selections_[static_cast<std::size_t>(script)];
+    auto        found      = selections.find(language);
+    if (found == selections.end()) {
+        found = selections.find(std::string_view{});
+    }
+    if (found == selections.end()) {
+        return Refusal{script == Script::Devanagari ? "the font declares no Devanagari script (dev2) in its GSUB table, only the old deva model or none"
+                                                    : "the font declares no Thai script (thai) in its GSUB table"};
+    }
+    const auto named = found->second.byFeature.find(feature);
+    if (named == found->second.byFeature.end()) {
+        return std::nullopt;
+    }
+    std::size_t budget = maxSteps;
+    for (const std::uint16_t index : named->second) {
+        for (std::size_t at = 0; at < glyphs.size();) {
+            std::size_t next    = at + 1;
+            bool        applied = false;
+            if (permit(glyphs, at)) {
+                if (auto refusal = applyAt(index, glyphs, at, next, applied, 0, budget); refusal.has_value()) {
+                    return refusal;
+                }
+            }
+            at = std::max(next, at + 1);
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Refusal> Substitution::refuseUnapplied(Script script, std::string_view language, const std::vector<Glyph>& glyphs) const {
+    if ((script != Script::Devanagari && script != Script::Thai) || !tier4_) {
+        return Refusal{"refuseUnapplied() is for the Tier 4 scripts, read for Tier 4"};
+    }
+    const auto& selections = selections_[static_cast<std::size_t>(script)];
+    auto        found      = selections.find(language);
+    if (found == selections.end()) {
+        found = selections.find(std::string_view{});
+    }
+    if (found == selections.end()) {
+        return Refusal{"the font declares no such script in its GSUB table"};
+    }
+    std::size_t budget = maxSteps;
+    for (const std::uint16_t index : found->second.unlisted) {
+        std::vector<Glyph> copy = glyphs;
+        for (std::size_t at = 0; at < copy.size(); ++at) {
+            std::size_t next    = at + 1;
+            bool        applied = false;
+            if (applyAt(index, copy, at, next, applied, 0, budget).has_value() || applied) {
+                return Refusal{std::format("reaches GSUB lookup {}, which only a feature this baker does not apply (or a required one outside the list) names", index)};
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+bool Substitution::wouldSubstitute(Script script, std::string_view language, std::string_view feature, std::span<const std::uint16_t> glyphs) const {
+    if ((script != Script::Devanagari && script != Script::Thai) || !tier4_ || glyphs.size() > 8) {
+        return false;
+    }
+    std::vector<Glyph> probe;
+    for (std::size_t i = 0; i < glyphs.size(); ++i) {
+        probe.push_back({.id = glyphs[i], .source = i});
+    }
+    const auto before = probe.size();
+    const auto refusal = applyFeature(script, language, feature, probe, [](const std::vector<Glyph>&, std::size_t) { return true; });
+    // A refusal is a substitution the baker cannot judge, which the shaper meets again, with a refusal, when it applies the feature.
+    return refusal.has_value() || probe.size() != before || std::ranges::any_of(probe, [](const Glyph& glyph) { return glyph.substituted; });
 }
 
 }  // namespace mdux::tools::gsub

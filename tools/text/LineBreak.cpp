@@ -3173,6 +3173,10 @@ std::optional<std::vector<Opportunity>> opportunitiesOf(std::u32string_view text
         }
         return end;
     };
+    // A tab or a Unicode space separator between a value and its unit, which the standard classes as break-after rather than as a space.
+    const auto separator = [](char32_t c) {
+        return c == U'\t' || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x205F || c == 0x3000;
+    };
     for (std::size_t i = 0; i < size;) {
         if (!inWord(i)) {
             ++i;
@@ -3182,13 +3186,44 @@ std::optional<std::vector<Opportunity>> opportunitiesOf(std::u32string_view text
         const bool        value = std::any_of(text.begin() + static_cast<std::ptrdiff_t>(i), text.begin() + static_cast<std::ptrdiff_t>(end),
                                               [](char32_t c) { return (rowOf(c).flags & flagDigit) != 0; });
         std::size_t runEnd = end;
-        if (value && end + 1 < size && raw[end] == Class::SP && inWord(end + 1)) {
-            const std::size_t unitEnd = wordEnd(end + 1);
-            const bool        another = std::any_of(text.begin() + static_cast<std::ptrdiff_t>(end + 1), text.begin() + static_cast<std::ptrdiff_t>(unitEnd),
-                                                    [](char32_t c) { return (rowOf(c).flags & flagDigit) != 0; });
-            if (!another) {
-                runEnd = unitEnd;
+        // Any number of spaces may stand between the value and its unit: all of them are inside the run. A number followed by another number
+        // does not take it for a unit: the chain goes on to the first word that is not a number (fail closed, `5 10 mg`), and a unit with no
+        // letter in it (a dash) carries on only when another number follows it (`5 - 10 mg`).
+        const auto digitIn = [&](std::size_t from, std::size_t to) {
+            return std::any_of(text.begin() + static_cast<std::ptrdiff_t>(from), text.begin() + static_cast<std::ptrdiff_t>(to),
+                               [](char32_t c) { return (rowOf(c).flags & flagDigit) != 0; });
+        };
+        const auto skipSeparators = [&](std::size_t from) {
+            while (from < size && (raw[from] == Class::SP || separator(text[from]))) {
+                ++from;
             }
+            return from;
+        };
+        const auto letterless = [&](std::size_t from, std::size_t to) {
+            return std::all_of(text.begin() + static_cast<std::ptrdiff_t>(from), text.begin() + static_cast<std::ptrdiff_t>(to), [](char32_t c) {
+                return (c < 0x80 && !((c >= U'0' && c <= U'9') || (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z'))) ||
+                       (c >= 0x2010 && c <= 0x2015) || c == 0x2212 || c == 0xFF05 || c == 0xFE6A || c == 0x2030 || c == 0x2031;
+            });
+        };
+        while (value) {
+            const std::size_t unitStart = skipSeparators(runEnd);
+            if (unitStart == runEnd || unitStart >= size || !inWord(unitStart)) {
+                break;
+            }
+            const std::size_t unitEnd = wordEnd(unitStart);
+            if (digitIn(unitStart, unitEnd)) {  // another number: part of the chain, not a unit
+                runEnd = unitEnd;
+                continue;
+            }
+            if (letterless(unitStart, unitEnd)) {
+                const std::size_t after = skipSeparators(unitEnd);
+                if (after > unitEnd && after < size && inWord(after) && digitIn(after, wordEnd(after))) {
+                    runEnd = unitEnd;
+                    continue;
+                }
+            }
+            runEnd = unitEnd;
+            break;
         }
         if (value) {
             for (std::size_t boundary = i + 1; boundary < runEnd; ++boundary) {

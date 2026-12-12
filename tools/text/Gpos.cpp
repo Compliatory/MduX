@@ -149,13 +149,13 @@ struct FeatureLookups {
 
 }  // namespace
 
-std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, std::string& error, bool tier2) {
+std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, std::string& error, bool tier2, bool tier4) {
     const auto definitions = otlayout::Gdef::parse(font, error);
-    return definitions.has_value() ? parse(font, *definitions, error, tier2) : std::nullopt;
+    return definitions.has_value() ? parse(font, *definitions, error, tier2, tier4) : std::nullopt;
 }
 
 std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error,
-                                                      bool tier2) {
+                                                      bool tier2, bool tier4) {
     const auto fail = [&error](std::string message) -> std::optional<MarkPositioning> {
         error = std::move(message);
         return std::nullopt;
@@ -177,7 +177,8 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
 
     // The `mark` and `mkmk` lookup indices of one script's default language system, sorted.
     const auto lookupIndices = [&](std::string_view script) {
-        std::array<std::set<std::uint16_t>, 2> indices;
+        std::array<std::set<std::uint16_t>, 3> indices;  // mark, mkmk, dist
+        const bool indic = script == "dev2";
         for (std::size_t i = 0; i < r.u16(scripts) && !r.overrun; ++i) {
             if (r.tag(scripts + 2 + 6 * i) != script) {
                 continue;
@@ -189,12 +190,13 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
             const std::size_t language = scriptTable + r.u16(scriptTable);
             const auto collect = [&](std::uint16_t index) {
                 const std::string tag = r.tag(features + 2 + 6 * index);
-                if (tag != "mark" && tag != "mkmk") {
+                const bool markFeature = tag == "mark" || (indic && (tag == "abvm" || tag == "blwm"));
+                if (!markFeature && tag != "mkmk" && !(indic && tag == "dist")) {
                     return;
                 }
                 const std::size_t feature = features + r.u16(features + 6 + 6 * index);
                 for (std::size_t l = 0; l < r.u16(feature + 2) && !r.overrun; ++l) {
-                    indices[tag == "mkmk" ? 1 : 0].insert(r.u16(feature + 4 + 2 * l));
+                    indices[tag == "mkmk" ? 1 : tag == "dist" ? 2 : 0].insert(r.u16(feature + 4 + 2 * l));
                 }
             };
             // The required feature is not in the index array; 0xFFFF says there is none.
@@ -308,11 +310,70 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
 
     MarkPositioning result;
     result.definitions_ = definitions;
-    constexpr std::array<std::string_view, 5> tags{"latn", "grek", "cyrl", "arab", "hebr"};
-    for (std::size_t script = 0; script < (tier2 ? tags.size() : std::size_t{3}); ++script) {
+    constexpr std::array<std::string_view, 7> tags{"latn", "grek", "cyrl", "arab", "hebr", "dev2", "thai"};
+    for (std::size_t script = 0; script < tags.size(); ++script) {
+        const bool tierFour = script >= static_cast<std::size_t>(Script::Devanagari);
+        if ((script >= 3 && script < 5 && !tier2) || (tierFour && !tier4)) {
+            continue;
+        }
         auto indices = lookupIndices(tags[script]);
-        if (indices[0].empty() && indices[1].empty()) {
+        if (indices[0].empty() && indices[1].empty() && !tierFour) {
             indices = lookupIndices("DFLT");
+        }
+        for (const std::uint16_t index : indices[2]) {
+            if (index >= r.u16(lookups)) {
+                return fail("the dist feature names a lookup the font does not hold");
+            }
+            const std::size_t   lookup = lookups + r.u16(lookups + 2 + 2 * index);
+            const std::uint16_t count  = r.u16(lookup + 4);
+            if (r.u16(lookup + 2) != 0) {
+                return fail("a dist lookup carries lookup flags, which this baker does not honour for spacing");
+            }
+            // OpenType applies the first subtable of a lookup that covers a glyph, and no other: later subtables of the same
+            // lookup skip a glyph already matched, while separate lookups still add up.
+            std::set<std::uint16_t> matched;
+            for (std::size_t sub = 0; sub < count && !r.overrun; ++sub) {
+                std::size_t   at     = lookup + r.u16(lookup + 6 + 2 * sub);
+                std::uint16_t actual = r.u16(lookup);
+                if (actual == 9) {
+                    actual = r.u16(at + 2);
+                    at += r.u32(at + 4);
+                }
+                const std::uint16_t format      = r.u16(at);
+                const std::uint16_t valueFormat = r.u16(at + 4);
+                if (actual != 1 || (format != 1 && format != 2) || (valueFormat & ~0x0005u) != 0 || valueFormat == 0) {
+                    return fail("a dist lookup is not single positioning with an x placement and an x advance only, which is all this baker reads");
+                }
+                const std::vector<std::uint16_t> covered = otlayout::coverage(r, at + r.u16(at + 2));
+                const std::size_t                values  = (valueFormat & 1u ? 1u : 0u) + (valueFormat & 4u ? 1u : 0u);
+                if (format == 2 && r.u16(at + 6) != covered.size()) {
+                    return fail("a dist lookup's value count is not its coverage's");
+                }
+                if (!budget.take(covered.size())) {
+                    return fail("a dist lookup covers more glyphs than the baker's bound");
+                }
+                const auto record = [&](std::size_t from) {
+                    Spacing spacing;
+                    std::size_t cursor = from;
+                    if ((valueFormat & 1u) != 0) {
+                        spacing.xPlacement = r.i16(cursor);
+                        cursor += 2;
+                    }
+                    if ((valueFormat & 4u) != 0) {
+                        spacing.xAdvance = r.i16(cursor);
+                    }
+                    return spacing;
+                };
+                for (std::size_t g = 0; g < covered.size() && !r.overrun; ++g) {
+                    if (!matched.insert(covered[g]).second) {
+                        continue;
+                    }
+                    const Spacing spacing = format == 1 ? record(at + 6) : record(at + 8 + 2 * values * g);
+                    Spacing&      total   = result.distances_[covered[g]];
+                    total.xPlacement += spacing.xPlacement;
+                    total.xAdvance += spacing.xAdvance;
+                }
+            }
         }
         for (std::size_t target = 0; target < 2; ++target) {
             for (const std::uint16_t index : indices[target]) {
@@ -356,6 +417,14 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
         return fail("the GPOS table is truncated, over its bound, or uses a format this baker does not read");
     }
     return result;
+}
+
+std::optional<Spacing> MarkPositioning::spacing(Script script, std::uint16_t glyph) const {
+    if (script != Script::Devanagari) {
+        return std::nullopt;
+    }
+    const auto found = distances_.find(glyph);
+    return found == distances_.end() ? std::nullopt : std::optional<Spacing>{found->second};
 }
 
 std::optional<Offset> MarkPositioning::offset(Script script, Target target, std::uint16_t attachee, std::uint16_t mark,
