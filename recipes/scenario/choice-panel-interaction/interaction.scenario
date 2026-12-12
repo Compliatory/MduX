@@ -1,0 +1,71 @@
+# The five binary and exclusive choice controls under a host's hand (#449, #561, ADR-037, ADR-020).
+#
+# A press never changes a bound value by itself: the replay's host applies the choice the press asks for.
+# An unbound control shows no mark, which is not "off" (ADR-037), so every control is first expected to hold
+# nothing and is then pressed from there: a boolean control asks for "on" from no value and for the other
+# value afterwards, an exclusive one for the option under the press.
+
+scenario choice-panel-interaction
+screen choice-panel
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-CP-LOCK SRS-CP-LAMP SRS-CP-MODE SRS-CP-VIEW SRS-CP-FREEZE
+
+advance
+expect value lock none
+expect value lamp none
+expect value mode none
+expect value view none
+expect value freeze none
+
+# A boolean control from no value asks for "on", and for "off" at the next press.
+pointer down lock
+pointer up lock
+advance
+expect value lock 1
+expect activations lock 1
+pointer down lock
+pointer up lock
+advance
+expect value lock 0
+capture lock-cleared
+
+pointer down lamp
+pointer up lamp
+advance
+expect value lamp 1
+pointer down freeze
+pointer up freeze
+advance
+expect value freeze 1
+capture booleans-on
+
+# A release outside the armed control activates nothing.
+pointer down lamp
+pointer up freeze
+advance
+expect value lamp 1
+expect activations lamp 1
+
+# An exclusive control takes the option under the press, and a later press moves it.
+pointer down mode 2
+pointer up mode 2
+advance
+expect value mode 2
+pointer down mode 0
+pointer up mode 0
+advance
+expect value mode 0
+pointer down view 1
+pointer up view 1
+advance
+expect value view 1
+capture exclusive-chosen
+
+# The host binds and unbinds; an unbound control shows no mark.
+bind lamp 0
+bind mode none
+advance
+expect value lamp 0
+expect value mode none
+capture host-bound

@@ -255,6 +255,12 @@ alarm is never drawn without its word. Read [ADR-064](docs/adr/ADR-064-parameter
 screen's worst case (`MDUX-X038`) and the emitted screen asserts the same. A painter that records a new primitive adds
 its term there and its fullest slot to `tests/verify_ui/CostTests.cpp`; read
 [ADR-068](docs/adr/ADR-068-declared-worst-case-draw-cost.md) first.
+`#561` has also closed the AC-03 and most of the AC-10 shortfalls of the inventory: every component is costed (`check_component_inventory.py`
+holds a met AC-03 to `mdux.medui.cost` and its test), the choice and range panels replay committed scenarios, a bound reading, clock and
+waveform are compared on the pixels, and `noheap` cases draw the container backgrounds, bound images and a streaming viewport. **No component is
+`admitted`**: the pinned corpus's `BINDING`, `PRESENTATION` and `PIXELS` profiles are not claimed - MduX has no presentation declaration or snapshot
+envelope to run their vectors against - and `docs/parity/behavior-matrix.md` records what stops each family; a local extension is never
+admitted (ADR-027 D4), so `Divider` cannot be the first. Read that section before claiming a profile.
 `#532` has added `Card`, `Tabs` and `Pager`, local extensions (`Panel` stays the synthesised background node): the host
 binds the page shown, a hidden page takes nothing, one switcher a screen, and nothing safety-critical, measured or
 alarmed may be hidden (`MDUX-X039`). Read [ADR-070](docs/adr/ADR-070-grouping-containers.md) before touching them or

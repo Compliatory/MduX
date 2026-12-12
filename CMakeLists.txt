@@ -3500,6 +3500,78 @@ add_test(NAME "verify.scenario.selection-panel-interaction"
 )
 set_tests_properties("verify.scenario.selection-panel-interaction" PROPERTIES LABELS "verify")
 
+# The choice panel's interaction scenario (#561): the same two stages, replayed over a generic host of the screen's controls.
+mdux_bake_artifact(
+    KIND scenario
+    ID choice-panel-interaction
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/choice-panel-interaction.toml
+    SOURCES
+        recipes/scenario/choice-panel-interaction/interaction.scenario
+        generated/screen/choice-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/choice-panel-en-us/package.json
+        generated/text/choice-panel-en-us/runs.bin
+        generated/text/choice-panel-fr-fr/package.json
+        generated/text/choice-panel-fr-fr/runs.bin
+        generated/text/choice-panel-ru-ru/package.json
+        generated/text/choice-panel-ru-ru/runs.bin
+        generated/text/choice-panel-vi-vn/package.json
+        generated/text/choice-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.choice-panel-interaction"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/choice-panel-interaction"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.choice-panel-interaction" PROPERTIES LABELS "verify")
+
+# The range panel's interaction scenario (#561): the same two stages, replayed over a generic host of the screen's controls.
+mdux_bake_artifact(
+    KIND scenario
+    ID range-panel-interaction
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/range-panel-interaction.toml
+    SOURCES
+        recipes/scenario/range-panel-interaction/interaction.scenario
+        generated/screen/range-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/range-panel-en-us/package.json
+        generated/text/range-panel-en-us/runs.bin
+        generated/text/range-panel-fr-fr/package.json
+        generated/text/range-panel-fr-fr/runs.bin
+        generated/text/range-panel-ru-ru/package.json
+        generated/text/range-panel-ru-ru/runs.bin
+        generated/text/range-panel-vi-vn/package.json
+        generated/text/range-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.range-panel-interaction"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/range-panel-interaction"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.range-panel-interaction" PROPERTIES LABELS "verify")
+
 # The alarm panel's two requests (#537).
 mdux_bake_artifact(
     KIND scenario

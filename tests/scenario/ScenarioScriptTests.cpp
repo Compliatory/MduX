@@ -152,7 +152,9 @@ const mdux::spec::Register controlDirectivesParse{
                           checks.expect(script->steps[3].stateNode == "items" && script->steps[3].part == "forward", "the part press");
                           checks.expect(script->steps[5].expect.value == 0b10001 && script->steps[6].expect.count == 3, "the expectations");
                       }
-                      const std::array<std::pair<std::string_view, std::string_view>, 14> refused{{
+                      const std::array<std::pair<std::string_view, std::string_view>, 15> refused{{
+                          // A range slider's tracks are `low` and `high`, never a thumb it has no name for (#561).
+                          {"SCN005", "pointer down limits middle\nadvance\n"},
                           {"SCN005", "bind limits 10\nadvance\n"},
                           {"SCN006", "bind items 7\nadvance\n"},
                           {"SCN006", "bind items 0,1,2\nadvance\n"},
@@ -173,6 +175,12 @@ const mdux::spec::Register controlDirectivesParse{
                       checks.expect(compile("bind records 10\npointer down records forward\nadvance\nexpect value records 10\nexpect view records 4 closed\n", paged)
                                         .has_value(),
                                     std::format("a table is bound, paged and expected: {}", firstCode(paged)));
+                      std::vector<cli::Diagnostic> tracks;
+                      checks.expect(compile("pointer down limits low\npointer up limits low\npointer down limits high\npointer up limits high\nadvance\n"
+                                            "expect activations limits 2\n",
+                                            tracks)
+                                        .has_value(),
+                                    std::format("a range slider's two tracks are pressed: {}", firstCode(tracks)));
                       for (const auto& [code, body] : refused) {
                           std::vector<cli::Diagnostic> found;
                           checks.expect(!compile(body, found).has_value() && firstCode(found) == code,

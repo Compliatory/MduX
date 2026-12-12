@@ -55,7 +55,8 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/ChoiceTests.cpp",
-        "generated/screen/choice-panel"
+        "generated/screen/choice-panel",
+        "generated/scenario/choice-panel-interaction"
       ],
       "passed": false
     },
@@ -65,7 +66,8 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/ChoiceTests.cpp",
-        "generated/screen/choice-panel"
+        "generated/screen/choice-panel",
+        "generated/scenario/choice-panel-interaction"
       ],
       "passed": false
     }

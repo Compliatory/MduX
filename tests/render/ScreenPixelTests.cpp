@@ -86,7 +86,9 @@ import mdux.medui.generated.screen_icon_panel;
 import mdux.medui.generated.screen_paragraph_panel;
 import mdux.medui.generated.screen_range_panel;
 import mdux.medui.schema;
+import mdux.medui.reading;
 import mdux.medui.screen;
+import mdux.medui.trace;
 import mdux.medui.viewport;
 import mdux.render.offscreen;
 import mdux.render.vulkan;
@@ -1606,4 +1608,259 @@ TEST_CASE("A range control's value is on the pixels: the thumb is where the grid
         CHECK_MESSAGE(probe(0) == (low ? *ink : face), std::format("the minimum position at value {}", value));
         CHECK_MESSAGE(probe(medui::rangeIntervals(*slider)) == (low ? face : *ink), std::format("the maximum position at value {}", value));
     }
+}
+
+namespace {
+
+/// What the committed monitor draws for one bound frame, read back as pixels.
+///
+/// The renderer is made once per call: these scenarios differ in what they bind, never in how a frame is drawn, so the
+/// binding is the one thing a caller passes.
+template <typename Bind>
+[[nodiscard]] std::vector<core::ColorRgba8> monitorFrame(const BoundText& bound, const BoundImage& image, Bind&& bind) {
+    const medui::ScreenPackage package = screen();
+    const core::Extent2D       surface = surfaceOf(package);
+
+    const auto& gpu    = sharedDevice();
+    auto        target = OffscreenTarget::create(gpu.device(), gpu.physicalDevice(), surface, gpu.queueFamilyIndex());
+    REQUIRE(target.has_value());
+
+    VulkanRenderContext context;
+    context.device           = gpu.device();
+    context.physicalDevice   = gpu.physicalDevice();
+    context.renderPass       = target->renderPass();
+    context.queue            = gpu.queue();
+    context.queueFamilyIndex = gpu.queueFamilyIndex();
+    context.viewport         = surface;
+
+    auto renderer = UiRenderer::createWithAtlases(context,
+                                                  mdux::shader::generated::mdux_ui::package(),
+                                                  package.budget,
+                                                  bound.atlas,
+                                                  bound.font.atlas.width,
+                                                  bound.font.atlas.height,
+                                                  image.pixels,
+                                                  image.image.width,
+                                                  image.image.height);
+    REQUIRE(renderer.has_value());
+
+    Frame frame;
+    auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
+    REQUIRE(list.has_value());
+
+    const auto recorded = bind(package, *list);
+    REQUIRE(recorded.has_value());
+
+    RecordContext recording{.renderer = &*renderer, .list = &*list};
+    auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);
+    REQUIRE(pixels.has_value());
+    // Copied out: the span is the target's own staging buffer and lives only until the next call.
+    return std::vector<core::ColorRgba8>{pixels->begin(), pixels->end()};
+}
+
+/// The ink `text` paints from the node's top-left corner, measured from the committed font alone.
+///
+/// The independent half of the reading scenarios, as `inkOfRun()` is of the label's: the glyphs' own bitmap boxes laid
+/// along the font's advances (in the font's own units, converted to pixels once), with no call into the module that places them on the device. The font's own kerning pairs move the pen, as they
+/// do the reading's.
+[[nodiscard]] InkBox inkOfText(const mdux::font::FontPackage& font, std::u32string_view text) {
+    InkBox       box;
+    std::int64_t pen = 0;
+    for (std::size_t index = 0; index < text.size(); ++index) {
+        const char32_t                 point = text[index];
+        const mdux::font::GlyphRecord* glyph = font.find(point);
+        if (glyph == nullptr) {
+            return InkBox{};
+        }
+        if (!glyph->isBlank()) {
+            const auto left   = static_cast<core::Px>(medui::toPixels(pen, font) + glyph->bitmapOriginX);
+            const auto top    = static_cast<core::Px>(-glyph->bitmapOriginY);
+            const auto right  = static_cast<core::Px>(left + static_cast<core::Px>(glyph->width));
+            const auto bottom = static_cast<core::Px>(top + static_cast<core::Px>(glyph->height));
+            if (!box.found) {
+                box = InkBox{.found = true, .left = left, .top = top, .right = right, .bottom = bottom};
+            } else {
+                box.left   = std::min(box.left, left);
+                box.top    = std::min(box.top, top);
+                box.right  = std::max(box.right, right);
+                box.bottom = std::max(box.bottom, bottom);
+            }
+        }
+        pen += glyph->advanceWidth + (index + 1 < text.size() ? font.kerningFor(point, text[index + 1]) : 0);
+    }
+    return box;
+}
+
+/// Pixel at (`x`, `y`) of a frame of `surface`.
+[[nodiscard]] core::ColorRgba8 pixelAt(std::span<const core::ColorRgba8> pixels, core::Extent2D surface, std::int32_t x, std::int32_t y) {
+    return pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(surface.width) + static_cast<std::size_t>(x)];
+}
+
+}  // namespace
+
+TEST_CASE("An authored screen's bound reading reaches the pixels as the digits the pattern draws", "pixel") {
+    // #561. The unit tests of `mdux.medui.reading` and the rendered checks reach a reading only through its rectangles and
+    // its node's bounds; neither says the digits are on the display. This binds one reading to the committed monitor's
+    // `NumericDisplay`, reads the frame back and finds the ink where the committed font puts it: at the node's top-left corner,
+    // as wide and as high as the string "12.3 mmHg" measured from the glyphs' own boxes.
+    const BoundText bound = loadCommittedText();
+    const BoundImage image = loadCommittedImage();
+
+    const medui::ScreenPackage package = screen();
+    const core::Extent2D       surface = surfaceOf(package);
+    const medui::CompiledNode* node    = package.find("insufflation-pressure");
+    REQUIRE(node != nullptr);
+    const auto* spec = std::get_if<medui::NumericDisplaySpec>(&node->payload);
+    REQUIRE(spec != nullptr);
+    REQUIRE(spec->pattern == "##.# mmHg");
+
+    const auto frameFor = [&](std::int64_t value) {
+        return monitorFrame(bound, image, [&](const medui::ScreenPackage& compiledScreen, draw::DrawList& list) {
+            const std::array<medui::ReadingSlot, 1> slots{medui::ReadingSlot{.nodeId = "insufflation-pressure", .rendering = spec->pattern, .value = value}};
+            const auto readings = medui::ReadingBinding::create(compiledScreen, slots);
+            REQUIRE(readings.has_value());
+            return medui::render(compiledScreen, list, mdux::spec::localeOf(compiledScreen, bound.binding(compiledScreen)), image.binding(compiledScreen), {}, *readings);
+        });
+    };
+
+    const std::vector<core::ColorRgba8> shown = frameFor(123);
+
+    // The field is read out of the frame at the corner the digits cannot reach, as the status scenario does.
+    const core::ColorRgba8 field = pixelAt(shown, surface, node->bounds.x + node->bounds.width - 1, node->bounds.y + node->bounds.height - 1);
+
+    InkBox derived = inkOfText(bound.font, U"12.3 mmHg");
+    REQUIRE(derived.found);
+    const InkBox painted = paintedWithin(shown, surface, node->bounds, field);
+    REQUIRE(painted.found);
+
+    CHECK(painted.left == node->bounds.x);
+    CHECK(painted.top == node->bounds.y);
+    CHECK(painted.right - painted.left == derived.right - derived.left);
+    CHECK(painted.bottom - painted.top == derived.bottom - derived.top);
+
+    // And it is this reading: another value of the same shape paints another mask, not the same digits.
+    const std::vector<core::ColorRgba8> other = frameFor(987);
+    CHECK(other != shown);
+}
+
+TEST_CASE("An authored screen's bound clock reaches the pixels as the time it was given", "pixel") {
+    // #561. The clock draws its reading and nothing else, over the topbar panel, in the token the host's binding names.
+    // The ink must stand at the node's top-left corner and be as wide and as high as "12:34:56" measured from the font, and
+    // another time of the same shape must paint other pixels.
+    const BoundText bound = loadCommittedText();
+    const BoundImage image = loadCommittedImage();
+
+    const medui::ScreenPackage package = screen();
+    const core::Extent2D       surface = surfaceOf(package);
+    const medui::CompiledNode* node    = package.find("wall-clock");
+    REQUIRE(node != nullptr);
+
+    const auto frameFor = [&](medui::CivilTime now) {
+        return monitorFrame(bound, image, [&](const medui::ScreenPackage& compiledScreen, draw::DrawList& list) {
+            const auto readings = medui::ReadingBinding::create(compiledScreen, {}, &now, "Theme.Colors.ScoreDigits");
+            REQUIRE(readings.has_value());
+            return medui::render(compiledScreen, list, mdux::spec::localeOf(compiledScreen, bound.binding(compiledScreen)), image.binding(compiledScreen), {}, *readings);
+        });
+    };
+
+    const std::vector<core::ColorRgba8> shown = frameFor(medui::CivilTime{.year = 2026, .month = 12, .day = 12, .hour = 12, .minute = 34, .second = 56});
+
+    constexpr core::ColorRgba8 topbar{.r = 209, .g = 214, .b = 219, .a = 255};
+    const InkBox               derived = inkOfText(bound.font, U"12:34:56");
+    REQUIRE(derived.found);
+    const InkBox painted = paintedWithin(shown, surface, node->bounds, topbar);
+    REQUIRE(painted.found);
+
+    CHECK(painted.left == node->bounds.x);
+    CHECK(painted.top == node->bounds.y);
+    CHECK(painted.right - painted.left == derived.right - derived.left);
+    CHECK(painted.bottom - painted.top == derived.bottom - derived.top);
+    CHECK(painted.right <= node->bounds.x + node->bounds.width);
+    CHECK(painted.bottom <= node->bounds.y + node->bounds.height);
+
+    const std::vector<core::ColorRgba8> later = frameFor(medui::CivilTime{.year = 2026, .month = 12, .day = 12, .hour = 12, .minute = 34, .second = 57});
+    CHECK(later != shown);
+}
+
+TEST_CASE("An authored screen's bound waveform reaches the pixels where its samples put it", "pixel") {
+    // #561. A flat trace at the middle of its range is one row across the node's middle, and a rising ramp starts low and
+    // ends high, the way every physiological trace is read. Both are found in the frame, against the field's own colour.
+    const BoundText bound = loadCommittedText();
+    const BoundImage image = loadCommittedImage();
+
+    const medui::ScreenPackage package = screen();
+    const core::Extent2D       surface = surfaceOf(package);
+    const medui::CompiledNode* node    = package.find("ecg-lead-ii");
+    REQUIRE(node != nullptr);
+
+    constexpr std::size_t samples = 64;
+    const auto frameFor = [&](const std::array<float, samples>& storage) {
+        return monitorFrame(bound, image, [&](const medui::ScreenPackage& compiledScreen, draw::DrawList& list) {
+            const medui::SampleRing                 ring{.storage = storage, .oldest = 0, .count = samples};
+            const std::array<medui::SignalSlot, 1> slots{
+                medui::SignalSlot{.streamSource = "ECG_LEAD_II", .ring = &ring, .style = medui::TraceStyle{.minimum = 0.0F, .maximum = 1.0F, .strokeWidth = 1}}};
+            const auto signals = medui::SignalBinding::create(compiledScreen, slots);
+            REQUIRE(signals.has_value());
+            return medui::render(compiledScreen, list, mdux::spec::localeOf(compiledScreen, bound.binding(compiledScreen)), image.binding(compiledScreen), *signals);
+        });
+    };
+
+    std::array<float, samples> flat{};
+    flat.fill(0.5F);
+    std::array<float, samples> ramp{};
+    for (std::size_t index = 0; index < samples; ++index) {
+        ramp[index] = static_cast<float>(index) / static_cast<float>(samples - 1);
+    }
+
+    // The painted pixels of a frame within the node, against the colour of its far corner, as columns' topmost and bottom-most rows.
+    struct Trace {
+        std::int32_t firstColumn{-1};
+        std::int32_t lastColumn{-1};
+        std::int32_t topAtFirst{0};
+        std::int32_t topAtLast{0};
+        std::int32_t rows{0};
+        std::int32_t minRow{0};
+        std::int32_t maxRow{0};
+    };
+    const auto read = [&](const std::vector<core::ColorRgba8>& pixels) {
+        Trace                  trace;
+        const core::ColorRgba8 field = pixelAt(pixels, surface, node->bounds.x + node->bounds.width - 1, node->bounds.y + node->bounds.height - 1);
+        trace.minRow                 = node->bounds.height;
+        trace.maxRow                 = -1;
+        for (std::int32_t x = 0; x < node->bounds.width; ++x) {
+            std::int32_t top = -1;
+            for (std::int32_t y = 0; y < node->bounds.height; ++y) {
+                if (pixelAt(pixels, surface, node->bounds.x + x, node->bounds.y + y) != field) {
+                    top          = top < 0 ? y : top;
+                    trace.minRow = std::min(trace.minRow, y);
+                    trace.maxRow = std::max(trace.maxRow, y);
+                }
+            }
+            if (top >= 0) {
+                if (trace.firstColumn < 0) {
+                    trace.firstColumn = x;
+                    trace.topAtFirst  = top;
+                }
+                trace.lastColumn = x;
+                trace.topAtLast  = top;
+            }
+        }
+        trace.rows = trace.maxRow >= trace.minRow ? trace.maxRow - trace.minRow + 1 : 0;
+        return trace;
+    };
+
+    const Trace level = read(frameFor(flat));
+    REQUIRE(level.firstColumn >= 0);
+    // One stroke wide, and across the middle of a band 128 pixels high, give or take the half pixel a 1px stroke straddles.
+    CHECK_MESSAGE(level.rows <= 2, std::format("a 1px stroke covers at most two rows, got {}", level.rows));
+    CHECK_MESSAGE(std::abs(level.minRow - node->bounds.height / 2) <= 2, std::format("the line is at the middle, got row {}", level.minRow));
+    CHECK(level.topAtFirst == level.topAtLast);
+    CHECK_MESSAGE(level.lastColumn - level.firstColumn >= node->bounds.width - 8, "the line spans the node's width");
+
+    const Trace rising = read(frameFor(ramp));
+    REQUIRE(rising.firstColumn >= 0);
+    // Value is up, so a rising ramp starts at a larger row (lower on the screen) than it ends at.
+    CHECK_MESSAGE(rising.topAtFirst > rising.topAtLast, std::format("the ramp rises, got row {} then row {}", rising.topAtFirst, rising.topAtLast));
+    CHECK_MESSAGE(rising.topAtFirst > node->bounds.height * 3 / 4, std::format("the ramp starts near the bottom, got row {}", rising.topAtFirst));
+    CHECK_MESSAGE(rising.topAtLast < node->bounds.height / 4, std::format("the ramp ends near the top, got row {}", rising.topAtLast));
 }

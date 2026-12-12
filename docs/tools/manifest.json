@@ -2928,6 +2928,36 @@
           ]
         },
         {
+          "id": "choice-panel-interaction",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/choice-panel-interaction.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/choice-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/choice-panel-en-us/package.json",
+            "generated/text/choice-panel-en-us/runs.bin",
+            "generated/text/choice-panel-fr-fr/package.json",
+            "generated/text/choice-panel-fr-fr/runs.bin",
+            "generated/text/choice-panel-ru-ru/package.json",
+            "generated/text/choice-panel-ru-ru/runs.bin",
+            "generated/text/choice-panel-vi-vn/package.json",
+            "generated/text/choice-panel-vi-vn/runs.bin",
+            "recipes/scenario/choice-panel-interaction/interaction.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "confirm-panel-gestures",
           "kind": "scenario",
           "outputs": [
@@ -3596,6 +3626,36 @@
             "generated/text/gallery-entry-vi-vn/package.json",
             "generated/text/gallery-entry-vi-vn/runs.bin",
             "recipes/scenario/quantity-panel-limits/limits.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "range-panel-interaction",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/range-panel-interaction.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/range-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/range-panel-en-us/package.json",
+            "generated/text/range-panel-en-us/runs.bin",
+            "generated/text/range-panel-fr-fr/package.json",
+            "generated/text/range-panel-fr-fr/runs.bin",
+            "generated/text/range-panel-ru-ru/package.json",
+            "generated/text/range-panel-ru-ru/runs.bin",
+            "generated/text/range-panel-vi-vn/package.json",
+            "generated/text/range-panel-vi-vn/runs.bin",
+            "recipes/scenario/range-panel-interaction/interaction.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
@@ -7906,6 +7966,36 @@
           ]
         },
         {
+          "id": "choice-panel-interaction",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/choice-panel-interaction.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/choice-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/choice-panel-en-us/package.json",
+            "generated/text/choice-panel-en-us/runs.bin",
+            "generated/text/choice-panel-fr-fr/package.json",
+            "generated/text/choice-panel-fr-fr/runs.bin",
+            "generated/text/choice-panel-ru-ru/package.json",
+            "generated/text/choice-panel-ru-ru/runs.bin",
+            "generated/text/choice-panel-vi-vn/package.json",
+            "generated/text/choice-panel-vi-vn/runs.bin",
+            "recipes/scenario/choice-panel-interaction/interaction.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "confirm-panel-gestures",
           "kind": "scenario",
           "outputs": [
@@ -8535,6 +8625,36 @@
             "generated/text/gallery-entry-vi-vn/package.json",
             "generated/text/gallery-entry-vi-vn/runs.bin",
             "recipes/scenario/quantity-panel-limits/limits.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "range-panel-interaction",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/range-panel-interaction.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/screen/range-panel/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/range-panel-en-us/package.json",
+            "generated/text/range-panel-en-us/runs.bin",
+            "generated/text/range-panel-fr-fr/package.json",
+            "generated/text/range-panel-fr-fr/runs.bin",
+            "generated/text/range-panel-ru-ru/package.json",
+            "generated/text/range-panel-ru-ru/runs.bin",
+            "generated/text/range-panel-vi-vn/package.json",
+            "generated/text/range-panel-vi-vn/runs.bin",
+            "recipes/scenario/range-panel-interaction/interaction.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",

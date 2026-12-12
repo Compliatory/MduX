@@ -684,7 +684,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "layout and parser unit tests exist, and a pixel test compares its synthetic panel; no noheap case renders a compiled Row; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "layout and parser unit tests exist, a pixel test compares its synthetic panel and a noheap case draws the committed gallery-layout, whose Row, Column, Grid and Overlay backgrounds each compile to a panel (#561); the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and they are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -772,7 +772,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "layout, parser and golden unit tests exist; no committed screen is rendered with it, and the pinned corpus has no vectors for a local extension"
+          "note": "layout, parser and golden unit tests exist, the committed container-layout and gallery-layout screens render it, and a noheap case draws both (#561); the contract has defined it since v0.4.0 (#434) and the pinned corpus carries a presentation-column-background vector, and the PRESENTATION and PIXELS profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -860,7 +860,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "layout, parser and golden unit tests exist; no committed screen is rendered with it, and the pinned corpus has no vectors for a local extension"
+          "note": "layout, parser and golden unit tests exist, the committed container-layout and gallery-layout screens render it, and a noheap case draws both (#561); the contract has defined it since v0.4.0 (#434) and the pinned corpus carries a presentation-grid-background vector, and the PRESENTATION and PIXELS profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -948,7 +948,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "layout, parser and golden unit tests exist; no committed screen is rendered with it, and the pinned corpus has no vectors for a local extension"
+          "note": "layout, parser and golden unit tests exist, the committed container-layout and gallery-layout screens render it, and a noheap case draws both (#561); the contract has defined it since v0.4.0 (#434) and the pinned corpus carries a presentation-overlay-background vector, and the PRESENTATION and PIXELS profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -1033,7 +1033,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit, noheap and pixel tests exist; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and they are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -1130,7 +1130,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit and pixel tests exist; no noheap case names this component; the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit and pixel tests exist and a noheap case draws five bound images on the committed container-layout screen (#561); the pinned corpus carries PRESENTATION and PIXELS vectors naming this component, and they are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -1232,7 +1232,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles; generated/scenario/button-panel-repeat replays its repeat extension"
+          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and PRESENTATION and PIXELS are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD stay with #437 and A8.; generated/scenario/button-panel-repeat replays its repeat extension"
         },
         "AC-11": {
           "status": "met",
@@ -1338,7 +1338,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and label and a pointer step in the committed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and label and a pointer step in the committed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and PRESENTATION and PIXELS are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD stay with #437 and A8."
         },
         "AC-11": {
           "status": "met",
@@ -1441,11 +1441,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": [
-            "H1",
-            "H2"
-          ],
-          "note": "unit tests of each refusal and a noheap case exist; no pixel test compares drawn digits - the rendered checks reach only the node's bounds; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "closedBy": "H2",
+          "note": "unit tests of each refusal, a noheap case and a pixel test of the digits a bound reading draws (#561) exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and those profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -1553,11 +1550,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": [
-            "H1",
-            "H2"
-          ],
-          "note": "unit tests of each refusal and a noheap case exist; no pixel test compares a drawn time; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles. Those BINDING vectors also refuse an impossible date and a five-digit year under TimeSeconds, where recordClock() checks only the fields the format draws - a divergence to settle before that profile is claimed"
+          "closedBy": "H2",
+          "note": "unit tests of each refusal, a noheap case and a pixel test of the time a bound clock draws (#561) exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and those profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each. Those BINDING vectors also refuse an impossible date and a five-digit year under TimeSeconds, where recordClock() checks only the fields the format draws - a divergence to settle before that profile is claimed"
         },
         "AC-11": {
           "status": "met",
@@ -1655,7 +1649,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case and a pixel test of each bound state exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit tests of each refusal, a noheap case and a pixel test of each bound state exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and those profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -1757,7 +1751,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of a bound value and caret, and key and text steps in the committed scenario exist; the pinned corpus carries BINDING, INTERACTION and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit tests of each refusal, a noheap case, a pixel test of a bound value and caret, and key and text steps in the committed scenario exist; the pinned corpus carries BINDING, INTERACTION and PRESENTATION vectors naming this component, and BINDING and PRESENTATION are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD stay with #437 and A8."
         },
         "AC-11": {
           "status": "met",
@@ -1860,11 +1854,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": [
-            "H1",
-            "H2"
-          ],
-          "note": "unit tests of each refusal and a noheap case exist; no pixel test compares a drawn waveform - the rendered checks reach only the node's bounds; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "closedBy": "H2",
+          "note": "unit tests of each refusal, a noheap case and a pixel test of the waveform a bound ring draws (#561) exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and those profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -1964,7 +1955,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests and a pixel test of a bound waterfall exist; no noheap case names this component; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and MduX claims and runs only the compiler phases and the RENDERED and EVIDENCE profiles"
+          "note": "unit tests, a pixel test of a bound waterfall and a noheap case (#561) exist; the pinned corpus carries BINDING and PRESENTATION vectors naming this component, and those profiles are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each"
         },
         "AC-11": {
           "status": "met",
@@ -2068,8 +2059,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/choice-panel-interaction replays an unbound control, a press from no value, a release outside and a host bind (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2174,8 +2165,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/choice-panel-interaction replays an unbound control, a press from no value, a release outside and a host bind (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2277,8 +2268,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/choice-panel-interaction replays an unbound control, a press from no value, a release outside and a host bind (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2382,8 +2373,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/choice-panel-interaction replays an unbound control, a press from no value, a release outside and a host bind (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2487,8 +2478,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and interaction scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/choice-panel-interaction replays an unbound control, a press from no value, a release outside and a host bind (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2594,8 +2585,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/range-panel-interaction replays binds, steps to the bound and a press on the control (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2699,8 +2690,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/range-panel-interaction replays binds, steps to the bound and a press on the control (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2806,8 +2797,8 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
-          "note": "unit, noheap and pixel tests exist, and wrap and drag scenarios run as unit scenarios; no committed .scenario replays them and a local extension has no vector in the pinned corpus"
+          "closedBy": "A2",
+          "note": "unit, noheap and pixel tests exist, and generated/scenario/range-panel-interaction presses each of its two tracks, which a script counts and cannot bind or read back because one scenario value cannot name two limits (#561); a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
           "status": "met",
@@ -2912,7 +2903,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3015,7 +3006,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3120,7 +3111,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/selection-panel-interaction replays open, choose, cancel, paging and step sequences; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3220,7 +3211,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/button-panel-repeat replays press and hold sequences over injected time; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3321,7 +3312,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit and noheap tests and rendered verification exist, and generated/scenario/button-panel-repeat replays press and hold sequences over injected time; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3418,7 +3409,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3513,7 +3504,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3607,7 +3598,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3706,7 +3697,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3804,7 +3795,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3898,7 +3889,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -3985,7 +3976,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4089,7 +4080,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4181,7 +4172,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4270,7 +4261,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and pixel tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4370,7 +4361,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4472,7 +4463,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4574,7 +4565,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4663,7 +4654,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4753,7 +4744,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4856,7 +4847,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -4959,7 +4950,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5062,7 +5053,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5168,7 +5159,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5274,7 +5265,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5366,7 +5357,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5456,7 +5447,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "unit, noheap and rendered tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5545,7 +5536,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5634,7 +5625,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5730,7 +5721,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5831,7 +5822,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -5922,7 +5913,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6014,7 +6005,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6106,7 +6097,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6197,7 +6188,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed scenario tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6290,7 +6281,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, gate, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6388,7 +6379,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, entry, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6485,7 +6476,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, interaction, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6581,7 +6572,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, expansion, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6676,7 +6667,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6772,7 +6763,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6868,7 +6859,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -6964,7 +6955,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7060,7 +7051,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7156,7 +7147,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7251,7 +7242,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, gate, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7345,7 +7336,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7432,7 +7423,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7521,7 +7512,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7610,7 +7601,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7700,7 +7691,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {
@@ -7790,7 +7781,7 @@
         },
         "AC-10": {
           "status": "partial",
-          "closedBy": "H2",
+          "closedBy": "A2",
           "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
         },
         "AC-11": {

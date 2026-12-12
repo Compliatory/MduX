@@ -27,6 +27,8 @@ import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.generated.screen_timer_panel;
+import mdux.medui.generated.screen_container_layout;
+import mdux.medui.generated.screen_gallery_layout;
 import mdux.medui.generated.screen_gallery_readings;
 import mdux.medui.generated.screen_patient_panel;
 import mdux.medui.generated.screen_trend_panel;
@@ -39,6 +41,7 @@ import mdux.medui.lock;
 import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
+import mdux.medui.viewport;
 import mdux.text.schema;
 import mdux.theme.schema;
 
@@ -2874,6 +2877,168 @@ const mdux::spec::Register deviceStatusAllocatesNothing{
                 const std::size_t after = allocations();
 
                 checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register containerBackgroundsAllocateNothing{
+    "Drawing the committed container backgrounds of a Row, a Column, a Grid and an Overlay allocates nothing (#561)", "noheap", [] {
+        return speclab::Test("screen-container-backgrounds-no-allocation")
+            .Given("the committed gallery-layout screen, whose four container backgrounds each compile to a panel, with its fr-FR package", [] {})
+            .When("the screen is drawn over and over", [] {})
+            .Then("frames are drawn, a panel stands for each container and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& layout    = mdux::medui::generated::screen_gallery_layout::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-gallery/package.json"));
+                const std::string        canonical = read("generated/text/gallery-fr-fr/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/gallery-fr-fr/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(layout,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 32768>   vertices{};
+                static std::array<mdux::draw::Index, 49152>      indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, layout.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                // The compiler resolves a container into a background panel and no node of its own, so the screen holds panels
+                // where the four containers stood and the proof is that drawing them allocates nothing.
+                const auto panels = static_cast<std::size_t>(
+                    std::ranges::count_if(layout.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::PanelSpec>(node.payload); }));
+
+                std::size_t drawn = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto        locales = mdux::spec::localeOf(layout, *bound);
+                const std::size_t before  = allocations();
+                for (std::uint32_t round = 0; round < 3; ++round) {
+                    list.reset();
+                    const auto frame = ms::render(layout, list, locales);
+                    drawn += frame.has_value() ? 1 : 0;
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(panels >= 4, std::format("a panel stands for each of the four containers, got {}", panels));
+                checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register nestedContainersAndImagesAllocateNothing{
+    "Drawing the committed Column, Grid and Overlay around five bound images allocates nothing (#561)", "noheap", [] {
+        return speclab::Test("screen-container-images-no-allocation")
+            .Given("the committed container-layout screen and its approved brand-mark image package", [] {})
+            .When("the screen is drawn over and over with the image bound", [] {})
+            .Then("frames are drawn, no image is deferred and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& layout = mdux::medui::generated::screen_container_layout::screen;
+                const std::string        json   = read("generated/image/brand-mark/package.json");
+                const std::string        pixels = read("generated/image/brand-mark/pixels.rgba");
+                const auto               image  = mdux::image::ImagePackage::parse(json);
+                speclab::core::Assertions::require(image.has_value(), "the committed image package parses");
+                const auto bound = ms::ImageBinding::create(
+                    layout, *image, std::as_bytes(std::span{json.data(), json.size()}), std::as_bytes(std::span{pixels.data(), pixels.size()}));
+                static std::array<mdux::draw::UiVertex, 4096>   vertices{};
+                static std::array<mdux::draw::Index, 6144>      indices{};
+                static std::array<mdux::draw::DrawCommand, 64> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, layout.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                std::size_t drawn  = 0;
+                std::size_t deferred = 0;
+                const std::size_t before = allocations();
+                for (std::uint32_t round = 0; round < 3; ++round) {
+                    list.reset();
+                    const auto frame = ms::render(layout, list, {}, *bound);
+                    drawn += frame.has_value() ? 1 : 0;
+                    deferred += frame.has_value() ? frame->deferred : 1;
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
+                // An image with no package is deferred, so none deferred is five drawn a frame.
+                checks.expect(deferred == 0, std::format("no image is deferred, got {}", deferred));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register viewportAllocatesNothing{
+    "Binding and drawing a streaming viewport's waterfall allocates nothing (#561)", "noheap", [] {
+        return speclab::Test("screen-viewport-no-allocation")
+            .Given("a screen holding one streaming viewport and a caller-owned grid that wraps", [] {})
+            .When("the grid is rebound after every row it takes and the screen is drawn each time", [] {})
+            .Then("frames are drawn, a waterfall is expanded each time and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                static constexpr std::array<ms::CompiledNode, 1> nodes{
+                    ms::CompiledNode{.id = "waterfall", .bounds = {0, 0, 32, 16}, .payload = ms::VulkanViewportSpec{.streamSource = "STREAM"}}};
+                static constexpr mdux::draw::DrawBudget viewportBudget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 16};
+                static constexpr ms::ScreenPackage      viewportScreen{.id            = "noheap-viewport",
+                                                                       .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                       .surfaceWidth  = 32,
+                                                                       .surfaceHeight = 16,
+                                                                       .nodes         = nodes,
+                                                                       .budget        = viewportBudget};
+                static std::array<mdux::draw::UiVertex, 1024>   vertices{};
+                static std::array<mdux::draw::Index, 1536>      indices{};
+                static std::array<mdux::draw::DrawCommand, 16>  commands{};
+                static std::array<float, 6 * 8>                 storage{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, viewportBudget);
+                speclab::core::Assertions::require(created.has_value(), "the list is made");
+                mdux::draw::DrawList list = std::move(*created);
+
+                std::size_t       drawn     = 0;
+                std::size_t       expanded  = 0;
+                const std::size_t before    = allocations();
+                for (std::size_t pass = 0; pass < 12; ++pass) {
+                    // A ring that has wrapped: the oldest row moves with every pass, as a producer's would.
+                    for (std::size_t cell = 0; cell < storage.size(); ++cell) {
+                        storage[cell] = static_cast<float>((cell + pass) % 8) / 8.0F;
+                    }
+                    const ms::WaterfallGrid                 grid{.storage = storage, .bins = 8, .oldestRow = pass % 6, .rowCount = 4};
+                    const std::array<ms::ViewportSlot, 1>   slots{ms::ViewportSlot{
+                        .streamSource = "STREAM",
+                        .grid         = &grid,
+                        .style        = ms::WaterfallStyle{.minimum   = 0.0F,
+                                                           .maximum   = 1.0F,
+                                                           .lowColor  = {.r = 12, .g = 10, .b = 20, .a = 255},
+                                                           .highColor = {.r = 220, .g = 140, .b = 40, .a = 255}}}};
+                    const auto viewports = ms::ViewportBinding::create(viewportScreen, slots);
+                    list.reset();
+                    if (viewports.has_value()) {
+                        const auto frame = ms::render(viewportScreen, list, {}, {}, {}, {}, {}, {}, *viewports);
+                        drawn += frame.has_value() ? 1 : 0;
+                        expanded += frame.has_value() ? frame->waterfalls : 0;
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 12, std::format("every frame is drawn, got {}", drawn));
+                checks.expect(expanded == 12, std::format("a waterfall is expanded each frame, got {}", expanded));
                 checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
                 checks.raise();
             })

@@ -1013,6 +1013,17 @@ if(NOT TARGET emit-screen-gallery-readings)
     mdux_emit_screen_package(ID gallery-readings)
 endif()
 set(MDUX_GALLERY_READINGS_SCREEN_MODULE ${CMAKE_BINARY_DIR}/mdux_generated/screen/screen_gallery_readings.cppm)
+# ScreenNoHeapTests draws the committed gallery-layout screen, whose Row, Column, Grid and Overlay backgrounds each compile to
+# a panel (#561). The root build emits it for the gallery example, so it is registered here only when that target is absent.
+if(NOT TARGET emit-screen-gallery-layout)
+    mdux_emit_screen_package(ID gallery-layout)
+endif()
+set(MDUX_GALLERY_LAYOUT_SCREEN_MODULE ${CMAKE_BINARY_DIR}/mdux_generated/screen/screen_gallery_layout.cppm)
+# And the committed container-layout screen, which holds a Column, a Grid and an Overlay around five baked images (#561).
+if(NOT TARGET emit-screen-container-layout)
+    mdux_emit_screen_package(ID container-layout)
+endif()
+set(MDUX_CONTAINER_LAYOUT_SCREEN_MODULE ${CMAKE_BINARY_DIR}/mdux_generated/screen/screen_container_layout.cppm)
 # Compiling both emitted forms in one binary is #197's acceptance criterion, not incidental. It
 # works because the module form is attached to a named module and the header form is not, so they
 # are distinct entities that can coexist; GeneratedScreenTests then asserts they describe one
@@ -1565,9 +1576,9 @@ target_sources(medui_noheap_spec
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR} ${MDUX_PATIENT_PANEL_SCREEN_DIR} ${CMAKE_BINARY_DIR}/mdux_generated/screen
-            FILES ${MDUX_PATIENT_PANEL_SCREEN_MODULE} ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE}
+            FILES ${MDUX_PATIENT_PANEL_SCREEN_MODULE} ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE} ${MDUX_GALLERY_LAYOUT_SCREEN_MODULE} ${MDUX_CONTAINER_LAYOUT_SCREEN_MODULE}
 )
-add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings emit-screen-patient-panel)
+add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings emit-screen-patient-panel emit-screen-gallery-layout)
 target_compile_definitions(medui_noheap_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 target_link_libraries(medui_noheap_spec PRIVATE MduX::Core speclab::speclab)

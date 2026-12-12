@@ -27,6 +27,8 @@ half that goes stale without anyone noticing:
   have met a criterion for a component that has not been designed;
 - a `declined` component records why;
 - AC-01 names the rule it reads, and that rule exists;
+- a met AC-03 cites the one cost function every component is costed by and the test that holds its
+  estimate to what a screen draws (ADR-068), so it cannot rest on any other file;
 - a met AC-12 names only interaction-pattern records under `software_development_file/records/`
   (ADR-057), each delivered and each listing that component;
 - every component in the dictionary states its `contract`, `pinned` or `local-extension`, and a
@@ -57,6 +59,7 @@ GRAMMAR = "docs/medui/grammar.json"
 DECISION = "docs/adr/ADR-026-component-admission-criteria.md"
 MANIFEST = "medui-conformance.toml"
 RECORDS = "software_development_file/records/"
+COST_EVIDENCE = ("include/mdux/medui/Cost.cppm", "tests/verify_ui/CostTests.cpp")
 REGISTER = "docs/parity/requirements.md"
 REGISTER_HEADING = "## Local dictionary extensions"
 # Component, draft record, upstream state, introducing child (ADR-027 D3).
@@ -361,6 +364,15 @@ def check_criterion(name: str, criterion: str, entry: object, children: set[str]
     return findings
 
 
+def check_cost(name: str, entry: object) -> list[str]:
+    """A met AC-03 cites the shared cost function and the test that holds it to the drawing (ADR-068)."""
+    if not isinstance(entry, dict) or entry.get("status") != "met":
+        return []
+    evidence = entry.get("evidence")
+    cited = evidence if isinstance(evidence, list) else []
+    return [f"{name} AC-03: evidence does not cite {path}" for path in COST_EVIDENCE if path not in cited]
+
+
 def check_records(name: str, entry: object, root: Path) -> list[str]:
     """A met AC-12 rests on records that exist, describe delivered behaviour and list the component."""
     if not isinstance(entry, dict) or entry.get("status") != "met":
@@ -445,6 +457,8 @@ def check(root: Path) -> list[str]:
                 continue
             for criterion, entry in criteria.items():
                 findings.extend(check_criterion(name, criterion, entry, children, root))
+                if criterion == "AC-03":
+                    findings.extend(check_cost(name, entry))
                 if criterion == "AC-12":
                     findings.extend(check_records(name, entry, root))
             owed = sorted(

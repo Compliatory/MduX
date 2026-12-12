@@ -1,0 +1,72 @@
+# The range controls under a host's hand (#450, #561, ADR-038, ADR-020).
+#
+# A Stepper moves one grid step per press and stops at its bound; a Slider takes the value under the pointer.
+# A value off the grid is refused by the compiler, never clamped, and an unbound control shows no number and
+# no thumb. The RangeSlider holds two limits, which one scenario value cannot name (SCN005), so it is never
+# bound: its two tracks are pressed by `low` and `high`, and a press is counted and moves nothing.
+
+scenario range-panel-interaction
+screen range-panel
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-RP-PRESSURE SRS-RP-RATE SRS-RP-BAND
+
+advance
+expect value pressure-limit none
+expect value flow-rate none
+
+bind flow-rate 0
+advance
+expect value flow-rate 0
+# No step below the minimum, and `wrap: Stop` stops there.
+pointer down flow-rate decrease
+pointer up flow-rate decrease
+advance
+expect value flow-rate 0
+pointer down flow-rate increase
+pointer up flow-rate increase
+advance
+expect value flow-rate 1
+pointer down flow-rate increase
+pointer up flow-rate increase
+advance
+expect value flow-rate 2
+pointer down flow-rate decrease
+pointer up flow-rate decrease
+advance
+expect value flow-rate 1
+capture stepper-moved
+
+bind flow-rate 999
+advance
+expect value flow-rate 999
+pointer down flow-rate increase
+pointer up flow-rate increase
+advance
+expect value flow-rate 999
+capture stepper-at-maximum
+
+bind pressure-limit 12
+advance
+expect value pressure-limit 12
+capture slider-bound
+
+pointer down pressure-limit
+pointer up pressure-limit
+advance
+expect activations pressure-limit 1
+
+pointer down alarm-band low
+pointer up alarm-band low
+advance
+expect activations alarm-band 1
+pointer down alarm-band high
+pointer up alarm-band high
+advance
+expect activations alarm-band 2
+capture band-pressed
+
+bind pressure-limit none
+advance
+expect value pressure-limit none
+capture host-unbound
