@@ -633,4 +633,110 @@ const mdux::spec::Register transitionsAndCriticalButtons{
         });
     }};
 
+/// A one-screen product, with a `ScreenLock` on the screen, on its frame, on both or on neither.
+[[nodiscard]] std::vector<std::string> lockCodes(bool onScreen, bool onFrame) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const auto bytes = [](std::string_view id, std::int32_t top, bool locked) {
+        std::vector<ms::CompiledNode> nodes{{.id = "ground", .bounds = {.x = 400, .y = top, .width = 96, .height = 48}, .payload = ms::PanelSpec{.colorToken = "Theme.Colors.Title"}}};
+        if (locked) {
+            nodes.push_back({.id      = "guard",
+                             .bounds  = {.x = 0, .y = top, .width = 320, .height = 160},
+                             .payload = ms::ScreenLockSpec{.requirement = "REQ-1",
+                                                           .source      = "ui.lock",
+                                                           .labelKey    = "STR-GO",
+                                                           .mode        = ms::LockMode::Lock,
+                                                           .unlock      = ms::UnlockGesture::HoldToUnlock,
+                                                           .holdMs      = 2000}});
+        }
+        return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    };
+    const std::map<std::string, std::string> files{{"home.json", bytes("home", 0, onScreen)}, {"shell.json", bytes("shell", 240, onFrame)}};
+    const std::string recipe = "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nframe = \"shell.json\"\nterminal = [\"home\"]\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto content = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{content.begin(), content.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        codes.emplace_back("compiled");
+    }
+    return codes;
+}
+
+/// A one-screen product whose screen holds a `ScreenLock` over (0, 0, 320, 160), and which opens a modal layer holding
+/// a panel at `layerX`.
+[[nodiscard]] std::vector<std::string> lockLayerCodes(std::int32_t layerX) {
+    static const std::array approvals{ms::TextPackageApproval{.locale = "en-US", .packageId = "t", .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"t"}}))}};
+    const auto bytes = [](std::string_view id, std::span<const ms::CompiledNode> nodes) {
+        return tools::writePackage(ms::ScreenPackage{.id = id, .schemaVersion = mdux::evidence::kSchemaVersion, .surfaceWidth = 640, .surfaceHeight = 480, .approvedTextPackages = approvals, .nodes = nodes, .budget = {.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 64}});
+    };
+    const std::array home{
+        ms::CompiledNode{.id      = "open",
+                         .bounds  = {.x = 0, .y = 300, .width = 96, .height = 48},
+                         .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1",
+                                                   .navigation = {.action = ms::NavigationAction::Show, .target = "sheet"}}},
+        ms::CompiledNode{.id      = "guard",
+                         .bounds  = {.x = 0, .y = 0, .width = 320, .height = 160},
+                         .payload = ms::ScreenLockSpec{.requirement = "REQ-1", .source = "ui.lock", .labelKey = "STR-GO", .mode = ms::LockMode::Lock,
+                                                       .unlock = ms::UnlockGesture::HoldToUnlock, .holdMs = 2000}}};
+    const std::array sheet{
+        ms::CompiledNode{.id = "ground", .bounds = {.x = layerX, .y = 0, .width = 96, .height = 48}, .payload = ms::PanelSpec{.colorToken = "Theme.Colors.Title"}},
+        ms::CompiledNode{.id      = "close",
+                         .bounds  = {.x = 400, .y = 300, .width = 96, .height = 48},
+                         .payload = ms::ButtonSpec{.labelKey = "STR-GO", .colorToken = "Theme.Colors.Title", .source = "go", .requirement = "REQ-1",
+                                                   .navigation = {.action = ms::NavigationAction::Back}}}};
+    const std::map<std::string, std::string> files{{"home.json", bytes("home", home)}, {"sheet.json", bytes("sheet", sheet)}};
+    const std::string recipe = "[package]\nid = \"p\"\n[product]\nstart = \"home\"\nscreens = [\"home.json\"]\nlayers = [\"sheet.json\"]\nterminal = []\n";
+    const mdux::tools::InputReader reader = [&files](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
+        const auto found = files.find(path.filename().string());
+        if (found == files.end()) {
+            return std::nullopt;
+        }
+        const auto content = std::as_bytes(std::span{found->second});
+        return std::vector<std::byte>{content.begin(), content.end()};
+    };
+    std::vector<cli::Diagnostic> diagnostics;
+    const auto                   outputs = tools::compileProduct(recipe, "product.toml", ".", diagnostics, reader);
+    std::vector<std::string>     codes;
+    for (const cli::Diagnostic& diagnostic : diagnostics) {
+        codes.push_back(diagnostic.code);
+    }
+    if (outputs.has_value()) {
+        codes.emplace_back("compiled");
+    }
+    return codes;
+}
+
+const mdux::spec::Register aLayerLeavesALockShowing{
+    "A modal layer may not cover the ScreenLock of the screen under it",
+    "unit",
+    [] {
+        return scenario("medui-product-lock-layer", [](mdux::spec::Checks& checks) {
+            checks.expect(lockLayerCodes(400) == std::vector<std::string>{"compiled"}, "a layer clear of the lock");
+            checks.expect(lockLayerCodes(100) == std::vector<std::string>{"MDUX-X025"}, "a layer over it is a layer over a reserved region");
+        });
+    }};
+
+const mdux::spec::Register oneLockAProduct{
+    "A product holds one ScreenLock, on its frame or on its only screen",
+    "unit",
+    [] {
+        return scenario("medui-product-one-lock", [](mdux::spec::Checks& checks) {
+            const std::vector<std::string> accepted{"compiled"};
+            const std::vector<std::string> refused{"MDUX-X064"};
+            checks.expect(lockCodes(true, false) == accepted, "on the only screen");
+            checks.expect(lockCodes(false, true) == accepted, "on the frame");
+            checks.expect(lockCodes(true, true) == refused, "on both, which no binding can open together");
+        });
+    }};
+
 }  // namespace

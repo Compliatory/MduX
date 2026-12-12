@@ -315,6 +315,11 @@ using mdux::draw::PrimitiveCost;
         // The face, the inner outline of an engaged control, and the bar or track: an outline and one solid.
         return faceCost(payload, node.bounds) + times(mdux::draw::borderCost, 2) + quads(1);
     }
+    if (std::holds_alternative<ScreenLockSpec>(payload)) {
+        // Locked, at its fullest: the face and its outline, the symbol, the gesture area's outline and its fill or
+        // thumb. The words are in `glyphBound`.
+        return quads(1 + lockSymbolRects) + times(mdux::draw::borderCost, 2) + quads(1);
+    }
     // A panel, row, divider or image: one rectangle. A kind that draws more and has no term above is an
     // under-estimate, which is what the per-node test over every committed screen is there to catch.
     return quads(1);

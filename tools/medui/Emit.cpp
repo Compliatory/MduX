@@ -819,6 +819,17 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "labelKey", critical->labelKey);
         appendName(out, first, "colorToken", critical->colorToken);
         appendMember(out, first, "onPress", "SystemEvent", critical->onPress);
+    } else if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&node.payload)) {
+        out = "mdux::medui::ScreenLockSpec{";
+        appendName(out, first, "requirement", lock->requirement);
+        appendName(out, first, "source", lock->source);
+        appendName(out, first, "labelKey", lock->labelKey);
+        appendMember(out, first, "mode", "LockMode", lock->mode);
+        appendMember(out, first, "unlock", "UnlockGesture", lock->unlock);
+        if (lock->holdMs != 0) {
+            out  += std::format("{}.holdMs = {}", first ? "" : ", ", lock->holdMs);
+            first = false;
+        }
     } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
         out = "mdux::medui::ConfirmSpec{";
         appendName(out, first, "requirement", confirm->requirement);

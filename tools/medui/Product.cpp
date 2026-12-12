@@ -106,6 +106,7 @@ struct Placed {
     bool         drawer{false};
     bool         notice{false};
     bool         banner{false};  ///< a `PatientBanner`, or, among the popups, an open list (#547)
+    bool         lock{false};    ///< a `ScreenLock` (#548)
 };
 
 /// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`. A modal layer is not a
@@ -317,7 +318,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                                || std::holds_alternative<ms::ParameterTileSpec>(package.nodes[index].payload),
                                   .drawer    = std::holds_alternative<ms::DrawerSpec>(package.nodes[index].payload),
                                   .notice    = std::holds_alternative<ms::ToastSpec>(package.nodes[index].payload),
-                                  .banner    = std::holds_alternative<ms::PatientBannerSpec>(package.nodes[index].payload)});
+                                  .banner    = std::holds_alternative<ms::PatientBannerSpec>(package.nodes[index].payload),
+                                  .lock      = std::holds_alternative<ms::ScreenLockSpec>(package.nodes[index].payload)});
                 const auto* dropdown = std::get_if<ms::SelectionSpec>(&package.nodes[index].payload);
                 if (dropdown != nullptr && dropdown->kind == ms::SelectionKind::Dropdown) {
                     const auto open = [&](ms::NodeRect bounds) {
@@ -331,6 +333,13 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
+            // A lock is on display for as long as it is locked (ADR-083): on the frame, or on a screen nothing leaves.
+            if (std::holds_alternative<ms::ScreenLockSpec>(node.payload) && (as == As::Layer || (as == As::Screen && paths.size() > 1))) {
+                fail(diagnostics,
+                     Code::ScreenLockMisplaced,
+                     file,
+                     std::format("the {} '{}' holds the ScreenLock '{}'", as == As::Layer ? "modal layer" : "screen", screen, node.id));
+            }
             // Identity is shown one way, by the screen itself or the frame, never by a layer over another (ADR-082).
             if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload); banner != nullptr) {
                 if (as == As::Layer) {
@@ -562,6 +571,36 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                      node.alarm ? Code::AlarmRegionOccluded : Code::NoticeMisplaced,
                      file,
                      std::format("the Toast '{}' of screen '{}' lies over '{}' of the frame '{}'", notice.nodeId, notice.screen, node.nodeId, frame));
+            }
+        }
+    }
+    // One lock a product (ADR-083): a `LockBinding` names one package, so with a lock on the frame and another on the
+    // screen one of the two is always taken for locked and nothing can ever be pressed.
+    for (const Placed& lock : placed) {
+        if (lock.lock && lock.screen != frame
+            && std::ranges::any_of(placed, [&](const Placed& other) { return other.lock && other.screen == frame; })) {
+            fail(diagnostics,
+                 Code::ScreenLockMisplaced,
+                 file,
+                 std::format("the screen '{}' and the frame '{}' both hold a ScreenLock, which no binding can open together", lock.screen, frame));
+        }
+    }
+    // A lock (ADR-083): the frame, a screen and a modal layer are composed in no fixed order, so nothing of another
+    // package draws, nor opens a list, where a lock is: a locked screen must always show how it is opened again.
+    for (const Placed& lock : placed) {
+        for (const std::vector<Placed>* others : {&placed, &popups}) {
+            for (const Placed& other : *others) {
+                if (lock.lock && other.screen != lock.screen
+                    && (ms::sharesPixel(lock.bounds, other.bounds) || ms::sharesPixel(lock.mirrored, other.mirrored))) {
+                    fail(diagnostics,
+                         Code::ScreenLockCovers,
+                         file,
+                         std::format("'{}' of screen '{}' shares pixels with the ScreenLock '{}' of screen '{}'",
+                                     other.nodeId,
+                                     other.screen,
+                                     lock.nodeId,
+                                     lock.screen));
+                }
             }
         }
     }

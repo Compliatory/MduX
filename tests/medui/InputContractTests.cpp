@@ -350,7 +350,7 @@ const mdux::spec::Register renderingAndHitTestingAgreeAcrossScale{
                           -> std::optional<std::string_view> {
                           const auto pt = m.toSurface(winX, winY);
                           if (!pt) { return std::nullopt; }
-                          const auto press = ms::resolvePress(screen, pt->x, pt->y);
+                          const auto press = ms::resolvePress(screen, pt->x, pt->y, ms::LockBinding::unbound(screen));
                           if (!press || !press->has_value()) { return std::nullopt; }
                           return (*press)->nodeId;
                       };

@@ -47,7 +47,7 @@ const mdux::spec::Register answers{
                           std::set<std::string_view> seen;
                           for (std::int32_t y = 0; y < screen.surfaceHeight; ++y) {
                               for (std::int32_t x = 0; x < screen.surfaceWidth; ++x) {
-                                  const auto press = ms::resolvePress(screen, x, y);
+                                  const auto press = ms::resolvePress(screen, x, y, ms::LockBinding::unbound(screen));
                                   if (press.has_value() && press->has_value()) {
                                       seen.insert((*press)->answer);
                                   }
@@ -60,10 +60,14 @@ const mdux::spec::Register answers{
 
                           const bool           cancels = buttons == ms::DialogButtons::OkCancel || buttons == ms::DialogButtons::ConfirmCancel;
                           ms::KeyboardOperator keyboard{};
-                          const auto           typed = keyboard.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {});
+                          const auto           typed =
+                              keyboard.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {}, ms::LockBinding::unbound(screen));
                           checks.expect(typed.has_value() && typed->has_value() == cancels, "Cancel answers only a set that has it");
                           checks.expect(!cancels || (*typed)->answer == "Cancel", "with the Cancel member");
-                          const auto repeated = keyboard.escape(screen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel, .repeat = true}, {});
+                          const auto repeated = keyboard.escape(screen,
+                                                                {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel, .repeat = true},
+                                                                {},
+                                                                ms::LockBinding::unbound(screen));
                           checks.expect(repeated.has_value() && !repeated->has_value(), "a held key answers nothing");
                       }
                       checks.raise();

@@ -57,6 +57,16 @@ class GalleryCoverageTests(unittest.TestCase):
         (root / "recipes/screen/gallery-a/Unused.medui").write_text("Button {\n}\n", encoding="utf-8")
         self.assertEqual(len(gallery.check(root)), 1)
 
+    def test_a_component_reviewed_elsewhere_still_needs_its_screen(self):
+        root = self.tree(["ScreenLock"], {"gallery-a": "Row {\n}\n"})
+        self.assertEqual(len(gallery.check(root)), 1)
+        screen = root / "recipes/screen/lock-panel"
+        screen.mkdir(parents=True)
+        (screen / "Page.medui").write_text("ScreenLock {\n}\n", encoding="utf-8")
+        (root / "recipes/screen/lock-panel.toml").write_text(
+            '[package]\nsource = "recipes/screen/lock-panel/Page.medui"\n', encoding="utf-8")
+        self.assertEqual(gallery.check(root), [])
+
     def test_this_repository_is_covered(self):
         self.assertEqual(gallery.check(Path(__file__).resolve().parents[2]), [])
 

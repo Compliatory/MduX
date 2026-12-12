@@ -113,7 +113,7 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 55> components{
+    constexpr std::array<std::string_view, 56> components{
         "ConfirmAction", "QuantityInput", "LimitEditor", "SweepWaveform", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "TrendChart", "Table",  "List",
@@ -121,7 +121,7 @@ bool drawsText(std::string_view component) noexcept {
         "Label",      "NumericDisplay",           "OptionList",   "Paragraph",      "RadioGroup",     "RangeSlider",      "SegmentedControl",
         "Slider",     "StatusIndicator",          "Stepper",      "Switch",         "TextInput",      "ToggleButton",     "WheelPicker",
         "TextArea",   "Keyboard",    "NumericKeypad", "DatePicker", "TimePicker",   "Calendar",         "Dialog",           "MessageBox",
-        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus", "PatientBanner"};
+        "Timer",      "Countdown",   "Stopwatch",  "DeviceStatus", "PatientBanner", "ScreenLock"};
     return std::ranges::find(components, component) != components.end();
 }
 
@@ -257,6 +257,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* limit = std::get_if<ms::LimitSpec>(&node.payload)) {
                 // Words, values, tracks, thumbs and the refusal mark are all in the ink paired with the face (#542).
                 face(limit->colorToken);
+            } else if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&node.payload)) {
+                // Its words, symbol and gesture area are all in the ink paired with the face of its mode (#548).
+                face(ms::lockFaceToken(lock->mode));
             } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
                 // Its word, bar, track and thumb are all in the ink paired with the face (#540).
                 face(confirm->colorToken);

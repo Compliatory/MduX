@@ -1,0 +1,56 @@
+// ScreenLock (#548, ADR-083) in Cleaning mode, unlocked by a slide to the end of its track.
+Screen LockCleaningPanel {
+    layout: Vertical { spacing: 8px; padding: 16px; }
+    surface: 800px, 480px;
+
+    AlarmBanner {
+        id: banner;
+        width: 768px;
+        height: 40px;
+        source: "alarms.banner";
+        requirement: "SRS-LK-ALARM";
+        messages: [t("STR-GA-ALARM-1"), t("STR-GA-ALARM-2")];
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 360px;
+        height: 64px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+        requirement: "SRS-LK-HALT";
+    }
+
+    Button {
+        id: apply;
+        width: 360px;
+        height: 64px;
+        label: t("STR-GA-APPLY");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.apply";
+        requirement: "SRS-LK-APPLY";
+    }
+
+    Checkbox {
+        id: item;
+        width: 360px;
+        height: 48px;
+        label: t("STR-GA-ITEM-1");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.item";
+        requirement: "SRS-LK-ITEM";
+    }
+
+    ScreenLock {
+        id: guard;
+        width: 480px;
+        height: 160px;
+        mode: Cleaning;
+        unlock: SlideToUnlock;
+        label: t("STR-GA-UNLOCK-SLIDE");
+        source: "ui.lock";
+        requirement: "SRS-LK-SLIDE";
+    }
+}

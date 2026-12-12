@@ -1,0 +1,54 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario",
+      "sha256": "d4a75acf76391725241847292c6a3cf2ae08e2dd71ec254cf5be67be29f1cc40"
+    },
+    {
+      "path": "generated/screen/lock-cleaning-panel/package.json",
+      "sha256": "09b75c8839fd02213e07a34c5f09d79ef830f23c10d2efb8d01a0aa28a7886e4"
+    }
+  ],
+  "options": {
+    "id": "lock-cleaning-panel-gestures",
+    "screen": "lock-cleaning-panel",
+    "source": "recipes/scenario/lock-cleaning-panel-gestures/gestures.scenario",
+    "verification": {
+      "captures": [
+        "locked",
+        "sliding",
+        "open"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "4cca46083be37e9a3e537347227d4c66604b3f7841e6f656ff26868e64eca21e"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "d20c7e475411acde6033c1d248ee7ba4ae4dde6d105b240f0acc4ea68a417ec3"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/lock-cleaning-panel-gestures.toml",
+    "sha256": "1c10d2c13b7bb8ecf1ae3402df169d1698207916ea7b25767d6e21286da9b401"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

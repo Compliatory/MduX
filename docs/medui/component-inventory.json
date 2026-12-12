@@ -562,6 +562,22 @@
     {
       "entry": "MDUX-X062",
       "proposal": "A2-DRAFT-E11"
+    },
+    {
+      "entry": "MDUX-X063",
+      "proposal": "A2-DRAFT-E12"
+    },
+    {
+      "entry": "MDUX-X064",
+      "proposal": "A2-DRAFT-E12"
+    },
+    {
+      "entry": "MDUX-X065",
+      "proposal": "A2-DRAFT-E12"
+    },
+    {
+      "entry": "MDUX-X066",
+      "proposal": "A2-DRAFT-E12"
     }
   ],
   "components": [
@@ -6806,8 +6822,94 @@
     },
     {
       "name": "ScreenLock",
-      "status": "proposed",
-      "workstream": "E12"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E12",
+      "workstream": "E12",
+      "issue": 548,
+      "stateCarriers": [
+        "keyed-text"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "include/mdux/medui/Lock.cppm",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tests/medui/LockTests.cpp"
+          ],
+          "note": "it draws no caller-supplied value; its one bound state is closed, and a screen with a lock that nothing says is open is locked"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer for both gestures, commit key for HoldToUnlock; SlideToUnlock is pointer only; pointer events carry no contact identifier; no usability evaluation"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "locked, holding, ready or sliding and open are rendered and checked by mdux-verify-ui; no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/lock-panel/verification.json",
+            "generated/screen/lock-cleaning-panel/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "tools/medui/TextBudget.cpp",
+            "include/mdux/medui/Schema.cppm"
+          ],
+          "note": "words are keyed and measured per approved locale; the slide mirrors under a right-to-left arrangement"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, gate, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized and previewed locked; no gallery page, since a lock may only be on a frame or a single screen"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/screen-lock.json"
+          ]
+        }
+      }
     },
     {
       "name": "RegionSelector",

@@ -143,6 +143,11 @@ FocusPlan planFocus(const ast::Screen& screen, const ms::ScreenPackage& package,
                        at->namePosition,
                        std::format("'{}' is a SlideToConfirm and this screen declares keyboard operation", node.id));
             }
+            if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&node.payload); lock != nullptr && lock->unlock == ms::UnlockGesture::SlideToUnlock) {
+                refuse(Code::UnlockWithoutKeyboardPath,
+                       at->namePosition,
+                       std::format("'{}' unlocks by a slide and this screen declares keyboard operation", node.id));
+            }
         }
     }
 

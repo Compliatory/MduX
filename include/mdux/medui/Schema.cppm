@@ -137,6 +137,9 @@ enum class SchemaError : std::uint8_t {
     PatientBannerTooSmall,        ///< a banner whose columns or status word do not lie inside it, in order
     PatientBannerCovered,         ///< a node shares a pixel with a banner and is not a ground painted before it
     PatientBannerMissing,         ///< a patient-data screen carries no `PatientBanner`
+    LockInconsistent,             ///< a ScreenLock whose mode, gesture, hold, words and trace do not agree (#548)
+    LockTooSmall,                 ///< a ScreenLock too small for its symbol, words and gesture area
+    LockCovered,                  ///< a node shares a pixel with a ScreenLock, or a screen has two
     NonPositiveMaxLength,         ///< a text input that can hold no character
     EmptyBudget,                  ///< a screen with nodes whose budget can hold no primitive
     BudgetExceedsIndexWidth,      ///< more vertices than a 16-bit index can address
@@ -297,6 +300,12 @@ enum class SchemaError : std::uint8_t {
             return "a node shares a pixel with a patient banner";
         case SchemaError::PatientBannerMissing:
             return "a screen that shows patient data has no patient banner";
+        case SchemaError::LockInconsistent:
+            return "a ScreenLock's mode, gesture, hold, words and requirement do not agree";
+        case SchemaError::LockTooSmall:
+            return "a ScreenLock is too small for its symbol, words and gesture area";
+        case SchemaError::LockCovered:
+            return "a node shares a pixel with a ScreenLock, or the screen has two";
         case SchemaError::NonPositiveMaxLength:
             return "a text input accepts no character";
         case SchemaError::EmptyBudget:
@@ -1959,6 +1968,95 @@ inline constexpr std::int32_t quantityLeastHeight  = 2 * quantityInset + quantit
 
 [[nodiscard]] constexpr bool quantityFits(NodeRect bounds) noexcept {
     return bounds.height >= quantityLeastHeight && quantityAnswerWidth(bounds) >= quantityLeastButton;
+}
+
+// Screen lock and cleaning mode (#548, ADR-083). A `ScreenLock` is the screen's one compiled place for the host's
+// locked state: while it is locked the screen takes no input but the unlock gesture (`mdux.medui.lock`).
+
+/// What the locked state is for. A closed set; `Unspecified` is never valid.
+enum class LockMode : std::uint8_t {
+    Unspecified,
+    Lock,      ///< the screen is not to be operated
+    Cleaning,  ///< the screen is being wiped
+};
+
+[[nodiscard]] constexpr std::string_view toWire(LockMode mode) noexcept {
+    switch (mode) {
+        case LockMode::Lock:        return "Lock";
+        case LockMode::Cleaning:    return "Cleaning";
+        case LockMode::Unspecified: return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<LockMode> lockModeFromWire(std::string_view wire) noexcept {
+    for (const LockMode mode : {LockMode::Lock, LockMode::Cleaning}) {
+        if (wire == toWire(mode)) {
+            return mode;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The gesture that asks for the screen to be unlocked. A closed set.
+enum class UnlockGesture : std::uint8_t {
+    Unspecified,
+    HoldToUnlock,
+    SlideToUnlock,
+};
+
+[[nodiscard]] constexpr std::string_view toWire(UnlockGesture gesture) noexcept {
+    switch (gesture) {
+        case UnlockGesture::HoldToUnlock:  return "HoldToUnlock";
+        case UnlockGesture::SlideToUnlock: return "SlideToUnlock";
+        case UnlockGesture::Unspecified:   return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<UnlockGesture> unlockGestureFromWire(std::string_view wire) noexcept {
+    for (const UnlockGesture gesture : {UnlockGesture::HoldToUnlock, UnlockGesture::SlideToUnlock}) {
+        if (wire == toWire(gesture)) {
+            return gesture;
+        }
+    }
+    return std::nullopt;
+}
+
+// Provisional figures: nothing here has been validated with operators, on a device or against a cleaning procedure.
+inline constexpr std::uint32_t minUnlockHoldMs         = 1000;
+inline constexpr std::uint32_t maxUnlockHoldMs         = 10000;
+inline constexpr std::uint32_t unlockReleaseWindowMs   = 2000;  ///< after `hold`, how long the release may follow
+inline constexpr std::uint32_t minUnlockSlideMs        = 500;   ///< a faster slide is taken for a wipe
+inline constexpr std::uint32_t minUnlockContactGapMs   = 300;   ///< a press this soon after a release is bounce
+
+[[nodiscard]] constexpr bool isUnlockHold(std::uint32_t ms) noexcept {
+    return ms >= minUnlockHoldMs && ms <= maxUnlockHoldMs && ms % animationStepMs == 0;
+}
+
+/// Progress of a hold or a slide, in thousandths.
+inline constexpr std::uint32_t unlockProgressFull = 1000;
+
+struct ScreenLockSpec {
+    std::string_view requirement{};  ///< required: the lock is traced
+    std::string_view source{};       ///< the host's locked state
+    std::string_view labelKey{};     ///< the author's instruction for the gesture
+    LockMode         mode{LockMode::Unspecified};
+    UnlockGesture    unlock{UnlockGesture::Unspecified};
+    std::uint32_t    holdMs{0};  ///< `HoldToUnlock` only
+
+    [[nodiscard]] constexpr bool operator==(const ScreenLockSpec&) const noexcept = default;
+};
+
+/// The fixed words every approved locale states (ADR-083): the two locked states and the prompt to let go.
+[[nodiscard]] constexpr std::string_view lockStateKey(LockMode mode) noexcept {
+    return mode == LockMode::Cleaning ? std::string_view{"STR-LOCK-CLEANING"} : std::string_view{"STR-LOCK-LOCKED"};
+}
+inline constexpr std::string_view lockReleaseKey = "STR-LOCK-RELEASE";
+
+/// The face of each mode. Colour is one carrier of the three: the word and the symbol differ too (ADR-034).
+[[nodiscard]] constexpr std::string_view lockFaceToken(LockMode mode) noexcept {
+    return mode == LockMode::Cleaning ? std::string_view{"Theme.Colors.PrimaryAction"} : std::string_view{"Theme.Colors.Neutral"};
 }
 
 // Confirmed actions (#540, ADR-075). A `ConfirmAction` is a critical control that takes a second, declared gesture:
@@ -6132,7 +6230,8 @@ using NodePayload = std::variant<PanelSpec,
                                  SweepSpec,
                                  DurationSpec,
                                  DeviceStatusSpec,
-                                 PatientBannerSpec>;
+                                 PatientBannerSpec,
+                                 ScreenLockSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -6211,7 +6310,64 @@ struct FaceLook {
            && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload)
            && !std::holds_alternative<LimitSpec>(payload) && !std::holds_alternative<SweepSpec>(payload)
            && !std::holds_alternative<DurationSpec>(payload) && !std::holds_alternative<DeviceStatusSpec>(payload)
-           && !std::holds_alternative<PatientBannerSpec>(payload);
+           && !std::holds_alternative<PatientBannerSpec>(payload) && !std::holds_alternative<ScreenLockSpec>(payload);
+}
+
+// The geometry of a `ScreenLock` (#548), left to right; `facing()` reflects it for a mirrored node. One answer for
+// the compiler, the runtime, the gesture and the verifier.
+inline constexpr std::int32_t lockInset         = 12;
+inline constexpr std::int32_t lockSymbolSize    = 32;
+inline constexpr std::int32_t lockSymbolGap     = 8;
+inline constexpr std::int32_t lockLabelHeight   = 24;
+inline constexpr std::int32_t lockControlHeight = 48;
+inline constexpr std::int32_t lockThumbWidth    = 64;
+inline constexpr std::int32_t lockLeastWidth    = 160;
+inline constexpr std::int32_t lockLeastHeight   = 136;
+
+[[nodiscard]] constexpr bool lockFits(NodeRect bounds) noexcept {
+    return bounds.width >= lockLeastWidth && bounds.height >= lockLeastHeight;
+}
+[[nodiscard]] constexpr NodeRect lockSymbolArea(NodeRect bounds) noexcept {
+    return {.x = bounds.x + lockInset, .y = bounds.y + lockInset, .width = lockSymbolSize, .height = lockSymbolSize};
+}
+/// Where the locked state's word is written.
+[[nodiscard]] constexpr NodeRect lockStateArea(NodeRect bounds) noexcept {
+    const std::int32_t left = lockInset + lockSymbolSize + lockSymbolGap;
+    return {.x = bounds.x + left, .y = bounds.y + lockInset, .width = bounds.width - left - lockInset, .height = lockSymbolSize};
+}
+/// Where the instruction, and once a hold is long enough the prompt to let go, is written.
+[[nodiscard]] constexpr NodeRect lockLabelArea(NodeRect bounds) noexcept {
+    return {.x = bounds.x + lockInset, .y = bounds.y + lockInset + lockSymbolSize + 4, .width = bounds.width - 2 * lockInset, .height = lockLabelHeight};
+}
+/// The gesture area: the button a hold presses, or the track a slide follows.
+[[nodiscard]] constexpr NodeRect lockControlArea(NodeRect bounds) noexcept {
+    return {.x      = bounds.x + lockInset,
+            .y      = bounds.y + bounds.height - lockInset - lockControlHeight,
+            .width  = bounds.width - 2 * lockInset,
+            .height = lockControlHeight};
+}
+[[nodiscard]] constexpr std::int32_t lockTravel(NodeRect bounds) noexcept {
+    return lockControlArea(bounds).width - lockThumbWidth;
+}
+/// The slide's thumb at `progress` thousandths of the travel, left to right.
+[[nodiscard]] constexpr NodeRect lockThumb(NodeRect bounds, std::uint32_t progress) noexcept {
+    NodeRect thumb = lockControlArea(bounds);
+    thumb.x += static_cast<std::int32_t>(static_cast<std::int64_t>(lockTravel(bounds)) * progress / unlockProgressFull);
+    thumb.width = lockThumbWidth;
+    return thumb;
+}
+
+/// The symbol of each mode, as rectangles relative to `lockSymbolArea()`: a padlock, and a wiping stroke.
+inline constexpr std::size_t lockSymbolRects = 5;
+[[nodiscard]] constexpr std::array<NodeRect, lockSymbolRects> lockSymbol(LockMode mode) noexcept {
+    if (mode == LockMode::Cleaning) {
+        return {NodeRect{.x = 2, .y = 21, .width = 10, .height = 6}, NodeRect{.x = 11, .y = 14, .width = 10, .height = 6},
+                NodeRect{.x = 20, .y = 7, .width = 10, .height = 6}, NodeRect{.x = 2, .y = 29, .width = 28, .height = 2},
+                NodeRect{.x = 24, .y = 2, .width = 6, .height = 3}};
+    }
+    return {NodeRect{.x = 9, .y = 4, .width = 3, .height = 12}, NodeRect{.x = 20, .y = 4, .width = 3, .height = 12},
+            NodeRect{.x = 9, .y = 2, .width = 14, .height = 3}, NodeRect{.x = 5, .y = 15, .width = 22, .height = 15},
+            NodeRect{.x = 14, .y = 20, .width = 4, .height = 3}};
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -6460,7 +6616,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
            || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
            || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload)
-           || std::holds_alternative<PatientBannerSpec>(payload);
+           || std::holds_alternative<PatientBannerSpec>(payload) || std::holds_alternative<ScreenLockSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -6525,6 +6681,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<StatusIndicatorSpec>(node.payload)) {
         return "StatusIndicator";
+    }
+    if (std::holds_alternative<ScreenLockSpec>(node.payload)) {
+        return "ScreenLock";
     }
     if (std::holds_alternative<PatientBannerSpec>(node.payload)) {
         return "PatientBanner";
@@ -6637,7 +6796,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 43, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 44, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -6663,6 +6822,9 @@ static_assert(std::variant_size_v<NodePayload> == 43, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<PatientBannerSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ScreenLockSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<LimitSpec>(&payload)) {
@@ -7649,6 +7811,18 @@ template <typename Member>
         }
         return {};
     }
+    if (const auto* spec = std::get_if<ScreenLockSpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->source, spec->labelKey}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        const bool hold = spec->unlock == UnlockGesture::HoldToUnlock;
+        if (toWire(spec->mode).empty() || toWire(spec->unlock).empty() || (hold ? !isUnlockHold(spec->holdMs) : spec->holdMs != 0)) {
+            return mdux::core::err(SchemaError::LockInconsistent);
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<PatientBannerSpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->source}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -8461,6 +8635,22 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
         if (const auto* confirm = std::get_if<ConfirmSpec>(&payload); confirm != nullptr && !confirmFits(confirm->mode, node.bounds)) {
             return err(SchemaError::ConfirmTooSmall);
+        }
+        // One lock a screen, and nothing shares a pixel with it, so a locked state never hides anything (ADR-083). A
+        // container's own ground painted before it is the one exception.
+        if (std::holds_alternative<ScreenLockSpec>(payload)) {
+            if (!lockFits(node.bounds)) {
+                return err(SchemaError::LockTooSmall);
+            }
+            for (std::size_t other = 0; other < nodes.size(); ++other) {
+                const NodePayload beside = nodes[other].payload;
+                if (other != index
+                    && (std::holds_alternative<ScreenLockSpec>(beside)
+                        || (sharesPixel(node.bounds, nodes[other].bounds)
+                            && (other > index || !(std::holds_alternative<PanelSpec>(beside) || std::holds_alternative<CardSpec>(beside)))))) {
+                    return err(SchemaError::LockCovered);
+                }
+            }
         }
         // One banner a screen, and nothing shares a pixel with the patient's identity (ADR-082): neither painted over it nor under it, except
         // a container's own ground painted before it.

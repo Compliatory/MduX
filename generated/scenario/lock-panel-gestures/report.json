@@ -1,0 +1,55 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/lock-panel-gestures/gestures.scenario",
+      "sha256": "8744afe75d916c2cb15245061c4e2829811e0f28e64a97adb9d2e0784f83f0ff"
+    },
+    {
+      "path": "generated/screen/lock-panel/package.json",
+      "sha256": "681279477b77bd02cf1202c880a980453df948e8ee8e2098f1fdaa662dddf604"
+    }
+  ],
+  "options": {
+    "id": "lock-panel-gestures",
+    "screen": "lock-panel",
+    "source": "recipes/scenario/lock-panel-gestures/gestures.scenario",
+    "verification": {
+      "captures": [
+        "locked",
+        "holding",
+        "ready",
+        "open"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "1811235a7f82d996c72745ae5e627a874b4d6c83c5ce812061309cc522fdb8d1"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "40928a86d65fad9905981eb3589eb25923d67bf49ec8c30cc44337900a007e2a"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/lock-panel-gestures.toml",
+    "sha256": "513c7d4603c8ae025f5a22d5489cc33c4a83496aa32599bde07d2452d6d98c44"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

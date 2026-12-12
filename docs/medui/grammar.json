@@ -1002,6 +1002,73 @@
       ]
     },
     {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "the locked state is the host's own decision, with no acquisition to be stale or invalid (ADR-083)"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "LockModeName",
+          "name": "mode",
+          "required": true
+        },
+        {
+          "domain": "UnlockGestureName",
+          "name": "unlock",
+          "required": true
+        },
+        {
+          "domain": "TextKey",
+          "name": "label",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "hold",
+          "required": false
+        }
+      ],
+      "name": "ScreenLock",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "each mode writes its own word and symbol, and a hold that has lasted writes STR-LOCK-RELEASE; two words that draw the same text are MDUX-X066 (ADR-083)",
+          "states": "its bound value"
+        }
+      ]
+    },
+    {
       "dataQuality": {
         "applicability": "excluded",
         "reason": "shows no bound value: its content is fixed when the screen is compiled"
@@ -5380,6 +5447,34 @@
       "fixHint": "keep one PatientBanner a screen, and give every banner of a product the same fields and the same [patientBanner] sizes and charsets, so identity is presented one way. A local extension of this compiler (ADR-082), not part of the shared contract",
       "severity": "error",
       "summary": "a screen has two PatientBanners, or two screens of a product show the patient's identity with different fields or sizes"
+    },
+    {
+      "code": "MDUX-X063",
+      "contract": "local-extension",
+      "fixHint": "give the ScreenLock room of its own: only a container's own background may lie beneath it, so that a locked screen never hides an alarm, a reading or a control. A local extension of this compiler (ADR-083), not part of the shared contract",
+      "severity": "error",
+      "summary": "something would share pixels with a ScreenLock, or a screen has two"
+    },
+    {
+      "code": "MDUX-X064",
+      "contract": "local-extension",
+      "fixHint": "put the ScreenLock on the product's frame, or on the only screen of a single-screen product, so that it is on display for as long as it is locked. A local extension of this compiler (ADR-083), not part of the shared contract",
+      "severity": "error",
+      "summary": "a ScreenLock is on a modal layer, or on a screen a product can navigate away from"
+    },
+    {
+      "code": "MDUX-X065",
+      "contract": "local-extension",
+      "fixHint": "use HoldToUnlock, which the commit key can work, on a screen operated without a pointer. A local extension of this compiler (ADR-083), not part of the shared contract",
+      "severity": "error",
+      "summary": "a SlideToUnlock lock is on a screen that declares focus_order or initial_focus, and a keyboard cannot slide it"
+    },
+    {
+      "code": "MDUX-X066",
+      "contract": "local-extension",
+      "fixHint": "give the label its own text, and keep the locked, cleaning and release words apart: the words say which mode this is and when to let go. A local extension of this compiler (ADR-083), not part of the shared contract",
+      "severity": "error",
+      "summary": "two words of a ScreenLock draw the same text in a bound locale"
     }
   ],
   "fieldDomains": [
@@ -5588,6 +5683,14 @@
       "name": "ConfirmModeName"
     },
     {
+      "form": "a member of namedValues.lock_mode",
+      "name": "LockModeName"
+    },
+    {
+      "form": "a member of namedValues.unlock_gesture",
+      "name": "UnlockGestureName"
+    },
+    {
       "form": "a member of namedValues.confirm",
       "name": "QuantityConfirmName"
     },
@@ -5680,6 +5783,10 @@
       "None",
       "Major"
     ],
+    "lock_mode": [
+      "Lock",
+      "Cleaning"
+    ],
     "mask": [
       "Plain",
       "Masked"
@@ -5731,6 +5838,10 @@
     ],
     "transition": [
       "Fade"
+    ],
+    "unlock_gesture": [
+      "HoldToUnlock",
+      "SlideToUnlock"
     ],
     "valign": [
       "Top",

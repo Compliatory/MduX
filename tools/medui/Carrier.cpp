@@ -103,6 +103,41 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // The state word says which mode this is, and the release word that the hold has lasted (#548): neither may
+        // read as the other, as the other mode's word or as the author's label.
+        if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&node.payload); lock != nullptr) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            std::vector<std::string_view> words{ms::lockStateKey(ms::LockMode::Lock), ms::lockStateKey(ms::LockMode::Cleaning), lock->labelKey};
+            if (lock->unlock == ms::UnlockGesture::HoldToUnlock) {
+                words.push_back(ms::lockReleaseKey);
+            }
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                for (const std::string_view word : words) {
+                    // The other mode's word is compared where the locale has it.
+                    drawn.push_back(locale.package->find(word) != nullptr ? drawnAs(font, locale, word) : std::vector<Mark>{});
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later].empty() || drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::LockWordsNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   words[earlier],
+                                                                   words[later],
+                                                                   std::string_view{locale.package->locale})));
+                    }
+                }
+            }
+            continue;
+        }
         // A field must not read as another, nor an identity that is shown and unconfirmed as one that is not shown (#547).
         if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload); banner != nullptr) {
             const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {

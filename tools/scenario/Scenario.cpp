@@ -425,6 +425,10 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
                 read.centreY = static_cast<mdux::core::Px>(thumb.y + thumb.height / 2);
                 read.entries = 1;  // it has the parts `middle` and `end`
             }
+            // A slide to unlock (#548) has the parts `middle` and `end` along its track.
+            if (const json::Value* unlock = spec->find("unlock"); read.kind == "ScreenLock" && unlock != nullptr && unlock->asString() == "SlideToUnlock") {
+                read.entries = 1;
+            }
             // A dialog's parts are its answers (#533).
             if (const json::Value* buttons = spec->find("buttons"); buttons != nullptr) {
                 const auto written = buttons->asString();

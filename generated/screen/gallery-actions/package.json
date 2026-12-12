@@ -10,22 +10,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "d63af213fbeab8c062b4972a3ef1e8294ba6a3473b5b15dbe69fbbbb26314fe5"
+      "packageSha256": "67e8da2de1a79c725db2daf26d7797d7145b2f55d9612ea146d9ed890b121297"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "930a3347ac9f6780bba7d901bfdaf508a0f480c7d423138d3d6e8434201bda33"
+      "packageSha256": "c0db1ec2b0252446451be7f85b34788dbb0704178ca872e19125aba61837b9c4"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "e0dcea019c47a475772f394c9e189fea1c61b273aa233bda156cffb8b7396b38"
+      "packageSha256": "d94b3374133eefaff5124439c2170e349335c56aa4f55aef43010b90a08f3de2"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "10dc6a22cc8ffba0c8c4b982ae9cc7e2f9c4ffb6a939f915a7581ced8c4233af"
+      "packageSha256": "969c4ba7ebdcc6d5ffdcb00466440f2fd270acf68cc507c7c54b85eb1d7d557e"
     }
   ],
   "approvedThemes": [

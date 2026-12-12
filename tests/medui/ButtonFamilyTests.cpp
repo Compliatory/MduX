@@ -72,7 +72,7 @@ constexpr ms::ScreenPackage screen{
 static_assert(screen.validate().has_value(), "the reference screen must be one a device could hold");
 
 [[nodiscard]] std::optional<ms::PressAction> pressAt(std::int32_t x, std::int32_t y) {
-    const auto pressed = ms::resolvePress(screen, x, y);
+    const auto pressed = ms::resolvePress(screen, x, y, ms::LockBinding::unbound(screen));
     if (!pressed.has_value()) {
         throw std::runtime_error("the press was refused");
     }
@@ -105,14 +105,14 @@ const mdux::spec::Register matrixResolvesKeys{"A press on a key matrix resolves 
                                                                         std::format("key {} resolves to its index and does not repeat", key));
                                                       }
                                                       ms::KeyboardOperator operator_;
-                                                      operator_.focusNext(screen);
-                                                      operator_.focusNext(screen);
+                                                      operator_.focusNext(screen, ms::LockBinding::unbound(screen));
+                                                      operator_.focusNext(screen, ms::LockBinding::unbound(screen));
                                                       checks.expect(operator_.focused() == "modes" && operator_.focusedOption() == 1,
                                                                     "each key is a focus stop");
                                                       const ms::KeyEvent down{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit};
                                                       const ms::KeyEvent up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
-                                                      (void)operator_.enterDown(screen, down);
-                                                      const auto activated = operator_.enterUp(screen, up);
+                                                      (void)operator_.enterDown(screen, down, ms::LockBinding::unbound(screen));
+                                                      const auto activated = operator_.enterUp(screen, up, ms::LockBinding::unbound(screen));
                                                       checks.expect(activated.has_value() && activated->has_value() && (*activated)->option == 1,
                                                                     "Enter activates the focused key");
                                                   });
@@ -155,21 +155,24 @@ const mdux::spec::Register heldRepeats{
             checks.expect(held.press(pressed, 1000).has_value(), "it activates at the press");
             std::vector<std::uint64_t> activations;
             for (std::uint64_t now = 1000; now <= 2100; now += 50) {
-                if (held.advance(now).has_value()) {
+                if (held.advance(now, ms::Lockout::NoLock).has_value()) {
                     activations.push_back(now);
                 }
             }
             checks.expect(activations == std::vector<std::uint64_t>{1500, 1700, 1900, 2100}, "then after 500 ms and every 200 ms");
-            checks.expect(held.advance(9000).has_value() && !held.advance(9000).has_value(), "a stalled host gets one activation, not a burst");
-            checks.expect(!held.advance(9100).has_value() && held.advance(9200).has_value(), "and the cadence restarts from then");
-            checks.expect(held.advance(9449).has_value() && !held.advance(9450).has_value() && !held.advance(9648).has_value()
-                              && held.advance(9649).has_value(),
+            checks.expect(held.advance(9000, ms::Lockout::NoLock).has_value() && !held.advance(9000, ms::Lockout::NoLock).has_value(),
+                          "a stalled host gets one activation, not a burst");
+            checks.expect(!held.advance(9100, ms::Lockout::NoLock).has_value() && held.advance(9200, ms::Lockout::NoLock).has_value(),
+                          "and the cadence restarts from then");
+            checks.expect(held.advance(9449, ms::Lockout::NoLock).has_value() && !held.advance(9450, ms::Lockout::NoLock).has_value()
+                              && !held.advance(9648, ms::Lockout::NoLock).has_value() && held.advance(9649, ms::Lockout::NoLock).has_value(),
                           "a call late by less than an interval does not bring the next one closer");
             held.release();
-            checks.expect(!held.holding() && !held.advance(20000).has_value(), "release stops it");
+            checks.expect(!held.holding() && !held.advance(20000, ms::Lockout::NoLock).has_value(), "release stops it");
             const std::uint64_t late = std::numeric_limits<std::uint64_t>::max() - 100;
             (void)held.press(pressed, late);
-            checks.expect(!held.advance(late).has_value() && !held.advance(late + 100).has_value(), "no deadline wraps at the end of the time range");
+            checks.expect(!held.advance(late, ms::Lockout::NoLock).has_value() && !held.advance(late + 100, ms::Lockout::NoLock).has_value(),
+                          "no deadline wraps at the end of the time range");
         });
     }};
 
@@ -182,7 +185,7 @@ const mdux::spec::Register heldStops{
             ms::HeldRepeat held;
             (void)held.press(repeating, 0);
             held.cancel();
-            checks.expect(!held.advance(5000).has_value(), "cancel");
+            checks.expect(!held.advance(5000, ms::Lockout::NoLock).has_value(), "cancel");
             (void)held.press(repeating, 0);
             held.moved(repeating);
             checks.expect(held.holding(), "a move that stays on the control keeps it");
@@ -195,9 +198,9 @@ const mdux::spec::Register heldStops{
             checks.expect(!held.holding(), "sliding off every control stops it");
             (void)held.press(repeating, 0);
             const std::array<std::string_view, 1> ineligible{"next"};
-            checks.expect(!held.advance(600, ineligible).has_value() && !held.holding(), "a control that became ineligible stops");
+            checks.expect(!held.advance(600, ms::Lockout::NoLock, ineligible).has_value() && !held.holding(), "a control that became ineligible stops");
             (void)held.press(repeating, 1000);
-            checks.expect(!held.advance(999).has_value() && !held.holding(), "time running backwards stops it");
+            checks.expect(!held.advance(999, ms::Lockout::NoLock).has_value() && !held.holding(), "time running backwards stops it");
             checks.expect(!held.press(pressAt(90, 135), 0).has_value() && !held.holding(), "a plain button is not held here");
             checks.expect(!held.press(pressAt(30, 15), 0).has_value(), "nor is a key of a matrix");
             checks.expect(!held.press(std::nullopt, 0).has_value(), "nor is nothing");

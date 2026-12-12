@@ -284,6 +284,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
         const auto item = parseU32(part);
         return part == "back" || part == "forward" || (item.has_value() && *item < node.entries);
     }
+    // Where an unlock gesture starts, and along a slide's track (#548).
+    if (node.kind == "ScreenLock") {
+        return part == "handle" || (node.entries != 0 && (part == "middle" || part == "end"));
+    }
     // Along a slide's track (#540); no other confirmed action has parts.
     if (node.kind == "ConfirmAction") {
         return node.entries != 0 && (part == "middle" || part == "end");
@@ -353,6 +357,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (ms::durationKindFromWire(node.kind).has_value()) {
         return *value >= 0 && *value <= node.maximum ? value : std::nullopt;
     }
+    // A lock is locked (1) or open (0).
+    if (node.kind == "ScreenLock") {
+        return *value == 0 || *value == 1 ? value : std::nullopt;
+    }
     if (node.kind == "Toast") {
         return *value >= 0 && *value < node.entries ? value : std::nullopt;
     }
@@ -395,7 +403,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
            || kind == "Drawer" || kind == "Toast" || kind == "Slider" || ms::durationKindFromWire(kind).has_value()
-           || kind == "Stepper" || kind == "QuantityInput" || kind == "LimitEditor";
+           || kind == "Stepper" || kind == "QuantityInput" || kind == "LimitEditor" || kind == "ScreenLock";
 }
 
 }  // namespace

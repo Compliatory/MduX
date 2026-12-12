@@ -1,0 +1,149 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/lock-cleaning-panel/LockCleaningPanel.medui",
+      "sha256": "513aad8103a907233b2ce4054329e4227338406728b9a777672413c1ff1b5548"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "84a91e8c11a4f130b23787e6d6046815bd9c1f0ca83d13b5e373b95b017c5344"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "67e8da2de1a79c725db2daf26d7797d7145b2f55d9612ea146d9ed890b121297"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "1ab6dd58485079d7d33ec8f57ab7330d6101dd7a3e66cac53e85468d75c8e86b"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "c0db1ec2b0252446451be7f85b34788dbb0704178ca872e19125aba61837b9c4"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "3122fd70f24f9fd552005789f37dfda35f8909875c409da75c3d5e1913158564"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "d94b3374133eefaff5124439c2170e349335c56aa4f55aef43010b90a08f3de2"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "b83e876f7a5a08c7dd96060f51485c160d972d429ea1f2987b49739d9fa73747"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "969c4ba7ebdcc6d5ffdcb00466440f2fd270acf68cc507c7c54b85eb1d7d557e"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "d960bd62279efef633734ac73c12ca27a8428a18ecab68178b7d5be2bf57add8"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "halt"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "lock-cleaning-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/lock-cleaning-panel/LockCleaningPanel.medui",
+    "surfaceHeight": 480,
+    "surfaceWidth": 800,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "c6b313312784a55bd6db1e2cdca2394caa866a0e30270dddab67439b3ab1b4f6"
+    },
+    {
+      "path": "package.json",
+      "sha256": "09b75c8839fd02213e07a34c5f09d79ef830f23c10d2efb8d01a0aa28a7886e4"
+    },
+    {
+      "path": "states.json",
+      "sha256": "4bf5bf11fa27d1ba9f79a327205330f78847ada7ce3e4d195117f463f0f19856"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "c78ca1bc64150f52d4ab4ea1721baea18e15887dbc03329a06528695275d609a"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/lock-cleaning-panel.toml",
+    "sha256": "3963a406b5efb21934dbaad4ea4ab32cfe91ddc323f3165acf3ad1e0285d6427"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

@@ -34,6 +34,7 @@ import mdux.medui.limits;
 import mdux.medui.schema;
 import mdux.medui.reading;
 import mdux.medui.confirm;
+import mdux.medui.lock;
 import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
@@ -163,14 +164,14 @@ const mdux::spec::Register choicesAllocateNothing{
                       }
                       for (std::int32_t y = 0; y < choiceScreen.surfaceHeight; ++y) {
                           for (std::int32_t x = 0; x < choiceScreen.surfaceWidth; ++x) {
-                              const auto press = ms::resolvePress(choiceScreen, x, y);
+                              const auto press = ms::resolvePress(choiceScreen, x, y, ms::LockBinding::unbound(choiceScreen));
                               resolved        += press.has_value() && press->has_value() ? 1U : 0U;
                           }
                       }
                       for (int stop = 0; stop < 8; ++stop) {
-                          keys.focusNext(choiceScreen);
-                          (void)keys.enterDown(choiceScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
-                          (void)keys.enterUp(choiceScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                          keys.focusNext(choiceScreen, ms::LockBinding::unbound(choiceScreen));
+                          (void)keys.enterDown(choiceScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(choiceScreen));
+                          (void)keys.enterUp(choiceScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(choiceScreen));
                       }
                       const std::size_t after = allocations();
 
@@ -416,26 +417,26 @@ const mdux::spec::Register rangesAllocateNothing{
                       }
                       for (std::int32_t y = 0; y < rangeScreen.surfaceHeight; ++y) {
                           for (std::int32_t x = 0; x < rangeScreen.surfaceWidth; ++x) {
-                              const auto press = ms::resolvePress(rangeScreen, x, y);
+                              const auto press = ms::resolvePress(rangeScreen, x, y, ms::LockBinding::unbound(rangeScreen));
                               resolved        += press.has_value() && press->has_value() ? 1U : 0U;
                           }
                       }
                       // ADR-060: encoder, direction, engage and layer calls allocate nothing either.
-                      keys.enter(rangeScreen);
-                      keys.openLayer(rangeScreen, rangeScreen);
-                      keys.closeLayer(rangeScreen);
-                      keys.focus(rangeScreen, "slider");
-                      (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
-                      (void)keys.enterUp(rangeScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                      keys.enter(rangeScreen, ms::LockBinding::unbound(rangeScreen));
+                      keys.openLayer(rangeScreen, rangeScreen, ms::LockBinding::unbound(rangeScreen));
+                      keys.closeLayer(rangeScreen, ms::LockBinding::unbound(rangeScreen));
+                      keys.focus(rangeScreen, "slider", ms::LockBinding::unbound(rangeScreen));
+                      (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(rangeScreen));
+                      (void)keys.enterUp(rangeScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(rangeScreen));
                       keys.beginBatch();
-                      keys.rotate(rangeScreen, {.kind = ms::RotaryKind::Turn, .detents = 3});
-                      keys.move(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionDown});
+                      keys.rotate(rangeScreen, {.kind = ms::RotaryKind::Turn, .detents = 3}, ms::LockBinding::unbound(rangeScreen));
+                      keys.move(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionDown}, ms::LockBinding::unbound(rangeScreen));
                       (void)keys.leave();
-                      keys.focusNextGroup(rangeScreen);
+                      keys.focusNextGroup(rangeScreen, ms::LockBinding::unbound(rangeScreen));
                       for (int stop = 0; stop < 5; ++stop) {
-                          keys.focusNext(rangeScreen);
-                          (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
-                          (void)keys.enterUp(rangeScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                          keys.focusNext(rangeScreen, ms::LockBinding::unbound(rangeScreen));
+                          (void)keys.enterDown(rangeScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(rangeScreen));
+                          (void)keys.enterUp(rangeScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(rangeScreen));
                       }
                       const std::size_t after = allocations();
 
@@ -512,16 +513,18 @@ const mdux::spec::Register buttonFamiliesAllocateNothing{
                       for (std::uint32_t pass = 0; pass < 8; ++pass) {
                           list.reset();
                           drawn             += ms::render(buttonScreen, list).has_value() ? 1U : 0U;
-                          const auto pressed = ms::resolvePress(buttonScreen, 100, 90);
+                          const auto pressed = ms::resolvePress(buttonScreen, 100, 90, ms::LockBinding::unbound(buttonScreen));
                           if (pressed.has_value()) {
                               activations += held.press(*pressed, 0).has_value() ? 1U : 0U;
                               held.moved(*pressed);
-                              activations += held.advance(500).has_value() ? 1U : 0U;
+                              activations += held.advance(500, ms::Lockout::NoLock).has_value() ? 1U : 0U;
                               held.release();
                           }
-                          keyboard.focusNext(buttonScreen);
-                          (void)keyboard.enterDown(buttonScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit});
-                          (void)keyboard.enterUp(buttonScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit});
+                          keyboard.focusNext(buttonScreen, ms::LockBinding::unbound(buttonScreen));
+                          (void)keyboard.enterDown(buttonScreen,
+                                                   {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit},
+                                                   ms::LockBinding::unbound(buttonScreen));
+                          (void)keyboard.enterUp(buttonScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, ms::LockBinding::unbound(buttonScreen));
                       }
                       const std::size_t after = allocations();
                       checks.expect(drawn == 8 && activations == 16, std::format("every frame drawn and every hold activated ({}, {})", drawn, activations));
@@ -571,9 +574,10 @@ const mdux::spec::Register dialogAllocatesNothing{
                       for (std::uint32_t pass = 0; pass < 8; ++pass) {
                           list->reset();
                           (void)ms::render(boxScreen, *list);
-                          const auto pressed = ms::resolvePress(boxScreen, 300, 150);
+                          const auto pressed  = ms::resolvePress(boxScreen, 300, 150, ms::LockBinding::unbound(boxScreen));
                           answered           += pressed.has_value() && pressed->has_value() && !(*pressed)->answer.empty() ? 1U : 0U;
-                          const auto typed   = keyboard.escape(boxScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {});
+                          const auto typed =
+                              keyboard.escape(boxScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, {}, ms::LockBinding::unbound(boxScreen));
                           answered           += typed.has_value() && typed->has_value() ? 1U : 0U;
                       }
                       const std::size_t after = allocations();
@@ -630,8 +634,8 @@ const mdux::spec::Register pagesAllocateNothing{
                                      .has_value()) {
                               ++drawn;
                           }
-                          (void)ms::resolvePress(pageScreen, 350, 175, {}, {}, {}, {}, {}, *pages);
-                          keyboard.focusNext(pageScreen, {}, {}, {}, *pages);
+                          (void)ms::resolvePress(pageScreen, 350, 175, ms::LockBinding::unbound(pageScreen), {}, {}, {}, {}, {}, *pages);
+                          keyboard.focusNext(pageScreen, ms::LockBinding::unbound(pageScreen), {}, {}, {}, *pages);
                       }
                       const std::size_t after = allocations();
                       checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
@@ -713,7 +717,7 @@ const mdux::spec::Register confirmationsAllocateNothing{
                           return;
                       }
                       ms::ConfirmGate    gate;
-                      ms::ConfirmContext here{.screen = confirmScreen.id};
+                      ms::ConfirmContext here{.lockout = ms::Lockout::NoLock, .screen = confirmScreen.id};
                       std::size_t        traced  = 0;
                       std::size_t        refused = 0;
                       const auto         draw    = [&] {
@@ -723,7 +727,7 @@ const mdux::spec::Register confirmationsAllocateNothing{
                           refused += drawn.has_value() ? 0U : 1U;
                       };
                       const auto at = [&](std::int32_t x, std::int32_t y) {
-                          const auto resolved = ms::resolvePress(confirmScreen, x, y);
+                          const auto resolved = ms::resolvePress(confirmScreen, x, y, ms::LockBinding::unbound(confirmScreen));
                           return resolved.has_value() ? *resolved : std::nullopt;
                       };
                       const std::size_t before = allocations();
@@ -749,6 +753,128 @@ const mdux::spec::Register confirmationsAllocateNothing{
                       }
                       const std::size_t after = allocations();
                       checks.expect(traced == 12, std::format("each mode was confirmed each pass ({})", traced));
+                      checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register screenLockAllocatesNothing{
+    "Working and drawing a screen lock allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-lock")
+            .Given("a screen carrying a ScreenLock", [] {})
+            .When("it is drawn locked and open, and held to unlock through the gate", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                       checks;
+                      static const mdux::font::FontPackage     font = printableFont();
+                      static const std::array<std::byte, 18>   records{std::byte{2}, {}, {}, {}, {}, {}, std::byte{2}, {}, {}, {}, {}, {}, std::byte{2}};
+                      static const mdux::text::TextPackage     text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-lock-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          for (const auto& [id, offset] : {std::pair{"STR-A", 0U}, std::pair{"STR-LOCK-LOCKED", 6U}, std::pair{"STR-LOCK-RELEASE", 12U}}) {
+                              built.runs.push_back(mdux::text::TextRun{
+                                  .id = id, .byteOffset = offset, .byteLength = 6, .sha256 = mdux::evidence::sha256(std::span{records}.subspan(offset, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                          .id      = "guard",
+                          .bounds  = {0, 0, 320, 160},
+                          .payload = ms::ScreenLockSpec{.requirement = "SRS-1",
+                                                        .source      = "ui.lock",
+                                                        .labelKey    = "STR-A",
+                                                        .mode        = ms::LockMode::Lock,
+                                                        .unlock      = ms::UnlockGesture::HoldToUnlock,
+                                                        .holdMs      = 2000}}};
+                      static constexpr mdux::draw::DrawBudget lockBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
+                      const ms::ScreenPackage lockScreen{.id                   = "noheap-lock",
+                                                         .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                         .surfaceWidth         = 320,
+                                                         .surfaceHeight        = 160,
+                                                         .approvedTextPackages = approvals,
+                                                         .nodes                = nodes,
+                                                         .budget               = lockBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(lockScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                      static std::array<mdux::draw::Index, 3072>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, lockBudget);
+                      checks.expect(textBound.has_value() && list.has_value(), "the fixture binds");
+                      if (!textBound.has_value() || !list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::LockGate          gate;
+                      const ms::LockContext here{.screen = lockScreen.id, .locale = "en-US"};
+                      std::array<ms::LockSlot, 1> slots{{{.nodeId = "guard", .locked = true}}};
+                      std::size_t asked   = 0;
+                      std::size_t refused = 0;
+                      const auto  draw    = [&](const ms::LockBinding& locks) {
+                          list->reset();
+                          const auto drawn = ms::render(lockScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, locks, gate.view());
+                          refused += drawn.has_value() ? 0U : 1U;
+                      };
+                      list->reset();
+                      const auto wordless = ms::render(lockScreen, *list);
+                      checks.expect(!wordless.has_value() && wordless.error() == ms::ScreenError::LockTextUnbound && list->vertices().empty(),
+                                    "a locked screen without its words is refused whole");
+                      slots[0].locked   = false;
+                      const auto opened = ms::LockBinding::create(lockScreen, slots);
+                      list->reset();
+                      checks.expect(opened.has_value()
+                                        && ms::render(lockScreen, *list, ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                      {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *opened)
+                                               .has_value(),
+                                    "an open one draws nothing and needs none");
+                      const std::size_t before = allocations();
+                      for (std::uint64_t pass = 0; pass < 4; ++pass) {
+                          const std::uint64_t now = pass * 20'000;
+                          slots[0].locked         = true;
+                          const auto locks        = ms::LockBinding::create(lockScreen, slots);
+                          if (!locks.has_value()) {
+                              ++refused;
+                              break;
+                          }
+                          draw(*locks);
+                          const ms::NodeRect handle = ms::lockControlArea(nodes[0].bounds);
+                          const ms::PointerEvent down{.kind = ms::PointerKind::Down,
+                                                      .x    = static_cast<mdux::core::Px>(handle.x + 1),
+                                                      .y    = static_cast<mdux::core::Px>(handle.y + 1)};
+                          ms::PointerEvent up = down;
+                          up.kind             = ms::PointerKind::Up;
+                          static_cast<void>(gate.take(down, lockScreen, *locks, here, now));
+                          draw(*locks);
+                          gate.advance(lockScreen, *locks, here, now + 2000);
+                          draw(*locks);
+                          asked += gate.take(up, lockScreen, *locks, here, now + 2020).unlock.has_value() ? 1U : 0U;
+                          slots[0].locked = false;
+                          draw(*locks);
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(asked == 4, std::format("each pass asked to unlock ({})", asked));
                       checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();
@@ -864,7 +990,11 @@ const mdux::spec::Register quantitiesAllocateNothing{
                       for (std::uint64_t pass = 0; pass < 4; ++pass) {
                           const std::uint64_t now = pass * 10'000;
                           const auto          at  = [&](std::uint64_t later) {
-                              return ms::QuantityContext{.screen = quantityScreen.id, .nowMs = now + later, .locale = "en-US", .values = slots};
+                              return ms::QuantityContext{.lockout = ms::Lockout::NoLock,
+                                                                   .screen  = quantityScreen.id,
+                                                                   .nowMs   = now + later,
+                                                                   .locale  = "en-US",
+                                                                   .values  = slots};
                           };
                           draw();
                           entry.type(quantityScreen, "rate", U'9', at(0));
@@ -1106,7 +1236,11 @@ const mdux::spec::Register limitsAllocateNothing{
                       for (std::uint64_t pass = 0; pass < 4; ++pass) {
                           const std::uint64_t now = pass * 10'000;
                           const auto          at  = [&](std::uint64_t later) {
-                              return ms::LimitContext{.screen = limitScreen.id, .nowMs = now + later, .locale = "en-US", .values = slots};
+                              return ms::LimitContext{.lockout = ms::Lockout::NoLock,
+                                                                .screen  = limitScreen.id,
+                                                                .nowMs   = now + later,
+                                                                .locale  = "en-US",
+                                                                .values  = slots};
                           };
                           draw();
                           entry.pointerDown(limitScreen, press(ms::LimitPart::High, 60), at(0));
@@ -1264,9 +1398,9 @@ const mdux::spec::Register menusAllocateNothing{
                           const auto                        pages = ms::PageBinding::create(menuScreen, slots);
                           if (pages.has_value()) {
                               (void)ms::render(menuScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *pages);
-                              const auto pressed = ms::resolvePress(menuScreen, 160, 28, {}, {}, {}, {}, {}, *pages);
+                              const auto pressed  = ms::resolvePress(menuScreen, 160, 28, ms::LockBinding::unbound(menuScreen), {}, {}, {}, {}, {}, *pages);
                               resolved           += pressed.has_value() && pressed->has_value() && (*pressed)->navigation.declared() ? 1U : 0U;
-                              keyboard.focusNext(menuScreen, {}, {}, {}, *pages);
+                              keyboard.focusNext(menuScreen, ms::LockBinding::unbound(menuScreen), {}, {}, {}, *pages);
                           }
                       }
                       const std::size_t after = allocations();
@@ -1317,7 +1451,7 @@ const mdux::spec::Register drawersAllocateNothing{
                                                                                                    : std::span<const ms::PageSlot>{});
                           if (bound.has_value()) {
                               (void)ms::render(drawerScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
-                              const auto pressed = ms::resolvePress(drawerScreen, 300, 20, {}, {}, {}, {}, {}, *bound);
+                              const auto pressed  = ms::resolvePress(drawerScreen, 300, 20, ms::LockBinding::unbound(drawerScreen), {}, {}, {}, {}, {}, *bound);
                               resolved           += pressed.has_value() && pressed->has_value() ? 1U : 0U;
                           }
                       }
@@ -1384,8 +1518,8 @@ const mdux::spec::Register guidedFlowsAllocateNothing{
                               && ms::render(flowScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, *choices, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *pages)
                                      .has_value()) {
                               ++drawn;
-                              (void)ms::resolvePress(flowScreen, 300, 210, {}, {}, {}, {}, {}, *pages);
-                              keyboard.focusNext(flowScreen, {}, {}, {}, *pages);
+                              (void)ms::resolvePress(flowScreen, 300, 210, ms::LockBinding::unbound(flowScreen), {}, {}, {}, {}, {}, *pages);
+                              keyboard.focusNext(flowScreen, ms::LockBinding::unbound(flowScreen), {}, {}, {}, *pages);
                               (void)ms::wizardStep(std::get<ms::PagedSpec>(flowScreen.nodes[0].payload), slots[0], pass % 2 == 0);
                           }
                       }
@@ -2040,13 +2174,22 @@ const mdux::spec::Register selectionsAllocateNothing{
                           (void)ms::selectionStepped(spec, 1U, true);
                           (void)ms::selectionChosen(spec, 1U, 1);
                           for (std::int32_t y = 0; y < listScreen.surfaceHeight; y += 3) {
-                              const auto press = ms::resolvePress(listScreen, 100, y, *binding);
+                              const auto press = ms::resolvePress(listScreen, 100, y, ms::LockBinding::unbound(listScreen), *binding);
                               resolved        += press.has_value() && press->has_value() ? 1U : 0U;
                           }
-                          keys_.focusNext(listScreen, {}, *binding);
-                          (void)keys_.enterDown(listScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit}, {}, *binding);
-                          (void)keys_.enterUp(listScreen, {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit}, {}, *binding);
-                          (void)keys_.escape(listScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *binding);
+                          keys_.focusNext(listScreen, ms::LockBinding::unbound(listScreen), {}, *binding);
+                          (void)keys_.enterDown(listScreen,
+                                                {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit},
+                                                ms::LockBinding::unbound(listScreen),
+                                                {},
+                                                *binding);
+                          (void)keys_.enterUp(listScreen,
+                                              {.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit},
+                                              ms::LockBinding::unbound(listScreen),
+                                              {},
+                                              *binding);
+                          (void)
+                              keys_.escape(listScreen, {.kind = ms::KeyKind::Down, .key = ms::KeyCode::Cancel}, *binding, ms::LockBinding::unbound(listScreen));
                       }
                       const std::size_t after = allocations();
 
@@ -2224,7 +2367,8 @@ const mdux::spec::Register textEntryAllocatesNothing{
                 const std::size_t      before  = allocations();
                 for (std::uint32_t key = 0; key < held.size(); ++key) {
                     const ms::NodeRect cell  = ms::keyboardCell(locales[0], entryNodes[2].bounds, key);
-                    const auto         press = ms::resolvePress(screen, cell.x + cell.width / 2, cell.y + cell.height / 2, {}, {}, shown);
+                    const auto         press =
+                        ms::resolvePress(screen, cell.x + cell.width / 2, cell.y + cell.height / 2, ms::LockBinding::unbound(screen), {}, {}, shown);
                     if (!press.has_value() || !press->has_value() || (*press)->option != key) {
                         ++astray;
                         continue;
@@ -2250,11 +2394,11 @@ const mdux::spec::Register textEntryAllocatesNothing{
                     }
                 }
                 const bool otherLocale = ms::render(screen, list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.locale = "fr-FR"}).has_value();
-                const bool unbound     = ms::resolvePress(screen, 10, 70).value_or(std::nullopt).has_value();
+                const bool           unbound     = ms::resolvePress(screen, 10, 70, ms::LockBinding::unbound(screen)).value_or(std::nullopt).has_value();
                 ms::KeyboardOperator operated;
-                operated.pointerPressed(screen, 10, 70);
+                operated.pointerPressed(screen, 10, 70, ms::LockBinding::unbound(screen));
                 const bool focusedUnseen = !operated.focused().empty();
-                operated.pointerPressed(screen, 10, 70, {}, {}, shown);
+                operated.pointerPressed(screen, 10, 70, ms::LockBinding::unbound(screen), {}, {}, shown);
                 const bool focusedShown = operated.focused() == "note";
                 const std::size_t after = allocations();
 
@@ -2506,7 +2650,7 @@ const mdux::spec::Register dateEntryAllocatesNothing{
                         drawn += frame.has_value() && frame->dates == slots.size() ? 1 : 0;
                         for (std::int32_t y = 8; y < schedule.surfaceHeight; y += 16) {
                             for (std::int32_t x = 8; x < schedule.surfaceWidth; x += 16) {
-                                const auto press = ms::resolvePress(schedule, x, y, {}, {}, {}, *dates);
+                                const auto press = ms::resolvePress(schedule, x, y, ms::LockBinding::unbound(schedule), {}, {}, {}, *dates);
                                 presses += press.has_value() && press->has_value() ? 1 : 0;
                             }
                         }
@@ -2640,7 +2784,8 @@ const mdux::spec::Register theMirroredArrangementAllocatesNothing{
                           const auto arranged = both.variant(ms::LayoutDirection::RightToLeft);
                           checks.expect(arranged.has_value() && arranged->validate().has_value(), "the arrangement is taken");
                           checks.expect(arranged.has_value() && ms::render(*arranged, list).has_value(), "each frame is recorded");
-                          checks.expect(arranged.has_value() && ms::resolvePress(*arranged, 388, 116).has_value(), "each press resolves");
+                          checks.expect(arranged.has_value() && ms::resolvePress(*arranged, 388, 116, ms::LockBinding::unbound(*arranged)).has_value(),
+                                        "each press resolves");
                       }
                       const std::size_t after = allocations();
 
@@ -3794,7 +3939,7 @@ const mdux::spec::Register drawingAndPressingAButtonAllocatesNothing{
                       // one coordinate that might take a short path.
                       for (std::int32_t y = -1; y <= buttonScreen.surfaceHeight; ++y) {
                           for (std::int32_t x = -1; x <= buttonScreen.surfaceWidth; ++x) {
-                              const auto press = ms::resolvePress(buttonScreen, x, y);
+                              const auto press = ms::resolvePress(buttonScreen, x, y, ms::LockBinding::unbound(buttonScreen));
                               if (press.has_value() && press->has_value()) {
                                   ++resolved;
                               }

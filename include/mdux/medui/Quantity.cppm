@@ -39,6 +39,7 @@ inline constexpr std::uint64_t quantityIdleTimeoutMs = 60000;
  * cancels it. `locale` and `format` are the bound text package's, which decide the characters typed.
  */
 struct QuantityContext {
+    Lockout                        lockout;  ///< no default: omitting it does not compile (#548); first, so that it is stated first
     std::string_view               screen{};
     std::string_view               layer{};
     bool                           moving{false};
@@ -46,6 +47,8 @@ struct QuantityContext {
     std::string_view               locale{};
     mdux::text::NumberFormat       format{};
     std::span<const QuantitySlot>  values{};
+    /// The lock (#548), `lockout(owner, locks)`. A locked screen starts nothing and ends what was started, and a screen
+    /// with a `ScreenLock` is locked until this says otherwise.
 };
 
 /// A confirmed quantity, and the only way one leaves the library. `sequence` is the host's to set.
@@ -92,7 +95,7 @@ public:
         const QuantitySpec* const spec = specOf(owner, nodeId);
         // An input that is not on display starts nothing: its screen is the one shown, with no modal layer over it
         // (it is never on a layer or a frame, MDUX-X051, and only critical controls answer beneath a layer).
-        if (spec == nullptr || context.screen != owner.id || !context.layer.empty() || context.moving || std::ranges::contains(ineligible, nodeId)) {
+        if (spec == nullptr || context.screen != owner.id || !context.layer.empty() || context.moving || lockedOut(owner, context.lockout) || std::ranges::contains(ineligible, nodeId)) {
             return;
         }
         if (stage_ != Stage::Idle && (nodeId != nodeId_ || owner.id != screenId_)) {
@@ -409,7 +412,7 @@ private:
             return;
         }
         const QuantitySpec* const spec = specOf(owner, nodeId_);
-        if (spec == nullptr || !(*spec == spec_)) {
+        if (spec == nullptr || lockedOut(owner, lockout_) || !(*spec == spec_)) {
             cancel();
         }
     }
@@ -427,14 +430,15 @@ private:
     /// control, an entry left alone too long, or a value that moved under it.
     void guard(const QuantityContext& context, Ineligible ineligible) noexcept {
         const bool stale = stage_ != Stage::Idle
-                           && (context.screen != screen_ || context.layer != layer_ || context.moving || context.nowMs < lastMs_
+                           && (context.screen != screen_ || context.layer != layer_ || context.moving || context.lockout == Lockout::Locked || context.nowMs < lastMs_
                                || context.locale != locale_ || context.format.decimal != format_.decimal
                                || context.format.zeroDigit != format_.zeroDigit || std::ranges::contains(ineligible, nodeId_)
                                || context.nowMs - lastInputMs_ >= quantityIdleTimeoutMs || valueOf(context, nodeId_) != baseline_);
         if (stale) {
             cancel();
         }
-        lastMs_ = context.nowMs;
+        lastMs_  = context.nowMs;
+        lockout_ = context.lockout;
     }
 
     /// Starts the press of an answer. A confirming press too soon after the read-back appeared is a bounce or a
@@ -479,6 +483,7 @@ private:
     mdux::text::NumberFormat               format_{};
     std::optional<std::int64_t>            baseline_{};
     std::uint64_t                          lastMs_{0};
+    Lockout                                lockout_{Lockout::Locked};
     std::uint64_t                          lastInputMs_{0};
     std::uint64_t                          readBackMs_{0};
 };

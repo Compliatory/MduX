@@ -42,7 +42,7 @@ constexpr ms::KeyEvent down{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commi
 constexpr ms::KeyEvent up{.kind = ms::KeyKind::Up, .key = ms::KeyCode::Commit};
 
 [[nodiscard]] bool activates(ms::KeyboardOperator& keys, const ms::KeyEvent& release = up, ms::KeyboardOperator::Ineligible out = {}) {
-    const auto action = keys.enterUp(screen, release, out);
+    const auto action = keys.enterUp(screen, release, ms::LockBinding::unbound(screen), out);
     return action.has_value() && action->has_value();
 }
 
@@ -66,13 +66,13 @@ const mdux::spec::Register traversal{
             ms::KeyboardOperator keys;
             checks.expect(keys.focused().empty() && !activates(keys), "nothing is focused or armed at start");
             for (const std::string_view expected : {"halt", "ok", "name", "halt"}) {
-                keys.focusNext(screen);
+                keys.focusNext(screen, ms::LockBinding::unbound(screen));
                 checks.expect(keys.focused() == expected, std::format("expected {}, got {}", expected, keys.focused()));
             }
-            keys.focusPrevious(screen);
+            keys.focusPrevious(screen, ms::LockBinding::unbound(screen));
             checks.expect(keys.focused() == "name", "backwards wraps");
             const std::array<std::string_view, 3> all{"halt", "ok", "name"};
-            keys.focusNext(screen, all);
+            keys.focusNext(screen, ms::LockBinding::unbound(screen), all);
             checks.expect(keys.focused().empty(), "with no reachable node nothing is focused");
         });
     }};
@@ -81,9 +81,9 @@ const mdux::spec::Register activation{
     "Only the release of the press that armed a still focused button activates it", "evidence-unit", [] {
         return scenario("medui-keyboard-activation", [](mdux::spec::Checks& checks) {
             ms::KeyboardOperator keys;
-            keys.focusNext(screen);
-            (void)keys.enterDown(screen, down);
-            const auto action = keys.enterUp(screen, up);
+            keys.focusNext(screen, ms::LockBinding::unbound(screen));
+            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
+            const auto action = keys.enterUp(screen, up, ms::LockBinding::unbound(screen));
             checks.expect(action && *action && (**action).event == ms::SystemEvent::TriggerHalt && (**action).requirement == "REQ-1",
                           "the release yields the traced critical action");
             checks.expect(!activates(keys), "a second release does nothing");
@@ -92,24 +92,24 @@ const mdux::spec::Register activation{
             held.repeat       = true;
             ms::KeyEvent chord = down;
             chord.modified     = true;
-            (void)keys.enterDown(screen, held);
-            (void)keys.enterDown(screen, chord);
+            (void)keys.enterDown(screen, held, ms::LockBinding::unbound(screen));
+            (void)keys.enterDown(screen, chord, ms::LockBinding::unbound(screen));
             checks.expect(keys.armed().empty(), "a repeated or modified press arms nothing");
 
             ms::KeyEvent modifiedUp = up;
             modifiedUp.modified     = true;
-            (void)keys.enterDown(screen, down);
+            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
             checks.expect(!activates(keys, modifiedUp) && keys.armed().empty(), "a modified release withdraws the arm");
 
-            (void)keys.enterDown(screen, down);
+            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
             keys.pointerReleased();
             checks.expect(!activates(keys), "a pointer release withdraws it");
 
-            (void)keys.enterDown(screen, down);
-            keys.focusNext(screen);
+            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
+            keys.focusNext(screen, ms::LockBinding::unbound(screen));
             checks.expect(!activates(keys), "a focus change withdraws it");
 
-            (void)keys.enterDown(screen, down);
+            (void)keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
             const std::array<std::string_view, 1> gone{"ok"};
             checks.expect(!activates(keys, up, gone) && keys.focused().empty(), "losing eligibility clears focus and arm");
         });
@@ -119,12 +119,12 @@ const mdux::spec::Register commit{
     "Enter commits a focused field once, on the way down, and a press elsewhere clears focus", "evidence-unit", [] {
         return scenario("medui-keyboard-commit", [](mdux::spec::Checks& checks) {
             ms::KeyboardOperator keys;
-            keys.pointerPressed(screen, 5, 5);
+            keys.pointerPressed(screen, 5, 5, ms::LockBinding::unbound(screen));
             checks.expect(keys.focused() == "name", "a press focuses the field");
-            const auto request = keys.enterDown(screen, down);
+            const auto request = keys.enterDown(screen, down, ms::LockBinding::unbound(screen));
             checks.expect(request == ms::KeyboardCommit{.nodeId = "name", .source = "NAME"}, "the commit names node and source");
             checks.expect(!activates(keys) && keys.focused() == "name", "the release does nothing");
-            keys.pointerPressed(screen, 25, 5);
+            keys.pointerPressed(screen, 25, 5, ms::LockBinding::unbound(screen));
             checks.expect(keys.focused().empty(), "a press on a button clears focus");
         });
     }};
@@ -170,19 +170,19 @@ const mdux::spec::Register authored{
     "The authored order is traversed inside its group, and the group calls cross it", "evidence-unit", [] {
         return scenario("medui-focus-groups", [](mdux::spec::Checks& checks) {
             ms::KeyboardOperator keys;
-            keys.enter(groupedScreen);
+            keys.enter(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "a", "the initial focus");
-            keys.focusNext(groupedScreen);
+            keys.focusNext(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "b", "wraps inside the group");
-            keys.focusNextGroup(groupedScreen);
+            keys.focusNextGroup(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "level", "the next group's first stop");
-            keys.focusNextGroup(groupedScreen);
+            keys.focusNextGroup(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "b", "groups wrap");
-            keys.focusPreviousGroup(groupedScreen);
+            keys.focusPreviousGroup(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "level", "backwards");
-            keys.rotate(groupedScreen, turn(1));
+            keys.rotate(groupedScreen, turn(1), ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "halt", "a turn traverses");
-            keys.rotate(groupedScreen, turn(1, ms::RotaryKind::PushTurn));
+            keys.rotate(groupedScreen, turn(1, ms::RotaryKind::PushTurn), ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "b", "a pushed turn crosses groups");
         });
     }};
@@ -193,17 +193,17 @@ const mdux::spec::Register detents{
             std::array<ms::RangeSlot, 1> slots{{{.nodeId = "level", .value = 0}}};
             const auto                   ranges = ms::RangeBinding::create(groupedScreen, slots);
             ms::KeyboardOperator         keys;
-            keys.focus(groupedScreen, "level");
-            (void)keys.enterDown(groupedScreen, down);
-            const auto engage = keys.enterUp(groupedScreen, up, {}, {}, {}, {}, *ranges);
+            keys.focus(groupedScreen, "level", ms::LockBinding::unbound(groupedScreen));
+            (void)keys.enterDown(groupedScreen, down, ms::LockBinding::unbound(groupedScreen));
+            const auto engage = keys.enterUp(groupedScreen, up, ms::LockBinding::unbound(groupedScreen), {}, {}, {}, {}, *ranges);
             checks.expect(engage && !*engage && keys.engaged() == "level" && keys.staged() == 0, "a push engages and asks nothing");
-            keys.rotate(groupedScreen, turn(5));
-            keys.rotate(groupedScreen, turn(1000));
+            keys.rotate(groupedScreen, turn(5), ms::LockBinding::unbound(groupedScreen));
+            keys.rotate(groupedScreen, turn(1000), ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.staged() == ms::maxDetentsPerBatch, "eight detents a batch");
-            keys.rotate(groupedScreen, turn(-1));
+            keys.rotate(groupedScreen, turn(-1), ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.staged() == ms::maxDetentsPerBatch, "the budget is spent");
             keys.beginBatch();
-            keys.rotate(groupedScreen, turn(std::numeric_limits<std::int32_t>::min()));
+            keys.rotate(groupedScreen, turn(std::numeric_limits<std::int32_t>::min()), ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.staged() == 0, "and the extreme count is bounded too");
         });
     }};
@@ -215,14 +215,14 @@ const mdux::spec::Register engagement{
             const auto                   ranges = ms::RangeBinding::create(groupedScreen, slots);
             ms::KeyboardOperator         keys;
             const auto                   enter = [&] {
-                (void)keys.enterDown(groupedScreen, down);
-                return keys.enterUp(groupedScreen, up, {}, {}, {}, {}, *ranges);
+                (void)keys.enterDown(groupedScreen, down, ms::LockBinding::unbound(groupedScreen));
+                return keys.enterUp(groupedScreen, up, ms::LockBinding::unbound(groupedScreen), {}, {}, {}, {}, *ranges);
             };
             const auto adjust = [&] {
-                keys.focus(groupedScreen, "level");
+                keys.focus(groupedScreen, "level", ms::LockBinding::unbound(groupedScreen));
                 (void)enter();
                 keys.beginBatch();
-                keys.rotate(groupedScreen, turn(2));
+                keys.rotate(groupedScreen, turn(2), ms::LockBinding::unbound(groupedScreen));
             };
             adjust();
             const auto asked = enter();
@@ -236,7 +236,7 @@ const mdux::spec::Register engagement{
             checks.expect(keys.engaged().empty(), "a dropped batch drops it");
 
             adjust();
-            keys.focusNext(groupedScreen);
+            keys.focusNext(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.engaged().empty(), "so does a focus change");
 
             adjust();
@@ -259,11 +259,11 @@ const mdux::spec::Register engagement{
             checks.expect(keys.engaged().empty(), "and is dropped at the host's next frame");
             slots[0].value = 9;
 
-            keys.focus(groupedScreen, "level");
+            keys.focus(groupedScreen, "level", ms::LockBinding::unbound(groupedScreen));
             (void)enter();
             ms::KeyEvent held{.kind = ms::KeyKind::Down, .key = ms::KeyCode::DirectionRight};
             held.repeat = true;
-            keys.move(groupedScreen, held);
+            keys.move(groupedScreen, held, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.staged() == 9, "a repeat never steps a value");
         });
     }};
@@ -275,19 +275,19 @@ const mdux::spec::Register layer{
                 {{.id = "close", .bounds = {100, 40, 20, 10}, .payload = ms::ButtonSpec{.source = "CLOSE"}}}};
             const ms::ScreenPackage dialog{.id = "dialog", .surfaceWidth = 400, .surfaceHeight = 100, .approvedTextPackages = {}, .nodes = over};
             ms::KeyboardOperator    keys;
-            keys.enter(groupedScreen);
-            keys.openLayer(dialog, groupedScreen);
+            keys.enter(groupedScreen, ms::LockBinding::unbound(groupedScreen));
+            keys.openLayer(dialog, groupedScreen, ms::LockBinding::unbound(dialog));
             checks.expect(keys.focused().empty(), "nothing is focused in a layer that declares no initial focus");
             std::vector<std::string_view> seen;
             for (int step = 0; step < 4; ++step) {
-                keys.focusNext(dialog);
+                keys.focusNext(dialog, ms::LockBinding::unbound(dialog));
                 seen.push_back(keys.focused());
             }
             checks.expect(seen == std::vector<std::string_view>{"close", "halt", "close", "halt"}, "only the layer and what is critical beneath");
-            (void)keys.enterDown(dialog, down);
-            const auto halt = keys.enterUp(dialog, up);
+            (void)keys.enterDown(dialog, down, ms::LockBinding::unbound(dialog));
+            const auto halt = keys.enterUp(dialog, up, ms::LockBinding::unbound(dialog));
             checks.expect(halt && *halt && (**halt).event == ms::SystemEvent::TriggerHalt, "which can still be operated");
-            keys.closeLayer(groupedScreen);
+            keys.closeLayer(groupedScreen, ms::LockBinding::unbound(groupedScreen));
             checks.expect(keys.focused() == "a", "the focus that opened it returns");
         });
     }};

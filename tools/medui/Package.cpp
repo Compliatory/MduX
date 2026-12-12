@@ -530,6 +530,16 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                 .softMin        = soft.value_or(ast::Quantity{}).value,
                                 .softMax        = top.value_or(ast::Quantity{}).value};
     }
+    if (resolved.component == "ScreenLock") {
+        const ast::Field* hold = fieldFor(source, "hold");
+        return ms::ScreenLockSpec{
+            .requirement = name("requirement"),
+            .source      = name("source"),
+            .labelKey    = name("label"),
+            .mode        = ms::lockModeFromWire(textOf(source, "mode")).value_or(ms::LockMode::Unspecified),
+            .unlock      = ms::unlockGestureFromWire(textOf(source, "unlock")).value_or(ms::UnlockGesture::Unspecified),
+            .holdMs      = hold != nullptr && hold->value != nullptr ? static_cast<std::uint32_t>(ast::durationMs(*hold->value).value_or(0)) : 0U};
+    }
     if (resolved.component == "ConfirmAction") {
         const auto length = [&](std::string_view field) {
             const ast::Field* found = fieldFor(source, field);
@@ -1404,6 +1414,15 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "labelKey", critical->labelKey);
         putName(spec, "onPress", ms::toWire(critical->onPress));
         putName(spec, "requirement", critical->requirement);
+    } else if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&payload)) {
+        if (lock->holdMs != 0) {
+            put(spec, "holdMs", json::Value::unsignedInteger(lock->holdMs));
+        }
+        putName(spec, "labelKey", lock->labelKey);
+        putName(spec, "mode", ms::toWire(lock->mode));
+        putName(spec, "requirement", lock->requirement);
+        putName(spec, "source", lock->source);
+        putName(spec, "unlock", ms::toWire(lock->unlock));
     } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&payload)) {
         putName(spec, "colorToken", confirm->colorToken);
         putName(spec, "confirmLabelKey", confirm->confirmLabelKey);
@@ -3231,6 +3250,35 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return sink.fail(memberWrong, std::format("{} member 'onPress' names unknown SystemEvent '{}'", where, *onPress));
         }
         payload = ms::CriticalButtonSpec{.requirement = *requirement, .labelKey = *labelKey, .colorToken = *colorToken, .onPress = *event};
+        return true;
+    }
+    if (kind == "ScreenLock") {
+        static constexpr std::array<std::string_view, 6> lockMembers{"holdMs", "labelKey", "mode", "requirement", "source", "unlock"};
+        if (!expectObject(*spec, where, lockMembers, sink)) {
+            return false;
+        }
+        const auto requirement = name("requirement");
+        const auto source      = name("source");
+        const auto labelKey    = name("labelKey");
+        const auto mode        = name("mode");
+        const auto unlock      = name("unlock");
+        if (!requirement.has_value() || !source.has_value() || !labelKey.has_value() || !mode.has_value() || !unlock.has_value()) {
+            return false;
+        }
+        const auto locking = ms::lockModeFromWire(*mode);
+        const auto gesture = ms::unlockGestureFromWire(*unlock);
+        if (!locking.has_value() || !gesture.has_value()) {
+            return sink.fail(memberWrong, std::format("{} names a mode or a gesture outside its closed set", where));
+        }
+        ms::ScreenLockSpec lock{.requirement = *requirement, .source = *source, .labelKey = *labelKey, .mode = *locking, .unlock = *gesture};
+        if (spec->find("holdMs") != nullptr) {
+            const auto number = readUInt32(*spec, "holdMs", where, sink);
+            if (!number.has_value()) {
+                return false;
+            }
+            lock.holdMs = *number;
+        }
+        payload = lock;
         return true;
     }
     if (kind == "ConfirmAction") {

@@ -55,10 +55,10 @@ constexpr ms::NodeRect thumb = ms::confirmThumb(slideArea, 0);
 constexpr Point onThumb{thumb.x + thumb.width / 2, thumb.y + thumb.height / 2};
 constexpr std::int32_t travel = ms::confirmTravel(slideArea);
 
-const ms::ConfirmContext here{.screen = "confirm"};
+const ms::ConfirmContext here{.lockout = ms::Lockout::NoLock, .screen = "confirm"};
 
 [[nodiscard]] std::optional<ms::PressAction> under(Point at) {
-    const auto resolved = ms::resolvePress(screen, at.x, at.y);
+    const auto resolved = ms::resolvePress(screen, at.x, at.y, ms::LockBinding::unbound(screen));
     return resolved.has_value() ? *resolved : std::nullopt;
 }
 
@@ -128,12 +128,15 @@ const mdux::spec::Register confirmTwoStep{
                       disarmed("a press elsewhere", [](ms::ConfirmGate& g) { g.pointerDown(screen, std::nullopt, 310, 230, here, 100); });
                       disarmed("focus moving", [](ms::ConfirmGate& g) { g.focusChanged("hold"); });
                       disarmed("cancel", [](ms::ConfirmGate& g) { g.cancel(); });
-                      disarmed("another screen", [&](ms::ConfirmGate& g) { checks.expect(!g.advance(screen, {.screen = "other"}, 100).has_value(), "no trace"); });
+                      disarmed("another screen", [&](ms::ConfirmGate& g) {
+                          checks.expect(!g.advance(screen, {.lockout = ms::Lockout::NoLock, .screen = "other"}, 100).has_value(), "no trace");
+                      });
                       disarmed("a layer", [&](ms::ConfirmGate& g) {
-                          checks.expect(!g.advance(screen, {.screen = "confirm", .layer = "dialog"}, 100).has_value(), "no trace");
+                          checks.expect(!g.advance(screen, {.lockout = ms::Lockout::NoLock, .screen = "confirm", .layer = "dialog"}, 100).has_value(),
+                                        "no trace");
                       });
                       disarmed("a transition", [&](ms::ConfirmGate& g) {
-                          checks.expect(!g.advance(screen, {.screen = "confirm", .moving = true}, 100).has_value(), "no trace");
+                          checks.expect(!g.advance(screen, {.lockout = ms::Lockout::NoLock, .screen = "confirm", .moving = true}, 100).has_value(), "no trace");
                       });
                       disarmed("time going back", [&](ms::ConfirmGate& g) { checks.expect(!g.advance(screen, here, 0).has_value(), "no trace"); });
                       disarmed("a disabled control", [&](ms::ConfirmGate& g) {
@@ -171,13 +174,13 @@ const mdux::spec::Register confirmShownOnly{
                           keyed.keyDown(screen, "hold", context, 0);
                           checks.expect(keyed.advance(screen, context, 2000).has_value() == shown, std::format("key, {}", what));
                       };
-                      holds({.screen = "confirm"}, true, "the screen shown");
-                      holds({.screen = "confirm", .layer = "dialog"}, true, "the screen beneath a layer");
-                      holds({.screen = "other", .layer = "confirm"}, true, "the open layer");
-                      holds({.screen = "other", .frame = "confirm"}, true, "the frame");
-                      holds({.screen = "other"}, false, "another screen");
-                      holds({.screen = "other", .layer = "dialog", .frame = "bar"}, false, "none of the three");
-                      holds({}, false, "nothing shown");
+                      holds({.lockout = ms::Lockout::NoLock, .screen = "confirm"}, true, "the screen shown");
+                      holds({.lockout = ms::Lockout::NoLock, .screen = "confirm", .layer = "dialog"}, true, "the screen beneath a layer");
+                      holds({.lockout = ms::Lockout::NoLock, .screen = "other", .layer = "confirm"}, true, "the open layer");
+                      holds({.lockout = ms::Lockout::NoLock, .screen = "other", .frame = "confirm"}, true, "the frame");
+                      holds({.lockout = ms::Lockout::NoLock, .screen = "other"}, false, "another screen");
+                      holds({.lockout = ms::Lockout::NoLock, .screen = "other", .layer = "dialog", .frame = "bar"}, false, "none of the three");
+                      holds({.lockout = ms::Lockout::NoLock}, false, "nothing shown");
                       checks.raise();
                   })
             .Execute();
@@ -248,12 +251,20 @@ const mdux::spec::Register confirmLeaveAndBounce{
                       rebuiltNodes[0].id                          = std::string_view{storage.data(), storage.size()};
                       ms::ScreenPackage rebuilt                   = screen;
                       rebuilt.nodes                               = rebuiltNodes;
-                      const auto at                               = [&](std::uint64_t nowMs, ms::ConfirmGate& gate) {
-                          gate.pointerDown(rebuilt, ms::resolvePress(rebuilt, onArm.x, onArm.y).value(), onArm.x, onArm.y, here, nowMs);
+                      const auto at                                = [&](std::uint64_t nowMs, ms::ConfirmGate& gate) {
+                          gate.pointerDown(rebuilt,
+                                           ms::resolvePress(rebuilt, onArm.x, onArm.y, ms::LockBinding::unbound(rebuilt)).value(),
+                                           onArm.x,
+                                           onArm.y,
+                                           here,
+                                           nowMs);
                       };
                       ms::ConfirmGate rebuilding;
                       at(0, rebuilding);
-                      checks.expect(!rebuilding.pointerUp(rebuilt, ms::resolvePress(rebuilt, onArm.x, onArm.y).value(), here, 20).has_value(), "armed");
+                      checks.expect(
+                          !rebuilding.pointerUp(rebuilt, ms::resolvePress(rebuilt, onArm.x, onArm.y, ms::LockBinding::unbound(rebuilt)).value(), here, 20)
+                               .has_value(),
+                          "armed");
                       rebuilding.cancel();
                       storage = {'x', 'x', 'x'};
                       down(rebuilding, onArm, 30);
@@ -348,7 +359,8 @@ const mdux::spec::Register confirmHold{
                       cancelled("cancel", [](ms::ConfirmGate& g) { g.cancel(); });
                       cancelled("focus moving", [](ms::ConfirmGate& g) { g.focusChanged("arm"); });
                       cancelled("a layer", [&](ms::ConfirmGate& g) {
-                          checks.expect(!g.advance(screen, {.screen = "confirm", .layer = "dialog"}, 100).has_value(), "no trace");
+                          checks.expect(!g.advance(screen, {.lockout = ms::Lockout::NoLock, .screen = "confirm", .layer = "dialog"}, 100).has_value(),
+                                        "no trace");
                       });
 
                       ms::ConfirmGate key;

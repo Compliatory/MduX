@@ -454,6 +454,19 @@ distinct (`MDUX-X060`). Put nothing over or under the banner (`MDUX-X061`), and 
 same shape of banner (`MDUX-X062`). The host binds a `PatientSlot`: name, identifier, civil date of birth and
 `confirmed`. A value that does not fit is refused, never cut. The committed example is `recipes/screen/patient-panel/`.
 
+## Screen lock (local extension, ADR-083)
+
+`ScreenLock` stops a screen taking input until a deliberate gesture. It takes `width`, `height` (160 x 136 or more),
+`mode: Lock` or `Cleaning`, `unlock: HoldToUnlock` or `SlideToUnlock`, `hold` (1000 to 10000 ms in steps of 20, under
+`HoldToUnlock` only), `label`, `source` and `requirement`; no `@safety_critical`. Text packages need
+`STR-LOCK-LOCKED`, `STR-LOCK-CLEANING` and `STR-LOCK-RELEASE`, none reading like another or like the label
+(`MDUX-X066`). Give it its own space: one per screen and nothing over it (`MDUX-X063`). In a product it goes on the
+frame or on the only screen (`MDUX-X064`). A slide has no keyboard path (`MDUX-X065`). While locked nothing answers,
+a `CriticalButton` included. The host holds the state (`LockBinding`), unbound meaning locked, passes every event to
+`LockGate` first and passes the binding of the package that holds the lock to everything that takes input, whichever
+package that call is given, and to `render()`. No input call defaults it; without a lock, `LockBinding::unbound()`. The committed examples are
+`recipes/screen/lock-panel/` and `recipes/screen/lock-cleaning-panel/`.
+
 ## Tables and lists (local extensions, ADR-047)
 
 `Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one

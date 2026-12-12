@@ -221,6 +221,10 @@ struct SafetyResult {
  */
 [[nodiscard]] SafetyResult checkPatientBanners(const LayoutResult& layout, std::string file);
 
+/// A `ScreenLock` shares no pixel with anything but a container's own background beneath it, and a screen has one
+/// (#548, ADR-083): `MDUX-X063`.
+[[nodiscard]] SafetyResult checkScreenLocks(const LayoutResult& layout, std::string file);
+
 /**
  * @brief Derives the golden set from a resolved screen.
  *

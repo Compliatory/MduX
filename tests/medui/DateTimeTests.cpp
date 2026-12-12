@@ -154,12 +154,12 @@ const mdux::spec::Register monthViewAndPress{
                                                     std::pair{std::string_view{"fr-FR"}, ms::DateField::Day}}) {
                     const auto bound = ms::DateTimeBinding::create(screen, slots, locale);
                     speclab::core::Assertions::require(bound.has_value(), "the slots bind");
-                    const auto press = ms::resolvePress(screen, first.x + 4, first.y + 4, {}, {}, {}, *bound);
+                    const auto press = ms::resolvePress(screen, first.x + 4, first.y + 4, ms::LockBinding::unbound(screen), {}, {}, {}, *bound);
                     checks.expect(press.has_value() && press->has_value() && (*press)->option == 1
                                       && (*press)->value == static_cast<std::int64_t>(ms::pickerPart(field, true)) && (*press)->requirement == "REQ-DT",
                                   std::format("the first column's button steps the locale's field in {}", locale));
                     const ms::NodeRect day = ms::calendarPart(nodes[2].bounds, ms::calendarFirstDayPart + 8);
-                    const auto         chosen = ms::resolvePress(screen, day.x + 4, day.y + 4, {}, {}, {}, *bound);
+                    const auto         chosen = ms::resolvePress(screen, day.x + 4, day.y + 4, ms::LockBinding::unbound(screen), {}, {}, {}, *bound);
                     const std::int64_t wanted = locale == "en-US" ? 20261207 : 20261208;
                     checks.expect(chosen.has_value() && chosen->has_value() && (*chosen)->value == wanted,
                                   std::format("the same cell is another day in {}", locale));
@@ -168,10 +168,10 @@ const mdux::spec::Register monthViewAndPress{
                 const auto                      held = ms::DateTimeBinding::create(screen, moving, "en-US");
                 speclab::core::Assertions::require(held.has_value(), "the slot binds");
                 moving[0].nodeId       = "month";
-                const auto retargeted = ms::resolvePress(screen, first.x + 4, first.y + 4, {}, {}, {}, *held);
+                const auto retargeted  = ms::resolvePress(screen, first.x + 4, first.y + 4, ms::LockBinding::unbound(screen), {}, {}, {}, *held);
                 checks.expect(!retargeted.has_value() && retargeted.error() == ms::ScreenError::SlotRetargeted,
                               "a slot moved to another control after binding resolves no press");
-                const auto unbound = ms::resolvePress(screen, first.x + 4, first.y + 4);
+                const auto unbound = ms::resolvePress(screen, first.x + 4, first.y + 4, ms::LockBinding::unbound(screen));
                 checks.expect(unbound.has_value() && !unbound->has_value(), "a control nobody bound is not pressed: no value is taken from a clock");
                 checks.raise();
             })

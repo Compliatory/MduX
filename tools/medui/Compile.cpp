@@ -201,6 +201,10 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here = run(button->labelKey);
         } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload)) {
             here = run(critical->labelKey);
+        } else if (const auto* lock = std::get_if<ms::ScreenLockSpec>(&node.payload)) {
+            // The state word, and one of the label or the release word that replaces it.
+            here = run(ms::lockStateKey(lock->mode))
+                   + std::max(run(lock->labelKey), lock->unlock == ms::UnlockGesture::HoldToUnlock ? run(ms::lockReleaseKey) : 0U);
         } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
             // One word at a time: the armed one replaces the idle one.
             here = std::max(run(confirm->labelKey), confirm->confirmLabelKey.empty() ? 0U : run(confirm->confirmLabelKey));
@@ -1591,6 +1595,21 @@ void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source,
             }
             continue;
         }
+        // A screen lock (#548): its symbol, two words and the area of its unlock gesture.
+        if (node.component == "ScreenLock") {
+            const ms::NodeRect area{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                    .y      = static_cast<std::int32_t>(node.bounds.y),
+                                    .width  = static_cast<std::int32_t>(node.bounds.width),
+                                    .height = static_cast<std::int32_t>(node.bounds.height)};
+            if (!ms::lockFits(area)) {
+                report(diagnostics,
+                       Code::LayoutOverflow,
+                       std::string{source},
+                       node.source.position.line,
+                       std::format("'{}' is {}x{}px; a ScreenLock needs {}x{}px", node.id, area.width, area.height, ms::lockLeastWidth, ms::lockLeastHeight));
+            }
+            continue;
+        }
         // A confirmed action (#540): a line for its word and, for a hold or a slide, its bar or track.
         if (node.component == "ConfirmAction") {
             const auto written = std::ranges::find(node.source.fields, "mode", &ast::Field::name);
@@ -2066,6 +2085,11 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     const SafetyResult patientBanners = checkPatientBanners(layout, recipe.source);
     if (!patientBanners.diagnostics.empty()) {
         diagnostics.insert(diagnostics.end(), patientBanners.diagnostics.begin(), patientBanners.diagnostics.end());
+        return std::nullopt;
+    }
+    const SafetyResult screenLocks = checkScreenLocks(layout, recipe.source);
+    if (!screenLocks.diagnostics.empty()) {
+        diagnostics.insert(diagnostics.end(), screenLocks.diagnostics.begin(), screenLocks.diagnostics.end());
         return std::nullopt;
     }
     const SafetyResult alarmRegions = checkAlarmRegions(layout, recipe.source);

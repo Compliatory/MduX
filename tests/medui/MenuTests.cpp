@@ -30,7 +30,8 @@ constexpr std::array<ms::CompiledNode, 1> menuNodes{
 const ms::ScreenPackage menuScreen{.id = "menus", .surfaceWidth = 320, .surfaceHeight = 168, .nodes = menuNodes};
 
 [[nodiscard]] std::optional<ms::PressAction> pressAt(ms::NodeRect area, const ms::PageBinding& pages) {
-    const auto press = ms::resolvePress(menuScreen, area.x + area.width / 2, area.y + area.height / 2, {}, {}, {}, {}, {}, pages);
+    const auto press =
+        ms::resolvePress(menuScreen, area.x + area.width / 2, area.y + area.height / 2, ms::LockBinding::unbound(menuScreen), {}, {}, {}, {}, {}, pages);
     return press.has_value() ? *press : std::nullopt;
 }
 
@@ -87,8 +88,8 @@ const mdux::spec::Register menuFocus{
                       mdux::spec::Checks checks;
                       checks.expect(ms::focusStopCount(menuNodes[0]) == 4, std::format("two rows and two buttons ({})", ms::focusStopCount(menuNodes[0])));
                       ms::KeyboardOperator keyboard;
-                      keyboard.focusNext(menuScreen);
-                      keyboard.focusNext(menuScreen);
+                      keyboard.focusNext(menuScreen, ms::LockBinding::unbound(menuScreen));
+                      keyboard.focusNext(menuScreen, ms::LockBinding::unbound(menuScreen));
                       checks.expect(keyboard.focused() == "menu" && keyboard.focusedOption() == 1, "the second row");
                       checks.raise();
                   })

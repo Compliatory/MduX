@@ -112,7 +112,7 @@ const mdux::spec::Register noticePlace{
             .Then("a control under or over it is refused",
                   [] {
                       mdux::spec::Checks checks;
-                      const auto         press = ms::resolvePress(plain, 100, 24);
+                      const auto         press = ms::resolvePress(plain, 100, 24, ms::LockBinding::unbound(plain));
                       checks.expect(press.has_value() && !press->has_value(), "a press on a notice resolves to nothing");
 
                       const ms::CompiledNode button{.id = "go", .bounds = area, .payload = ms::ButtonSpec{.labelKey = "STR-A", .colorToken = "Theme.Colors.Title", .source = "go"}};

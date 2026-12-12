@@ -305,7 +305,7 @@ public:
 
         const json::Value* focused = inputs.find("focused");
         if (focused != nullptr && focused->kind() == json::Value::Kind::String) {
-            keyboard_.focus(screen(), focused->asString().value_or(""), ineligible_);
+            keyboard_.focus(screen(), focused->asString().value_or(""), ms::LockBinding::unbound(screen()), ineligible_);
             followFocus();
             if (const json::Value* caret = inputs.find("caret"); caret != nullptr) {
                 const auto at = fields_.find(std::string{focused->asString().value_or("")});
@@ -417,7 +417,7 @@ public:
         if (x < std::numeric_limits<std::int32_t>::min() || x > std::numeric_limits<std::int32_t>::max() || y < std::numeric_limits<std::int32_t>::min() || y > std::numeric_limits<std::int32_t>::max()) {
             return {};
         }
-        const auto press = ms::resolvePress(screen(), static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+        const auto press = ms::resolvePress(screen(), static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), ms::LockBinding::unbound(screen()));
         if (!press) {
             fail(std::format("{}: resolvePress refused a vector node", path_.generic_string()));
         }
@@ -576,7 +576,7 @@ private:
         if (latch_.isArmed() && (removed ? screen().find(latch_.armedNode()) == nullptr : !isEligible(latch_.armedNode()))) {
             latch_.cancel();
         }
-        keyboard_.revalidate(screen(), ineligible_);
+        keyboard_.revalidate(screen(), ms::LockBinding::unbound(screen()), ineligible_);
         followFocus();
     }
 
@@ -603,12 +603,12 @@ private:
             const std::string node = hit(pointer->x, pointer->y);
             if (pointer->kind == ms::PointerKind::Down) {
                 latch_.arm(retain(node));
-                keyboard_.pointerPressed(screen(), pointer->x, pointer->y, ineligible_);
+                keyboard_.pointerPressed(screen(), pointer->x, pointer->y, ms::LockBinding::unbound(screen()), ineligible_);
                 followFocus();
             } else if (pointer->kind == ms::PointerKind::Up) {
                 keyboard_.pointerReleased();
                 if (latch_.release(node)) {
-                    const auto press = ms::resolvePress(screen(), pointer->x, pointer->y);
+                    const auto press = ms::resolvePress(screen(), pointer->x, pointer->y, ms::LockBinding::unbound(screen()));
                     asAction(press);
                     if (press->has_value()) {
                         describe(**press);
@@ -624,11 +624,11 @@ private:
         } else if (const auto* keyEvent = std::get_if<ms::KeyEvent>(&event)) {
             if (keyEvent->key == ms::KeyCode::Commit) {
                 if (keyEvent->kind == ms::KeyKind::Down) {
-                    if (const auto commit = keyboard_.enterDown(screen(), *keyEvent, ineligible_)) {
+                    if (const auto commit = keyboard_.enterDown(screen(), *keyEvent, ms::LockBinding::unbound(screen()), ineligible_)) {
                         outputs.push_back(std::format("commit:{}:{}", commit->nodeId, commit->source));
                     }
                 } else {
-                    const auto action = keyboard_.enterUp(screen(), *keyEvent, ineligible_);
+                    const auto action = keyboard_.enterUp(screen(), *keyEvent, ms::LockBinding::unbound(screen()), ineligible_);
                     asAction(action);
                     if (action->has_value()) {
                         describe(**action);
@@ -638,7 +638,7 @@ private:
                 return;
             }
             if (keyEvent->kind == ms::KeyKind::Down && keyEvent->key == ms::KeyCode::FocusNext) {
-                keyboard_.focusNext(screen(), ineligible_);
+                keyboard_.focusNext(screen(), ms::LockBinding::unbound(screen()), ineligible_);
                 latch_.cancel();  // traversal withdraws the arm, whichever input made it (I06)
                 followFocus();
                 return;

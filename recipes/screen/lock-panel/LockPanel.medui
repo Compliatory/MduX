@@ -1,0 +1,58 @@
+// ScreenLock (#548, ADR-083) in Lock mode, unlocked by a hold and a release. While it is locked no control here
+// activates, a CriticalButton included, and nothing is drawn over the alarm banner.
+Screen LockPanel {
+    layout: Vertical { spacing: 8px; padding: 16px; }
+    surface: 800px, 480px;
+
+    AlarmBanner {
+        id: banner;
+        width: 768px;
+        height: 40px;
+        source: "alarms.banner";
+        requirement: "SRS-LK-ALARM";
+        messages: [t("STR-GA-ALARM-1"), t("STR-GA-ALARM-2")];
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 360px;
+        height: 64px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+        requirement: "SRS-LK-HALT";
+    }
+
+    Button {
+        id: apply;
+        width: 360px;
+        height: 64px;
+        label: t("STR-GA-APPLY");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.apply";
+        requirement: "SRS-LK-APPLY";
+    }
+
+    Checkbox {
+        id: item;
+        width: 360px;
+        height: 48px;
+        label: t("STR-GA-ITEM-1");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.item";
+        requirement: "SRS-LK-ITEM";
+    }
+
+    ScreenLock {
+        id: guard;
+        width: 480px;
+        height: 160px;
+        mode: Lock;
+        unlock: HoldToUnlock;
+        hold: 2000 ms;
+        label: t("STR-GA-UNLOCK-HOLD");
+        source: "ui.lock";
+        requirement: "SRS-LK-HOLD";
+    }
+}

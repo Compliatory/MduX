@@ -894,7 +894,7 @@ private:
             shellLatch_.cancel();
             return;
         }
-        const auto             press = ms::resolvePress(shell_, pointer.x, pointer.y);
+        const auto             press = ms::resolvePress(shell_, pointer.x, pointer.y, mdux::medui::LockBinding::unbound(shell_));
         const bool             hit   = press.has_value() && press->has_value();
         const std::string_view node = hit ? (*press)->nodeId : std::string_view{};
         if (pointer.kind == ms::PointerKind::Down) {
@@ -949,7 +949,7 @@ private:
             if (const auto* key = std::get_if<ms::KeyEvent>(&event)) {
                 layerKey(*key);
             } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&event)) {
-                layerKeys_.rotate(panel(keyedLayer_).screen, *turn);
+                layerKeys_.rotate(panel(keyedLayer_).screen, *turn, mdux::medui::LockBinding::unbound(panel(keyedLayer_).screen));
             }
             return;
         }
@@ -959,7 +959,15 @@ private:
             forward(single, nowMs);
             return;
         }
-        const auto routed = ms::resolveProductPress(navigator_, &shell_, pages_[page_]->screen, &panel(navigator_.layer()).screen, pointer->x, pointer->y, rightToLeft(), nowMs);
+        const auto routed = ms::resolveProductPress(navigator_,
+                                                    &shell_,
+                                                    pages_[page_]->screen,
+                                                    &panel(navigator_.layer()).screen,
+                                                    pointer->x,
+                                                    pointer->y,
+                                                    rightToLeft(),
+                                                    nowMs,
+                                                    mdux::medui::LockBinding::unbound(pages_[page_]->screen));
         if (navigator_.region(pointer->x, pointer->y, rightToLeft()) == ms::PressRegion::BeneathLayer) {
             layerLatch_.cancel();
             // The page's own control handles a reachable CriticalButton; every other press beneath is dropped.
@@ -1016,8 +1024,8 @@ private:
         switch (key.key) {
             case ms::KeyCode::Commit:
                 if (down) {
-                    static_cast<void>(layerKeys_.enterDown(layer, key));
-                } else if (const auto action = layerKeys_.enterUp(layer, key); action && action->has_value()) {
+                    static_cast<void>(layerKeys_.enterDown(layer, key, mdux::medui::LockBinding::unbound(layer)));
+                } else if (const auto action = layerKeys_.enterUp(layer, key, mdux::medui::LockBinding::unbound(layer)); action && action->has_value()) {
                     if ((*action)->event) {
                         report({.pressed = **action});  // a `CriticalButton` beneath
                     } else {
@@ -1027,22 +1035,22 @@ private:
                 break;
             case ms::KeyCode::FocusNext:
                 if (down) {
-                    layerKeys_.focusNext(layer);
+                    layerKeys_.focusNext(layer, mdux::medui::LockBinding::unbound(layer));
                 }
                 break;
             case ms::KeyCode::FocusPrev:
                 if (down) {
-                    layerKeys_.focusPrevious(layer);
+                    layerKeys_.focusPrevious(layer, mdux::medui::LockBinding::unbound(layer));
                 }
                 break;
             case ms::KeyCode::FocusGroupNext:
                 if (down) {
-                    layerKeys_.focusNextGroup(layer);
+                    layerKeys_.focusNextGroup(layer, mdux::medui::LockBinding::unbound(layer));
                 }
                 break;
             case ms::KeyCode::FocusGroupPrev:
                 if (down) {
-                    layerKeys_.focusPreviousGroup(layer);
+                    layerKeys_.focusPreviousGroup(layer, mdux::medui::LockBinding::unbound(layer));
                 }
                 break;
             case ms::KeyCode::Cancel:
@@ -1051,7 +1059,8 @@ private:
                 // A dialog answers `Cancel` only where its set holds one (#533).
                 if (down && !layerKeys_.leave()) {
                     if (std::ranges::any_of(layer.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::DialogSpec>(node.payload); })) {
-                        if (const auto cancelled = layerKeys_.escape(layer, key, {}); cancelled && cancelled->has_value()) {
+                        if (const auto cancelled = layerKeys_.escape(layer, key, {}, mdux::medui::LockBinding::unbound(layer));
+                            cancelled && cancelled->has_value()) {
                             answer(**cancelled);
                         }
                     } else {
@@ -1059,7 +1068,9 @@ private:
                     }
                 }
                 break;
-            default: layerKeys_.move(layer, key); break;  // directions; anything else it ignores
+            default:
+                layerKeys_.move(layer, key, mdux::medui::LockBinding::unbound(layer));
+                break;  // directions; anything else it ignores
         }
     }
 
@@ -1071,7 +1082,8 @@ private:
         for (const ms::CompiledNode& node : layer.nodes) {
             const auto press = ms::resolvePress(layer,
                                                 mdux::core::Px{node.bounds.x + node.bounds.width / 2},
-                                                mdux::core::Px{node.bounds.y + node.bounds.height / 2});
+                                                mdux::core::Px{node.bounds.y + node.bounds.height / 2},
+                                                mdux::medui::LockBinding::unbound(layer));
             if (press && *press && (*press)->navigation.action == ms::NavigationAction::Back) {
                 navigate(**press, false);
                 return;
@@ -1086,7 +1098,7 @@ private:
             keyedLayer_ = navigator_.layer();
             layerKeys_  = {};
             if (!keyedLayer_.empty()) {
-                layerKeys_.openLayer(panel(keyedLayer_).screen, pages_[page_]->screen);
+                layerKeys_.openLayer(panel(keyedLayer_).screen, pages_[page_]->screen, mdux::medui::LockBinding::unbound(panel(keyedLayer_).screen));
             }
         }
     }

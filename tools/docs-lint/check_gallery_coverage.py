@@ -22,6 +22,9 @@ import tomllib
 from pathlib import Path
 
 SHELL = "recipes/screen/gallery-shell.toml"
+# Components the gallery cannot hold, each with the committed screen it is reviewed on instead. The gallery is a
+# product of many screens, and a ScreenLock may only be on a frame or on a product's only screen (ADR-083).
+REVIEWED_ELSEWHERE = {"ScreenLock": "recipes/screen/lock-panel.toml"}
 # A component is a name opening a block at the start of a line. `layout: Vertical {` is a property.
 BLOCK_RE = re.compile(r"^\s*([A-Z][A-Za-z0-9]*)\s*\{", re.MULTILINE)
 COMMENT_RE = re.compile(r"//[^\n]*")
@@ -41,11 +44,18 @@ def compiled_pages(root: Path) -> list[str]:
     return [recipe for recipe in recipes if recipe != SHELL]
 
 
+def blocks(root: Path, recipe: str) -> list[str]:
+    source = tomllib.loads((root / recipe).read_text(encoding="utf-8"))["package"]["source"]
+    return BLOCK_RE.findall(COMMENT_RE.sub("", (root / source).read_text(encoding="utf-8")))
+
+
 def shown(root: Path) -> set[str]:
     found: set[str] = set()
     for recipe in compiled_pages(root):
-        source = tomllib.loads((root / recipe).read_text(encoding="utf-8"))["package"]["source"]
-        found.update(BLOCK_RE.findall(COMMENT_RE.sub("", (root / source).read_text(encoding="utf-8"))))
+        found.update(blocks(root, recipe))
+    for name, recipe in REVIEWED_ELSEWHERE.items():
+        if (root / recipe).is_file() and name in blocks(root, recipe):
+            found.add(name)
     return found
 
 
