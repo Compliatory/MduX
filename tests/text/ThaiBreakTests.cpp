@@ -84,6 +84,119 @@ const mdux::spec::Register offsetsAreChecked{
             .Execute();
     }};
 
+
+/// The independent oracle of the property tests: whitespace-separated tokens, a number being a token with a digit. For each number it names
+/// the half-open range of boundaries (first, last] that must be refused: from the first digit up to the end of the first non-number token
+/// that follows the chain of numbers, when there is one that `isUnit` accepts. It shares no code with either module.
+struct Protected {
+    std::size_t first;
+    std::size_t last;
+};
+
+[[nodiscard]] std::vector<Protected> protectedRanges(std::u32string_view text, const std::function<bool(std::u32string_view)>& isUnit) {
+    struct Tok {
+        std::size_t begin, end;
+        bool        number;
+    };
+    std::vector<Tok> tokens;
+    for (std::size_t i = 0; i < text.size();) {
+        if (text[i] == U' ' || text[i] == U'\t') {
+            ++i;
+            continue;
+        }
+        std::size_t j = i;
+        bool        number = false;
+        while (j < text.size() && text[j] != U' ' && text[j] != U'\t') {
+            number = number || (text[j] >= U'0' && text[j] <= U'9');
+            ++j;
+        }
+        tokens.push_back({i, j, number});
+        i = j;
+    }
+    std::vector<Protected> out;
+    for (std::size_t t = 0; t < tokens.size(); ++t) {
+        if (!tokens[t].number) {
+            continue;
+        }
+        std::size_t first = tokens[t].begin;
+        while (text[first] < U'0' || text[first] > U'9') {
+            ++first;
+        }
+        std::size_t u = t + 1;
+        while (u < tokens.size() && tokens[u].number) {
+            ++u;
+        }
+        if (u < tokens.size() && isUnit(text.substr(tokens[u].begin, tokens[u].end - tokens[u].begin))) {
+            out.push_back({first, tokens[u].end});
+        }
+    }
+    return out;
+}
+
+/// A reproducible text from a fixed seed: tokens drawn from numbers, ranges, decimals and units, joined by spaces, tabs or runs of both.
+[[nodiscard]] std::u32string randomText(std::uint32_t& state, const std::u32string& lead, const std::vector<std::u32string>& words) {
+    const auto next = [&state] {
+        state = state * 1664525u + 1013904223u;
+        return state >> 8;
+    };
+    std::u32string text = lead;
+    const std::size_t count = 2 + next() % 6;
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t gap = 1 + next() % 3;
+        for (std::size_t g = 0; g < gap; ++g) {
+            text += next() % 5 == 0 ? U'\t' : U' ';
+        }
+        text += words[next() % words.size()];
+    }
+    return text;
+}
+
+const mdux::spec::Register numbersAreKeptWithTheirUnit{
+    "No offset is accepted between a number and the unit after the last number of its chain, over adjacent numbers, ranges and decimals", "evidence-unit", [] {
+        return speclab::Test("thaibreak-number-chains")
+            .Given("fixed cases and 4000 texts from a fixed seed", [] {})
+            .When("every single offset is validated", [] {})
+            .Then("each offset inside a number-to-unit range is refused",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         refusedAt = [](std::u32string_view text, std::size_t at) {
+                          thai::Refusal refusal;
+                          const Offsets one{at};
+                          return !thai::validate(text, one, refusal);
+                      };
+                      // "ยา" (medicine) first, so the text holds Thai.
+                      const std::u32string lead = U"\u0E22\u0E32";
+                      for (const std::u32string_view tail : {std::u32string_view{U" 5 10 mg"}, std::u32string_view{U" 5-10 mg"}, std::u32string_view{U" 5 \u2013 10 mg"},
+                                                             std::u32string_view{U" 120/80 mmHg"}, std::u32string_view{U" 1,5 2.5 mg"}, std::u32string_view{U" -5 +10 mg"},
+                                                             std::u32string_view{U" 36 37 \u2103"}}) {
+                          const std::u32string text = lead + std::u32string{tail};
+                          const auto           ranges = protectedRanges(text, [](std::u32string_view) { return true; });
+                          checks.expect(!ranges.empty(), "the oracle found a number and a unit");
+                          for (const Protected& range : ranges) {
+                              for (std::size_t at = range.first + 1; at < range.last; ++at) {
+                                  checks.expect(refusedAt(text, at), std::format("fixed case: offset {} separates a number from its unit", at));
+                              }
+                          }
+                      }
+                      const std::vector<std::u32string> words{U"5", U"10", U"36.6", U"120/80", U"1,5", U"-3", U"5-10", U"mg", U"mmHg", U"%", U"\u2013", U"-",
+                                                              U"\u2103", U"\u0E17\u0E38\u0E01", U"\u0E22\u0E32"};
+                      std::uint32_t state = 20260612;
+                      for (int n = 0; n < 4000; ++n) {
+                          const std::u32string text = randomText(state, lead, words);
+                          for (const Protected& range : protectedRanges(text, [](std::u32string_view) { return true; })) {
+                              for (std::size_t at = range.first + 1; at < range.last && at < text.size(); ++at) {
+                                  if (!refusedAt(text, at)) {
+                                      checks.expect(false, std::format("random text {}: offset {} separates a number from its unit", n, at));
+                                      checks.raise();
+                                  }
+                              }
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register valueUnitAcrossWhitespace{
     "A Thai value stays with its unit across several spaces, a tab and the Unicode space separators", "evidence-unit", [] {
         return speclab::Test("thaibreak-value-whitespace")

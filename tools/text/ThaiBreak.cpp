@@ -59,12 +59,18 @@ namespace {
            point == 0x205F || point == 0x3000;
 }
 
-[[nodiscard]] bool isSign(char32_t point) noexcept {
-    return point == U'+' || point == U'-' || point == 0x2212;
+[[nodiscard]] bool isAsciiAlnum(char32_t point) noexcept {
+    return (point >= U'0' && point <= U'9') || (point >= U'a' && point <= U'z') || (point >= U'A' && point <= U'Z');
 }
 
-[[nodiscard]] bool isValueJoiner(char32_t point) noexcept {
-    return point == U'.' || point == U',' || point == U':' || point == U'/';
+/// A non-ASCII character that is punctuation or a sign, so that a token made of such characters has no letter: dashes, minus, per mille, full-width percent.
+[[nodiscard]] bool isLetterlessSymbol(char32_t point) noexcept {
+    return (point >= 0x2010 && point <= 0x2015) || point == 0x2212 || point == 0x2030 || point == 0x2031 || point == 0xFF05 || point == 0xFE6A ||
+           point == 0x301C;
+}
+
+[[nodiscard]] bool isSign(char32_t point) noexcept {
+    return point == U'+' || point == U'-' || point == 0x2212;
 }
 
 }  // namespace
@@ -134,37 +140,63 @@ std::optional<std::vector<std::size_t>> parseOffsets(std::string_view text, Refu
 }
 
 std::vector<std::pair<std::size_t, std::size_t>> valueRunsOf(std::u32string_view text) {
-    std::vector<std::pair<std::size_t, std::size_t>> runs;
-    const std::size_t                               size = text.size();
-    std::size_t                                     i    = 0;
-    while (i < size) {
-        if (!isDigit(text[i])) {
+    // Tokens are the maximal stretches of non-whitespace. A token holding a digit is a number; a run is a number, then every number that
+    // follows it across whitespace, then the first token that is not one (its unit): fail closed, so no boundary lies between a number and
+    // the unit that follows the last number of a chain. A unit with no letter in it (a dash, a tilde, a percent sign) does not end a chain
+    // that goes on with another number (`5 - 10 mg`, `5 % 10 mg`).
+    struct Token {
+        std::size_t begin;
+        std::size_t end;
+        bool        number;
+        bool        letterless;
+    };
+    std::vector<Token> tokens;
+    const std::size_t  size = text.size();
+    for (std::size_t i = 0; i < size;) {
+        if (isWhitespace(text[i])) {
             ++i;
             continue;
         }
-        std::size_t start = i;
-        if (start > 0 && isSign(text[start - 1])) {
+        Token token{i, i, false, true};
+        while (token.end < size && !isWhitespace(text[token.end])) {
+            token.number     = token.number || isDigit(text[token.end]);
+            token.letterless = token.letterless && !isDigit(text[token.end]) && (text[token.end] < 0x80 ? !isAsciiAlnum(text[token.end]) :
+                                                                                                          isLetterlessSymbol(text[token.end]));
+            ++token.end;
+        }
+        tokens.push_back(token);
+        i = token.end;
+    }
+    std::vector<std::pair<std::size_t, std::size_t>> runs;
+    for (std::size_t t = 0; t < tokens.size();) {
+        if (!tokens[t].number) {
+            ++t;
+            continue;
+        }
+        std::size_t start = tokens[t].begin;
+        while (start < tokens[t].end && !isDigit(text[start])) {  // the run begins at the first digit, or at the sign before it
+            ++start;
+        }
+        if (start > tokens[t].begin && isSign(text[start - 1])) {
             --start;
         }
-        std::size_t end = i;
-        while (end < size && (isDigit(text[end]) || isValueJoiner(text[end]))) {
-            ++end;
-        }
-        // Any run of whitespace between the number and its unit belongs to the run, not only one space.
-        std::size_t token = end;
-        while (token < size && isWhitespace(text[token])) {
-            ++token;
-        }
-        if (token < size) {
-            while (token < size && !isWhitespace(text[token])) {
-                ++token;
+        std::size_t last = t;
+        while (last + 1 < tokens.size()) {
+            const Token& next = tokens[last + 1];
+            if (next.number) {
+                ++last;
+                continue;
             }
-        } else {
-            token = end;  // only whitespace follows: nothing is written with the number
+            // A unit. A letterless one carries on only when another number follows it.
+            if (next.letterless && last + 2 < tokens.size() && tokens[last + 2].number) {
+                last += 2;
+                continue;
+            }
+            ++last;
+            break;
         }
-        end = std::max(end, token);
-        runs.emplace_back(start, end);
-        i = end;
+        runs.emplace_back(start, tokens[last].end);
+        t = last + 1;
     }
     return runs;
 }
