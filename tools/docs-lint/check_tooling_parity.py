@@ -51,6 +51,7 @@ _BOUND = {
     "selections": ("Dropdown", "WheelPicker", "OptionList"),
     "scalars": ("ProgressBar", "Bar", "ArcGauge"),
     "charts": ("LineChart", "BarChart", "ScatterChart"),
+    "trends": ("TrendChart",),
     "tables": ("Table", "List"),
     "pages": ("Tabs", "Pager", "Wizard", "Menu", "Drawer"),
     "dates": ("DatePicker", "TimePicker", "Calendar"),

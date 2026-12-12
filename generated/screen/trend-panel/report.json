@@ -1,0 +1,140 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/trend-panel/TrendPanel.medui",
+      "sha256": "8747b902077f4507f957b08860a02413391485d3512328e561e6c317b8e2e499"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "4d95c18c6561ddcf9ca3cd055093ace07435b20ec309e674aca8c09e64a0e51e"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "98ed5ea280932538771a29ea1f7e63f77c6a32d7d70259ed2a1c656067e9ddec"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "bbc4b38a4dfbe7fc4f7f88196fbb822d9cdf1b741c6e28a32e10dad855663876"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "326b145e1183c82c1335d0d9333a8fdb2675e1075b69c3689c904ad8adb3d9c9"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "e30a2725c7770693508ebed81e8addcd519cd09e87c8725804d835c3fed33bd1"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "e0f14190e3eae924a5c4c148982c0e1bfc4ae30792baa871c41ce13009652878"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "3c5ce9b8e2bf913ce337a9ca2a4ac2a5e5a2afc9fc9017506588675e23f39752"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "19cfce355dd480015d598b968b8068e38728de6840c4964d5dfb35d4e498fc5f"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 49152,
+      "maxVertices": 32768
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "trend-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/trend-panel/TrendPanel.medui",
+    "surfaceHeight": 600,
+    "surfaceWidth": 800,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "package.json",
+      "sha256": "38d55af1b6428ea19a6d8d6a1837556ee97245f284a4ba56979a1fbcf9d7fcf5"
+    },
+    {
+      "path": "states.json",
+      "sha256": "6e9935f07d55f132e099abaf9b1a95df37c70ac372fd78e9d72775e116bcc642"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "b1aad2276d27a40f421b225458ce2f63c8a7e19295ae300a08ac25d0a4f8f7d0"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/trend-panel.toml",
+    "sha256": "b14eae98c420b26bba6499d1d5959d16e3e4d30fc107c5a4ed03d2afe423f14d"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

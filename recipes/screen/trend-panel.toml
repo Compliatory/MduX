@@ -1,0 +1,41 @@
+# Trends over a time axis with gaps and event markers (#544, ADR-079), in every approved theme and locale.
+
+[package]
+id            = "trend-panel"
+source        = "recipes/screen/trend-panel/TrendPanel.medui"
+surfaceWidth  = 800
+surfaceHeight = 600
+
+[budget]
+maxVertices = 32768
+maxIndices  = 49152
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-gallery/package.json"
+packages    = [
+    "generated/text/gallery-en-us/package.json",
+    "generated/text/gallery-fr-fr/package.json",
+    "generated/text/gallery-ru-ru/package.json",
+    "generated/text/gallery-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# A demonstration panel pitch and viewing distance (ADR-049, ADR-050); they describe no product.
+[panel]
+pixelPitchMicrometres = 420
+
+[viewing]
+distanceMillimetres = 700

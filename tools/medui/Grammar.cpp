@@ -926,7 +926,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 85> stateCarriers{
+constexpr std::array<StateCarrier, 86> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -943,6 +943,7 @@ constexpr std::array<StateCarrier, 85> stateCarriers{
      {"LineChart", dataQuality, "shape", markCheck},
      {"BarChart", dataQuality, "shape", markCheck},
      {"ScatterChart", dataQuality, "shape", markCheck},
+     {"TrendChart", dataQuality, "shape", markCheck},
      {"ProgressBar", ownValue, "shape", scalarMarkText},
      {"ProgressBar", dataQuality, "shape", markCheck},
      {"Bar", ownValue, "shape", scalarMarkText},
@@ -1032,7 +1033,7 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 66> qualityApplicability{
+constexpr std::array<QualityApplicability, 67> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
@@ -1047,6 +1048,7 @@ constexpr std::array<QualityApplicability, 66> qualityApplicability{
     {"LineChart", "node", {}},
     {"BarChart", "node", {}},
     {"ScatterChart", "node", {}},
+    {"TrendChart", "node", {}},
     {"AlarmBanner", "node", {}},
     {"AlarmList", "node", {}},
     {"ParameterTile", "node", {}},

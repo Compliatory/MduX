@@ -254,7 +254,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                                          std::span<const NumericTemplateRule>         numericTemplates,
                                          std::span<const ResolvedKeyboard>            keyboards,
                                          std::span<const ResolvedDates>               dates,
-                                         std::optional<std::uint32_t>                 pixelPitchMicrometres) {
+                                         std::optional<std::uint32_t>                 pixelPitchMicrometres,
+                                         std::span<const mdux::text::TextPackage>     texts) {
     const ast::Node& source = resolved.source;
     const auto       name   = [&](std::string_view field) {
         return document.intern(textOf(source, field));
@@ -868,7 +869,15 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                              .transition       = transition,
                              .animationRequirement = asked};
     }
-    if (const auto geometry = chartGeometry(resolved); geometry.has_value()) {
+    TrendWidths trendWidth;
+    if (ms::chartKindFromWire(resolved.component) == ms::ChartKind::TrendChart) {
+        for (const mdux::text::TextPackage& text : texts) {
+            if (labelFont == nullptr || !widenTrend(trendWidth, *labelFont, trendTimeFormat(resolved), text)) {
+                throw std::logic_error(std::format("trend '{}' reached lowering with a time no locale writes: text budgets are a required gate", resolved.id));
+            }
+        }
+    }
+    if (const auto geometry = chartGeometry(resolved, trendWidth); geometry.has_value()) {
         ms::ChartSpec spec = *geometry;
         spec.requirement    = name("requirement");
         spec.source         = name("source");
@@ -877,6 +886,7 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
             spec.kind == ms::ChartKind::ScatterChart ? std::vector<std::string>{std::string{textOf(source, "color")}} : listOf(source, "colors");
         spec.colorTokens  = document.internList(colors);
         spec.categoryKeys = document.internList(listOf(source, "categories"));
+        spec.markerKeys   = document.internList(listOf(source, "markers"));
         const auto axis = [&](bool xAxis, std::int64_t count, std::uint8_t digits) {
             std::vector<ms::ChartTick> ticks;
             for (std::int64_t index = 0; count > 0 && index <= count; ++index) {
@@ -897,7 +907,22 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
             return document.internChartTicks(ticks);
         };
         spec.yTicks = axis(false, ms::chartYDivisions(spec), spec.yFractionDigits);
-        if (spec.kind != ms::ChartKind::BarChart) {
+        if (spec.kind == ms::ChartKind::TrendChart) {
+            // A time tick carries the box its label is centred in and no pattern: the device writes the time.
+            std::vector<ms::ChartTick> ticks;
+            const std::int64_t         count = ms::chartXDivisions(spec);
+            for (std::int64_t index = 0; count > 0 && index <= count; ++index) {
+                const ms::ChartTickPlace place = ms::chartXTickPlace(spec, index);
+                ticks.push_back({.value    = place.value,
+                                 .position = place.position,
+                                 .label    = ms::NodeRect{.x      = place.labelCentreX - spec.labelWidth / 2,
+                                                          .y      = place.labelCentreY - ms::chartLabelHeight / 2,
+                                                          .width  = spec.labelWidth,
+                                                          .height = ms::chartLabelHeight},
+                                 .pattern  = {}});
+            }
+            spec.xTicks = document.internChartTicks(ticks);
+        } else if (spec.kind != ms::ChartKind::BarChart) {
             spec.xTicks = axis(true, ms::chartXDivisions(spec), spec.xFractionDigits);
         }
         return spec;
@@ -1529,6 +1554,14 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         put(spec, "yMaximum", json::Value::integer(chart->yMaximum));
         put(spec, "yMinimum", json::Value::integer(chart->yMinimum));
         put(spec, "yTicks", writeChartTicks(chart->yTicks));
+        // Written for a `TrendChart` alone, so that no other chart's committed bytes change (#544).
+        if (chart->kind == ms::ChartKind::TrendChart) {
+            put(spec, "dateWidth", json::Value::integer(chart->dateWidth));
+            put(spec, "labelWidth", json::Value::integer(chart->labelWidth));
+            put(spec, "markerKeys", writeNames(chart->markerKeys));
+            put(spec, "maxIntervalS", json::Value::unsignedInteger(chart->maxIntervalS));
+            putName(spec, "timeFormat", ms::toWire(chart->timeFormat));
+        }
     } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&payload)) {
         putName(spec, "colorToken", scale->colorToken);
         put(spec, "fractionDigits", json::Value::unsignedInteger(scale->fractionDigits));
@@ -1834,7 +1867,8 @@ ScreenDocument buildPackage(const LayoutResult& layout, PackageInputs inputs) {
                                   inputs.numericTemplates,
                                   inputs.keyboards,
                                   inputs.dates,
-                                  inputs.pixelPitchMicrometres),
+                                  inputs.pixelPitchMicrometres,
+                                  inputs.texts),
             .page = page
         });
     }
@@ -3582,9 +3616,38 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                                                        "plot",           "requirement",  "series",      "source",   "xFractionDigits",
                                                                        "xMaximum",       "xMinimum",     "xTicks",      "yFractionDigits", "yMaximum",
                                                                        "yMinimum",       "yTicks"};
+        static constexpr std::array<std::string_view, 22> trendMembers{
+            "axisColorToken", "categoryKeys", "colorTokens",     "dateWidth", "grid",     "labelWidth", "markerKeys",  "maxIntervalS",
+            "maxPoints",      "plot",         "requirement",     "series",    "source",   "timeFormat", "xFractionDigits", "xMaximum",
+            "xMinimum",       "xTicks",       "yFractionDigits", "yMaximum",  "yMinimum", "yTicks"};
         static constexpr std::array<std::string_view, 4>  plotMembers{"height", "width", "x", "y"};
-        if (!expectObject(*spec, where, chartMembers, sink)) {
+        const bool trend = *chartKind == ms::ChartKind::TrendChart;
+        if (!expectObject(*spec, where, trend ? std::span<const std::string_view>{trendMembers} : std::span<const std::string_view>{chartMembers}, sink)) {
             return false;
+        }
+        std::vector<std::string>      markerKeys;
+        ms::ClockFormat               timeFormat   = ms::ClockFormat::Unspecified;
+        std::uint32_t                 maxIntervalS = 0;
+        std::int32_t                  labelWidth   = 0;
+        std::int32_t                  dateWidth    = 0;
+        if (trend) {
+            const auto markers  = readNames(*spec, "markerKeys", where, sink);
+            const auto format   = name("timeFormat");
+            const auto interval = readUInt32(*spec, "maxIntervalS", where, sink);
+            const auto label    = readInt32(*spec, "labelWidth", where, sink);
+            const auto date     = readInt32(*spec, "dateWidth", where, sink);
+            if (!markers || !format || !interval || !label || !date) {
+                return false;
+            }
+            const auto parsed = ms::clockFormatFromWire(*format);
+            if (!parsed.has_value()) {
+                return sink.fail(memberWrong, std::format("{} names an unknown time format", where));
+            }
+            markerKeys.assign(markers->begin(), markers->end());
+            timeFormat   = *parsed;
+            maxIntervalS = *interval;
+            labelWidth   = *label;
+            dateWidth    = *date;
         }
         const auto         axisColor   = name("axisColorToken");
         const auto         written     = name("grid");
@@ -3635,7 +3698,12 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                 .colorTokens     = document.internList(*colors),
                                 .categoryKeys    = document.internList(*categories),
                                 .xTicks          = *xTicks,
-                                .yTicks          = *yTicks};
+                                .yTicks          = *yTicks,
+                                .markerKeys      = document.internList(markerKeys),
+                                .timeFormat      = timeFormat,
+                                .maxIntervalS    = maxIntervalS,
+                                .labelWidth      = labelWidth,
+                                .dateWidth       = dateWidth};
         return true;
     }
     if (const auto scalarKind = ms::scalarKindFromWire(kind); scalarKind.has_value() || kind == "Scale") {

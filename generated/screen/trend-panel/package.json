@@ -1,0 +1,406 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "4d95c18c6561ddcf9ca3cd055093ace07435b20ec309e674aca8c09e64a0e51e"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "bbc4b38a4dfbe7fc4f7f88196fbb822d9cdf1b741c6e28a32e10dad855663876"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "e30a2725c7770693508ebed81e8addcd519cd09e87c8725804d835c3fed33bd1"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "3c5ce9b8e2bf913ce337a9ca2a4ac2a5e5a2afc9fc9017506588675e23f39752"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 49152,
+    "maxVertices": 32768
+  },
+  "id": "trend-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 8
+      },
+      "glyphBound": 10,
+      "id": "caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 392,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TRENDCHART"
+      }
+    },
+    {
+      "bounds": {
+        "height": 340,
+        "width": 784,
+        "x": 8,
+        "y": 40
+      },
+      "glyphBound": 100,
+      "id": "vitals",
+      "kind": "TrendChart",
+      "mirroredBounds": {
+        "height": 340,
+        "width": 784,
+        "x": 8,
+        "y": 40
+      },
+      "spec": {
+        "axisColorToken": "Theme.Colors.Title",
+        "categoryKeys": [],
+        "colorTokens": [
+          "Theme.Colors.Title",
+          "Theme.Colors.Title"
+        ],
+        "dateWidth": 174,
+        "grid": "Major",
+        "labelWidth": 72,
+        "markerKeys": [
+          "STR-GA-TREND-ALARM",
+          "STR-GA-TREND-DRUG",
+          "STR-GA-TREND-CAL"
+        ],
+        "maxIntervalS": 900,
+        "maxPoints": 64,
+        "plot": {
+          "height": 160,
+          "width": 691,
+          "x": 64,
+          "y": 164
+        },
+        "series": 2,
+        "source": "vitals.history",
+        "timeFormat": "TimeSeconds",
+        "xFractionDigits": 0,
+        "xMaximum": 0,
+        "xMinimum": -14400,
+        "xTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 28,
+              "y": 335
+            },
+            "pattern": "",
+            "position": 64,
+            "value": -14400
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 201,
+              "y": 335
+            },
+            "pattern": "",
+            "position": 237,
+            "value": -10800
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 373,
+              "y": 335
+            },
+            "pattern": "",
+            "position": 409,
+            "value": -7200
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 546,
+              "y": 335
+            },
+            "pattern": "",
+            "position": 582,
+            "value": -3600
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 718,
+              "y": 335
+            },
+            "pattern": "",
+            "position": 754,
+            "value": 0
+          }
+        ],
+        "yFractionDigits": 0,
+        "yMaximum": 160,
+        "yMinimum": 40,
+        "yTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 313
+            },
+            "pattern": "##",
+            "position": 323,
+            "value": 40
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 281
+            },
+            "pattern": "##",
+            "position": 291,
+            "value": 64
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 249
+            },
+            "pattern": "##",
+            "position": 259,
+            "value": 88
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 18,
+              "y": 218
+            },
+            "pattern": "###",
+            "position": 228,
+            "value": 112
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 18,
+              "y": 186
+            },
+            "pattern": "###",
+            "position": 196,
+            "value": 136
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 18,
+              "y": 154
+            },
+            "pattern": "###",
+            "position": 164,
+            "value": 160
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 200,
+        "width": 784,
+        "x": 8,
+        "y": 388
+      },
+      "glyphBound": 112,
+      "id": "temperature",
+      "kind": "TrendChart",
+      "mirroredBounds": {
+        "height": 200,
+        "width": 784,
+        "x": 8,
+        "y": 388
+      },
+      "spec": {
+        "axisColorToken": "Theme.Colors.Title",
+        "categoryKeys": [],
+        "colorTokens": [
+          "Theme.Colors.Title"
+        ],
+        "dateWidth": 174,
+        "grid": "MajorMinor",
+        "labelWidth": 164,
+        "markerKeys": [],
+        "maxIntervalS": 1800,
+        "maxPoints": 48,
+        "plot": {
+          "height": 132,
+          "width": 619,
+          "x": 90,
+          "y": 400
+        },
+        "series": 1,
+        "source": "temperature.history",
+        "timeFormat": "Time12",
+        "xFractionDigits": 0,
+        "xMaximum": 0,
+        "xMinimum": -43200,
+        "xTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 164,
+              "x": 8,
+              "y": 543
+            },
+            "pattern": "",
+            "position": 90,
+            "value": -43200
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 164,
+              "x": 214,
+              "y": 543
+            },
+            "pattern": "",
+            "position": 296,
+            "value": -28800
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 164,
+              "x": 420,
+              "y": 543
+            },
+            "pattern": "",
+            "position": 502,
+            "value": -14400
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 164,
+              "x": 626,
+              "y": 543
+            },
+            "pattern": "",
+            "position": 708,
+            "value": 0
+          }
+        ],
+        "yFractionDigits": 1,
+        "yMaximum": 410,
+        "yMinimum": 350,
+        "yTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 42,
+              "y": 521
+            },
+            "pattern": "##.#",
+            "position": 531,
+            "value": 350
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 42,
+              "y": 495
+            },
+            "pattern": "##.#",
+            "position": 505,
+            "value": 362
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 42,
+              "y": 469
+            },
+            "pattern": "##.#",
+            "position": 479,
+            "value": 374
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 42,
+              "y": 442
+            },
+            "pattern": "##.#",
+            "position": 452,
+            "value": 386
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 42,
+              "y": 416
+            },
+            "pattern": "##.#",
+            "position": 426,
+            "value": 398
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 35,
+              "x": 42,
+              "y": 390
+            },
+            "pattern": "##.#",
+            "position": 400,
+            "value": 410
+          }
+        ]
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 600,
+  "surfaceWidth": 800
+}

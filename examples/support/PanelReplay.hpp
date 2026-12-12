@@ -48,6 +48,7 @@ struct PanelExtras {
     mdux::medui::AlarmBinding    alarms{};
     mdux::medui::ParameterBinding parameters{};
     mdux::medui::SweepBinding     sweeps{};
+    mdux::medui::TrendBinding     trends{};
     std::uint8_t                 opacity{255};  ///< below 255 while the screen fades in or out (#529)
 };
 
@@ -960,7 +961,8 @@ public:
                        quantity_.view(),
                        *limits,
                        limit_.view(),
-                       extras.sweeps);
+                       extras.sweeps,
+                       extras.trends);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }

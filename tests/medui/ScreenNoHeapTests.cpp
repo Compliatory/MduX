@@ -25,6 +25,7 @@ import mdux.evidence.report;
 import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
+import mdux.medui.generated.screen_trend_panel;
 import mdux.medui.input;
 import mdux.medui.limits;
 import mdux.medui.schema;
@@ -2190,6 +2191,69 @@ const mdux::spec::Register textEntryAllocatesNothing{
                 checks.expect(!otherLocale, "a keyboard view of another locale than the words is refused");
                 checks.expect(!unbound, "a keyboard whose locale nobody named resolves no press");
                 checks.expect(!focusedUnseen && focusedShown, "and focuses its field only through a key that is shown");
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register trendAllocatesNothing{
+    "Binding and drawing the committed trend charts allocates nothing (#544)", "noheap", [] {
+        return speclab::Test("screen-trend-no-allocation")
+            .Given("the committed trend screen with its fr-FR package, a history and its events", [] {})
+            .When("the history is bound and drawn over and over", [] {})
+            .Then("frames are drawn and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& panel     = mdux::medui::generated::screen_trend_panel::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-gallery/package.json"));
+                const std::string        canonical = read("generated/text/gallery-fr-fr/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/gallery-fr-fr/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(panel,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 32768>   vertices{};
+                static std::array<mdux::draw::Index, 49152>      indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, panel.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                std::array<ms::TrendSample, 25> samples{};
+                for (std::size_t index = 0; index < samples.size(); ++index) {
+                    samples[index] = {.atS = 100000 + static_cast<std::int64_t>(index) * 600, .value = 90.0F, .state = ms::TrendState::Measured};
+                }
+                samples[7].state = ms::TrendState::Missing;
+                const std::array events{ms::TrendEvent{.atS = 101000, .marker = 0}, ms::TrendEvent{.atS = 110000, .marker = 1}};
+                ms::TrendSlot    slot{.nodeId = "vitals",
+                                      .window = {.endS = 100000 + 14400, .end = {.year = 2026, .month = 3, .day = 5, .hour = 1, .minute = 30, .second = 0}},
+                                      .events = events};
+                slot.series[0] = samples;
+                const std::array slots{slot};
+
+                std::size_t       drawn  = 0;
+                const std::size_t before = allocations();
+                for (std::size_t round = 0; round < 3; ++round) {
+                    const auto trends = ms::TrendBinding::create(panel, slots);
+                    list.reset();
+                    if (trends.has_value()) {
+                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *trends);
+                        drawn += frame.has_value() ? 1 : 0;
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
                 checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
                 checks.raise();
             })

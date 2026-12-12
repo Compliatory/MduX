@@ -395,6 +395,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             };
             names("series colours", chart->colorTokens, "chartColors");
             names("category keys", chart->categoryKeys, "chartKeys");
+            names("event marker keys", chart->markerKeys, "chartMarkers");
             out += renderChartTicks(chart->xTicks, arrayName("chartXTicks", index), package.nodes[index].id);
             out += renderChartTicks(chart->yTicks, arrayName("chartYTicks", index), package.nodes[index].id);
         }
@@ -965,6 +966,15 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             appendSpan(out, first, "xTicks", arrayName("chartXTicks", index));
         }
         appendSpan(out, first, "yTicks", arrayName("chartYTicks", index));
+        if (chart->kind == ms::ChartKind::TrendChart) {
+            if (!chart->markerKeys.empty()) {
+                appendSpan(out, first, "markerKeys", arrayName("chartMarkers", index));
+            }
+            appendMember(out, first, "timeFormat", "ClockFormat", chart->timeFormat);
+            appendNumber(out, first, "maxIntervalS", chart->maxIntervalS);
+            appendNumber(out, first, "labelWidth", chart->labelWidth);
+            appendNumber(out, first, "dateWidth", chart->dateWidth);
+        }
     } else if (const auto* table = std::get_if<ms::TableSpec>(&node.payload)) {
         out = "mdux::medui::TableSpec{";
         appendMember(out, first, "kind", "TableKind", table->kind);

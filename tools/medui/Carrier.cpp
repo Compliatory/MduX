@@ -165,6 +165,35 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // An event is told from another by its words (#544): no two of a trend's markers draw the same text.
+        if (const auto* trend = std::get_if<ms::ChartSpec>(&node.payload); trend != nullptr && trend->kind == ms::ChartKind::TrendChart) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                for (const std::string_view word : trend->markerKeys) {
+                    drawn.push_back(drawnAs(font, locale, word));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::TrendMarkersNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   trend->markerKeys[earlier],
+                                                                   trend->markerKeys[later],
+                                                                   std::string_view{locale.package->locale})));
+                    }
+                }
+            }
+            continue;
+        }
         // The two limits are told apart by their words and positions (#542): no two fixed words of a `LimitEditor`
         // draw the same text.
         if (std::holds_alternative<ms::LimitSpec>(node.payload)) {

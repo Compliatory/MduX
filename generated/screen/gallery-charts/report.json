@@ -2,43 +2,43 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-charts/GalleryCharts.medui",
-      "sha256": "0d63644cc89725659ff4fd439546646100309926db9f023847e3528d5ea7f17b"
+      "sha256": "da62baef7a956ae7e46f488c608a21c99a8772e59e5fd7788e40a6cbcad40d3d"
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
-      "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
+      "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
     },
     {
       "path": "generated/text/gallery-en-us/package.json",
-      "sha256": "637684173733bb4e250e58d1a52bd8db51bccdc0b5a7525afbf024627425364b"
+      "sha256": "4d95c18c6561ddcf9ca3cd055093ace07435b20ec309e674aca8c09e64a0e51e"
     },
     {
       "path": "generated/text/gallery-en-us/runs.bin",
-      "sha256": "2318f63e6878b857e4978afad7dd72bcd70e35ec039ca022e969fe20a0e4ffdf"
+      "sha256": "98ed5ea280932538771a29ea1f7e63f77c6a32d7d70259ed2a1c656067e9ddec"
     },
     {
       "path": "generated/text/gallery-fr-fr/package.json",
-      "sha256": "58f78e65b9e8776166ff11b1f3d6c9c30a8ddbfd1cd23b9075672d47dd842cd2"
+      "sha256": "bbc4b38a4dfbe7fc4f7f88196fbb822d9cdf1b741c6e28a32e10dad855663876"
     },
     {
       "path": "generated/text/gallery-fr-fr/runs.bin",
-      "sha256": "1d785b6ef1995d5abb10f78f8a5213ae43d61781afd32ae0d02a557f829ab38f"
+      "sha256": "326b145e1183c82c1335d0d9333a8fdb2675e1075b69c3689c904ad8adb3d9c9"
     },
     {
       "path": "generated/text/gallery-ru-ru/package.json",
-      "sha256": "8d500e11ee7c080423bdbefb259c2e6e84d059d91025188c7bcb6891bbfbada6"
+      "sha256": "e30a2725c7770693508ebed81e8addcd519cd09e87c8725804d835c3fed33bd1"
     },
     {
       "path": "generated/text/gallery-ru-ru/runs.bin",
-      "sha256": "d11d5879ce03db815a60b01a5c7ed99a029dcb0d06a5fc1b525cae37d89d2975"
+      "sha256": "e0f14190e3eae924a5c4c148982c0e1bfc4ae30792baa871c41ce13009652878"
     },
     {
       "path": "generated/text/gallery-vi-vn/package.json",
-      "sha256": "f7e4e8472451c2f344e021f52d1b6917d3425c6bd04a87e31955c7653cd362bc"
+      "sha256": "3c5ce9b8e2bf913ce337a9ca2a4ac2a5e5a2afc9fc9017506588675e23f39752"
     },
     {
       "path": "generated/text/gallery-vi-vn/runs.bin",
-      "sha256": "d6c719b0191d9a66bd0c4a6ab4ceca6b323a0b4c49e193efce22c50275fb3269"
+      "sha256": "19cfce355dd480015d598b968b8068e38728de6840c4964d5dfb35d4e498fc5f"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -107,15 +107,15 @@
     },
     {
       "path": "package.json",
-      "sha256": "2e13d409514567dc5ad39a0ea0baaafc2625e3359f29750af68cd5dec6930fb8"
+      "sha256": "11357c4e5c077551eccc41fd25d1b436f4cba2181b683169462922d9c568ac07"
     },
     {
       "path": "states.json",
-      "sha256": "72d5b035076bac2ec3b175cbaacba92c8d54a51cf7d5f870bd8346f44771914f"
+      "sha256": "8069af6d77450570cf1770926609f2ca73b752fdc6e6bf4fe79679810b425e05"
     },
     {
       "path": "verification.json",
-      "sha256": "3d302963fe1a02a5f4d6a6a6cd546f848d8618bd79409da0032c6b22acb7b753"
+      "sha256": "78a4042705d3434382e9a426d377cb0bf0da01b07ebfb0d3a466b838a4a66570"
     }
   ],
   "recipe": {

@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 86> table{
+constexpr std::array<CodeInfo, 87> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -503,7 +503,13 @@ constexpr std::array<CodeInfo, 86> table{
          Severity::Error,
          "two of a SweepWaveform's channel names, or a name and the frozen word, draw the same text in a bound locale",
          "give each channel its own name and STR-SWEEP-FROZEN its own word: one channel must not be read as another, nor a name as the "
-         "frozen state. A local extension of this compiler (ADR-078), not part of the shared contract"}
+         "frozen state. A local extension of this compiler (ADR-078), not part of the shared contract"},
+     {Code::TrendMarkersNotDistinct,
+         "MDUX-X056",
+         Severity::Error,
+         "two of a TrendChart's event markers draw the same text in a bound locale",
+         "give each marker its own words: one event must not be read as another, and the symbol only says which row is which. A local "
+         "extension of this compiler (ADR-079), not part of the shared contract"}
      }
 };
 

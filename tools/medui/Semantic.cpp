@@ -598,6 +598,26 @@ constexpr std::array scatterChartFields{field("id", true, Identifier),
                                         field("grid", false, ChartGridName),
                                         field("requirement", false, String)};
 
+// A trend (#544, A2-DRAFT-E8). `time_format` and `max_interval` are local additions to the draft: the label
+// shape is the screen's, not guessed from a locale, and how far apart two samples may be joined is reviewed.
+constexpr std::array trendChartFields{field("id", true, Identifier),
+                                      field("width", true, Size),
+                                      field("height", true, Size),
+                                      field("source", true, String),
+                                      field("series", true, Number),
+                                      field("max_points", true, Number),
+                                      field("time_span", true, FieldDomain::Duration),
+                                      field("time_format", true, ClockFormatName),
+                                      field("max_interval", true, FieldDomain::Duration),
+                                      field("y_min", true, Quantity),
+                                      field("y_max", true, Quantity),
+                                      field("colors", true, ColorTokenList),
+                                      field("axis_color", true, ColorToken),
+                                      field("position", false, Point),
+                                      field("markers", false, TextKeyList),
+                                      field("grid", false, ChartGridName),
+                                      field("requirement", false, String)};
+
 // The paged data views (#492, A2-DRAFT-C5). Read and paged, never written through, so `requirement` is
 // optional. `texts`, `states` and `templates` are the closed lists their cells index into.
 constexpr std::array tableFields{field("id", true, Identifier),
@@ -655,7 +675,7 @@ constexpr std::array sweepWaveformFields{field("id", true, Identifier),
                                          field("unit", false, UnitRef),
                                          field("amplitude_min", false, Quantity)};
 
-constexpr std::array<ComponentRule, 66> componentRules{
+constexpr std::array<ComponentRule, 67> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -707,6 +727,7 @@ constexpr std::array<ComponentRule, 66> componentRules{
      {"LineChart", lineChartFields},
      {"BarChart", barChartFields},
      {"ScatterChart", scatterChartFields},
+     {"TrendChart", trendChartFields},
      {"Table", tableFields},
      {"List", listFields},
      {"QrCode", qrCodeFields},
@@ -1322,9 +1343,9 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 32> visibleAlways{
+        static constexpr std::array<std::string_view, 33> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
-            "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
+            "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart", "TrendChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
             "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform"};
@@ -2111,6 +2132,54 @@ private:
         }
     }
 
+    /// The rules of a `TrendChart`'s time axis and markers (#544): the span, the label format and the join
+    /// interval (MDUX-X007), and the marker list (MDUX-X005, MDUX-X006).
+    void analyzeTimeAxis(const ast::Node& node) {
+        const auto valueOf = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr ? nullptr : found->value.get();
+        };
+        std::optional<std::int64_t> span;
+        if (const ast::Value* value = valueOf("time_span"); value != nullptr) {
+            span = ast::durationMs(*value);
+            if (span.has_value()
+                && (*span % 60'000 != 0 || *span < mdux::medui::minTrendSpanS * 1000 || *span > mdux::medui::maxTrendSpanS * 1000)) {
+                report(Code::RangeInconsistent, value->position, "'time_span' is a whole number of minutes, from 5 min to 24 h");
+            }
+        }
+        if (const ast::Value* value = valueOf("max_interval"); value != nullptr) {
+            const auto interval = ast::durationMs(*value);
+            if (interval.has_value() && (*interval % 1000 != 0 || (span.has_value() && *interval > *span))) {
+                report(Code::RangeInconsistent, value->position, "'max_interval' is a whole number of seconds, no longer than 'time_span'");
+            }
+        }
+        if (const ast::Value* value = valueOf("time_format");
+            value != nullptr && mdux::medui::clockFormatFromWire(value->text).has_value() && value->text != "TimeSeconds" && value->text != "Time12") {
+            report(Code::RangeInconsistent, value->position, "'time_format' is TimeSeconds or Time12: a time axis labels times of day");
+        }
+        const ast::Value* markers = valueOf("markers");
+        if (markers == nullptr || !listContains(*markers, ast::ValueKind::TextKey)) {
+            return;
+        }
+        const auto& keys = markers->list;
+        if (keys.empty()) {
+            report(Code::RangeInconsistent, markers->position, "'markers' names no event label; omit it for a chart without events");
+        }
+        if (keys.size() > mdux::medui::maxTrendMarkers) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   markers->position,
+                   std::format("'markers' holds {} keys; at most {} are declared", keys.size(), mdux::medui::maxTrendMarkers));
+        }
+        for (std::size_t later = 1; later < keys.size(); ++later) {
+            const bool repeated = std::any_of(keys.begin(), keys.begin() + static_cast<std::ptrdiff_t>(later),
+                                              [&](const std::shared_ptr<ast::Value>& earlier) { return earlier->text == keys[later]->text; });
+            if (repeated) {
+                report(Code::DuplicateListMember, keys[later]->position, std::format("'markers' names the key '{}' twice", keys[later]->text));
+                break;
+            }
+        }
+    }
+
     void analyzeChart(const ast::Node& node) {
         const auto kind = mdux::medui::chartKindFromWire(node.component);
         if (!kind.has_value()) {
@@ -2133,6 +2202,9 @@ private:
         };
         const auto series = limit("series", mdux::medui::maxChartSeries);
         static_cast<void>(limit("max_points", mdux::medui::maxChartPoints));
+        if (*kind == mdux::medui::ChartKind::TrendChart) {
+            analyzeTimeAxis(node);
+        }
         if (const ast::Value* colors = valueOf("colors");
             series.has_value() && colors != nullptr && listContains(*colors, ast::ValueKind::ColorToken) && static_cast<std::int64_t>(colors->list.size()) != *series) {
             report(Code::ListLengthMismatch, colors->position, std::format("'colors' holds {} tokens for {} series; one each", colors->list.size(), *series));

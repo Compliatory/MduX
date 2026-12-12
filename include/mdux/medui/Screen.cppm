@@ -533,6 +533,20 @@ enum class ScreenError : std::uint8_t {
     TooManySweepSamples,           ///< a ring holds more than `maxSweepSamples`; never truncated
     NonFiniteSweepSample,          ///< a live sample is a NaN or an infinity
     UnorderedSweepSamples,         ///< a sample is not later than the one before it
+    UnknownTrendNode,              ///< a trend slot names no `TrendChart` on this screen (#544)
+    DuplicateTrendSlot,            ///< two trend slots name the same node
+    InvalidTrendWindow,            ///< the right edge of a time axis is not an instant and a civil time that can be labelled
+    TrendSeriesOutOfRange,         ///< samples are offered for a series the chart does not declare
+    TrendTooManyPoints,            ///< a series holds more samples than the chart's `max_points`
+    UnstatedTrendSample,           ///< a sample that says neither measured nor missing
+    NonFiniteTrendSample,          ///< a measured sample is a NaN or an infinity
+    UnorderedTrendSamples,         ///< a sample is not later than the one before it
+    TrendSampleOutsideSpan,        ///< a sample is before the left edge of the time axis or after its right edge
+    TrendTooManyEvents,            ///< more events than a chart shows; never truncated
+    UnknownTrendMarker,            ///< an event's marker is not one of the chart's `markers`
+    UnorderedTrendEvents,          ///< an event is earlier than the one before it
+    DuplicateTrendEvent,           ///< one event given twice: the same marker at the same instant
+    TrendEventOutsideSpan,         ///< an event outside `time_span`; refused, never moved to the edge
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1780,6 +1794,98 @@ private:
 
 static_assert(!std::is_aggregate_v<ChartBinding>, "a ChartBinding must only be obtainable through create()");
 
+// ## Trends (#544, ADR-079)
+
+/// What a `TrendSample` says. `Unstated` is the aggregate default and is refused, so that an entry a host forgot
+/// to write is never read as a value, and never silently as a gap either.
+enum class TrendState : std::uint8_t {
+    Unstated,
+    Measured,
+    Missing,  ///< nobody measured at this instant: nothing is drawn there and no line crosses it
+};
+
+/// One instant of one series. `atS` is in seconds on the host's own scale, the one `TrendWindow::endS` is on.
+struct TrendSample {
+    std::int64_t atS{0};
+    float        value{0.0F};  ///< in the y axis's own unit; not read when `Missing`
+    TrendState   state{TrendState::Unstated};
+};
+
+/// One event on the time axis: when, and which of the chart's `markers` it is.
+struct TrendEvent {
+    std::int64_t atS{0};
+    std::uint8_t marker{0};
+};
+
+/**
+ * @brief The right edge of a time axis: the instant, on the scale the samples are stamped on, and the civil time
+ *        the device's clock shows at it. Both come from the host; nothing here reads a clock.
+ *
+ * Every other time label is this civil time less a whole number of seconds, so all of one frame's labels are in the
+ * UTC offset of the right edge. Across a change of offset a label is the true instant written at the new offset.
+ */
+struct TrendWindow {
+    std::int64_t endS{-1};  ///< 0 to 2^62; the default is refused
+    CivilTime    end{};
+};
+
+/// What one `TrendChart` shows, over storage the caller owns and may rewrite between frames.
+struct TrendSlot {
+    std::string_view                                         nodeId{};
+    TrendWindow                                              window{};
+    std::array<std::span<const TrendSample>, maxChartSeries> series{};
+    std::span<const TrendEvent>                              events{};
+};
+
+/**
+ * @brief Whether `spec` can show this slot: a window that can be labelled; per declared series no more than
+ *        `max_points` samples, strictly later one than the next, each stated, inside the span and finite where
+ *        measured; at most `maxTrendEvents` events, in time order, inside the span, of a declared marker.
+ *
+ * A finite value beyond the y range is accepted and drawn at the rail it overshot (ADR-026 AC-05). A time is
+ * never moved: a sample or event outside the span is refused.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkTrendSlot(const ChartSpec& spec, const TrendSlot& slot) noexcept;
+
+/// The trends a frame draws, once the join with the screen is proved. `render()` proves them again.
+class TrendBinding {
+public:
+    constexpr TrendBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<TrendBinding, ScreenError> create(const ScreenPackage& screen, std::span<const TrendSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const TrendSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const TrendSlot* find(std::string_view nodeId) const noexcept {
+        for (const TrendSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const TrendBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr TrendBinding(std::string_view screenId, std::span<const TrendSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const TrendSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+static_assert(!std::is_aggregate_v<TrendBinding>, "a TrendBinding must only be obtainable through create()");
+
 /**
  * @brief One cell of a table row (#492): its value and how good that value is.
  *
@@ -2836,7 +2942,8 @@ struct MotionView {
                                                                  const QuantityView&     quantityEntry = {},
                                                                  const LimitBinding&     limits     = {},
                                                                  const LimitView&        limitEdit  = {},
-                                                                 const SweepBinding&     sweeps     = {}) noexcept;
+                                                                 const SweepBinding&     sweeps     = {},
+                                                                 const TrendBinding&     trends     = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

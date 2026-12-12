@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "637684173733bb4e250e58d1a52bd8db51bccdc0b5a7525afbf024627425364b"
+      "packageSha256": "4d95c18c6561ddcf9ca3cd055093ace07435b20ec309e674aca8c09e64a0e51e"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "58f78e65b9e8776166ff11b1f3d6c9c30a8ddbfd1cd23b9075672d47dd842cd2"
+      "packageSha256": "bbc4b38a4dfbe7fc4f7f88196fbb822d9cdf1b741c6e28a32e10dad855663876"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "8d500e11ee7c080423bdbefb259c2e6e84d059d91025188c7bcb6891bbfbada6"
+      "packageSha256": "e30a2725c7770693508ebed81e8addcd519cd09e87c8725804d835c3fed33bd1"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "f7e4e8472451c2f344e021f52d1b6917d3425c6bd04a87e31955c7653cd362bc"
+      "packageSha256": "3c5ce9b8e2bf913ce337a9ca2a4ac2a5e5a2afc9fc9017506588675e23f39752"
     }
   ],
   "approvedThemes": [
@@ -109,7 +109,7 @@
     },
     {
       "bounds": {
-        "height": 320,
+        "height": 240,
         "width": 624,
         "x": 8,
         "y": 240
@@ -117,7 +117,7 @@
       "id": "trend",
       "kind": "LineChart",
       "mirroredBounds": {
-        "height": 320,
+        "height": 240,
         "width": 624,
         "x": 648,
         "y": 240
@@ -132,7 +132,7 @@
         "grid": "MajorMinor",
         "maxPoints": 16,
         "plot": {
-          "height": 272,
+          "height": 192,
           "width": 542,
           "x": 64,
           "y": 252
@@ -148,7 +148,7 @@
               "height": 20,
               "width": 10,
               "x": 59,
-              "y": 535
+              "y": 455
             },
             "pattern": "#",
             "position": 64,
@@ -159,7 +159,7 @@
               "height": 20,
               "width": 20,
               "x": 162,
-              "y": 535
+              "y": 455
             },
             "pattern": "##",
             "position": 172,
@@ -170,7 +170,7 @@
               "height": 20,
               "width": 20,
               "x": 270,
-              "y": 535
+              "y": 455
             },
             "pattern": "##",
             "position": 280,
@@ -181,7 +181,7 @@
               "height": 20,
               "width": 20,
               "x": 379,
-              "y": 535
+              "y": 455
             },
             "pattern": "##",
             "position": 389,
@@ -192,7 +192,7 @@
               "height": 20,
               "width": 20,
               "x": 487,
-              "y": 535
+              "y": 455
             },
             "pattern": "##",
             "position": 497,
@@ -203,7 +203,7 @@
               "height": 20,
               "width": 20,
               "x": 595,
-              "y": 535
+              "y": 455
             },
             "pattern": "##",
             "position": 605,
@@ -219,10 +219,10 @@
               "height": 20,
               "width": 10,
               "x": 28,
-              "y": 513
+              "y": 433
             },
             "pattern": "#",
-            "position": 523,
+            "position": 443,
             "value": 0
           },
           {
@@ -230,10 +230,10 @@
               "height": 20,
               "width": 20,
               "x": 23,
-              "y": 459
+              "y": 395
             },
             "pattern": "##",
-            "position": 469,
+            "position": 405,
             "value": 20
           },
           {
@@ -241,10 +241,10 @@
               "height": 20,
               "width": 20,
               "x": 23,
-              "y": 405
+              "y": 357
             },
             "pattern": "##",
-            "position": 415,
+            "position": 367,
             "value": 40
           },
           {
@@ -252,10 +252,10 @@
               "height": 20,
               "width": 20,
               "x": 23,
-              "y": 350
+              "y": 318
             },
             "pattern": "##",
-            "position": 360,
+            "position": 328,
             "value": 60
           },
           {
@@ -263,10 +263,10 @@
               "height": 20,
               "width": 20,
               "x": 23,
-              "y": 296
+              "y": 280
             },
             "pattern": "##",
-            "position": 306,
+            "position": 290,
             "value": 80
           },
           {
@@ -285,7 +285,7 @@
     },
     {
       "bounds": {
-        "height": 320,
+        "height": 240,
         "width": 304,
         "x": 648,
         "y": 240
@@ -294,7 +294,7 @@
       "id": "counts",
       "kind": "BarChart",
       "mirroredBounds": {
-        "height": 320,
+        "height": 240,
         "width": 304,
         "x": 328,
         "y": 240
@@ -313,7 +313,7 @@
         "grid": "Major",
         "maxPoints": 3,
         "plot": {
-          "height": 272,
+          "height": 192,
           "width": 241,
           "x": 704,
           "y": 252
@@ -333,10 +333,10 @@
               "height": 20,
               "width": 26,
               "x": 660,
-              "y": 513
+              "y": 433
             },
             "pattern": "-##",
-            "position": 523,
+            "position": 443,
             "value": -50
           },
           {
@@ -344,10 +344,10 @@
               "height": 20,
               "width": 26,
               "x": 660,
-              "y": 459
+              "y": 395
             },
             "pattern": "-##",
-            "position": 469,
+            "position": 405,
             "value": -30
           },
           {
@@ -355,10 +355,10 @@
               "height": 20,
               "width": 26,
               "x": 660,
-              "y": 405
+              "y": 357
             },
             "pattern": "-##",
-            "position": 415,
+            "position": 367,
             "value": -10
           },
           {
@@ -366,10 +366,10 @@
               "height": 20,
               "width": 20,
               "x": 663,
-              "y": 350
+              "y": 318
             },
             "pattern": "##",
-            "position": 360,
+            "position": 328,
             "value": 10
           },
           {
@@ -377,10 +377,10 @@
               "height": 20,
               "width": 20,
               "x": 663,
-              "y": 296
+              "y": 280
             },
             "pattern": "##",
-            "position": 306,
+            "position": 290,
             "value": 30
           },
           {
@@ -399,7 +399,7 @@
     },
     {
       "bounds": {
-        "height": 320,
+        "height": 240,
         "width": 304,
         "x": 968,
         "y": 240
@@ -407,7 +407,7 @@
       "id": "spread",
       "kind": "ScatterChart",
       "mirroredBounds": {
-        "height": 320,
+        "height": 240,
         "width": 304,
         "x": 8,
         "y": 240
@@ -421,7 +421,7 @@
         "grid": "Major",
         "maxPoints": 16,
         "plot": {
-          "height": 272,
+          "height": 192,
           "width": 222,
           "x": 1024,
           "y": 252
@@ -437,7 +437,7 @@
               "height": 20,
               "width": 25,
               "x": 1012,
-              "y": 535
+              "y": 455
             },
             "pattern": "#.#",
             "position": 1024,
@@ -448,7 +448,7 @@
               "height": 20,
               "width": 25,
               "x": 1067,
-              "y": 535
+              "y": 455
             },
             "pattern": "#.#",
             "position": 1079,
@@ -459,7 +459,7 @@
               "height": 20,
               "width": 25,
               "x": 1123,
-              "y": 535
+              "y": 455
             },
             "pattern": "#.#",
             "position": 1135,
@@ -470,7 +470,7 @@
               "height": 20,
               "width": 25,
               "x": 1178,
-              "y": 535
+              "y": 455
             },
             "pattern": "#.#",
             "position": 1190,
@@ -481,7 +481,7 @@
               "height": 20,
               "width": 35,
               "x": 1228,
-              "y": 535
+              "y": 455
             },
             "pattern": "##.#",
             "position": 1245,
@@ -497,10 +497,10 @@
               "height": 20,
               "width": 25,
               "x": 981,
-              "y": 513
+              "y": 433
             },
             "pattern": "#.#",
-            "position": 523,
+            "position": 443,
             "value": 0
           },
           {
@@ -508,10 +508,10 @@
               "height": 20,
               "width": 25,
               "x": 981,
-              "y": 459
+              "y": 395
             },
             "pattern": "#.#",
-            "position": 469,
+            "position": 405,
             "value": 20
           },
           {
@@ -519,10 +519,10 @@
               "height": 20,
               "width": 25,
               "x": 981,
-              "y": 405
+              "y": 357
             },
             "pattern": "#.#",
-            "position": 415,
+            "position": 367,
             "value": 40
           },
           {
@@ -530,10 +530,10 @@
               "height": 20,
               "width": 25,
               "x": 981,
-              "y": 350
+              "y": 318
             },
             "pattern": "#.#",
-            "position": 360,
+            "position": 328,
             "value": 60
           },
           {
@@ -541,10 +541,10 @@
               "height": 20,
               "width": 25,
               "x": 981,
-              "y": 296
+              "y": 280
             },
             "pattern": "#.#",
-            "position": 306,
+            "position": 290,
             "value": 80
           },
           {
@@ -556,6 +556,212 @@
             },
             "pattern": "##.#",
             "position": 252,
+            "value": 100
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 488
+      },
+      "glyphBound": 10,
+      "id": "trend-chart-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 488
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-TRENDCHART"
+      }
+    },
+    {
+      "bounds": {
+        "height": 272,
+        "width": 1264,
+        "x": 8,
+        "y": 520
+      },
+      "glyphBound": 100,
+      "id": "history",
+      "kind": "TrendChart",
+      "mirroredBounds": {
+        "height": 272,
+        "width": 1264,
+        "x": 8,
+        "y": 520
+      },
+      "spec": {
+        "axisColorToken": "Theme.Colors.Title",
+        "categoryKeys": [],
+        "colorTokens": [
+          "Theme.Colors.Title",
+          "Theme.Colors.ScoreDigits"
+        ],
+        "dateWidth": 174,
+        "grid": "Major",
+        "labelWidth": 72,
+        "markerKeys": [
+          "STR-GA-TREND-ALARM",
+          "STR-GA-TREND-DRUG"
+        ],
+        "maxIntervalS": 1200,
+        "maxPoints": 48,
+        "plot": {
+          "height": 92,
+          "width": 1171,
+          "x": 64,
+          "y": 644
+        },
+        "series": 2,
+        "source": "gallery.history",
+        "timeFormat": "TimeSeconds",
+        "xFractionDigits": 0,
+        "xMaximum": 0,
+        "xMinimum": -21600,
+        "xTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 28,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 64,
+            "value": -21600
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 223,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 259,
+            "value": -18000
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 418,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 454,
+            "value": -14400
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 613,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 649,
+            "value": -10800
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 808,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 844,
+            "value": -7200
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 1003,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 1039,
+            "value": -3600
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 72,
+              "x": 1198,
+              "y": 747
+            },
+            "pattern": "",
+            "position": 1234,
+            "value": 0
+          }
+        ],
+        "yFractionDigits": 0,
+        "yMaximum": 100,
+        "yMinimum": 0,
+        "yTicks": [
+          {
+            "label": {
+              "height": 20,
+              "width": 10,
+              "x": 28,
+              "y": 725
+            },
+            "pattern": "#",
+            "position": 735,
+            "value": 0
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 702
+            },
+            "pattern": "##",
+            "position": 712,
+            "value": 25
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 679
+            },
+            "pattern": "##",
+            "position": 689,
+            "value": 50
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 20,
+              "x": 23,
+              "y": 657
+            },
+            "pattern": "##",
+            "position": 667,
+            "value": 75
+          },
+          {
+            "label": {
+              "height": 20,
+              "width": 30,
+              "x": 18,
+              "y": 634
+            },
+            "pattern": "###",
+            "position": 644,
             "value": 100
           }
         ]

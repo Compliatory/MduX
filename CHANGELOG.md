@@ -25,6 +25,15 @@ because the history is unavailable.
 
 ## Unreleased
 
+### TrendChart, trends over a time axis (#544, ADR-079)
+
+- `TrendChart` is a local extension: 1 to 4 series over 5 minutes to 24 hours ending at an instant the host states,
+  with time labels and dates in the locale's formats and up to four event markers per frame, shown by symbol and words.
+- A gap stays empty: only measured samples at most `max_interval` apart are joined, and a missing sample is a state of
+  its own. A non-finite, unstated or out-of-order sample, and anything outside the span, refuses the frame.
+- `render()` takes a `TrendBinding`; `ChartBinding` refuses a `TrendChart`. `MDUX-X056` refuses markers drawn alike and
+  `mdux-verify-ui` checks trends (`VUI025`). The gallery font and text packages are re-baked.
+
 ### SweepWaveform, swept clinical waveforms (#543, ADR-078)
 
 - `SweepWaveform` is a local extension: 1 to 8 named channels written left to right behind an erase bar, placed in

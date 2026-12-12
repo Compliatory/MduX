@@ -104,6 +104,7 @@ import mdux.font.schema;
 import mdux.icon.schema;
 import mdux.tools.unitbake;
 import mdux.medui.schema;
+import mdux.text.schema;
 import mdux.tools.cli;
 import mdux.tools.medui.goldens;
 import mdux.tools.medui.keyboard;
@@ -199,6 +200,8 @@ struct PackageInputs {
     std::span<const std::string_view> fontRoles{};
     /// The font a `Scale`'s numbers are measured in (#490); null for a screen that draws no text.
     const mdux::font::FontPackage* labelFont{nullptr};
+    /// The approved locales' text packages: a `TrendChart`'s time labels are as wide as the widest (#544).
+    std::span<const mdux::text::TextPackage> texts{};
 };
 
 /**

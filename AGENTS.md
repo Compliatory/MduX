@@ -183,6 +183,9 @@ is the one rule that moves (forward only past complete steps), and nothing else 
 `#543` has added `SweepWaveform`, a local extension separate from `SignalTrace`: timed samples written behind an erase
 bar over a grid drawn only from a complete calibration and the panel pitch, with freeze said in a word and an outline.
 Nothing may cover, hide or mirror it. Read [ADR-078](docs/adr/ADR-078-clinical-waveforms.md) before touching it.
+`#544` has added `TrendChart`, a local extension and a fourth chart kind: a time axis ending at the instant the host
+states, bound by its own `TrendBinding`. Only measured samples at most `max_interval` apart are joined, anything
+outside the span refuses the frame, and time never mirrors. Read [ADR-079](docs/adr/ADR-079-trend-charts.md) first.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.

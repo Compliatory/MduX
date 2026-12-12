@@ -364,7 +364,24 @@ struct TextBudgetResult {
  *        colours. Nothing when the node is not a chart or a field it needs is missing or unusable,
  *        which semantic analysis has already reported.
  */
-[[nodiscard]] std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node);
+/// The widest a `TrendChart`'s time labels and dates are over the approved locales (#544). Even, as the
+/// schema requires of the label width, and never below its least.
+struct TrendWidths {
+    std::int32_t label{mdux::medui::trendLabelMinimum};
+    std::int32_t date{mdux::medui::trendLabelMinimum};
+};
+
+/// Widens `widths` to hold what `text` writes: a time in `format` and a date. False where the locale cannot
+/// write them in `font`, which the budget stage has then reported.
+[[nodiscard]] bool widenTrend(TrendWidths&                   widths,
+                              const mdux::font::FontPackage& font,
+                              mdux::medui::ClockFormat       format,
+                              const mdux::text::TextPackage& text) noexcept;
+
+/// A `TrendChart` node's `time_format`; `Unspecified` for any other node or spelling.
+[[nodiscard]] mdux::medui::ClockFormat trendTimeFormat(const ResolvedNode& node);
+
+[[nodiscard]] std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node, TrendWidths widths = {});
 
 /**
  * @brief A `SweepWaveform` node's figures as the schema's functions read them (#543): channel count, sweep, erase

@@ -291,6 +291,31 @@ struct ChartData {
 /// admits them.
 [[nodiscard]] ChartData chartData(const mdux::medui::ScreenPackage& screen);
 
+/// The data every `TrendChart` of a screen is verified with (#544), and the storage its slots view.
+struct TrendData {
+    std::vector<std::vector<mdux::medui::TrendSample>> samples;
+    std::vector<std::vector<mdux::medui::TrendEvent>>  events;
+    std::vector<mdux::medui::TrendSlot>                slots;
+};
+
+/// A deterministic history for each trend: its right edge past a midnight, every series losing the same two
+/// stretches (one not written at all, one stated missing), one value beyond the y range and, where the chart
+/// declares markers, two events.
+[[nodiscard]] TrendData trendData(const mdux::medui::ScreenPackage& screen);
+
+/**
+ * @brief What is wrong with the way a `TrendChart` is in the frame (#544). `empty` is the screen with no data,
+ *        `frame` shows `data`. Every measured sample's marker and every event's symbol and line must be where
+ *        its instant puts it, joined samples must be joined, nothing at all may be drawn in the stretch with no
+ *        data but the event lines, each time label must be centred on its tick and the right edge's date be
+ *        written. Empty when it agrees, and for any other node.
+ */
+[[nodiscard]] std::optional<std::string> trendMismatch(const mdux::verify::FramebufferView& empty,
+                                                       const mdux::verify::FramebufferView& frame,
+                                                       const mdux::medui::CompiledNode&     node,
+                                                       const TrendData&                     data,
+                                                       const mdux::medui::ThemeBinding&     theme);
+
 /**
  * @brief What is wrong with the way a chart is in the frame (#491). `empty` is the screen with no data:
  *        its plot must hold exactly the gridlines the screen declares, and its axes. `frame` shows

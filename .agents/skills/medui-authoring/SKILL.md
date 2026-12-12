@@ -412,6 +412,18 @@ node generously: the margins around the plot are fixed (`MEDUI-E051`). The recip
 series full (`MDUX-X013`). The host binds a `ChartSlot` per series; a point with `present = false` is a gap. A
 chart draws no legend: name the series with `Label`s. The committed example is `recipes/screen/chart-panel/`.
 
+## Trends (local extension, ADR-079)
+
+`TrendChart` takes `source`, `series` (1 to 4), `max_points` (1 to 256), `time_span` (whole minutes, 5 min to
+24 h), `time_format: TimeSeconds` or `Time12`, `max_interval` (whole seconds, at most the span: two samples
+further apart are not joined), `y_min`, `y_max`, `colors` (one per series), `axis_color`, and optionally `grid`,
+`markers: [t("KEY"), ...]` (at most 8, drawing distinct text in every locale, `MDUX-X056`) and `requirement`.
+Neither `max_interval` nor `time_format` has a default. Time runs left to right in every arrangement. The node
+needs room for the time labels and the dates, and for four event rows when it declares markers (`MEDUI-E051`).
+The host binds one `TrendSlot` per node: the right edge as an instant and its civil time, samples in time order
+inside the span, each `Measured` or `Missing`, and at most four events. Anything else refuses the frame.
+Nothing is drawn where there is no data. The committed example is `recipes/screen/trend-panel/`.
+
 ## Tables and lists (local extensions, ADR-047)
 
 `Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one
