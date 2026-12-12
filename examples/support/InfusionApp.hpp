@@ -100,6 +100,7 @@ public:
         if (locale >= infusionLocales.size() || theme >= infusionThemes.size()) {
             return false;
         }
+        owner_ = Owner::None;
         latch_.cancel();  // a press does not cross a locale: its release after the change activates nothing
         locale_      = locale;
         theme_       = theme;
@@ -193,45 +194,72 @@ public:
         return navigator_.open(screenId).has_value();
     }
 
-    /// The operator's press, delivered in two events. While the screen is locked nothing but the lock sees them.
+    /// The operator's gesture, as down, move and up events. **One rule routes it: a gesture belongs to the target where it began
+    /// until its release.** A press that begins on a control the compiled graph resolves (the frame, an open layer, a control
+    /// that declares a way) is the graph's: it completes only if released on the same control, and every release clears it.
+    /// One that begins on a page is the page's host's, whatever is under the pointer later, so the host sees the movement that
+    /// cancels a hold. While the screen is locked nothing but the lock sees any event.
     void pointer(mdux::medui::PointerKind kind, mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         now_         = nowMs;
+        const ms::PointerEvent event{.kind = kind, .x = x, .y = y};
         if (locked_) {
-            toFrame(ms::PointerEvent{.kind = kind, .x = x, .y = y});
+            owner_ = Owner::None;
+            latch_.cancel();
+            toFrame(event);
             return;
         }
         Panel& page = pages_[std::min(pageIndex(), pageCount - 1)];
         if (kind == ms::PointerKind::Cancel) {
+            owner_ = Owner::None;
             latch_.cancel();
-            toPage(page, ms::PointerEvent{.kind = kind, .x = x, .y = y});
+            toPage(page, event);
             return;
         }
-        const ms::ScreenPackage* const layerScreen = navigator_.layer().empty() ? nullptr : &dialog_.screen;
-        const auto routed = ms::resolveProductPress(navigator_, &frame_.screen, page.screen, layerScreen, x, y, rightToLeft(), nowMs, frame_.host->lockBinding());
-        const bool hit    = routed.has_value() && routed->has_value();
-        if (hit && ((*routed)->frame || layerScreen != nullptr || (*routed)->press.navigation.declared())) {
-            // A control of the frame, of the open layer or one that declares a way: the compiled graph says where it leads.
-            if (kind == ms::PointerKind::Down) {
+        if (kind == ms::PointerKind::Down) {
+            latch_.cancel();
+            owner_ = Owner::None;
+            const ms::ScreenPackage* const layerScreen = navigator_.layer().empty() ? nullptr : &dialog_.screen;
+            const auto routed = ms::resolveProductPress(navigator_, &frame_.screen, page.screen, layerScreen, x, y, rightToLeft(), nowMs, frame_.host->lockBinding());
+            const bool hit    = routed.has_value() && routed->has_value();
+            if (hit && ((*routed)->frame || layerScreen != nullptr || (*routed)->press.navigation.declared())) {
                 latch_.arm((*routed)->press.nodeId, 0);
-            } else if (kind == ms::PointerKind::Up && latch_.release((*routed)->press.nodeId, 0)
-                       && ((*routed)->press.navigation.declared() || !(*routed)->press.answer.empty())) {
-                // An answer is resolved before the layer closes: only Confirm applies what the drug page holds.
-                if (!(*routed)->press.answer.empty()) {
-                    answerDialog((*routed)->press.answer);
-                }
-                const auto next = navigator_.follow((*routed)->press, (*routed)->frame, nowMs);
-                lastAction_     = next.has_value() ? "navigate" : ms::describe(next.error());
-                if (next.has_value()) {
-                    releaseGestures();  // every doubt cancels: nothing armed on a page survives a move or a layer
-                }
+                owner_ = Owner::Graph;
+            } else if (layerScreen == nullptr) {
+                owner_ = Owner::Page;
+                toPage(page, event);
+            }  // beneath an open layer nothing resolves: the gesture belongs to no one
+            return;
+        }
+        if (owner_ == Owner::Page) {
+            toPage(page, event);
+            if (kind == ms::PointerKind::Up) {
+                owner_ = Owner::None;
             }
             return;
         }
-        if (layerScreen != nullptr) {
-            return;  // nothing beneath an open layer resolves
+        if (owner_ != Owner::Graph || kind != ms::PointerKind::Up) {
+            return;  // a move over the graph's control changes nothing; a gesture with no owner is no gesture
         }
-        toPage(page, ms::PointerEvent{.kind = kind, .x = x, .y = y});
+        // The graph's release, resolved or not: the latch is cleared either way.
+        owner_ = Owner::None;
+        const ms::ScreenPackage* const layerScreen = navigator_.layer().empty() ? nullptr : &dialog_.screen;
+        const auto routed = ms::resolveProductPress(navigator_, &frame_.screen, page.screen, layerScreen, x, y, rightToLeft(), nowMs, frame_.host->lockBinding());
+        const bool hit    = routed.has_value() && routed->has_value();
+        const bool completes = hit && latch_.release((*routed)->press.nodeId, 0) && ((*routed)->press.navigation.declared() || !(*routed)->press.answer.empty());
+        latch_.cancel();
+        if (!completes) {
+            return;
+        }
+        // An answer is resolved before the layer closes: only Confirm applies what the drug page holds.
+        if (!(*routed)->press.answer.empty()) {
+            answerDialog((*routed)->press.answer);
+        }
+        const auto next = navigator_.follow((*routed)->press, (*routed)->frame, nowMs);
+        lastAction_     = next.has_value() ? "navigate" : ms::describe(next.error());
+        if (next.has_value()) {
+            releaseGestures();  // every doubt cancels: nothing armed on a page survives a move or a layer
+        }
     }
 
     void tap(mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
@@ -385,6 +413,8 @@ public:
     }
 
 private:
+    enum class Owner : std::uint8_t { None, Graph, Page };
+
     struct Panel {
         mdux::medui::ScreenPackage          screen{};
         std::unique_ptr<PanelHost>          host{};
@@ -522,6 +552,7 @@ private:
     /// A gesture begun on a page ends when the operator moves, a layer opens or focus is lost: a confirmation, a quantity or
     /// a limit being entered, a hold, and the lock's attempt.
     void releaseGestures() {
+        owner_ = Owner::None;
         latch_.cancel();
         for (Panel& page : pages_) {
             page.host->releaseHeld();
@@ -587,6 +618,7 @@ private:
     std::uint32_t                  appliedDrug_{0};
     std::uint32_t                  appliedConcentration_{0};
     mdux::medui::PressLatch        latch_{};
+    Owner                          owner_{Owner::None};
     Panel                          frame_{};
     Panel                          dialog_{};
     std::array<Panel, pageCount>   pages_{};

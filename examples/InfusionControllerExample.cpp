@@ -398,6 +398,43 @@ int runCheck(const mx::InfusionAssets& assets) {
         expect(app->screen() == "infusion-home", "a press begun before a locale change is not completed after it");
     }
 
+    // One rule routes a gesture: it belongs to where it began until its release.
+    // A press begun on a navigation button and released elsewhere navigates nowhere, and a later release on the button does not either.
+    nav("nav-home");
+    if (const auto button = mx::InfusionApp::centre(app->frameScreen(), "nav-drug")) {
+        now += 1000;
+        app->pointer(ms::PointerKind::Down, button->x, button->y, now);
+        app->pointer(ms::PointerKind::Up, 640, 700, now);
+        app->pointer(ms::PointerKind::Up, button->x, button->y, now);
+        expect(app->screen() == "infusion-home", "a press released elsewhere leaves nothing armed on the button");
+    }
+    // A hold begun on a page control belongs to the page: leaving the control (over a frame button) and returning does not confirm.
+    nav("nav-bolus");
+    const auto bolusBefore = count("node=give-bolus");
+    const auto hold        = app->pagePart("give-bolus", "");
+    const auto over        = mx::InfusionApp::centre(app->frameScreen(), "nav-limits");
+    expect(hold.has_value() && over.has_value(), "the hold control and a frame button exist");
+    if (hold && over) {
+        now += 1000;
+        app->pointer(ms::PointerKind::Down, hold->x, hold->y, now);
+        app->pointer(ms::PointerKind::Move, over->x, over->y, now);
+        now += 2100;
+        app->advance(now);
+        app->pointer(ms::PointerKind::Move, hold->x, hold->y, now);
+        app->pointer(ms::PointerKind::Up, hold->x, hold->y, now);
+        app->advance(now + 10);
+        expect(count("node=give-bolus") == bolusBefore, "a hold that left its control does not confirm after it returns");
+        expect(app->screen() == "infusion-bolus", "moving over a frame button navigates nowhere");
+        // The control: the same hold kept on the control confirms.
+        now += 1000;
+        app->pointer(ms::PointerKind::Down, hold->x, hold->y, now);
+        now += 2100;
+        app->advance(now);
+        app->pointer(ms::PointerKind::Up, hold->x, hold->y, now);
+        app->advance(now + 10);
+        expect(count("node=give-bolus") == bolusBefore + 1, "a hold kept on its control confirms");
+    }
+
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
                      "graph and the layer behaved",
