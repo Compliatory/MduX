@@ -114,3 +114,5 @@ Recorded for the risk file; the controls are the rules above and their tests.
 | HAZ-MIRROR-003 | a press resolving to another control after mirroring | press resolves from the drawn arrangement; replay on both |
 | HAZ-MIRROR-004 | a right-to-left screen left in the left-to-right arrangement, or the reverse | `LayoutDirectionMismatch` for the first; the second is the host's responsibility |
 | HAZ-MIRROR-005 | a setting adjusted the wrong way by a reader who expects a mirrored slider | none in software; deferred to the F6 usability review |
+
+Note (#557): ADR-091 selects the locale at run time and keeps decision 4: a right-to-left locale is refused on the left-to-right arrangement.

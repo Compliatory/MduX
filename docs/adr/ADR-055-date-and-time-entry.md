@@ -87,3 +87,5 @@ weekday heading and field caption, by shape, with the word the locale's package 
 - **Computing order or first day on the device.** That is locale formatting on the device.
 - **Carrying or clamping on a step.** Rejected by decision 5.
 - **A scrolling wheel per field.** Needs a gesture the input model does not define.
+
+Note (#557): ADR-091: `DateTimeBinding::create(..., LocaleBinding)` takes its locale from the one selection.

@@ -274,6 +274,12 @@ clamped, and every doubt cancels, so give it the host's input, time, focus loss 
 `#542` has added `LimitEditor`, a local extension: a low and a high alarm limit on one grid, one edited at a time and
 confirmed. An inverted or equal pair and an edit that would cross the other limit are refused, never pushed, and only
 `LimitEntry` (`mdux.medui.limits`) yields a value. Read [ADR-077](docs/adr/ADR-077-paired-alarm-limits.md) first.
+`#557` has made the locale in force one thing: `LocaleBinding` joins the screen's whole approved set, `render()` takes it,
+`select()` moves an index without allocating, and an out-of-set index, a foreign or substituted package, a partial set,
+members over different fonts or a right-to-left locale on the left-to-right arrangement is refused with no fallback. A switch
+ends every gesture (gates compare a `LocaleKey` through `LockBinding::speaking()`; `PanelHost` cancels `PressLatch` and
+`FieldEditor`), and a scenario selects with `locale <tag>`. Read
+[ADR-091](docs/adr/ADR-091-runtime-locale-selection-over-the-approved-set.md) before touching it or adding an input entry point.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.

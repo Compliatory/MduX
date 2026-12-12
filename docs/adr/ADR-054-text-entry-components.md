@@ -106,3 +106,5 @@ raises an issue with the use that justifies those four.
   compiler has already checked against the target.
 - **Wrapping a `TextArea`.** Rejected by ADR-010's reasoning and decision 1.
 - **Keys that type into whatever has focus.** The static charset check would then be a check of nothing.
+
+Note (#557): ADR-091: a locale switch blurs the keyboard operator and ends a typed entry.

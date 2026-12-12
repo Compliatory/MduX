@@ -93,6 +93,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-088](ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md) | Arabic joining, Hebrew points and the first right-to-left locale | **Proposed** | 2026-12-12 |
 | [ADR-089](ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md) | Line breaking with UAX #14 and the East Asian prohibitions | **Proposed** | 2026-12-12 |
 | [ADR-090](ADR-090-devanagari-shaping-thai-mark-stacking-and-baked-thai-break-opportunities.md) | Devanagari shaping, Thai mark stacking and baked Thai break opportunities | **Proposed** | 2026-12-12 |
+| [ADR-091](ADR-091-runtime-locale-selection-over-the-approved-set.md) | Runtime locale selection over the screen's approved set | **Proposed** | 2026-12-12 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |
