@@ -3382,6 +3382,49 @@ add_test(NAME "verify.scenario.endoscope-monitor-basics"
 )
 set_tests_properties("verify.scenario.endoscope-monitor-basics" PROPERTIES LABELS "verify")
 
+# The monitor replay selects a locale too, and ends what the previous one began (#557).
+mdux_bake_artifact(
+    KIND scenario
+    ID endoscope-monitor-locale
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/endoscope-monitor-locale.toml
+    SOURCES
+        recipes/scenario/endoscope-monitor-locale/switch.scenario
+        generated/screen/endoscope-monitor/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/endoscope-monitor-en-us/package.json
+        generated/text/endoscope-monitor-en-us/runs.bin
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
+        generated/image/brand-mark/package.json
+        generated/image/brand-mark/pixels.rgba
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+# The CI gate #321 asks for, beside the retained verify.screen.<id> (ADR-021 decision 5). Its
+# subject is the committed bundle, and it runs on the GPU legs - `mdux-verify-scenario` has no
+# skip status, so an absent device is a Failed run, not a Skipped one
+# (cmake/MduXCompileScreen.cmake's reasoning). The frame directory is under the build tree; CI
+# uploads it on failure.
+add_test(NAME "verify.scenario.endoscope-monitor-locale"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/endoscope-monitor-locale"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.endoscope-monitor-locale" PROPERTIES LABELS "verify")
+
 # The state scenario (#455): the same screen, driven through the interaction states and qualities.
 mdux_bake_artifact(
     KIND scenario

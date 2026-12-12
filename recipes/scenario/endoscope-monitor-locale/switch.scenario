@@ -1,0 +1,35 @@
+# The endoscope monitor's locale switch (#557, ADR-091), replayed through the monitor loop. A press armed under one locale
+# is ended by the switch, and each frame is verified in the locale in force at its marker.
+
+scenario endoscope-monitor-locale
+screen endoscope-monitor
+version 1
+clock 2026-12-12 08:00:00
+sample 60
+requirement REQ-EM-002
+
+advance
+expect locale en-US
+expect latch -
+capture en-US
+
+# A press begun in en-US, ended by the switch: nothing is armed in the next locale.
+pointer down freeze
+advance
+expect latch freeze
+
+locale fr-FR
+advance
+expect locale fr-FR
+expect latch -
+capture fr-FR
+
+locale vi-VN
+advance
+expect locale vi-VN
+capture vi-VN
+
+locale ru-RU
+advance
+expect locale ru-RU
+capture ru-RU

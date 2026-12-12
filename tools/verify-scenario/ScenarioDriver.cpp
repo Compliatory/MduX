@@ -982,9 +982,9 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                                .fields    = stats.fields,
                                .decorated = stats.decorated};
     };
-    const auto monitorRecord = [&](const mx::DemoState& state, const mx::MonitorClock& clock) -> RecordFn {
+    const auto monitorRecord = [&](const mx::DemoState& state, const mx::MonitorClock& clock, const ms::LocaleBinding& shown) -> RecordFn {
         return [&, clock](mx::FrameStorage& into, std::span<const ms::StateSlot> states, ms::FrameStats* stats) {
-            return mx::recordMonitorFrame(screen, render->locales, render->imageBinding, into, state, clock, states, stats);
+            return mx::recordMonitorFrame(screen, shown, render->imageBinding, into, state, clock, states, stats);
         };
     };
     const auto panelRecord = [&](const mx::PanelHost& host) -> RecordFn {
@@ -1000,11 +1000,12 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   locale.font,
                   outcomeStorage,
                   [&](const mx::ScenarioCaptureContext& ctx) {
-                      captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = monitorRecord(ctx.state, ctx.clock), .active = &render->locales});
+                      captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = monitorRecord(ctx.state, ctx.clock, ctx.locales), .active = &ctx.locales});
                   },
-                  [&](const mx::DemoState& state, const mx::MonitorClock& clock, std::span<const ms::StateSlot> states) {
-                      return counts(monitorRecord(state, clock), states);
-                  })
+                  [&](const mx::DemoState& state, const mx::MonitorClock& clock, std::span<const ms::StateSlot> states, const ms::LocaleBinding& shown) {
+                      return counts(monitorRecord(state, clock, shown), states);
+                  },
+                  render->locales)
             : mx::replayPanelScenario(
                   scenario,
                   screen,

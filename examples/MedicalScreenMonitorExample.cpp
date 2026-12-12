@@ -494,7 +494,7 @@ int runReplay(std::string_view scenarioId, Locale locale) {
     bool         captureFailed = false;
 
     const auto captureFn = [&](const mx::ScenarioCaptureContext& ctx) {
-        auto list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.stateSlots);
+        auto list = recordMonitorFrame(bound->screen, ctx.locales, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.stateSlots);
         if (!list) {
             captureFailed = true;
             return;
@@ -522,7 +522,7 @@ int runReplay(std::string_view scenarioId, Locale locale) {
 
     std::array<ms::StepOutcome, ms::maxScenarioExpectations> outcomeStorage{};
     const ms::ReplayReport report =
-        mx::replayMonitorScenario(scenario, bound->screen, bound->font, outcomeStorage, captureFn);
+        mx::replayMonitorScenario(scenario, bound->screen, bound->font, outcomeStorage, captureFn, {}, bound->locales);
 
     for (const ms::StepOutcome& o : report.outcomes) {
         if (!o.held) {

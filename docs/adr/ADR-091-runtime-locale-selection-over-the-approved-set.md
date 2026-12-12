@@ -78,7 +78,8 @@ what the verifier owes.
 9. **Limitations, stated.** `QuantityContext` and `LimitContext` still carry a `locale` string and a number format that
    the host supplies; the key makes a switch cancel them, but a host can still pass strings inconsistent with the key.
    `DateTimeBinding::create(screen, slots, "tag")` is kept for fixtures and render still compares the tag. The monitor
-   example's replay refuses a locale step: it is bound to one locale for a run.
+   replay (`replayMonitorScenario()`) selects the member too, ends the latch, the keyboard focus and the patient field's
+   editing at a switch, and refuses a locale step only when it is handed no set.
 
 ## Admission (ADR-026)
 Not a component. Runtime type and refusals in `mdux.medui.screen`, six new `ScreenError` values, the scenario step, the
