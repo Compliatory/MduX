@@ -274,6 +274,78 @@ int runCheck(const mx::InfusionAssets& assets) {
                "an alarm request reaches the host");
     }
 
+    // Nothing armed survives a move: arm the start, leave and return within its time, and one press only arms again.
+    const auto count = [&](std::string_view needle) {
+        return std::ranges::count_if(app->events(), [&](const std::string& line) { return line.contains(needle); });
+    };
+    nav("nav-home");
+    const auto startsBefore = count("node=start");
+    if (const auto start = mx::InfusionApp::centre(app->pageScreen(), "start")) {
+        now += 1000;
+        app->tap(start->x, start->y, now);  // armed
+        nav("nav-rate");
+        nav("nav-home");
+        now += 400;
+        app->advance(now);
+        app->tap(start->x, start->y, now);  // would have completed the old confirmation
+        app->advance(now + 10);
+        expect(count("node=start") == startsBefore, "a start armed before a move is not completed after it");
+        // Focus lost while armed ends it too.
+        now += 1000;
+        app->advance(now);
+        app->loseFocus(now);
+        now += 400;
+        app->advance(now);
+        app->tap(start->x, start->y, now);
+        app->advance(now + 10);
+        expect(count("node=start") == startsBefore, "a start armed before focus was lost is not completed after it");
+    }
+
+    // A quantity is read back and confirmed once, and its payload reaches the host whole.
+    nav("nav-rate");
+    const auto press = [&](std::string_view node, std::string_view part) {
+        if (const auto point = app->pagePart(node, part)) {
+            now += 1000;
+            app->tap(point->x, point->y, now);
+            app->advance(now + 10);
+        } else {
+            expect(false, "the part to press exists");
+        }
+    };
+    for (const std::string_view key : {"0", "1", "9", "4", "commit"}) {
+        press("rate-keys", key);  // 12.5, read back
+    }
+    nav("nav-home");  // a read-back left open is cancelled by the move
+    nav("nav-rate");
+    now += 1000;
+    press("rate", "confirm");
+    expect(count("quantity committed") == 0, "a read-back abandoned by a move confirms nothing");
+    for (const std::string_view key : {"0", "1", "9", "4", "commit"}) {
+        press("rate-keys", key);
+    }
+    now += 1000;
+    app->advance(now);
+    press("rate", "confirm");
+    expect(count("quantity committed node=rate source=infusion.rate.entry requirement=SRS-IC-ENTRY-RATE unit=mL-per-h value=125 digits=1") == 1,
+           "the confirmed quantity reaches the host with its node, value, unit and requirement");
+
+    // An alarm limit: one track pressed proposes a value, the second answer confirms it, and the payload arrives whole.
+    nav("nav-limits");
+    if (const auto from = app->pagePart("pressure-limits", "high")) {
+        if (const auto to = app->pagePart("pressure-limits", "high-end")) {
+            now += 1000;
+            app->pointer(ms::PointerKind::Down, from->x, from->y, now);
+            app->pointer(ms::PointerKind::Move, to->x, to->y, now);
+            app->pointer(ms::PointerKind::Up, to->x, to->y, now);
+            app->advance(now + 10);
+        }
+    }
+    now += 1000;
+    app->advance(now);
+    press("pressure-limits", "confirm");
+    expect(count("limit committed node=pressure-limits") == 1 && count("requirement=SRS-IC-LIMIT-PRESSURE") >= 1 && count("unit=mmHg") >= 1,
+           "the confirmed limit reaches the host with its node, side, value, unit and requirement");
+
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
                      "graph and the layer behaved",

@@ -196,6 +196,9 @@ public:
                 }
                 const auto next = navigator_.follow((*routed)->press, (*routed)->frame, nowMs);
                 lastAction_     = next.has_value() ? "navigate" : ms::describe(next.error());
+                if (next.has_value()) {
+                    releaseGestures();  // every doubt cancels: nothing armed on a page survives a move or a layer
+                }
             }
             return;
         }
@@ -208,6 +211,18 @@ public:
     void tap(mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
         pointer(mdux::medui::PointerKind::Down, x, y, nowMs);
         pointer(mdux::medui::PointerKind::Up, x, y, nowMs);
+    }
+
+    /// The host lost input focus: nothing begun survives it (the library's rule is that every doubt cancels).
+    void loseFocus(std::uint64_t nowMs) {
+        now_ = nowMs;
+        releaseGestures();
+        std::array<mdux::medui::InputEvent, mdux::medui::maxInputEvents> storage{};
+        mdux::medui::EventQueue                                          queue{storage};
+        consume("frame", frame_.host->update(queue, true, now_));
+        for (Panel& page : pages_) {
+            consume(page.screen.id, page.host->update(queue, true, now_));
+        }
     }
 
     /// Time passes for the frame's lock and the page's durations, with no input.
@@ -449,11 +464,27 @@ private:
                                           trace.mode ? static_cast<int>(*trace.mode) : -1));
         }
         if (outcome.committed) {
-            events_.push_back(std::format("{}: quantity committed", screenId));
+            const mdux::medui::QuantityCommit& c = *outcome.committed;
+            events_.push_back(std::format("{}: quantity committed node={} source={} requirement={} unit={} value={} digits={} breach={} sequence={}",
+                                          screenId, c.nodeId, c.source, c.requirement, c.unitId, c.value, static_cast<unsigned>(c.fractionDigits),
+                                          static_cast<unsigned>(c.breach), c.sequence));
         }
         if (outcome.limit) {
-            events_.push_back(std::format("{}: limit committed", screenId));
+            const mdux::medui::LimitCommit& c = *outcome.limit;
+            events_.push_back(std::format("{}: limit committed node={} source={} requirement={} unit={} side={} value={} previous={} partner={} digits={} sequence={}",
+                                          screenId, c.nodeId, c.source, c.requirement, c.unitId, static_cast<unsigned>(c.side), c.value, c.previous,
+                                          c.partner, static_cast<unsigned>(c.fractionDigits), c.sequence));
         }
+    }
+
+    /// A gesture begun on a page ends when the operator moves, a layer opens or focus is lost: a confirmation, a quantity or
+    /// a limit being entered, a hold, and the lock's attempt.
+    void releaseGestures() {
+        latch_.cancel();
+        for (Panel& page : pages_) {
+            page.host->releaseHeld();
+        }
+        dialog_.host->releaseHeld();
     }
 
     void answerDialog(std::string_view answer) {
