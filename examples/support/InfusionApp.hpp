@@ -510,6 +510,7 @@ private:
             }
         };
         bind(pages_[0], "remaining", remainingMs_);
+        applyRun();
         bind(pages_[1], "drug-list", std::int64_t{1} << appliedDrug_);
         bind(pages_[1], "concentration", std::int64_t{1} << appliedConcentration_);
         bind(pages_[2], "rate", rate_);
@@ -540,9 +541,13 @@ private:
             } else if (trace.nodeId == "pause-audio") {
                 audioPaused_ = true;
             } else if (trace.nodeId == "start") {
+                tickAll();
                 runState_ = 1;
+                applyRun();
             } else if (trace.nodeId == "stop") {
+                tickAll();
                 runState_ = 0;
+                applyRun();
             }
             events_.push_back(std::format("{}: action node={} requirement={} event={} sequence={} mode={}",
                                           screenId,
@@ -597,6 +602,12 @@ private:
 
     /// Time runs for every page's durations whether or not the page is shown: the countdown on the home page keeps its
     /// reference to the host's clock, so returning to it, or rebuilding it, never reads a stale instant.
+    /// The countdown is bound to the real run state: stopped until a confirmed start and after a confirmed stop, running
+    /// after a start. The state is the host's one `runState_`, so it survives a change of presentation.
+    void applyRun() noexcept {
+        pages_[0].host->setDurationRun("remaining", runState_ == 1 ? mdux::medui::DurationRun::Running : mdux::medui::DurationRun::Stopped);
+    }
+
     void tickAll() noexcept {
         for (Panel& page : pages_) {
             page.host->tick(now_);

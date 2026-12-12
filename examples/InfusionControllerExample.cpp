@@ -245,6 +245,12 @@ int runCheck(const mx::InfusionAssets& assets) {
     // A confirmed start reaches the host with its trace: two steps, and the stop is one press.
     nav("nav-home");
     expect(app->screen() == "infusion-home", "home again");
+    {
+        const auto idle = app->boundValue(0, "remaining");
+        now += 20'000;
+        app->advance(now);
+        expect(idle && app->boundValue(0, "remaining") == idle, "the countdown holds still until a start is confirmed");
+    }
     if (const auto start = mx::InfusionApp::centre(app->pageScreen(), "start")) {
         now += 1000;
         app->tap(start->x, start->y, now);
@@ -257,6 +263,13 @@ int runCheck(const mx::InfusionAssets& assets) {
     expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=start requirement=SRS-IC-START"); }),
            "the confirmed start reaches the host with its trace");
     expect(app->runStateInForce() == 1, "a confirmed start puts the infusion in the running state the home page shows");
+    {
+        const auto running = app->boundValue(0, "remaining");
+        now += 10'000;
+        app->advance(now);
+        const auto later = app->boundValue(0, "remaining");
+        expect(running && later && *running - *later >= 9'000, "the countdown decreases while running");
+    }
     if (const auto stop = mx::InfusionApp::centre(app->pageScreen(), "stop")) {
         now += 1000;
         app->tap(stop->x, stop->y, now);
@@ -264,6 +277,43 @@ int runCheck(const mx::InfusionAssets& assets) {
     }
     expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=stop"); }), "the stop reaches the host");
     expect(app->runStateInForce() == 0, "a stop puts it back to stopped");
+    {
+        const auto held = app->boundValue(0, "remaining");
+        now += 15'000;
+        app->advance(now);
+        expect(held && app->boundValue(0, "remaining") == held, "the remaining time is constant after a confirmed stop");
+        if (!app->show(1, 0, false)) {
+            return 1;
+        }
+        static_cast<void>(app->open("infusion-home"));
+        now += 5'000;
+        app->advance(now);
+        expect(held && app->boundValue(0, "remaining") == held, "a stopped countdown stays stopped through a presentation change");
+        const auto start = mx::InfusionApp::centre(app->pageScreen(), "start");
+        if (start) {
+            now += 1000;
+            app->tap(start->x, start->y, now);
+            now += 400;
+            app->advance(now);
+            app->tap(start->x, start->y, now);
+            app->advance(now + 10);
+        }
+        expect(app->runStateInForce() == 1, "the infusion is started again");
+        const auto again = app->boundValue(0, "remaining");
+        now += 5'000;
+        app->advance(now);
+        const auto after = app->boundValue(0, "remaining");
+        expect(again && after && *again - *after >= 4'000, "a started countdown runs again from the value it held");
+        if (!app->show(0, 0, false)) {
+            return 1;
+        }
+        static_cast<void>(app->open("infusion-home"));
+        const auto kept = app->boundValue(0, "remaining");
+        now += 5'000;
+        app->advance(now);
+        const auto ran = app->boundValue(0, "remaining");
+        expect(kept && ran && *kept - *ran >= 4'000, "a running countdown keeps running through a presentation change");
+    }
 
     // The frame's banner and the alarms page read one list: an acknowledgement the host receives changes both.
     const auto frameBytes = [&]() {
