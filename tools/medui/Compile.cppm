@@ -67,6 +67,7 @@ import mdux.tools.cli;
 import mdux.tools.medui.contrast;
 import mdux.tools.medui.touch;
 import mdux.tools.medui.legibility;
+import mdux.tools.medui.textbudget;
 
 export namespace mdux::tools::medui {
 
@@ -158,6 +159,7 @@ struct Recipe {
     std::vector<std::string>     keyboardPackages;
     std::vector<DynamicText>     dynamicText;       ///< the product's governed dynamic-text table
     std::vector<NumericTemplate> numericTemplates;  ///< the product's numeric-template table (#258)
+    std::optional<PatientRule>   patient;           ///< `[patientBanner]`; required by a screen with a `PatientBanner` (ADR-082)
     std::optional<ContrastMinimum> contrast;        ///< `[contrast]`; required by a screen that draws text (ADR-033)
     std::optional<Samples>         samples;         ///< `[samples]`; required by a screen with a `Message` or a locale-resolved clock
 

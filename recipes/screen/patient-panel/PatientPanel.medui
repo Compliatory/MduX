@@ -1,0 +1,27 @@
+// The persistent identity of a patient-data screen (#547, ADR-082): the compiler refuses `@patient_data` without it.
+//
+// The screen shows no clinical value and holds no patient datum. Whatever is bound to it for a demonstration or a
+// test is fictitious.
+@patient_data
+Screen PatientPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 120px;
+
+    @safety_critical(cv_check: [Bounds])
+    PatientBanner {
+        id: identity;
+        width: 1264px;
+        height: 64px;
+        fields: [Name, DateOfBirth, Identifier];
+        requirement: "REQ-IP-PATIENT-01";
+        source: "host.patient";
+    }
+
+    Label {
+        id: title;
+        width: 1264px;
+        height: 24px;
+        text: t("STR-PP-TITLE");
+        color: Theme.Colors.Title;
+    }
+}

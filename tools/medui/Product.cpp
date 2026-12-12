@@ -105,6 +105,7 @@ struct Placed {
     bool         alarm{false};
     bool         drawer{false};
     bool         notice{false};
+    bool         banner{false};  ///< a `PatientBanner`, or, among the popups, an open list (#547)
 };
 
 /// The screens reachable from `from` over `edges`, `Next` and `Previous` following `ring`. A modal layer is not a
@@ -243,6 +244,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<Edge>        answers;  ///< one `Back` per dialog (#533): any answer closes the layer
     std::vector<Menu>        menus;
     std::vector<Placed>      placed;
+    std::vector<Placed>      popups;  ///< where each `Dropdown` of a screen or the frame opens, in both arrangements
+    std::vector<std::pair<std::string, std::string>> bannerShapes;  ///< screen, and its banner's fields and sizes
     std::set<std::string>    critical;  ///< screens, frame and layers holding a CriticalButton or ConfirmAction
     std::set<std::string>    moving;    ///< those with a node that declares a transition
     std::vector<std::array<ms::NodeRect, 2>>    extents;
@@ -313,10 +316,39 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                                   .alarm     = std::holds_alternative<ms::AlarmSpec>(package.nodes[index].payload)
                                                || std::holds_alternative<ms::ParameterTileSpec>(package.nodes[index].payload),
                                   .drawer    = std::holds_alternative<ms::DrawerSpec>(package.nodes[index].payload),
-                                  .notice    = std::holds_alternative<ms::ToastSpec>(package.nodes[index].payload)});
+                                  .notice    = std::holds_alternative<ms::ToastSpec>(package.nodes[index].payload),
+                                  .banner    = std::holds_alternative<ms::PatientBannerSpec>(package.nodes[index].payload)});
+                const auto* dropdown = std::get_if<ms::SelectionSpec>(&package.nodes[index].payload);
+                if (dropdown != nullptr && dropdown->kind == ms::SelectionKind::Dropdown) {
+                    const auto open = [&](ms::NodeRect bounds) {
+                        return ms::dropdownPopup(bounds, dropdown->keys.size(), dropdown->visibleRows, package.surfaceHeight).value_or(ms::NodeRect{});
+                    };
+                    popups.push_back({.screen   = screen,
+                                      .nodeId   = std::string{package.nodes[index].id},
+                                      .bounds   = open(package.nodes[index].bounds),
+                                      .mirrored = open(mirroredNodes[index].bounds)});
+                }
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
+            // Identity is shown one way, by the screen itself or the frame, never by a layer over another (ADR-082).
+            if (const auto* banner = std::get_if<ms::PatientBannerSpec>(&node.payload); banner != nullptr) {
+                if (as == As::Layer) {
+                    fail(diagnostics,
+                         Code::PatientBannersDiffer,
+                         file,
+                         std::format("the modal layer '{}' holds the PatientBanner '{}': a layer would show a second identity over a screen", screen, node.id));
+                }
+                std::string shape;
+                for (const ms::PatientColumn& column : banner->columns) {
+                    shape += std::format("{}:{}", ms::toWire(column.field), column.cells);
+                    for (const mdux::font::CharsetRange& range : column.charsetRanges) {
+                        shape += std::format(",{}-{}", static_cast<std::uint32_t>(range.first), static_cast<std::uint32_t>(range.last));
+                    }
+                    shape += ';';
+                }
+                bannerShapes.emplace_back(screen, std::move(shape));
+            }
             if (ms::isCriticalControl(node.payload)) {
                 critical.insert(screen);
             }
@@ -531,6 +563,49 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
                      file,
                      std::format("the Toast '{}' of screen '{}' lies over '{}' of the frame '{}'", notice.nodeId, notice.screen, node.nodeId, frame));
             }
+        }
+    }
+    // The patient's identity (ADR-082): the frame and a screen are composed in no fixed order, so neither draws,
+    // nor opens a list, where the other has its banner; and every banner of the product has one shape.
+    const auto overlap = [](const Placed& a, const Placed& b) {
+        return ms::sharesPixel(a.bounds, b.bounds) || ms::sharesPixel(a.mirrored, b.mirrored);
+    };
+    for (const Placed& banner : placed) {
+        if (!banner.banner) {
+            continue;
+        }
+        for (const std::vector<Placed>* others : {&placed, &popups}) {
+            for (const Placed& other : *others) {
+                const bool composed = other.screen != banner.screen && (other.screen == frame || banner.screen == frame);
+                if (composed && overlap(banner, other)) {
+                    fail(diagnostics,
+                         Code::PatientBannerCovered,
+                         file,
+                         std::format("'{}' of screen '{}' shares pixels with the patient banner '{}' of screen '{}'",
+                                     other.nodeId,
+                                     other.screen,
+                                     banner.nodeId,
+                                     banner.screen));
+                }
+            }
+        }
+    }
+    for (const auto& [screen, shape] : bannerShapes) {
+        const auto& [first, expected] = bannerShapes.front();
+        if (shape != expected) {
+            fail(diagnostics,
+                 Code::PatientBannersDiffer,
+                 file,
+                 std::format("the PatientBanner of screen '{}' differs in its fields, sizes or charsets from that of '{}'", screen, first));
+        }
+        const bool framed = std::ranges::any_of(bannerShapes, [&](const auto& entry) {
+            return entry.first == frame;
+        });
+        if (framed && screen != frame) {
+            fail(diagnostics,
+                 Code::PatientBannersDiffer,
+                 file,
+                 std::format("screen '{}' has a PatientBanner and so has the frame '{}': two identities would be shown at once", screen, frame));
         }
     }
     // No layer may cover what the never-cover table reserves on the frame or on a screen it opens over.

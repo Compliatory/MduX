@@ -236,6 +236,9 @@ void appendNode(std::string& out, const ast::Node& node, int depth) {
 
 std::string serializeScreen(const ast::Screen& screen) {
     std::string out;
+    for (const ast::Annotation& annotation : screen.annotations) {
+        appendAnnotation(out, annotation, 0);
+    }
     out += "Screen ";
     out += screen.name;
     out += " {\n";

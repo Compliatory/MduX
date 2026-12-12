@@ -561,6 +561,13 @@ enum class ScreenError : std::uint8_t {
     DurationNegative,              ///< a duration below zero
     DurationExpiryMismatch,        ///< a `Countdown` at zero that is not `Expired`, or `Expired` with time remaining
     DurationOverflow,              ///< a duration its format cannot show; never wrapped, truncated or saturated
+    UnknownPatientNode,            ///< a patient slot names no `PatientBanner` on this screen (#547)
+    DuplicatePatientSlot,          ///< two patient slots name the same node
+    PatientFieldsDisagree,         ///< a field the node shows has no value, or a value is offered for one it does not
+    PatientValueBlank,             ///< a name or identifier of spaces only, or with a space at an end
+    PatientValueTooLong,           ///< a name or identifier longer than its field's cells; never cut
+    PatientValueRefused,           ///< a character outside the field's charset, or not in the one bound form (ADR-053)
+    PatientDateInvalid,            ///< a date of birth that is no date of the calendar
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1282,6 +1289,68 @@ struct StatusSlot {
     std::string_view nodeId{};  ///< the `StatusIndicator` or `DeviceStatus` node this state is for
     std::uint32_t    state{0};  ///< the position in that node's `states:` list, and nothing else
 };
+
+/**
+ * @brief The identity the host offers a `PatientBanner` (#547, ADR-082).
+ *
+ * Every field the node shows needs a value and no other may carry one: a banner never shows part of an identity.
+ * `confirmed` is the host's statement that this is the identity of the patient whose data the screen shows; it is
+ * false unless said, and the banner then says so. The values are the caller's storage, read each frame. A span
+ * made from a literal such as `U"DOE"` holds its terminator and is refused: bind a `std::u32string_view`.
+ */
+struct PatientSlot {
+    std::string_view          nodeId{};
+    std::span<const char32_t> name{};        ///< decoded by the host, drawn as typed: no case folding or reordering
+    std::span<const char32_t> identifier{};  ///< the same rule
+    std::optional<CivilDate>  dateOfBirth{};
+    bool                      confirmed{false};
+};
+
+/**
+ * @brief The identities a screen's banners show, once the join is proved.
+ *
+ * A value longer than its field, or holding a character its field's charset does not admit, is refused: no name is
+ * truncated, ellipsised or drawn with a substitute. A refused binding is no binding, so a host that cannot offer
+ * the new patient's identity must not keep presenting the previous frame; with no slot the banner draws no
+ * identity and says it is unavailable. `render()` proves the slots again. Nothing is owned or retained.
+ */
+class PatientBinding {
+public:
+    constexpr PatientBinding() noexcept = default;
+
+    [[nodiscard]] static mdux::core::Result<PatientBinding, ScreenError> create(const ScreenPackage& screen, std::span<const PatientSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const PatientSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const PatientSlot* find(std::string_view nodeId) const noexcept {
+        for (const PatientSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const PatientBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr PatientBinding(std::string_view screenId, std::span<const PatientSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const PatientSlot> slots_{};
+    std::string_view             screenId_{};
+    mdux::evidence::Digest       targets_{};
+};
+
+static_assert(!std::is_aggregate_v<PatientBinding>, "a PatientBinding must only be obtainable through create()");
 
 /// One active alarm (#537). The host owns the alarm state: which are active, their order and what is acknowledged.
 struct AlarmEntry {
@@ -2618,6 +2687,7 @@ struct FrameStats {
     std::uint32_t readings{0};    ///< `NumericDisplay`, `Clock` and duration nodes whose value was drawn
     std::uint32_t states{0};      ///< `StatusIndicator` and `DeviceStatus` nodes whose bound state was drawn
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
+    std::uint32_t identities{0};  ///< `PatientBanner` nodes whose identity was drawn (#547)
     std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
     std::uint32_t selections{0};  ///< selection controls whose bound choice was drawn (#486)
     std::uint32_t choices{0};     ///< choice controls whose bound value was drawn (#449)
@@ -3015,7 +3085,8 @@ struct MotionView {
                                                                  const LimitView&        limitEdit  = {},
                                                                  const SweepBinding&     sweeps     = {},
                                                                  const TrendBinding&     trends     = {},
-                                                                 const DurationBinding&  durations  = {}) noexcept;
+                                                                 const DurationBinding&  durations  = {},
+                                                                 const PatientBinding&   patients   = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

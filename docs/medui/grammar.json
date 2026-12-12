@@ -946,6 +946,62 @@
       ]
     },
     {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "PatientFieldList",
+          "name": "fields",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "PatientBanner",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "an identity not confirmed carries the word STR-PATIENT-UNCONFIRMED and none STR-PATIENT-UNAVAILABLE; two words that draw the same text are MDUX-X060 (ADR-082)",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "ADR-082: an identity that is not Valid shows no value, the word STR-PATIENT-UNAVAILABLE, under the ADR-031 mark",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
       "dataQuality": {
         "applicability": "excluded",
         "reason": "shows no bound value: its content is fixed when the screen is compiled"
@@ -5289,6 +5345,41 @@
       "fixHint": "give each state its own symbol and its own words: the symbol and the word each have to tell every state apart. A local extension of this compiler (ADR-081), not part of the shared contract",
       "severity": "error",
       "summary": "two states of a DeviceStatus draw the same symbol, or the same words, in the source or in a bound locale"
+    },
+    {
+      "code": "MDUX-X058",
+      "contract": "local-extension",
+      "fixHint": "add a PatientBanner with a requirement, outside every Tabs, Pager, Wizard and Drawer; if the screen shows no patient data, remove @patient_data. A local extension of this compiler (ADR-082), not part of the shared contract",
+      "severity": "error",
+      "summary": "patient-banner-missing: a screen marked @patient_data has no PatientBanner"
+    },
+    {
+      "code": "MDUX-X059",
+      "contract": "local-extension",
+      "fixHint": "list Name with DateOfBirth, Identifier or both: a name alone does not tell two patients apart. A local extension of this compiler (ADR-082), not part of the shared contract",
+      "severity": "error",
+      "summary": "a PatientBanner's fields are not Name and at least one other identifier"
+    },
+    {
+      "code": "MDUX-X060",
+      "contract": "local-extension",
+      "fixHint": "give each caption and each status word its own text: a field must not read as another, nor an unconfirmed identity as an unavailable one. A local extension of this compiler (ADR-082), not part of the shared contract",
+      "severity": "error",
+      "summary": "two words of a PatientBanner draw the same text in a bound locale"
+    },
+    {
+      "code": "MDUX-X061",
+      "contract": "local-extension",
+      "fixHint": "move the node, open list or notice away from the banner: only a container's own background may lie beneath it, on the screen and on a product's frame. A local extension of this compiler (ADR-082), not part of the shared contract",
+      "severity": "error",
+      "summary": "something would be drawn over a PatientBanner, or under it"
+    },
+    {
+      "code": "MDUX-X062",
+      "contract": "local-extension",
+      "fixHint": "keep one PatientBanner a screen, and give every banner of a product the same fields and the same [patientBanner] sizes and charsets, so identity is presented one way. A local extension of this compiler (ADR-082), not part of the shared contract",
+      "severity": "error",
+      "summary": "a screen has two PatientBanners, or two screens of a product show the patient's identity with different fields or sizes"
     }
   ],
   "fieldDomains": [
@@ -5347,6 +5438,10 @@
     {
       "form": "a non-empty list of icon(\"ID\") values, one per state",
       "name": "IconRefList"
+    },
+    {
+      "form": "a non-empty list of members of namedValues.patient_field: Name and at least one other",
+      "name": "PatientFieldList"
     },
     {
       "form": "a member of namedValues.duration_format",
@@ -5613,6 +5708,11 @@
       "Refuse",
       "Ellipsis"
     ],
+    "patient_field": [
+      "Name",
+      "DateOfBirth",
+      "Identifier"
+    ],
     "repeat": [
       "None",
       "Repeat"
@@ -5652,14 +5752,14 @@
         "Screen Minimal {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n}\n"
       ],
       "name": "screen",
-      "note": "The whole file is one screen. Its name is CamelCase; the recipe records the pairing with the lowercase artifact id rather than either being derived from the other.",
+      "note": "The whole file is one screen. Its name is CamelCase; the recipe records the pairing with the lowercase artifact id rather than either being derived from the other. The one annotation a screen takes is @patient_data, a local extension (ADR-082): such a screen has a PatientBanner.",
       "rejects": [
         {
           "code": "MEDUI-E010",
           "source": "Screen Minimal\n"
         }
       ],
-      "rule": "screen = \"Screen\" identifier \"{\" { screen-member } \"}\" ;"
+      "rule": "screen = { annotation } \"Screen\" identifier \"{\" { screen-member } \"}\" ;"
     },
     {
       "accepts": [
@@ -5882,7 +5982,7 @@
         "Screen Listed {\n    layout: Vertical { spacing: 0px; padding: 0px; }\n    StatusIndicator {\n        id: state;\n        width: 100px;\n        height: 20px;\n        requirement: \"REQ-1\";\n        source: \"STATE\";\n        states: [t(\"STR-OK\"), t(\"STR-ALARM\")];\n        colors: [Theme.Colors.Nominal, Theme.Colors.Fault];\n    }\n}\n"
       ],
       "name": "list",
-      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:`, `icons:` and `colors:` on a DeviceStatus, by `states:` on a Switch (off, on), by `messages:` on an AlarmBanner or AlarmList and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
+      "note": "Used by `states:` and `colors:` on a StatusIndicator, which must pair one to one, by `states:`, `icons:` and `colors:` on a DeviceStatus, by `states:` on a Switch (off, on), by `messages:` on an AlarmBanner or AlarmList, by `fields:` on a PatientBanner and by `options:` on a RadioGroup, SegmentedControl, Dropdown, WheelPicker or OptionList.",
       "rejects": [],
       "rule": "list = \"[\" [ value { \",\" value } ] \"]\" ;"
     },

@@ -428,11 +428,12 @@ namespace {
 
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
-    static constexpr std::array<std::string_view, 30> live{
+    static constexpr std::array<std::string_view, 31> live{
         "CriticalButton", "ConfirmAction", "SignalTrace",       "VulkanViewport", "NumericDisplay", "Clock",    "StatusIndicator", "ProgressBar",
         "Bar",            "ArcGauge",          "ActivityIndicator", "LineChart",   "BarChart", "ScatterChart",    "TrendChart", "Table",
         "List",           "QrCode",            "Barcode",        "Message",        "AlarmBanner", "AlarmList",    "ParameterTile",
-        "QuantityInput", "LimitEditor", "SweepWaveform", "Timer",  "Countdown",        "Stopwatch",  "DeviceStatus"};
+        "QuantityInput", "LimitEditor", "SweepWaveform", "Timer",  "Countdown",        "Stopwatch",  "DeviceStatus",
+        "PatientBanner"};
     return std::ranges::find(live, component) != live.end();
 }
 
@@ -567,6 +568,40 @@ SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file) {
                     && sharePixel(LayoutRect{.x = popup->x, .y = popup->y, .width = popup->width, .height = popup->height}, alarm.bounds)) {
                     refuse(cover, "the open list of");
                 }
+            }
+        }
+    }
+    return result;
+}
+
+SafetyResult checkPatientBanners(const LayoutResult& layout, std::string file) {
+    SafetyResult result;
+    for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
+        const ResolvedNode& banner = layout.nodes[index];
+        if (banner.component != "PatientBanner") {
+            continue;
+        }
+        const auto refuse = [&](const ResolvedNode& other, std::string_view what) {
+            result.diagnostics.push_back(diagnose(Code::PatientBannerCovered,
+                                                  file,
+                                                  other.source.position.line,
+                                                  other.source.position.column,
+                                                  std::format("{} {} '{}' would share pixels with the patient banner '{}'", what, other.component, other.id, banner.id)));
+        };
+        for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
+            const ResolvedNode& cover = layout.nodes[other];
+            // An open list is drawn over the whole screen, wherever its Dropdown is in paint order.
+            if (other != index && cover.component == "Dropdown") {
+                const auto popup = popupOf(cover, layout.surfaceHeight);
+                if (popup.has_value()
+                    && sharePixel(LayoutRect{.x = popup->x, .y = popup->y, .width = popup->width, .height = popup->height}, banner.bounds)) {
+                    refuse(cover, "the open list of");
+                }
+            }
+            // A container's own ground painted before the banner is the one thing it may lie on.
+            const bool ground = other < index && cover.synthetic && !std::ranges::any_of(cover.source.annotations, isSafetyCritical);
+            if (other != index && !ground && sharePixel(banner.bounds, cover.bounds)) {
+                refuse(cover, "node");
             }
         }
     }

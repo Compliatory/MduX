@@ -4,7 +4,7 @@
 //
 // MduX — tests/verify_ui
 // Role: BDD scenarios that run the production verifier over committed screens recompiled to require a stated data
-//       quality (#539), for every component of #540 to #546 and the grouping, flow, notice and drawer containers.
+//       quality (#539), for every component of #540 to #547 and the grouping, flow, notice and drawer containers.
 // Zone: test | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-063 Stated data quality
 // LLM: `mdux-verify-ui` renders most frames with no state slot, so it must hold the rule off in its own copy of the
@@ -197,6 +197,17 @@ const mdux::spec::Register statedQuality12{
             .Given("the committed pager-panel screen, asking for a stated data quality", [] {})
             .When("the production driver verifies it", [] {})
             .Then("it passes", [] { verifiesWithStatedQuality("pager-panel"); })
+            .Execute();
+    }};
+
+const mdux::spec::Register statedQuality13{
+    "mdux-verify-ui verifies patient banners on a screen that requires a stated data quality (patient-panel)",
+    "verify",
+    [] {
+        return speclab::Test("verify-ui-stated-quality-patient-panel")
+            .Given("the committed patient-panel screen, asking for a stated data quality", [] {})
+            .When("the production driver verifies it", [] {})
+            .Then("it passes", [] { verifiesWithStatedQuality("patient-panel"); })
             .Execute();
     }};
 

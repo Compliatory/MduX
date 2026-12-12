@@ -212,7 +212,7 @@ V requirements(const ms::ScreenPackage& screen) {
             key = s->streamSource;
         else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload))
             key = viewport->streamSource;
-        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "DeviceStatus" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
+        else if (kind != "NumericDisplay" && kind != "Clock" && kind != "StatusIndicator" && kind != "DeviceStatus" && kind != "PatientBanner" && kind != "TextInput" && kind != "TextArea" && kind != "Message"
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
                  && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
@@ -272,6 +272,7 @@ struct Fixtures {
     std::deque<std::vector<ms::ChartPoint>> chartPoints;
     std::vector<ms::TrendSlot>               trends;
     std::vector<ms::DurationSlot>            durations;
+    std::vector<ms::PatientSlot>             patients;
     std::deque<std::vector<ms::TrendSample>> trendSamples;
     std::deque<std::vector<ms::TrendEvent>>  trendEvents;
     std::vector<ms::TableSlot>              tables;
@@ -284,7 +285,7 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "trends", "durations", "timeMs"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "trends", "durations", "patients", "timeMs"});
         if (const auto* at = fixture.find("timeMs"); at != nullptr) {
             const auto read = at->asUInt();
             if (!read)
@@ -467,6 +468,29 @@ struct Fixtures {
                 if (!value)
                     fail("invalid indicator value");
                 scalars.push_back({n.id, static_cast<std::int64_t>(*value)});
+            } else if (std::holds_alternative<ms::PatientBannerSpec>(n.payload)) {
+                // The identity the host offers, or null for none. Confirmation is always stated, never assumed.
+                const auto& v = lookup("patients", n.id);
+                if (v.kind() == V::Kind::Null)
+                    continue;
+                keys(v, {"name", "identifier", "dateOfBirth", "confirmed"});
+                ms::PatientSlot slot{.nodeId = n.id};
+                if (v.find("name") != nullptr)
+                    slot.name = texts.emplace_back(utf32(str(v, "name")));
+                if (v.find("identifier") != nullptr)
+                    slot.identifier = texts.emplace_back(utf32(str(v, "identifier")));
+                if (v.find("dateOfBirth") != nullptr) {
+                    const auto written = member(v, "dateOfBirth").asInt();
+                    const auto born    = written ? ms::decodeDate(static_cast<std::int64_t>(*written)) : std::nullopt;
+                    if (!born)
+                        fail("invalid date of birth");
+                    slot.dateOfBirth = *born;
+                }
+                const auto confirmed = member(v, "confirmed").asBool();
+                if (!confirmed)
+                    fail("a patient identity states whether it is confirmed");
+                slot.confirmed = *confirmed;
+                patients.push_back(slot);
             } else if (std::holds_alternative<ms::DurationSpec>(n.payload)) {
                 // What the host says of the duration, or null for no value at all. Nothing is defaulted.
                 const auto& v = lookup("durations", n.id);
@@ -889,6 +913,7 @@ void render(V&                            out,
     auto                                 swept     = checked(ms::SweepBinding::create(screen, f.sweeps));
     auto                                 trended   = checked(ms::TrendBinding::create(screen, f.trends));
     auto                                 timed     = checked(ms::DurationBinding::create(screen, f.durations));
+    auto                                 named     = checked(ms::PatientBinding::create(screen, f.patients));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -897,7 +922,7 @@ void render(V&                            out,
     if (!list)
         fail("invalid draw storage");
     auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
-                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended, timed);
+                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended, timed, named);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -1157,7 +1182,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\",\"trends\",\"durations\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\",\"trends\",\"durations\",\"patients\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

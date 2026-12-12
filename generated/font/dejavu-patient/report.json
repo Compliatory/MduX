@@ -1,0 +1,2152 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+      "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
+    },
+    {
+      "path": "recipes/text/patient-panel-en-us.toml",
+      "sha256": "830dad86b0ba5fe18d1e04f7515285f295841ba7923da21a56057f39aad698b2"
+    },
+    {
+      "path": "recipes/text/patient-panel-fr-fr.toml",
+      "sha256": "69c6a2387cae4f6f71b0cbb99cbb90b5a3145d46d4f2160102a09ca576d1aea8"
+    },
+    {
+      "path": "recipes/text/patient-panel-ru-ru.toml",
+      "sha256": "c82b611156f37615984983247a01e8db1fa39f0800524b96b2539a0eef39c417"
+    },
+    {
+      "path": "recipes/text/patient-panel-vi-vn.toml",
+      "sha256": "8290f9d24350bc4b5621e443a401b35df4bbdfc4690f28ff5f19eb250bea4e56"
+    }
+  ],
+  "options": {
+    "atlas": "",
+    "charset": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 192,
+        "last": 255,
+        "name": "latin1-accented"
+      },
+      {
+        "first": 258,
+        "last": 259,
+        "name": "vietnamese-a-breve"
+      },
+      {
+        "first": 272,
+        "last": 273,
+        "name": "vietnamese-d-stroke"
+      },
+      {
+        "first": 296,
+        "last": 297,
+        "name": "vietnamese-i-tilde"
+      },
+      {
+        "first": 360,
+        "last": 361,
+        "name": "vietnamese-u-tilde"
+      },
+      {
+        "first": 416,
+        "last": 417,
+        "name": "vietnamese-o-horn"
+      },
+      {
+        "first": 431,
+        "last": 432,
+        "name": "vietnamese-u-horn"
+      },
+      {
+        "first": 1025,
+        "last": 1025,
+        "name": "cyrillic-io"
+      },
+      {
+        "first": 1040,
+        "last": 1103,
+        "name": "cyrillic-russian"
+      },
+      {
+        "first": 1105,
+        "last": 1105,
+        "name": "cyrillic-io-small"
+      },
+      {
+        "first": 7840,
+        "last": 7929,
+        "name": "latin-extended-additional"
+      }
+    ],
+    "dynamic": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 192,
+        "last": 255,
+        "name": "latin1-accented"
+      },
+      {
+        "first": 258,
+        "last": 259,
+        "name": "vietnamese-a-breve"
+      },
+      {
+        "first": 272,
+        "last": 273,
+        "name": "vietnamese-d-stroke"
+      },
+      {
+        "first": 296,
+        "last": 297,
+        "name": "vietnamese-i-tilde"
+      },
+      {
+        "first": 360,
+        "last": 361,
+        "name": "vietnamese-u-tilde"
+      },
+      {
+        "first": 416,
+        "last": 417,
+        "name": "vietnamese-o-horn"
+      },
+      {
+        "first": 431,
+        "last": 432,
+        "name": "vietnamese-u-horn"
+      },
+      {
+        "first": 1025,
+        "last": 1025,
+        "name": "cyrillic-io"
+      },
+      {
+        "first": 1040,
+        "last": 1103,
+        "name": "cyrillic-russian"
+      },
+      {
+        "first": 1105,
+        "last": 1105,
+        "name": "cyrillic-io-small"
+      },
+      {
+        "first": 7840,
+        "last": 7929,
+        "name": "latin-extended-additional"
+      }
+    ],
+    "glyphs": [
+      {
+        "codePoint": 32,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 33,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 34,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 35,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 36,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 37,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 38,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 39,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 40,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 41,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 42,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 43,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 44,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 45,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 46,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 47,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 48,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 49,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 50,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 51,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 52,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 53,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 54,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 55,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 56,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 57,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 58,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 59,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 60,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 61,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 62,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 63,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 64,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 65,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 66,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 67,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 68,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 69,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 70,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 71,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 72,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 73,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 74,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 75,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 76,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 77,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 78,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 79,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 80,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 81,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 82,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 83,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 84,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 85,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 86,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 87,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 88,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 89,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 90,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 91,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 92,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 93,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 94,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 95,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 96,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 97,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 98,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 99,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 100,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 101,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 102,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 103,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 104,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 105,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 106,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 107,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 108,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 109,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 110,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 111,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 112,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 113,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 114,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 115,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 116,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 117,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 118,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 119,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 120,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 121,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 122,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 123,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 124,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 125,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 126,
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 192,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 193,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 194,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 195,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 196,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 197,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 198,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 199,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 200,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 201,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 202,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 203,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 204,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 205,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 206,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 207,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 208,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 209,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 210,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 211,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 212,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 213,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 214,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 215,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 216,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 217,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 218,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 219,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 220,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 221,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 222,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 223,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 224,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 225,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 226,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 227,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 228,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 229,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 230,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 231,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 232,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 233,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 234,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 235,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 236,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 237,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 238,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 239,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 240,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 241,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 242,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 243,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 244,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 245,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 246,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 247,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 248,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 249,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 250,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 251,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 252,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 253,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 254,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 255,
+        "requiredBy": [
+          "dynamic:latin1-accented"
+        ]
+      },
+      {
+        "codePoint": 258,
+        "requiredBy": [
+          "dynamic:vietnamese-a-breve"
+        ]
+      },
+      {
+        "codePoint": 259,
+        "requiredBy": [
+          "dynamic:vietnamese-a-breve"
+        ]
+      },
+      {
+        "codePoint": 272,
+        "requiredBy": [
+          "dynamic:vietnamese-d-stroke"
+        ]
+      },
+      {
+        "codePoint": 273,
+        "requiredBy": [
+          "dynamic:vietnamese-d-stroke"
+        ]
+      },
+      {
+        "codePoint": 296,
+        "requiredBy": [
+          "dynamic:vietnamese-i-tilde"
+        ]
+      },
+      {
+        "codePoint": 297,
+        "requiredBy": [
+          "dynamic:vietnamese-i-tilde"
+        ]
+      },
+      {
+        "codePoint": 360,
+        "requiredBy": [
+          "dynamic:vietnamese-u-tilde"
+        ]
+      },
+      {
+        "codePoint": 361,
+        "requiredBy": [
+          "dynamic:vietnamese-u-tilde"
+        ]
+      },
+      {
+        "codePoint": 416,
+        "requiredBy": [
+          "dynamic:vietnamese-o-horn"
+        ]
+      },
+      {
+        "codePoint": 417,
+        "requiredBy": [
+          "dynamic:vietnamese-o-horn"
+        ]
+      },
+      {
+        "codePoint": 431,
+        "requiredBy": [
+          "dynamic:vietnamese-u-horn"
+        ]
+      },
+      {
+        "codePoint": 432,
+        "requiredBy": [
+          "dynamic:vietnamese-u-horn"
+        ]
+      },
+      {
+        "codePoint": 1025,
+        "requiredBy": [
+          "dynamic:cyrillic-io"
+        ]
+      },
+      {
+        "codePoint": 1040,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1041,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1042,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1043,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1044,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1045,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1046,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1047,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1048,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1049,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1050,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1051,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1052,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1053,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1054,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1055,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1056,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1057,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1058,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1059,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1060,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1061,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1062,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1063,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1064,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1065,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1066,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1067,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1068,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1069,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1070,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1071,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1072,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1073,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1074,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1075,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1076,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1077,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1078,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1079,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1080,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1081,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1082,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1083,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1084,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1085,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1086,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1087,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1088,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1089,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1090,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1091,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1092,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1093,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1094,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1095,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1096,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1097,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1098,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1099,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1100,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1101,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1102,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1103,
+        "requiredBy": [
+          "dynamic:cyrillic-russian"
+        ]
+      },
+      {
+        "codePoint": 1105,
+        "requiredBy": [
+          "dynamic:cyrillic-io-small"
+        ]
+      },
+      {
+        "codePoint": 7840,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7841,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7842,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7843,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7844,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7845,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7846,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7847,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7848,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7849,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7850,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7851,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7852,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7853,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7854,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7855,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7856,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7857,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7858,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7859,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7860,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7861,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7862,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7863,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7864,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7865,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7866,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7867,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7868,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7869,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7870,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7871,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7872,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7873,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7874,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7875,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7876,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7877,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7878,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7879,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7880,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7881,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7882,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7883,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7884,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7885,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7886,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7887,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7888,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7889,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7890,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7891,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7892,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7893,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7894,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7895,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7896,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7897,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7898,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7899,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7900,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7901,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7902,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7903,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7904,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7905,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7906,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7907,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7908,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7909,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7910,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7911,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7912,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7913,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7914,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7915,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7916,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7917,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7918,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7919,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7920,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7921,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7922,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7923,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7924,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7925,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7926,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7927,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7928,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      },
+      {
+        "codePoint": 7929,
+        "requiredBy": [
+          "dynamic:latin-extended-additional"
+        ]
+      }
+    ],
+    "id": "dejavu-patient",
+    "locale": "",
+    "locales": [
+      "en-US",
+      "fr-FR",
+      "vi-VN",
+      "ru-RU"
+    ],
+    "maxPages": 6,
+    "pageHeight": 128,
+    "pageWidth": 256,
+    "pixelSize": 16,
+    "sidecar": "atlas.bin",
+    "source": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+    "subsetTexts": [
+      "recipes/text/patient-panel-en-us.toml",
+      "recipes/text/patient-panel-fr-fr.toml",
+      "recipes/text/patient-panel-ru-ru.toml",
+      "recipes/text/patient-panel-vi-vn.toml"
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+    },
+    {
+      "path": "atlas.bin",
+      "sha256": "db3fc77da64aa4292559a8e9614a57fbcc89cc6d7241dc28603f8a514d72c0f9"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/font/dejavu-patient.toml",
+    "sha256": "418710ad020b15893a797fc5c84ccdd5f61dc897edc4a417751cecaca38dc5ad"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

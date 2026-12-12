@@ -157,6 +157,10 @@ into its one compiled target, and `mdux-kbdbake` bakes each locale's layout, whi
 `#489` has added `DatePicker`, `TimePicker` and `Calendar`, local extensions: proleptic Gregorian only, field order and
 first day of week baked per locale, and a step that carries, wraps or clamps nothing; read
 [ADR-055](docs/adr/ADR-055-date-and-time-entry.md) before touching them or adding a calendar.
+`#547` has added `PatientBanner` and the `@patient_data` screen annotation, a local extension: a marked screen needs
+one banner, nothing may share its pixels, a value is shown whole or refused, and one that is unbound or not `Valid`
+shows none; the field set is not clinically reviewed. Read
+[ADR-082](docs/adr/ADR-082-patient-identity-banner.md) before touching it.
 `#531` has added motion: a page `transition` on `Table`, `List` and `OptionList` and a `period` on
 `ActivityIndicator`, local extensions advanced only from injected time, with reduced motion as a host setting and
 nothing activatable while a transition runs, so no transition may be declared where a `CriticalButton` can be on

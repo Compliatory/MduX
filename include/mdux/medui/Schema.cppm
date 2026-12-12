@@ -133,6 +133,10 @@ enum class SchemaError : std::uint8_t {
     TooManyDeviceStates,          ///< a device status with more states than `maxDeviceStates`
     IndistinctDeviceStates,       ///< two states of a device status name the same word or draw the same symbol
     DeviceSymbolDoesNotFit,       ///< a state's symbol, or the word beside it, does not fit the node
+    PatientBannerInconsistent,    ///< a banner whose fields, cells or charsets do not agree (#547)
+    PatientBannerTooSmall,        ///< a banner whose columns or status word do not lie inside it, in order
+    PatientBannerCovered,         ///< a node shares a pixel with a banner and is not a ground painted before it
+    PatientBannerMissing,         ///< a patient-data screen carries no `PatientBanner`
     NonPositiveMaxLength,         ///< a text input that can hold no character
     EmptyBudget,                  ///< a screen with nodes whose budget can hold no primitive
     BudgetExceedsIndexWidth,      ///< more vertices than a 16-bit index can address
@@ -285,6 +289,14 @@ enum class SchemaError : std::uint8_t {
             return "two states of a device status name the same word or draw the same symbol";
         case SchemaError::DeviceSymbolDoesNotFit:
             return "a device status node has no room for a state's symbol and its word";
+        case SchemaError::PatientBannerInconsistent:
+            return "a patient banner's fields are not Name and another identifier in order, or a field's cells or charset do not suit it";
+        case SchemaError::PatientBannerTooSmall:
+            return "a patient banner's columns and status word do not lie in order inside it";
+        case SchemaError::PatientBannerCovered:
+            return "a node shares a pixel with a patient banner";
+        case SchemaError::PatientBannerMissing:
+            return "a screen that shows patient data has no patient banner";
         case SchemaError::NonPositiveMaxLength:
             return "a text input accepts no character";
         case SchemaError::EmptyBudget:
@@ -3844,6 +3856,135 @@ inline constexpr std::string_view deviceStatusNeutralToken = "Theme.Colors.Neutr
     return inkOf(first, false) == inkOf(second, false) || inkOf(first, first.directional) == inkOf(second, second.directional);
 }
 
+// ===========================================================================
+// Patient identification (#547, ADR-082)
+// ===========================================================================
+
+/// The closed set `patient_field`, in the order the banner draws its members whatever order a screen wrote them
+/// in. The member set has had no clinical review (ADR-082 decision 2). `Unspecified` leads for `ClockFormat`'s
+/// reason.
+enum class PatientField : std::uint8_t { Unspecified, Name, DateOfBirth, Identifier };
+
+inline constexpr std::array<PatientField, 3> patientFields{PatientField::Name, PatientField::DateOfBirth, PatientField::Identifier};
+
+[[nodiscard]] constexpr std::string_view toWire(PatientField field) noexcept {
+    switch (field) {
+        case PatientField::Name:
+            return "Name";
+        case PatientField::DateOfBirth:
+            return "DateOfBirth";
+        case PatientField::Identifier:
+            return "Identifier";
+        case PatientField::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<PatientField> patientFieldFromWire(std::string_view wire) noexcept {
+    for (const PatientField field : patientFields) {
+        if (wire == toWire(field)) {
+            return field;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The text keys the banner writes, which every approved text package of its screen must carry.
+[[nodiscard]] constexpr std::string_view patientCaptionKey(PatientField field) noexcept {
+    switch (field) {
+        case PatientField::Name:
+            return "STR-PATIENT-NAME";
+        case PatientField::DateOfBirth:
+            return "STR-PATIENT-BIRTHDATE";
+        case PatientField::Identifier:
+            return "STR-PATIENT-ID";
+        case PatientField::Unspecified:
+            return {};
+    }
+    return {};
+}
+inline constexpr std::string_view patientUnconfirmedKey = "STR-PATIENT-UNCONFIRMED";  ///< the values are shown, not confirmed
+inline constexpr std::string_view patientUnavailableKey = "STR-PATIENT-UNAVAILABLE";  ///< no identity is shown
+
+/// The face of a confirmed identity, and of one that is not confirmed or not shown.
+inline constexpr std::string_view patientConfirmedToken = "Theme.Colors.Neutral";
+inline constexpr std::string_view patientDoubtToken     = "Theme.Colors.Alert";
+
+/// The cells of a date of birth, written `YYYY-MM-DD` in every locale.
+inline constexpr std::size_t patientDateCells = 10;
+/// The most cells of a name or an identifier: `maxFieldCells`, a name never being cut to fit.
+inline constexpr std::size_t maxPatientCells = 64;
+/// The least height of each of the banner's two rows.
+inline constexpr std::int32_t patientLeastRow = 8;
+/// The gap before the first column, between two, and before the status word.
+inline constexpr std::int32_t patientColumnGap = 12;
+
+/// One field of a banner: where its caption and value are, relative to the node, and what its value may hold.
+/// The compiler measures `width` and `gridWidth` against every approved locale; the device lays nothing out.
+struct PatientColumn {
+    PatientField                              field{PatientField::Unspecified};
+    std::uint8_t                              cells{0};  ///< the most characters a value may have, never cut
+    std::int32_t                              x{0};
+    std::int32_t                              width{0};
+    std::int32_t                              gridWidth{0};  ///< the width of `cells` cells, which anchors a mirrored value
+    std::span<const mdux::font::CharsetRange> charsetRanges{};  ///< empty for a date, which the device writes
+
+    [[nodiscard]] constexpr bool operator==(const PatientColumn& other) const noexcept {
+        return field == other.field && cells == other.cells && x == other.x && width == other.width && gridWidth == other.gridWidth
+               && std::ranges::equal(charsetRanges, other.charsetRanges);
+    }
+};
+
+/**
+ * @brief The identity strip of a patient-data screen (#547, ADR-082).
+ *
+ * `columns` are in `patient_field` order and hold `Name` and at least one other identifier. The host binds the
+ * values and says whether it has confirmed them; the status word has its own area after the columns, so no value
+ * moves between a confirmed identity and an unconfirmed one.
+ */
+struct PatientBannerSpec {
+    std::string_view               requirement{};
+    std::string_view               source{};
+    std::span<const PatientColumn> columns{};
+    std::int32_t                   statusX{0};
+    std::int32_t                   statusWidth{0};
+
+    [[nodiscard]] constexpr bool operator==(const PatientBannerSpec& other) const noexcept {
+        return requirement == other.requirement && source == other.source && std::ranges::equal(columns, other.columns) && statusX == other.statusX
+               && statusWidth == other.statusWidth;
+    }
+};
+
+/// A column's caption: the upper half of the banner. Not reflected; `facing()` does that for a mirrored node.
+[[nodiscard]] constexpr NodeRect patientCaptionArea(const PatientColumn& column, NodeRect bounds) noexcept {
+    return {.x = bounds.x + column.x, .y = bounds.y, .width = column.width, .height = bounds.height / 2};
+}
+/// A column's value: the lower half.
+[[nodiscard]] constexpr NodeRect patientValueArea(const PatientColumn& column, NodeRect bounds) noexcept {
+    return {.x = bounds.x + column.x, .y = bounds.y + bounds.height / 2, .width = column.width, .height = bounds.height - bounds.height / 2};
+}
+/// The word saying an identity is not confirmed or not shown.
+[[nodiscard]] constexpr NodeRect patientStatusArea(const PatientBannerSpec& spec, NodeRect bounds) noexcept {
+    return {.x = bounds.x + spec.statusX, .y = bounds.y, .width = spec.statusWidth, .height = bounds.height};
+}
+
+/// Whether the columns and the status area are ordered, disjoint and inside a node of this extent. Computed wide:
+/// the numbers come from a file.
+[[nodiscard]] constexpr bool patientBannerFits(const PatientBannerSpec& spec, NodeRect bounds) noexcept {
+    if (bounds.height < 2 * patientLeastRow || bounds.width <= 0) {
+        return false;
+    }
+    std::int64_t end = 0;
+    for (const PatientColumn& column : spec.columns) {
+        if (column.x < end || column.width <= 0 || column.gridWidth <= 0 || column.gridWidth > column.width) {
+            return false;
+        }
+        end = static_cast<std::int64_t>(column.x) + column.width;
+    }
+    return spec.statusX >= end && spec.statusWidth > 0 && static_cast<std::int64_t>(spec.statusX) + spec.statusWidth <= bounds.width;
+}
+
 /// The most keys one `ButtonGroup` may carry.
 inline constexpr std::size_t maxButtonGroupKeys = 32;
 /// The gap kept between a key's face and the edge of its cell, so neighbouring keys read as two.
@@ -5990,7 +6131,8 @@ using NodePayload = std::variant<PanelSpec,
                                  LimitSpec,
                                  SweepSpec,
                                  DurationSpec,
-                                 DeviceStatusSpec>;
+                                 DeviceStatusSpec,
+                                 PatientBannerSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -6058,8 +6200,7 @@ struct FaceLook {
 
 /// The one never-cover table (ADR-043 decision 3, ADR-059): whether anything drawn above the screen's own
 /// nodes - an open `Dropdown`'s list or a modal layer - may lie over a node of this payload. Never over a
-/// critical control, a live value, a live picture or an alarm (#537). A later patient-banner component (#388
-/// E11) is added to this table, not to a second one.
+/// critical control, a live value, a live picture, an alarm (#537) or the patient's identity (#547).
 [[nodiscard]] constexpr bool layerMayCover(NodePayload payload) noexcept {
     return !isCriticalControl(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
@@ -6069,7 +6210,8 @@ struct FaceLook {
            && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
            && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload)
            && !std::holds_alternative<LimitSpec>(payload) && !std::holds_alternative<SweepSpec>(payload)
-           && !std::holds_alternative<DurationSpec>(payload) && !std::holds_alternative<DeviceStatusSpec>(payload);
+           && !std::holds_alternative<DurationSpec>(payload) && !std::holds_alternative<DeviceStatusSpec>(payload)
+           && !std::holds_alternative<PatientBannerSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -6317,7 +6459,8 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
            || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
-           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload);
+           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload)
+           || std::holds_alternative<PatientBannerSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -6382,6 +6525,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<StatusIndicatorSpec>(node.payload)) {
         return "StatusIndicator";
+    }
+    if (std::holds_alternative<PatientBannerSpec>(node.payload)) {
+        return "PatientBanner";
     }
     if (std::holds_alternative<DeviceStatusSpec>(node.payload)) {
         return "DeviceStatus";
@@ -6491,7 +6637,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 42, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 43, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -6514,6 +6660,9 @@ static_assert(std::variant_size_v<NodePayload> == 42, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<QuantitySpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<PatientBannerSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<LimitSpec>(&payload)) {
@@ -6858,6 +7007,9 @@ struct ScreenPackage {
     /// The screen refuses a bound value with no stated `DataQuality` (#539, ADR-063): `render()` then takes no
     /// silent `Valid`. Declared by the screen's recipe; false leaves ADR-031's default.
     bool requiresStatedQuality{false};
+    /// The screen shows or changes patient data, as its source declared with `@patient_data` (#547, ADR-082):
+    /// `validate()` refuses it without a `PatientBanner`.
+    bool showsPatientData{false};
 
     /// The screen arranged for `wanted`: this package, or this package with its two node sets
     /// exchanged. Selection, never layout; nullopt when the other arrangement was not compiled. A host
@@ -7497,6 +7649,45 @@ template <typename Member>
         }
         return {};
     }
+    if (const auto* spec = std::get_if<PatientBannerSpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->source}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        // `Name` and at least one other identifier, each once and in the set's order.
+        if (spec->columns.size() < 2 || spec->columns.size() > patientFields.size() || spec->columns.front().field != PatientField::Name) {
+            return mdux::core::err(SchemaError::PatientBannerInconsistent);
+        }
+        PatientField previous = PatientField::Unspecified;
+        for (const PatientColumn& column : spec->columns) {
+            if (toWire(column.field).empty() || std::to_underlying(column.field) <= std::to_underlying(previous)) {
+                return mdux::core::err(SchemaError::PatientBannerInconsistent);
+            }
+            previous         = column.field;
+            const bool dated = column.field == PatientField::DateOfBirth;
+            if (dated ? (column.cells != patientDateCells || !column.charsetRanges.empty())
+                      : (column.cells == 0 || column.cells > maxPatientCells || column.charsetRanges.empty())) {
+                return mdux::core::err(SchemaError::PatientBannerInconsistent);
+            }
+            for (std::size_t index = 0; index < column.charsetRanges.size(); ++index) {
+                const mdux::font::CharsetRange& range = column.charsetRanges[index];
+                if (range.last < range.first) {
+                    return mdux::core::err(SchemaError::CharsetRangeDescending);
+                }
+                if (range.last > mdux::font::maxCodePoint) {
+                    return mdux::core::err(SchemaError::CodePointOutOfRange);
+                }
+                if (range.first <= mdux::font::surrogateLast && range.last >= mdux::font::surrogateFirst) {
+                    return mdux::core::err(SchemaError::SurrogateCodePoint);
+                }
+                if (index > 0 && range.first <= column.charsetRanges[index - 1].last) {
+                    return mdux::core::err(SchemaError::CharsetRangesOverlap);
+                }
+            }
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<ParagraphSpec>(&payload)) {
         if (const auto named = require(spec->textKey); !named.has_value()) {
             return named;
@@ -7781,6 +7972,7 @@ template <typename Member>
            || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload)
            || std::holds_alternative<DateTimeSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
+           || std::holds_alternative<PatientBannerSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
            || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
@@ -8270,6 +8462,23 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         if (const auto* confirm = std::get_if<ConfirmSpec>(&payload); confirm != nullptr && !confirmFits(confirm->mode, node.bounds)) {
             return err(SchemaError::ConfirmTooSmall);
         }
+        // One banner a screen, and nothing shares a pixel with the patient's identity (ADR-082): neither painted over it nor under it, except
+        // a container's own ground painted before it.
+        if (const auto* banner = std::get_if<PatientBannerSpec>(&payload); banner != nullptr && validatePayload(payload).has_value()) {
+            if (!patientBannerFits(*banner, node.bounds)) {
+                return err(SchemaError::PatientBannerTooSmall);
+            }
+            for (std::size_t other = 0; other < nodes.size(); ++other) {
+                const NodePayload beside = nodes[other].payload;
+                if (other != index && std::holds_alternative<PatientBannerSpec>(beside)) {
+                    return err(SchemaError::PatientBannerCovered);
+                }
+                if (other != index && sharesPixel(node.bounds, nodes[other].bounds)
+                    && (other > index || !(std::holds_alternative<PanelSpec>(beside) || std::holds_alternative<CardSpec>(beside)))) {
+                    return err(SchemaError::PatientBannerCovered);
+                }
+            }
+        }
         const bool measurable = (std::holds_alternative<ScalarSpec>(payload) || std::holds_alternative<ScaleSpec>(payload)) && validatePayload(payload).has_value();
         if (const auto* scalar = std::get_if<ScalarSpec>(&payload); scalar != nullptr && measurable && !scalarFits(*scalar, node.bounds)) {
             return err(SchemaError::ScalarTooSmall);
@@ -8371,6 +8580,12 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                 return err(SchemaError::ImageExtentMismatch);
             }
         }
+    }
+
+    if (showsPatientData && std::ranges::none_of(nodes, [](const CompiledNode& node) {
+            return std::holds_alternative<PatientBannerSpec>(node.payload);
+        })) {
+        return err(SchemaError::PatientBannerMissing);
     }
 
     if (budget.maxVertices > mdux::draw::maxIndexableVertices) {

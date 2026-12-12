@@ -36,6 +36,7 @@ import mdux.evidence.report;
 import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.schema;
+import mdux.medui.compose;
 import mdux.medui.reading;
 import mdux.medui.screen;
 import mdux.render.offscreen;
@@ -951,7 +952,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::LimitView&        limitEdit  = {},
             const mdux::medui::SweepBinding&     sweeps     = {},
             const mdux::medui::TrendBinding&     trends     = {},
-            const mdux::medui::DurationBinding&  durations  = {}) noexcept {
+            const mdux::medui::DurationBinding&  durations  = {},
+            const mdux::medui::PatientBinding&   patients   = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -982,7 +984,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
                                screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{}, limits,
                                screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps,
                                trends.slots().empty() ? mdux::medui::TrendBinding{} : trendsHeld,
-                               durations.slots().empty() ? mdux::medui::DurationBinding{} : timedHeld);
+                               durations.slots().empty() ? mdux::medui::DurationBinding{} : timedHeld,
+                               patients);
 }
 
 }  // namespace
@@ -1229,7 +1232,7 @@ namespace {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
                const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
-               if (std::holds_alternative<mdux::medui::DurationSpec>(node.payload) || std::holds_alternative<mdux::medui::SweepSpec>(node.payload) || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
+               if (std::holds_alternative<mdux::medui::PatientBannerSpec>(node.payload) || std::holds_alternative<mdux::medui::DurationSpec>(node.payload) || std::holds_alternative<mdux::medui::SweepSpec>(node.payload) || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
                    || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
                    return true;
                }
@@ -3151,6 +3154,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::DurationSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::DeviceStatusSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::PatientBannerSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::IconSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ChoiceSpec>(node.payload)
@@ -5230,7 +5234,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         // `nullopt` is a run that could not be made.
         const auto renderStates = [&](std::span<const mdux::medui::StateSlot>  slots,
                                       std::span<const mdux::medui::StatusSlot> shownSlots,
-                                      const Shown&                             values) -> std::optional<Marked> {
+                                      const Shown&                             values,
+                                      std::span<const mdux::medui::PatientSlot> identities = {}) -> std::optional<Marked> {
             const auto states = mdux::medui::StateBinding::create(screen, slots);
             const auto shown  = mdux::medui::StatusBinding::create(screen, shownSlots);
             const auto chosen = mdux::medui::ChoiceBinding::create(screen, values.choices);
@@ -5241,7 +5246,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             const auto      pairs     = limitSlots(screen, values.limit.slot);
             const auto      limits    = mdux::medui::LimitBinding::create(screen, pairs);
             const auto      timers    = mdux::medui::DurationBinding::create(screen, values.durations);
-            if (!limits.has_value() || !timers.has_value()) {
+            const auto      named     = mdux::medui::PatientBinding::create(screen, identities);
+            if (!limits.has_value() || !timers.has_value() || !named.has_value()) {
                 return Marked{};
             }
             if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()
@@ -5279,7 +5285,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    values.limit.view,
                                                    {},
                                                    {},
-                                                   *timers);
+                                                   *timers,
+                                                   *named);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -5418,6 +5425,152 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     if (stale->pixels.empty() || stale->pixels != withheld[quality - 1]) {
                         failed(std::format("state {} shows through a data quality that is not Valid", state));
                     }
+                }
+            }
+        }
+
+        // Every state of every PatientBanner (#547, ADR-082), in this theme and locale, at the longest values its
+        // columns admit. Confirmed, unconfirmed and unavailable are three different frames; only a confirmed one
+        // has no status word; every value is drawn under its caption, a different identity draws differently in
+        // each column, and nothing changes outside the node. Under any quality other than Valid the frame is the
+        // one with no identity at all.
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            const auto* banner = std::get_if<mdux::medui::PatientBannerSpec>(&node.payload);
+            if (banner == nullptr) {
+                continue;
+            }
+            const auto failed = [&](std::string_view what) {
+                report(result.diagnostics, packagePath, "VUI026", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+            };
+            // Two identities that differ in every field, each as long as its field: made of the first and the last
+            // character its charset admits that is neither a space nor a mark.
+            std::array<std::vector<char32_t>, 2> names;
+            std::array<std::vector<char32_t>, 2> identifiers;
+            std::array<bool, 3>                  distinct{};
+            for (std::size_t index = 0; index < banner->columns.size(); ++index) {
+                const mdux::medui::PatientColumn& column = banner->columns[index];
+                if (column.field == mdux::medui::PatientField::DateOfBirth) {
+                    distinct[index] = true;
+                    continue;
+                }
+                const auto usable = [](char32_t point) {
+                    return point > U' ' && point != U'\u00A0' && mdux::medui::isNormalisedScalar(point);
+                };
+                std::optional<char32_t> first;
+                std::optional<char32_t> last;
+                for (const mdux::font::CharsetRange& range : column.charsetRanges) {
+                    for (std::uint32_t point = range.first; point <= static_cast<std::uint32_t>(range.last); ++point) {
+                        if (usable(static_cast<char32_t>(point))) {
+                            first = first.value_or(static_cast<char32_t>(point));
+                            last  = static_cast<char32_t>(point);
+                        }
+                    }
+                }
+                if (!first.has_value()) {
+                    failed("a field's charset admits no visible character");
+                    break;
+                }
+                distinct[index] = *first != *last;
+                auto& pair      = column.field == mdux::medui::PatientField::Name ? names : identifiers;
+                pair[0].assign(column.cells, *first);
+                pair[1].assign(column.cells, *last);
+            }
+            const auto identity = [&](std::size_t which, bool confirmed) {
+                mdux::medui::PatientSlot slot{.nodeId = node.id, .name = names[which], .identifier = identifiers[which], .confirmed = confirmed};
+                if (std::ranges::contains(banner->columns, mdux::medui::PatientField::DateOfBirth, &mdux::medui::PatientColumn::field)) {
+                    slot.dateOfBirth = which == 0 ? mdux::medui::CivilDate{.year = 1999, .month = 12, .day = 28}
+                                                  : mdux::medui::CivilDate{.year = 2000, .month = 1, .day = 1};
+                }
+                return std::array<mdux::medui::PatientSlot, 1>{slot};
+            };
+            const auto idle        = renderStates({}, {}, Shown{});
+            const auto confirmed   = renderStates({}, {}, Shown{}, identity(0, true));
+            const auto unconfirmed = renderStates({}, {}, Shown{}, identity(0, false));
+            const auto other       = renderStates({}, {}, Shown{}, identity(1, true));
+            if (!idle.has_value() || !confirmed.has_value() || !unconfirmed.has_value() || !other.has_value()) {
+                return result;
+            }
+            if (idle->pixels.size() != unmarked.size() || confirmed->pixels.size() != unmarked.size() || unconfirmed->pixels.size() != unmarked.size()
+                || other->pixels.size() != unmarked.size()) {
+                failed("the screen runtime refused the longest identity its columns admit");
+                continue;
+            }
+            if (idle->pixels == unconfirmed->pixels || idle->pixels == confirmed->pixels || confirmed->pixels == unconfirmed->pixels) {
+                failed("confirmed, unconfirmed and unavailable are not three different frames");
+            }
+            for (const Marked* drawnFrame : {&*confirmed, &*unconfirmed, &*other}) {
+                for (std::size_t index = 0; index < drawnFrame->pixels.size(); ++index) {
+                    const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
+                    const auto y = static_cast<std::int64_t>(index / static_cast<std::size_t>(screen.surfaceWidth));
+                    const bool within = x >= node.bounds.x && x < node.bounds.x + node.bounds.width && y >= node.bounds.y && y < node.bounds.y + node.bounds.height;
+                    if (!within && drawnFrame->pixels[index] != idle->pixels[index]) {
+                        failed("an identity changed the frame outside the banner");
+                        break;
+                    }
+                }
+            }
+            const auto confirmedFace = theme.resolve(mdux::medui::patientConfirmedToken);
+            const auto doubtFace     = theme.resolve(mdux::medui::patientDoubtToken);
+            if (!confirmedFace.has_value() || !doubtFace.has_value()) {
+                failed("the theme does not resolve the banner's faces");
+                continue;
+            }
+            const auto cropped = [&](const std::vector<mdux::core::ColorRgba8>& painted, mdux::medui::NodeRect area) {
+                std::vector<mdux::core::ColorRgba8> out;
+                for (std::int32_t y = area.y; y < area.y + area.height; ++y) {
+                    for (std::int32_t x = area.x; x < area.x + area.width; ++x) {
+                        out.push_back(painted[static_cast<std::size_t>(y) * static_cast<std::size_t>(screen.surfaceWidth) + static_cast<std::size_t>(x)]);
+                    }
+                }
+                return out;
+            };
+            // Whether anything but the face is painted in `area`.
+            const auto inked = [&](const std::vector<mdux::core::ColorRgba8>& painted, mdux::medui::NodeRect area, const auto& colour) {
+                const mdux::core::ColorRgba8 face = mdux::medui::quantise(colour);
+                return std::ranges::any_of(cropped(painted, area), [face](mdux::core::ColorRgba8 pixel) {
+                    const auto far = [](std::uint8_t a, std::uint8_t b) { return (a > b ? a - b : b - a) > 1; };
+                    return far(pixel.r, face.r) || far(pixel.g, face.g) || far(pixel.b, face.b);
+                });
+            };
+            const mdux::medui::NodeRect status = mdux::medui::facing(node, mdux::medui::patientStatusArea(*banner, node.bounds));
+            if (inked(confirmed->pixels, status, *confirmedFace)) {
+                failed("a confirmed identity carries a status word");
+            }
+            if (!inked(unconfirmed->pixels, status, *doubtFace) || !inked(idle->pixels, status, *doubtFace)) {
+                failed("an identity that is not confirmed carries no status word");
+            }
+            if (cropped(unconfirmed->pixels, status) == cropped(idle->pixels, status)) {
+                failed("unconfirmed and unavailable write the same word");
+            }
+            for (std::size_t index = 0; index < banner->columns.size(); ++index) {
+                const mdux::medui::PatientColumn& column  = banner->columns[index];
+                const mdux::medui::NodeRect       caption = mdux::medui::facing(node, mdux::medui::patientCaptionArea(column, node.bounds));
+                const mdux::medui::NodeRect       value   = mdux::medui::facing(node, mdux::medui::patientValueArea(column, node.bounds));
+                const auto wire = mdux::medui::toWire(column.field);
+                if (!inked(idle->pixels, caption, *doubtFace) || !inked(confirmed->pixels, caption, *confirmedFace)) {
+                    failed(std::format("field {} has no caption", wire));
+                }
+                if (inked(idle->pixels, value, *doubtFace)) {
+                    failed(std::format("field {} shows a value with no identity bound", wire));
+                }
+                if (!inked(confirmed->pixels, value, *confirmedFace) || !inked(unconfirmed->pixels, value, *doubtFace)) {
+                    failed(std::format("field {} does not show its value", wire));
+                }
+                if (distinct[index] && cropped(confirmed->pixels, value) == cropped(other->pixels, value)) {
+                    failed(std::format("field {} draws two different values alike", wire));
+                }
+            }
+            for (std::size_t quality = 1; quality < mdux::medui::dataQualityCount; ++quality) {
+                const std::array<mdux::medui::StateSlot, 1> slot{
+                    mdux::medui::StateSlot{.nodeId = node.id, .quality = static_cast<std::uint8_t>(quality)}
+                };
+                const auto withheld = renderStates(slot, {}, Shown{});
+                const auto bound    = renderStates(slot, {}, Shown{}, identity(0, true));
+                if (!withheld.has_value() || !bound.has_value()) {
+                    return result;
+                }
+                if (bound->pixels.empty() || bound->pixels != withheld->pixels) {
+                    failed("an identity shows through a data quality that is not Valid");
                 }
             }
         }

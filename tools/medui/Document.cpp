@@ -50,12 +50,13 @@ const Value& member(const Value& object, std::string_view key, const std::string
     return *found;
 }
 
-void exactMembers(const Value& object, std::initializer_list<std::string_view> allowed, const std::string& path) {
+void exactMembers(const Value& object, std::initializer_list<std::string_view> allowed, const std::string& path,
+                  std::initializer_list<std::string_view> optional = {}) {
     if (object.kind() != Value::Kind::Object) {
         refuse(path, "expected an object");
     }
     for (const auto& m : object.members()) {
-        if (std::ranges::find(allowed, m.key) == allowed.end()) {
+        if (std::ranges::find(allowed, m.key) == allowed.end() && std::ranges::find(optional, m.key) == optional.end()) {
             refuse(path, std::format("unknown member '{}'", m.key));
         }
     }
@@ -209,21 +210,25 @@ Value valueDocument(const ast::Value& value) {
     return row;
 }
 
-Value nodeDocument(const ast::Node& node) {
+Value annotationsDocument(const std::vector<ast::Annotation>& written) {
     std::vector<Value> annotations;
-    for (const ast::Annotation& annotation : node.annotations) {
+    for (const ast::Annotation& annotation : written) {
         Value row = Value::emptyObject();
         put(row, "name", Value::string(annotation.name));
         put(row, "arguments", fieldsDocument(annotation.arguments));
         annotations.push_back(std::move(row));
     }
+    return Value::array(std::move(annotations));
+}
+
+Value nodeDocument(const ast::Node& node) {
     std::vector<Value> children;
     for (const ast::Node& child : node.children) {
         children.push_back(nodeDocument(child));
     }
     Value row = Value::emptyObject();
     put(row, "component", Value::string(node.component));
-    put(row, "annotations", Value::array(std::move(annotations)));
+    put(row, "annotations", annotationsDocument(node.annotations));
     put(row, "fields", fieldsDocument(node.fields));
     put(row, "children", Value::array(std::move(children)));
     return row;
@@ -333,18 +338,24 @@ std::shared_ptr<ast::Value> readValue(const Value& document, const std::string& 
     return value;
 }
 
+std::vector<ast::Annotation> readAnnotations(const Value& document, const std::string& path) {
+    std::vector<ast::Annotation> read;
+    const auto                   annotations = elements(document, path);
+    for (std::size_t i = 0; i < annotations.size(); ++i) {
+        const auto at = std::format("{}[{}]", path, i);
+        exactMembers(annotations[i], {"name", "arguments"}, at);
+        read.push_back({.name      = name(member(annotations[i], "name", at), at + ".name"),
+                        .position  = {},
+                        .arguments = readFields(member(annotations[i], "arguments", at), at + ".arguments")});
+    }
+    return read;
+}
+
 ast::Node readNode(const Value& document, const std::string& path) {
     exactMembers(document, {"component", "annotations", "fields", "children"}, path);
     ast::Node node;
-    node.component         = name(member(document, "component", path), path + ".component");
-    const auto annotations = elements(member(document, "annotations", path), path + ".annotations");
-    for (std::size_t i = 0; i < annotations.size(); ++i) {
-        const auto at = std::format("{}.annotations[{}]", path, i);
-        exactMembers(annotations[i], {"name", "arguments"}, at);
-        node.annotations.push_back({.name      = name(member(annotations[i], "name", at), at + ".name"),
-                                    .position  = {},
-                                    .arguments = readFields(member(annotations[i], "arguments", at), at + ".arguments")});
-    }
+    node.component   = name(member(document, "component", path), path + ".component");
+    node.annotations = readAnnotations(member(document, "annotations", path), path + ".annotations");
     node.fields         = readFields(member(document, "fields", path), path + ".fields");
     const auto children = elements(member(document, "children", path), path + ".children");
     for (std::size_t i = 0; i < children.size(); ++i) {
@@ -397,13 +408,12 @@ bool sameFields(const std::vector<ast::Field>& a, const std::vector<ast::Field>&
     });
 }
 
+bool sameAnnotation(const ast::Annotation& a, const ast::Annotation& b) {
+    return a.name == b.name && sameFields(a.arguments, b.arguments);
+}
+
 bool sameNode(const ast::Node& a, const ast::Node& b) {
-    return a.component == b.component && sameFields(a.fields, b.fields)
-           && std::ranges::equal(a.annotations,
-                                 b.annotations,
-                                 [](const ast::Annotation& x, const ast::Annotation& y) {
-                                     return x.name == y.name && sameFields(x.arguments, y.arguments);
-                                 })
+    return a.component == b.component && sameFields(a.fields, b.fields) && std::ranges::equal(a.annotations, b.annotations, sameAnnotation)
            && std::ranges::equal(a.children, b.children, sameNode);
 }
 
@@ -458,6 +468,10 @@ mdux::evidence::json::Value screenDocument(const ast::Screen& screen) {
     if (!screen.focus.empty()) {
         put(document, "focus", fieldsDocument(screen.focus));
     }
+    // Likewise only when written (ADR-082).
+    if (!screen.annotations.empty()) {
+        put(document, "annotations", annotationsDocument(screen.annotations));
+    }
     put(document, "nodes", Value::array(std::move(nodes)));
     return document;
 }
@@ -465,11 +479,7 @@ mdux::evidence::json::Value screenDocument(const ast::Screen& screen) {
 std::expected<ast::Screen, std::string> readScreenDocument(const mdux::evidence::json::Value& document) {
     try {
         const std::string root = "document";
-        if (document.kind() == Value::Kind::Object && document.find("focus") != nullptr) {
-            exactMembers(document, {"schemaVersion", "name", "layoutKind", "layout", "surface", "focus", "nodes"}, root);
-        } else {
-            exactMembers(document, {"schemaVersion", "name", "layoutKind", "layout", "surface", "nodes"}, root);
-        }
+        exactMembers(document, {"schemaVersion", "name", "layoutKind", "layout", "surface", "nodes"}, root, {"focus", "annotations"});
         auto version = member(document, "schemaVersion", root).asUInt();
         if (!version || *version != documentSchemaVersion) {
             refuse(root + ".schemaVersion", std::format("unsupported document schema version; this build reads {}", documentSchemaVersion));
@@ -486,6 +496,9 @@ std::expected<ast::Screen, std::string> readScreenDocument(const mdux::evidence:
         }
         if (document.find("focus") != nullptr) {
             screen.focus = readFields(member(document, "focus", root), root + ".focus");
+        }
+        if (document.find("annotations") != nullptr) {
+            screen.annotations = readAnnotations(member(document, "annotations", root), root + ".annotations");
         }
         const Value& surface = member(document, "surface", root);
         if (surface.kind() != Value::Kind::Null) {
@@ -519,7 +532,8 @@ std::expected<std::string, std::string> sourceFromDocument(const mdux::evidence:
 
 bool sameScreen(const ast::Screen& a, const ast::Screen& b) {
     return a.name == b.name && a.layoutKind == b.layoutKind && sameFields(a.layout, b.layout) && a.surface.has_value() == b.surface.has_value()
-           && (!a.surface || (a.surface->x == b.surface->x && a.surface->y == b.surface->y)) && sameFields(a.focus, b.focus) && std::ranges::equal(a.nodes, b.nodes, sameNode);
+           && (!a.surface || (a.surface->x == b.surface->x && a.surface->y == b.surface->y)) && sameFields(a.focus, b.focus) && std::ranges::equal(a.annotations, b.annotations, sameAnnotation)
+           && std::ranges::equal(a.nodes, b.nodes, sameNode);
 }
 
 bool containsComments(std::string_view source) noexcept {
@@ -545,6 +559,17 @@ std::vector<SafetyChange> safetyChanges(const ast::Screen& before, const ast::Sc
     std::map<std::string, std::string> edited;
     collectMetadata(before.nodes, "nodes", old);
     collectMetadata(after.nodes, "nodes", edited);
+    // A screen annotation is safety metadata too: removing `@patient_data` lifts the banner rule. `@screen` is no
+    // node id, since an identifier holds no `@`.
+    for (const auto& [screen, out] : {std::pair{&before, &old}, std::pair{&after, &edited}}) {
+        if (!screen->annotations.empty()) {
+            auto written = json::write(annotationsDocument(screen->annotations));
+            if (!written) {
+                throw std::logic_error("safety metadata could not be written");
+            }
+            out->emplace("@screen", std::move(*written));
+        }
+    }
     std::set<std::string> ids;
     for (const auto& [id, meta] : old) {
         ids.insert(id);

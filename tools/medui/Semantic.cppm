@@ -47,6 +47,8 @@ enum class FieldDomain : std::uint8_t {
     DeviceStatusName,
     /// Local extension (A2-DRAFT-E10): a non-empty list of `icon("ID")`, one per state.
     IconRefList,
+    /// Local extension (A2-DRAFT-E11): a non-empty list of members of the closed set `patient_field`.
+    PatientFieldList,
     /// Local extension (A2-DRAFT-E9): the closed set `duration_format`, `MinutesSeconds | HoursMinutesSeconds`.
     DurationFormatName,
     /// Local extension (A2-DRAFT-A6): logical placement on the cross axis, `Start | Center | End`.

@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 88> table{
+constexpr std::array<CodeInfo, 93> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -515,7 +515,37 @@ constexpr std::array<CodeInfo, 88> table{
          Severity::Error,
          "two states of a DeviceStatus draw the same symbol, or the same words, in the source or in a bound locale",
          "give each state its own symbol and its own words: the symbol and the word each have to tell every state apart. A local "
-         "extension of this compiler (ADR-081), not part of the shared contract"}
+         "extension of this compiler (ADR-081), not part of the shared contract"},
+     {Code::PatientBannerMissing,
+         "MDUX-X058",
+         Severity::Error,
+         "patient-banner-missing: a screen marked @patient_data has no PatientBanner",
+         "add a PatientBanner with a requirement, outside every Tabs, Pager, Wizard and Drawer; if the screen shows no patient data, "
+         "remove @patient_data. A local extension of this compiler (ADR-082), not part of the shared contract"},
+     {Code::PatientFieldsInsufficient,
+         "MDUX-X059",
+         Severity::Error,
+         "a PatientBanner's fields are not Name and at least one other identifier",
+         "list Name with DateOfBirth, Identifier or both: a name alone does not tell two patients apart. A local extension of this "
+         "compiler (ADR-082), not part of the shared contract"},
+     {Code::PatientWordsNotDistinct,
+         "MDUX-X060",
+         Severity::Error,
+         "two words of a PatientBanner draw the same text in a bound locale",
+         "give each caption and each status word its own text: a field must not read as another, nor an unconfirmed identity as an "
+         "unavailable one. A local extension of this compiler (ADR-082), not part of the shared contract"},
+     {Code::PatientBannerCovered,
+         "MDUX-X061",
+         Severity::Error,
+         "something would be drawn over a PatientBanner, or under it",
+         "move the node, open list or notice away from the banner: only a container's own background may lie beneath it, on the "
+         "screen and on a product's frame. A local extension of this compiler (ADR-082), not part of the shared contract"},
+     {Code::PatientBannersDiffer,
+         "MDUX-X062",
+         Severity::Error,
+         "a screen has two PatientBanners, or two screens of a product show the patient's identity with different fields or sizes",
+         "keep one PatientBanner a screen, and give every banner of a product the same fields and the same [patientBanner] sizes and "
+         "charsets, so identity is presented one way. A local extension of this compiler (ADR-082), not part of the shared contract"}
      }
 };
 

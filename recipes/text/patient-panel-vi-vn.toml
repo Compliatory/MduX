@@ -1,0 +1,20 @@
+# The words of the `patient-panel` screen (#547, ADR-082) in vi-VN. No native reader has reviewed them, and no
+# clinician has reviewed how an unconfirmed or unavailable identity is worded.
+
+[package]
+id      = "patient-panel-vi-vn"
+atlas   = "dejavu-patient"
+locale  = "vi-VN"
+font    = "generated/font/dejavu-patient/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-PP-TITLE", "STR-PATIENT-NAME", "STR-PATIENT-BIRTHDATE", "STR-PATIENT-ID", "STR-PATIENT-UNCONFIRMED", "STR-PATIENT-UNAVAILABLE"]
+values = ["Theo dõi", "Tên người bệnh", "Ngày sinh", "Mã người bệnh", "Chưa xác nhận danh tính", "Không có danh tính"]
+
+# How this locale writes a number (#496, ADR-051).
+[numberFormat]
+decimal   = ","
+group     = "."
+minus     = "-"
+zeroDigit = "0"

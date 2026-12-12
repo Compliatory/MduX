@@ -151,6 +151,14 @@ constexpr std::array deviceStatusFields{field("id", true, Identifier),
                                         field("icons", true, IconRefList),
                                         field("position", false, Point),
                                         field("colors", false, ColorTokenList)};
+// Patient identity (#547, A2-DRAFT-E11).
+constexpr std::array patientBannerFields{field("id", true, Identifier),
+                                         field("width", true, Size),
+                                         field("height", true, Size),
+                                         field("fields", true, PatientFieldList),
+                                         field("requirement", true, String),
+                                         field("source", true, String),
+                                         field("position", false, Point)};
 constexpr std::array labelFields{field("id", true, Identifier),
                                  field("width", true, Size),
                                  field("height", true, Size),
@@ -696,7 +704,7 @@ constexpr std::array sweepWaveformFields{field("id", true, Identifier),
                                          field("unit", false, UnitRef),
                                          field("amplitude_min", false, Quantity)};
 
-constexpr std::array<ComponentRule, 71> componentRules{
+constexpr std::array<ComponentRule, 72> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -713,6 +721,7 @@ constexpr std::array<ComponentRule, 71> componentRules{
      {"NumericDisplay", numericDisplayFields},
      {"StatusIndicator", statusIndicatorFields},
      {"DeviceStatus", deviceStatusFields},
+     {"PatientBanner", patientBannerFields},
      {"Label", labelFields},
      {"Clock", clockFields},
      {"Timer", durationFields},
@@ -820,6 +829,8 @@ constexpr std::int64_t maxWritten = 65535;
             return listContains(value, ast::ValueKind::ScreenRef);
         case IconRefList:
             return listContains(value, ast::ValueKind::IconRef);
+        case PatientFieldList:
+            return listContains(value, ast::ValueKind::Identifier);
         case ColorToken:
             return value.kind == ast::ValueKind::ColorToken;
         case ColorTokenList:
@@ -1054,6 +1065,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "a non-empty list of screen(\"ID\") values";
         case IconRefList:
             return "a non-empty list of icon(\"ID\") values";
+        case PatientFieldList:
+            return "a non-empty list of patient_field members: Name, DateOfBirth, Identifier";
         case ColorToken:
             return "Theme.Colors.<Token>";
         case ColorTokenList:
@@ -1161,8 +1174,109 @@ public:
         }
     }
 
+    /// A `PatientBanner`'s `fields` (#547, ADR-082): members of `patient_field`, each once, `Name` and another.
+    void analyzePatientFields(const ast::Node& node) {
+        if (node.component != "PatientBanner") {
+            return;
+        }
+        const ast::Field* fields = fieldFor(node, "fields");
+        if (fields == nullptr || fields->value == nullptr || !listContains(*fields->value, ast::ValueKind::Identifier)) {
+            return;  // a missing or wrong-kind list is its own diagnostic
+        }
+        const auto& members = fields->value->list;
+        bool        known   = true;
+        for (std::size_t later = 0; later < members.size(); ++later) {
+            if (!mdux::medui::patientFieldFromWire(members[later]->text).has_value()) {
+                known = false;
+                report(Code::NamedValueOutsideSet,
+                       members[later]->position,
+                       std::format("'{}' is not a patient_field: Name, DateOfBirth, Identifier", members[later]->text));
+                continue;
+            }
+            for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                if (members[later]->text == members[earlier]->text) {
+                    known = false;
+                    report(Code::DuplicateListMember, members[later]->position, std::format("'fields' names '{}' twice", members[later]->text));
+                    break;
+                }
+            }
+        }
+        const bool named = std::ranges::any_of(members, [](const std::shared_ptr<ast::Value>& member) {
+            return member->text == mdux::medui::toWire(mdux::medui::PatientField::Name);
+        });
+        if (known && (!named || members.size() < 2)) {
+            report(Code::PatientFieldsInsufficient, fields->value->position, "'fields' needs Name and at least one other identifier");
+        }
+        // The words the banner writes, keys no field names: each shown field's caption and both status words.
+        const auto required = [&](std::string_view key) {
+            ast::Value word = *fields->value;
+            word.kind       = ast::ValueKind::TextKey;
+            word.list.clear();
+            word.text = std::string{key};
+            analyzeTextKey(word, false);
+        };
+        for (const std::shared_ptr<ast::Value>& member : members) {
+            if (const auto shown = mdux::medui::patientFieldFromWire(member->text); shown.has_value()) {
+                required(mdux::medui::patientCaptionKey(*shown));
+            }
+        }
+        required(mdux::medui::patientUnconfirmedKey);
+        required(mdux::medui::patientUnavailableKey);
+    }
+
+    [[nodiscard]] static bool holdsPatientBanner(const ast::Node& node) {
+        return node.component == "PatientBanner" || std::ranges::any_of(node.children, holdsPatientBanner);
+    }
+
+    /// One banner a screen (ADR-082): two are bound apart and could name two patients side by side.
+    void analyzeOnePatientBanner(const ast::Node& node, std::size_t& banners) {
+        if (node.component == "PatientBanner" && ++banners == 2) {
+            report(Code::PatientBannersDiffer, node.position, "'PatientBanner' is the screen's second; a screen shows one patient's identity once");
+        }
+        for (const ast::Node& child : node.children) {
+            analyzeOnePatientBanner(child, banners);
+        }
+    }
+
+    /// `@patient_data` is written before `Screen` and nowhere else, takes no argument, and requires a banner
+    /// (ADR-082). Any other annotation there, or this one on a node, would be read as nothing.
+    void analyzePatientData(const ast::Screen& screen) {
+        bool declared = false;
+        for (const ast::Annotation& annotation : screen.annotations) {
+            if (annotation.name != "patient_data" || !annotation.arguments.empty() || declared) {
+                report(Code::ForbiddenConstruct,
+                       annotation.position,
+                       std::format("'@{}' here: a Screen takes @patient_data once, with no argument, and no other annotation", annotation.name));
+                continue;
+            }
+            declared = true;
+            if (std::ranges::none_of(screen.nodes, holdsPatientBanner)) {
+                report(Code::PatientBannerMissing,
+                       annotation.position,
+                       std::format("screen '{}' is marked @patient_data and has no PatientBanner", screen.name));
+            }
+        }
+        std::size_t banners = 0;
+        for (const ast::Node& node : screen.nodes) {
+            analyzePatientAnnotation(node);
+            analyzeOnePatientBanner(node, banners);
+        }
+    }
+
+    void analyzePatientAnnotation(const ast::Node& node) {
+        for (const ast::Annotation& annotation : node.annotations) {
+            if (annotation.name == "patient_data") {
+                report(Code::ForbiddenConstruct, annotation.position, "@patient_data marks the whole screen: write it before 'Screen'");
+            }
+        }
+        for (const ast::Node& child : node.children) {
+            analyzePatientAnnotation(child);
+        }
+    }
+
     [[nodiscard]] SemanticResult run(const ast::Screen& screen) {
         analyzeHeader(screen);
+        analyzePatientData(screen);
         for (const ast::Node& node : screen.nodes) {
             analyzeNode(node);
         }
@@ -1384,12 +1498,13 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 37> visibleAlways{
+        static constexpr std::array<std::string_view, 38> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart", "TrendChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
-            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform",   "Timer",           "Countdown", "Stopwatch",  "DeviceStatus"};
+            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform",   "Timer",           "Countdown", "Stopwatch",  "DeviceStatus",
+            "PatientBanner"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -2742,6 +2857,7 @@ private:
 
             analyzeStateColors(node);
             analyzeDeviceStatus(node);
+            analyzePatientFields(node);
             analyzeChoiceList(node);
             analyzeConfirm(node);
             analyzeQuantityLimits(node);

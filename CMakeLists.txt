@@ -2766,6 +2766,61 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 
+# The identity of a patient-data screen (#547, ADR-082): its own font, whose charset is what a name may hold.
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-patient
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-patient.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/text/patient-panel-en-us.toml
+        recipes/text/patient-panel-fr-fr.toml
+        recipes/text/patient-panel-ru-ru.toml
+        recipes/text/patient-panel-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID patient-panel-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/patient-panel-${locale}.toml
+        SOURCES
+            generated/font/dejavu-patient/package.json
+            generated/font/dejavu-patient/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+
+mdux_compile_screen(
+    ID patient-panel
+    RECIPE recipes/screen/patient-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-patient/package.json
+        generated/text/patient-panel-en-us/package.json
+        generated/text/patient-panel-en-us/runs.bin
+        generated/text/patient-panel-fr-fr/package.json
+        generated/text/patient-panel-fr-fr/runs.bin
+        generated/text/patient-panel-ru-ru/package.json
+        generated/text/patient-panel-ru-ru/runs.bin
+        generated/text/patient-panel-vi-vn/package.json
+        generated/text/patient-panel-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        generated/font/dejavu-patient/atlas.bin
+)
+
 mdux_compile_screen(
     ID timer-panel
     RECIPE recipes/screen/timer-panel.toml

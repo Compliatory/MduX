@@ -170,7 +170,7 @@ RECIPE_SCHEMAS = (
     ("unit", "docs/recipes/unit.schema.json", ()),
     ("keyboard", "docs/recipes/keyboard.schema.json", ()),
     ("model", "docs/recipes/model.schema.json", ()),
-    ("screen", "docs/recipes/screen.schema.json", ("contrast", "dataQuality", "iconPackages", "keyboardNames", "keyboardPackages", "unitTable", "fontRoles", "panel", "samples", "touch", "viewing")),
+    ("screen", "docs/recipes/screen.schema.json", ("contrast", "dataQuality", "iconPackages", "keyboardNames", "keyboardPackages", "unitTable", "fontRoles", "panel", "patientBanner", "samples", "touch", "viewing")),  # patientBanner with a PatientBanner (#547)
     ("scenario", "docs/recipes/scenario.schema.json", ("screen", "product", "verification")),  # over a screen, or a product (#529)
     ("product", "docs/recipes/product.schema.json", ("layers", "pagers")),
 )

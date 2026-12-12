@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "cea0b8de902bc867e230b3f34578778f34444b377d6cd1c0c23f599a4d191452"
+      "sha256": "24e8bd03dd612b8b5d2ab3266586375f4e6f01f132879362b96237dc4e418e08"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "f2144ea07e40ca0e4530309c4c89b06e16d277648dc13603b5652bdf98fbca98"
+      "sha256": "18c7b83beca43d139d63bd98fae95274b0c47302a047b6ad33fa20314fb904ed"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "8ea3858d255e49bacf0dc99d5cc11f56cfba70d1e6c8e07d208404ea4aeda10e"
+      "sha256": "b4020210364a8b5089b809e5ad53947ccd3a08d4b0136c99cb8d54048cabb7f2"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "d0ad7d1154c6103a0cdba84298d3582ec948d609c8104838364c3c78482a3816"
+      "sha256": "d12dbc4fd18f40ca6d839603e8d6a42659dc967be478920fa412358811480b7a"
     }
   ],
   "options": {
@@ -878,6 +878,7 @@
           "text:gallery-vi-vn/STR-GA-TAB-DISPLAY",
           "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/STR-GA-NOTICE-PRINTER",
+          "text:gallery-vi-vn/STR-PATIENT-BIRTHDATE",
           "text:gallery-vi-vn/calendar.field"
         ]
       },
@@ -906,6 +907,7 @@
           "text:gallery-vi-vn/STR-GA-PAGE-CONFIRMS",
           "text:gallery-vi-vn/STR-LIMIT-CONFIRM",
           "text:gallery-vi-vn/STR-GA-TREND-ALARM",
+          "text:gallery-vi-vn/STR-PATIENT-UNCONFIRMED",
           "text:gallery-vi-vn/clock.DateFull",
           "text:gallery-vi-vn/calendar.field",
           "text:gallery-vi-vn/calendar.month",
@@ -926,7 +928,8 @@
           "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT",
           "text:gallery-vi-vn/STR-GA-TREND-DRUG",
-          "text:gallery-vi-vn/STR-GA-LINK-UP"
+          "text:gallery-vi-vn/STR-GA-LINK-UP",
+          "text:gallery-vi-vn/STR-PATIENT-ID"
         ]
       },
       {
@@ -984,6 +987,8 @@
           "text:gallery-fr-fr/STR-GA-MAINS-ON",
           "text:gallery-fr-fr/STR-GA-LINK-DOWN",
           "text:gallery-fr-fr/STR-GA-STORAGE-FULL",
+          "text:gallery-fr-fr/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-fr-fr/STR-PATIENT-UNAVAILABLE",
           "text:gallery-fr-fr/MSG-GA-INFUSION",
           "text:gallery-fr-fr/clock.DateFull",
           "text:gallery-fr-fr/clock.DateAbbreviated",
@@ -1004,7 +1009,8 @@
           "text:gallery-fr-fr/STR-GA-NOTICE-PRINTER",
           "text:gallery-vi-vn/STR-LIMIT-HIGH",
           "text:gallery-vi-vn/STR-LIMIT-NEW-HIGH",
-          "text:gallery-vi-vn/STR-GA-PRESSURE"
+          "text:gallery-vi-vn/STR-GA-PRESSURE",
+          "text:gallery-vi-vn/STR-PATIENT-NAME"
         ]
       },
       {
@@ -1024,7 +1030,9 @@
           "text:gallery-vi-vn/STR-GA-CHECK-AIR",
           "text:gallery-vi-vn/STR-GA-SIGNAL-GOOD",
           "text:gallery-vi-vn/STR-GA-SIGNAL-WEAK",
-          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE"
+          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE",
+          "text:gallery-vi-vn/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-vi-vn/STR-PATIENT-UNAVAILABLE"
         ]
       },
       {
@@ -1042,7 +1050,8 @@
           "text:gallery-vi-vn/STR-GA-LOCK",
           "text:gallery-vi-vn/STR-GA-FREEZE",
           "text:gallery-vi-vn/STR-DIALOG-YES",
-          "text:gallery-vi-vn/STR-GA-MAINS-ON"
+          "text:gallery-vi-vn/STR-GA-MAINS-ON",
+          "text:gallery-vi-vn/STR-PATIENT-UNAVAILABLE"
         ]
       },
       {
@@ -1055,7 +1064,8 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
           "text:gallery-vi-vn/STR-DIALOG-NO",
           "text:gallery-vi-vn/STR-GA-PAGE-TOASTS",
-          "text:gallery-vi-vn/STR-GA-RESP"
+          "text:gallery-vi-vn/STR-GA-RESP",
+          "text:gallery-vi-vn/STR-PATIENT-UNAVAILABLE"
         ]
       },
       {
@@ -1160,6 +1170,9 @@
           "text:gallery-vi-vn/STR-LIMIT-NEW-LOW",
           "text:gallery-vi-vn/STR-GA-MAINS-ON",
           "text:gallery-vi-vn/STR-GA-MAINS-OFF",
+          "text:gallery-vi-vn/STR-PATIENT-NAME",
+          "text:gallery-vi-vn/STR-PATIENT-ID",
+          "text:gallery-vi-vn/STR-PATIENT-UNCONFIRMED",
           "text:gallery-vi-vn/MSG-GA-INFUSION",
           "text:gallery-vi-vn/clock.DateFull"
         ]
@@ -1220,6 +1233,7 @@
           "text:gallery-ru-ru/STR-GA-ALARM-1",
           "text:gallery-ru-ru/STR-GA-RESP",
           "text:gallery-ru-ru/STR-SWEEP-FROZEN",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
           "text:gallery-ru-ru/calendar.field"
         ]
       },
@@ -1280,6 +1294,13 @@
         ]
       },
       {
+        "codePoint": 1051,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED"
+        ]
+      },
+      {
         "codePoint": 1052,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
@@ -1307,7 +1328,9 @@
           "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
           "text:gallery-ru-ru/STR-GA-MAINS-OFF",
           "text:gallery-ru-ru/STR-GA-LINK-DOWN",
-          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE"
+          "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE"
         ]
       },
       {
@@ -1363,7 +1386,8 @@
           "text:gallery-ru-ru/STR-LIMIT-CONFIRM",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
           "text:gallery-ru-ru/STR-SWEEP-FROZEN",
-          "text:gallery-ru-ru/STR-GA-STORAGE-FULL"
+          "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-NAME"
         ]
       },
       {
@@ -1548,6 +1572,11 @@
           "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
           "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-NAME",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1616,6 +1645,7 @@
           "text:gallery-ru-ru/STR-GA-TREND-CAL",
           "text:gallery-ru-ru/STR-GA-LINK-UP",
           "text:gallery-ru-ru/STR-GA-LINK-DOWN",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1671,6 +1701,9 @@
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
           "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
           "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1743,6 +1776,11 @@
           "text:gallery-ru-ru/STR-GA-LINK-DOWN",
           "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
+          "text:gallery-ru-ru/STR-PATIENT-NAME",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -1764,6 +1802,8 @@
           "text:gallery-ru-ru/STR-LIMIT-LOW",
           "text:gallery-ru-ru/STR-LIMIT-NEW-LOW",
           "text:gallery-ru-ru/STR-GA-BATTERY-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1856,6 +1896,11 @@
           "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
           "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
           "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
+          "text:gallery-ru-ru/STR-PATIENT-NAME",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2001,6 +2046,7 @@
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
           "text:gallery-ru-ru/STR-LIMIT-CANCEL",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
           "text:gallery-ru-ru/calendar.month",
@@ -2078,6 +2124,11 @@
           "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
           "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-NAME",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -2142,6 +2193,9 @@
           "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
           "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2174,6 +2228,9 @@
           "text:gallery-ru-ru/STR-LIMIT-HIGH",
           "text:gallery-ru-ru/STR-GA-TREND-DRUG",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
           "text:gallery-ru-ru/calendar.month",
@@ -2235,6 +2292,9 @@
           "text:gallery-ru-ru/STR-GA-BATTERY-CHARGING",
           "text:gallery-ru-ru/STR-GA-BATTERY-LOW",
           "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -2275,6 +2335,7 @@
           "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
           "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2354,6 +2415,11 @@
           "text:gallery-ru-ru/STR-GA-SIGNAL-NONE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-NAME",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2409,7 +2475,8 @@
           "text:gallery-ru-ru/STR-LIMIT-HIGH",
           "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
           "text:gallery-ru-ru/STR-GA-RESP",
-          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD"
+          "text:gallery-ru-ru/STR-GA-SIGNAL-GOOD",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE"
         ]
       },
       {
@@ -2421,6 +2488,9 @@
           "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
+          "text:gallery-ru-ru/STR-PATIENT-NAME",
+          "text:gallery-ru-ru/STR-PATIENT-ID",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
         ]
@@ -2441,6 +2511,7 @@
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-PAGE-QUANTITIES",
           "text:gallery-ru-ru/STR-LIMIT-CROSSED",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
           "text:gallery-ru-ru/calendar.weekday"
@@ -2484,7 +2555,8 @@
           "text:gallery-ru-ru/STR-LIMIT-NEW-HIGH",
           "text:gallery-ru-ru/STR-GA-PAGE-LIMITS",
           "text:gallery-ru-ru/STR-GA-RESP",
-          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK"
+          "text:gallery-ru-ru/STR-GA-SIGNAL-WEAK",
+          "text:gallery-ru-ru/STR-PATIENT-UNAVAILABLE"
         ]
       },
       {
@@ -2505,6 +2577,7 @@
           "text:gallery-ru-ru/STR-GA-LINK-UP",
           "text:gallery-ru-ru/STR-GA-STORAGE-FREE",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-UNCONFIRMED",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
@@ -2550,6 +2623,7 @@
           "text:gallery-ru-ru/STR-GA-LINK-UP",
           "text:gallery-ru-ru/STR-GA-LINK-DOWN",
           "text:gallery-ru-ru/STR-GA-STORAGE-FULL",
+          "text:gallery-ru-ru/STR-PATIENT-BIRTHDATE",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/clock.DateAbbreviated",
@@ -2655,6 +2729,7 @@
           "text:gallery-vi-vn/STR-DIALOG-CONFIRM",
           "text:gallery-vi-vn/STR-GA-PAGE-CONFIRMS",
           "text:gallery-vi-vn/STR-LIMIT-CONFIRM",
+          "text:gallery-vi-vn/STR-PATIENT-UNCONFIRMED",
           "text:gallery-vi-vn/clock.DateFull"
         ]
       },
@@ -2729,7 +2804,9 @@
           "text:gallery-vi-vn/STR-GA-MAINS-OFF",
           "text:gallery-vi-vn/STR-GA-SIGNAL-GOOD",
           "text:gallery-vi-vn/STR-GA-SIGNAL-WEAK",
-          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE"
+          "text:gallery-vi-vn/STR-GA-SIGNAL-NONE",
+          "text:gallery-vi-vn/STR-PATIENT-NAME",
+          "text:gallery-vi-vn/STR-PATIENT-ID"
         ]
       },
       {
@@ -2854,6 +2931,8 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-PAGE-DATE",
           "text:gallery-vi-vn/STR-GA-WAIT",
+          "text:gallery-vi-vn/STR-PATIENT-NAME",
+          "text:gallery-vi-vn/STR-PATIENT-ID",
           "text:gallery-vi-vn/MSG-GA-PENDING",
           "text:gallery-vi-vn/calendar.field"
         ]
@@ -3006,11 +3085,11 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+      "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
     },
     {
       "path": "atlas.bin",
-      "sha256": "15134fe02084fff0bc82d312d0937db7518ce2c518161f6ef8a0b0f58e6818b5"
+      "sha256": "2401ea13e9f84c7f28ac396c93f835d33440f41f691d7a27a44dc790749c600a"
     }
   ],
   "recipe": {

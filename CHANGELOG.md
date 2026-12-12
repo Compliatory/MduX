@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### PatientBanner, whose data a screen shows (#547, ADR-082)
+
+- `PatientBanner` is a local extension over a closed set of fields (`Name`, `DateOfBirth`, `Identifier`; proposed,
+  not clinically reviewed). The new screen annotation `@patient_data` requires one (`MDUX-X058`).
+- A value that does not fit or cannot be shown as written is refused, never truncated. An unbound, `Stale`,
+  `Invalid` or `OutOfRange` identity shows no value, and one the host has not confirmed says so.
+- Nothing may share pixels with the banner, on a screen or a product (`MDUX-X059` to `MDUX-X062`).
+- `render()` takes a `PatientBinding` and a recipe may declare `[patientBanner]`. New committed `patient-panel`
+  screen and `dejavu-patient` font; the banner is also on a gallery page, whose artifacts are re-baked.
+
 ### DeviceStatus, the device's own state (#546, ADR-081)
 
 - `DeviceStatus` is a local extension over a closed set of kinds (`Battery`, `Mains`, `Connectivity`,

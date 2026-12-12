@@ -1910,6 +1910,79 @@ mdux::core::Result<TextInputBinding, ScreenError> TextInputBinding::create(const
                             })};
 }
 
+namespace {
+
+/// Why a name or identifier may not be shown in this column, or nothing. The rules of a bound `TextInput` value
+/// (one form, the declared charset) and two of identity: not blank, and never longer than the cells.
+[[nodiscard]] std::optional<ScreenError> patientValueRefusal(const PatientColumn& column, std::span<const char32_t> value) noexcept {
+    if (value.size() > column.cells) {
+        return ScreenError::PatientValueTooLong;
+    }
+    const auto spaced = [](char32_t point) noexcept { return point == U' ' || point == U'\u00A0'; };
+    if (value.empty() || spaced(value.front()) || spaced(value.back())) {
+        return ScreenError::PatientValueBlank;
+    }
+    for (const char32_t point : value) {
+        if (!isNormalisedScalar(point) || !admits(column.charsetRanges, point)) {
+            return ScreenError::PatientValueRefused;
+        }
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
+mdux::core::Result<PatientBinding, ScreenError> PatientBinding::create(const ScreenPackage& screen, std::span<const PatientSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const PatientSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicatePatientSlot);
+            }
+        }
+        const CompiledNode* node = screen.find(slot.nodeId);
+        if (node == nullptr) {
+            return mdux::core::err(ScreenError::UnknownPatientNode);
+        }
+        const NodePayload payload = node->payload;
+        const auto*       banner  = std::get_if<PatientBannerSpec>(&payload);
+        if (banner == nullptr) {
+            return mdux::core::err(ScreenError::UnknownPatientNode);
+        }
+        bool name       = false;
+        bool born       = false;
+        bool identified = false;
+        for (const PatientColumn& column : banner->columns) {
+            if (column.field == PatientField::DateOfBirth) {
+                born = true;
+                if (!slot.dateOfBirth.has_value()) {
+                    return mdux::core::err(ScreenError::PatientFieldsDisagree);
+                }
+                if (!validDate(*slot.dateOfBirth)) {
+                    return mdux::core::err(ScreenError::PatientDateInvalid);
+                }
+                continue;
+            }
+            const bool isName                    = column.field == PatientField::Name;
+            (isName ? name : identified)         = true;
+            const std::span<const char32_t> value = isName ? slot.name : slot.identifier;
+            if (value.empty()) {
+                return mdux::core::err(ScreenError::PatientFieldsDisagree);
+            }
+            if (const auto refused = patientValueRefusal(column, value); refused.has_value()) {
+                return mdux::core::err(*refused);
+            }
+        }
+        // A value for a field the screen does not show would be silently dropped.
+        if ((!name && !slot.name.empty()) || (!identified && !slot.identifier.empty()) || (!born && slot.dateOfBirth.has_value())) {
+            return mdux::core::err(ScreenError::PatientFieldsDisagree);
+        }
+    }
+    return PatientBinding{screen.id, slots, slotTargets(slots, [](const PatientSlot& slot) noexcept {
+                              return slot.nodeId;
+                          })};
+}
+
 std::string_view describe(ScreenError error) noexcept {
     switch (error) {
         case ScreenError::MalformedColorToken:
@@ -2178,6 +2251,20 @@ std::string_view describe(ScreenError error) noexcept {
             return "a countdown is expired exactly when nothing remains";
         case ScreenError::DurationOverflow:
             return "a duration is longer than its format shows";
+        case ScreenError::UnknownPatientNode:
+            return "a patient slot names no PatientBanner on this screen";
+        case ScreenError::DuplicatePatientSlot:
+            return "two patient slots name the same node";
+        case ScreenError::PatientFieldsDisagree:
+            return "a patient banner's field has no value, or a value is offered for a field it does not show";
+        case ScreenError::PatientValueBlank:
+            return "a patient name or identifier is blank or has a space at an end";
+        case ScreenError::PatientValueTooLong:
+            return "a patient name or identifier is longer than its field; it is never cut";
+        case ScreenError::PatientValueRefused:
+            return "a patient name or identifier holds a character its field cannot show";
+        case ScreenError::PatientDateInvalid:
+            return "a date of birth is no date of the calendar";
         case ScreenError::UnknownChartNode:
             return "a chart slot names no chart on this screen";
         case ScreenError::DuplicateChartSeries:
@@ -5449,7 +5536,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const LimitView&        limitEdit,
                                                    const SweepBinding&     sweeps,
                                                    const TrendBinding&     trends,
-                                                   const DurationBinding&  durations) noexcept {
+                                                   const DurationBinding&  durations,
+                                                   const PatientBinding&   patients) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -5718,6 +5806,14 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(durationsAgain.error());
     }
     if (!durationsAgain->sameTargetsAs(durations)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
+    // The identity is read from the caller's storage, which may have changed since the binding was made.
+    const auto patientsAgain = PatientBinding::create(screen, patients.slots());
+    if (!patientsAgain.has_value()) {
+        return refuse(patientsAgain.error());
+    }
+    if (!patients.approvedBy(screen) || !patientsAgain->sameTargetsAs(patients)) {
         return refuse(ScreenError::SlotRetargeted);
     }
     const auto pagesAgain = PageBinding::create(screen, pages.slots());
@@ -6554,6 +6650,116 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
 
             ++stats.states;
+            ++stats.steps;
+            continue;
+        }
+
+        // A `PatientBanner` (#547, ADR-082): the face, each field's caption and value, and a word wherever the
+        // identity is not confirmed. A quality that is not `Valid`, no slot or no text shows no value: an
+        // identity that is not vouched for, or cannot be labelled, is not drawn at all.
+        if (const auto* banner = std::get_if<PatientBannerSpec>(&node.payload); banner != nullptr) {
+            const PatientSlot* bound  = patients.find(node.id);
+            const StateSlot*   stated = states.find(node.id);
+            const bool         valid  = stated == nullptr || stated->quality == static_cast<std::uint8_t>(DataQuality::Valid);
+            const PatientSlot* identity  = valid && text.bound() ? bound : nullptr;
+            const bool         sure   = identity != nullptr && identity->confirmed;
+            const auto         colour = theme.resolve(sure ? patientConfirmedToken : patientDoubtToken);
+            if (!colour.has_value()) {
+                return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+            }
+            const mdux::core::ColorRgba8 face = quantise(*colour);
+            if (const auto recorded = list.addSolidRect(toRect(node.bounds), face); !recorded.has_value()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.rects;
+            if (text.bound()) {
+                const auto ink = theme.inkOnFace(face);
+                if (!ink.has_value()) {
+                    return refuse(ink.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+                }
+                for (const PatientColumn& column : banner->columns) {
+                    if (const auto written = recordWord(list,
+                                                        text,
+                                                        facing(node, patientCaptionArea(column, node.bounds)),
+                                                        patientCaptionKey(column.field),
+                                                        *ink,
+                                                        stats,
+                                                        node.mirrored,
+                                                        false);
+                        !written.has_value()) {
+                        return refuse(written.error());
+                    }
+                    if (identity == nullptr) {
+                        continue;
+                    }
+                    std::array<char32_t, patientDateCells> date{};
+                    std::span<const char32_t>              value = column.field == PatientField::Name ? identity->name : identity->identifier;
+                    if (column.field == PatientField::DateOfBirth) {
+                        // Proved by `PatientBinding::create()` just above, and checked again because it is drawn.
+                        if (!identity->dateOfBirth.has_value() || !validDate(*identity->dateOfBirth)) {
+                            return refuse(ScreenError::PatientDateInvalid);
+                        }
+                        const CivilDate born  = *identity->dateOfBirth;  // a year of one to four digits
+                        const auto      digit = [](std::int32_t number, std::int32_t place) noexcept {
+                            return static_cast<char32_t>(U'0' + static_cast<std::uint32_t>((number / place) % 10));
+                        };
+                        date  = {digit(born.year, 1000), digit(born.year, 100), digit(born.year, 10), digit(born.year, 1), U'-',
+                                 digit(std::int32_t{born.month}, 10),  digit(std::int32_t{born.month}, 1),  U'-',                 digit(std::int32_t{born.day}, 10),  digit(std::int32_t{born.day}, 1)};
+                        value = date;
+                    }
+                    // Mirrored, the value ends against the reading edge, under its caption: the cells it occupies are
+                    // measured and placed there. They still run as the value is typed.
+                    NodeRect cells = facing(node, patientValueArea(column, node.bounds));
+                    if (node.mirrored) {
+                        const auto used = measureField(*text.font(), value.size());
+                        if (!used.has_value()) {
+                            return refuse(asScreenError(used.error()));
+                        }
+                        cells.x += cells.width - static_cast<std::int32_t>(used->width);
+                        cells.width = static_cast<std::int32_t>(used->width);
+                    } else {
+                        cells.width = column.gridWidth;
+                    }
+                    const std::size_t before = list.vertices().size();
+                    if (const auto drawn = recordField(list,
+                                                       *text.font(),
+                                                       column.charsetRanges,
+                                                       toRect(cells),
+                                                       column.cells,
+                                                       value,
+                                                       std::nullopt,
+                                                       *ink,
+                                                       text.windowAt(0));
+                        !drawn.has_value()) {
+                        return refuse(asScreenError(drawn.error()));
+                    }
+                    if (!readingFitsNode(list, before, cells)) {
+                        return refuse(ScreenError::FieldOverflowsNode);
+                    }
+                    stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+                }
+                if (!sure) {
+                    if (const auto written = recordWord(list,
+                                                        text,
+                                                        facing(node, patientStatusArea(*banner, node.bounds)),
+                                                        identity == nullptr ? patientUnavailableKey : patientUnconfirmedKey,
+                                                        *ink,
+                                                        stats,
+                                                        node.mirrored,
+                                                        true);  // centred, so it never reads as one more caption
+                        !written.has_value()) {
+                        return refuse(written.error());
+                    }
+                }
+            }
+            if (identity != nullptr) {
+                ++stats.identities;
+            } else {
+                ++stats.deferred;
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
             ++stats.steps;
             continue;
         }

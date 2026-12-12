@@ -1,0 +1,57 @@
+{
+  "atlas": "dejavu-patient",
+  "id": "patient-panel-fr-fr",
+  "kind": "text",
+  "locale": "fr-FR",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 44,
+    "group": 32,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 72,
+      "byteOffset": 0,
+      "id": "STR-PP-TITLE",
+      "sha256": "58b9fb17b6b534980aba4cd968e541741aefffbcdf0bd52feee965c8307e5f18"
+    },
+    {
+      "byteLength": 84,
+      "byteOffset": 72,
+      "id": "STR-PATIENT-NAME",
+      "sha256": "515ab30e048ee245d12cdb619aee217010f383e6b0d76a1a4b12df82f3c73a7a"
+    },
+    {
+      "byteLength": 102,
+      "byteOffset": 156,
+      "id": "STR-PATIENT-BIRTHDATE",
+      "sha256": "79f0f6ddcc3520b3c8a77a838b082a260ed810abf9c9e6d6b7d8f0c9d8404d51"
+    },
+    {
+      "byteLength": 114,
+      "byteOffset": 258,
+      "id": "STR-PATIENT-ID",
+      "sha256": "b6e28a88ddb7127497103604ac539cda613eab1d0550c0aa77e909ecef3b47e6"
+    },
+    {
+      "byteLength": 132,
+      "byteOffset": 372,
+      "id": "STR-PATIENT-UNCONFIRMED",
+      "sha256": "00bf4089d540981d6fe00c3f9f4b885fcb75032353f668581045ad18a812aa53"
+    },
+    {
+      "byteLength": 126,
+      "byteOffset": 504,
+      "id": "STR-PATIENT-UNAVAILABLE",
+      "sha256": "44267bab5567a28d4b292bd07b2e0f015ecd7ff29f240653b71815ad99fca0fa"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 630,
+    "path": "runs.bin",
+    "sha256": "f0f1c521d1d74b8803dd2a8617a0567ce31062789da70fa329749b89ac8e06b8"
+  }
+}

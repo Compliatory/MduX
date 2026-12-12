@@ -27,6 +27,7 @@ import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.generated.screen_timer_panel;
 import mdux.medui.generated.screen_gallery_readings;
+import mdux.medui.generated.screen_patient_panel;
 import mdux.medui.generated.screen_trend_panel;
 import mdux.medui.input;
 import mdux.medui.limits;
@@ -213,6 +214,78 @@ const mdux::spec::Register choicesAllocateNothing{
     built.restrictedCharset = {{.first = U' ', .last = U'z'}};
     return built;
 }
+
+const mdux::spec::Register patientBannerAllocatesNothing{
+    "Binding and drawing the committed patient banner allocates nothing (#547)", "noheap", [] {
+        return speclab::Test("screen-patient-banner-no-allocation")
+            .Given("the committed patient screen with its vi-VN package and a fictitious identity", [] {})
+            .When("it is bound, refused, marked stale and drawn over and over", [] {})
+            .Then("frames are drawn and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& panel     = mdux::medui::generated::screen_patient_panel::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-patient/package.json"));
+                const std::string        canonical = read("generated/text/patient-panel-vi-vn/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/patient-panel-vi-vn/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(panel,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 8192>   vertices{};
+                static std::array<mdux::draw::Index, 12288>     indices{};
+                static std::array<mdux::draw::DrawCommand, 256> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, panel.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                static constexpr std::u32string_view name = U"DOE TEST, Jane";
+                static constexpr std::u32string_view padded = U" DOE";
+                static constexpr std::u32string_view number = U"TEST-000000";
+                std::array slots{ms::PatientSlot{.nodeId      = "identity",
+                                                 .name        = name,
+                                                 .identifier  = number,
+                                                 .dateOfBirth = ms::CivilDate{.year = 2000, .month = 1, .day = 1},
+                                                 .confirmed   = true}};
+                const std::array refused{ms::PatientSlot{.nodeId      = "identity",
+                                                         .name        = padded,
+                                                         .identifier  = number,
+                                                         .dateOfBirth = ms::CivilDate{.year = 2000, .month = 1, .day = 1},
+                                                         .confirmed   = true}};
+                std::array states{ms::StateSlot{.nodeId = "identity", .quality = static_cast<std::uint8_t>(ms::DataQuality::Stale)}};
+
+                std::size_t       drawn  = 0;
+                std::size_t       turned = 0;
+                const std::size_t before = allocations();
+                for (std::uint32_t round = 0; round < 3; ++round) {
+                    slots[0].confirmed  = round == 0;
+                    const auto patients = ms::PatientBinding::create(panel, slots);
+                    const auto marked   = ms::StateBinding::create(panel, std::span{states}.first(round == 2 ? 1 : 0));
+                    const auto rejected = ms::PatientBinding::create(panel, refused);
+                    turned += !rejected.has_value() && rejected.error() == ms::ScreenError::PatientValueBlank ? 1 : 0;
+                    list.reset();
+                    if (patients.has_value() && marked.has_value()) {
+                        const auto frame = ms::render(panel, list, *bound, {}, {}, {}, {}, {}, {}, {}, *marked, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                      {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *patients);
+                        drawn += frame.has_value() ? 1 : 0;
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(drawn == 3 && turned == 3, std::format("every frame is drawn and every blank refused, got {} {}", drawn, turned));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
 
 }  // namespace
 

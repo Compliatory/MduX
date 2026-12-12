@@ -304,6 +304,41 @@
       },
       "description": "The closed, ordered set of baked themes a device selects among by index (#398, ADR-030). The order is the selector, so it is part of the screen; the compiler records each theme's id and canonical digest in the screen package, and an empty list means one appearance, the governed palette."
     },
+    "patientBanner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identifierCells",
+        "identifierCharset",
+        "nameCells",
+        "nameCharset"
+      ],
+      "description": "The sizes of a patient's name and identifier, which a screen with a `PatientBanner` requires (ADR-082). Present only when the recipe declares `[patientBanner]`; neither size has a default, and a value beyond one is refused on the device rather than cut.",
+      "properties": {
+        "nameCharset": {
+          "type": "string",
+          "description": "The `[dynamicText]` entry whose code points a name may hold.",
+          "minLength": 1
+        },
+        "nameCells": {
+          "type": "integer",
+          "description": "The most characters a name may hold.",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "identifierCharset": {
+          "type": "string",
+          "description": "The `[dynamicText]` entry whose code points an identifier may hold.",
+          "minLength": 1
+        },
+        "identifierCells": {
+          "type": "integer",
+          "description": "The most characters an identifier may hold.",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    },
     "dynamicText": {
       "type": "array",
       "description": "The product's governed dynamic-text table, resolved. A report that named a table without recording its contents would say which table a screen was checked against and not what that check was of. One entry per name: the recipe's positional arrays may repeat a name to add a range to its set, and the entries here are those sets, sorted and disjoint.",

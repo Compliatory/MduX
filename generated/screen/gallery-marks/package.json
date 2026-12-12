@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "e2bc951b39a638ff9b126944da827ea8c1ac5ca068fe7cceba9e239144abc20c"
+      "packageSha256": "d63af213fbeab8c062b4972a3ef1e8294ba6a3473b5b15dbe69fbbbb26314fe5"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "c8675b332df2e2fe00405163551970d1d73321deb4fe72e92959a0fff777e6ca"
+      "packageSha256": "930a3347ac9f6780bba7d901bfdaf508a0f480c7d423138d3d6e8434201bda33"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "03ece8eb12bcfb6bbf857c5d31d486d6123299183002b424001c7a1f84087fed"
+      "packageSha256": "e0dcea019c47a475772f394c9e189fea1c61b273aa233bda156cffb8b7396b38"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "e3fec009706f7bda2ebffb67986d273ed9c0cfc0316fb63646e9997d58c96768"
+      "packageSha256": "10dc6a22cc8ffba0c8c4b982ae9cc7e2f9c4ffb6a939f915a7581ced8c4233af"
     }
   ],
   "approvedThemes": [
@@ -1882,6 +1882,84 @@
         "payload": "(01)09506000134352(10)LOT42(17)271231",
         "rows": 1,
         "symbology": "GS1_128"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 1264,
+        "x": 8,
+        "y": 488
+      },
+      "glyphBound": 72,
+      "id": "identity",
+      "kind": "PatientBanner",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 1264,
+        "x": 8,
+        "y": 488
+      },
+      "spec": {
+        "columns": [
+          {
+            "cells": 20,
+            "charsetRanges": [
+              {
+                "first": 32,
+                "last": 32
+              },
+              {
+                "first": 44,
+                "last": 46
+              },
+              {
+                "first": 65,
+                "last": 90
+              },
+              {
+                "first": 97,
+                "last": 122
+              }
+            ],
+            "field": "Name",
+            "gridWidth": 322,
+            "width": 322,
+            "x": 0
+          },
+          {
+            "cells": 10,
+            "field": "DateOfBirth",
+            "gridWidth": 162,
+            "width": 162,
+            "x": 334
+          },
+          {
+            "cells": 12,
+            "charsetRanges": [
+              {
+                "first": 45,
+                "last": 45
+              },
+              {
+                "first": 48,
+                "last": 57
+              },
+              {
+                "first": 65,
+                "last": 90
+              }
+            ],
+            "field": "Identifier",
+            "gridWidth": 194,
+            "width": 194,
+            "x": 508
+          }
+        ],
+        "requirement": "SRS-GA-IDENTITY",
+        "source": "gallery.patient",
+        "statusWidth": 235,
+        "statusX": 714
       }
     }
   ],

@@ -170,6 +170,11 @@ enum class Code : std::uint8_t {
     SweepWordsNotDistinct,           ///< MDUX-X055 (#543)
     TrendMarkersNotDistinct,         ///< MDUX-X056 (#544)
     DeviceStatesNotDistinct,         ///< MDUX-X057 (#546)
+    PatientBannerMissing,            ///< MDUX-X058 (#547)
+    PatientFieldsInsufficient,       ///< MDUX-X059 (#547)
+    PatientWordsNotDistinct,         ///< MDUX-X060 (#547)
+    PatientBannerCovered,            ///< MDUX-X061 (#547)
+    PatientBannersDiffer,            ///< MDUX-X062 (#547)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

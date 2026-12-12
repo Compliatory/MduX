@@ -28,7 +28,11 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+          "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+        },
+        {
+          "id": "dejavu-patient",
+          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
         },
         {
           "id": "dejavu-ui",
@@ -74,7 +78,7 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "e2bc951b39a638ff9b126944da827ea8c1ac5ca068fe7cceba9e239144abc20c"
+          "sha256": "d63af213fbeab8c062b4972a3ef1e8294ba6a3473b5b15dbe69fbbbb26314fe5"
         },
         {
           "id": "gallery-entry-en-us",
@@ -95,6 +99,10 @@
         {
           "id": "pager-panel-en-us",
           "sha256": "00a6a00b34bc72d017e31f07a5de59e356f4682f62da954570b6cd452df30807"
+        },
+        {
+          "id": "patient-panel-en-us",
+          "sha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
         },
         {
           "id": "range-panel-en-us",
@@ -180,6 +188,7 @@
         "notice-panel",
         "pager-panel",
         "paragraph-panel",
+        "patient-panel",
         "quality-panel",
         "quantity-panel",
         "range-panel",
@@ -236,6 +245,7 @@
         "Panel",
         "Paragraph",
         "ParameterTile",
+        "PatientBanner",
         "ProgressBar",
         "QrCode",
         "QuantityInput",
@@ -316,7 +326,11 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+          "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+        },
+        {
+          "id": "dejavu-patient",
+          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
         },
         {
           "id": "dejavu-ui",
@@ -366,7 +380,7 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "c8675b332df2e2fe00405163551970d1d73321deb4fe72e92959a0fff777e6ca"
+          "sha256": "930a3347ac9f6780bba7d901bfdaf508a0f480c7d423138d3d6e8434201bda33"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -383,6 +397,10 @@
         {
           "id": "pager-panel-fr-fr",
           "sha256": "66f4ff5f5b3d128bc9442212a5815af92fc3cd27d94622b2f38ae87bd1308147"
+        },
+        {
+          "id": "patient-panel-fr-fr",
+          "sha256": "b3d190cbaacc5061c0a2cf32d875a1c56e47bda0e19715778f9f95e93ad9ee4f"
         },
         {
           "id": "range-panel-fr-fr",
@@ -468,6 +486,7 @@
         "notice-panel",
         "pager-panel",
         "paragraph-panel",
+        "patient-panel",
         "quality-panel",
         "quantity-panel",
         "range-panel",
@@ -524,6 +543,7 @@
         "Panel",
         "Paragraph",
         "ParameterTile",
+        "PatientBanner",
         "ProgressBar",
         "QrCode",
         "QuantityInput",
@@ -604,7 +624,11 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+          "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+        },
+        {
+          "id": "dejavu-patient",
+          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
         },
         {
           "id": "dejavu-ui",
@@ -654,7 +678,7 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "03ece8eb12bcfb6bbf857c5d31d486d6123299183002b424001c7a1f84087fed"
+          "sha256": "e0dcea019c47a475772f394c9e189fea1c61b273aa233bda156cffb8b7396b38"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -671,6 +695,10 @@
         {
           "id": "pager-panel-ru-ru",
           "sha256": "f3c69e71590b72d63c0605c0c35a7f54c9dc66443521726dd298faff9b9662e1"
+        },
+        {
+          "id": "patient-panel-ru-ru",
+          "sha256": "dfa8eb2c9b3946d0d91731f7f726ac4fe65b45f2ed4c21f5d2593128897a9a50"
         },
         {
           "id": "range-panel-ru-ru",
@@ -756,6 +784,7 @@
         "notice-panel",
         "pager-panel",
         "paragraph-panel",
+        "patient-panel",
         "quality-panel",
         "quantity-panel",
         "range-panel",
@@ -812,6 +841,7 @@
         "Panel",
         "Paragraph",
         "ParameterTile",
+        "PatientBanner",
         "ProgressBar",
         "QrCode",
         "QuantityInput",
@@ -892,7 +922,11 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "dfe2cf2b4329922057e8fbb332df3180edb120efe20ebf13e2c563c0bc6701c7"
+          "sha256": "a388c79081e99282cd3c00dd0403b9ab12cc5a540cac9ed494fa0155a0eac15e"
+        },
+        {
+          "id": "dejavu-patient",
+          "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
         },
         {
           "id": "dejavu-ui",
@@ -942,7 +976,7 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "e3fec009706f7bda2ebffb67986d273ed9c0cfc0316fb63646e9997d58c96768"
+          "sha256": "10dc6a22cc8ffba0c8c4b982ae9cc7e2f9c4ffb6a939f915a7581ced8c4233af"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -959,6 +993,10 @@
         {
           "id": "pager-panel-vi-vn",
           "sha256": "297f44167810936b9cb57699668da363bdc6837b04777be0c79085b46c9be648"
+        },
+        {
+          "id": "patient-panel-vi-vn",
+          "sha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
         },
         {
           "id": "range-panel-vi-vn",
@@ -1044,6 +1082,7 @@
         "notice-panel",
         "pager-panel",
         "paragraph-panel",
+        "patient-panel",
         "quality-panel",
         "quantity-panel",
         "range-panel",
@@ -1100,6 +1139,7 @@
         "Panel",
         "Paragraph",
         "ParameterTile",
+        "PatientBanner",
         "ProgressBar",
         "QrCode",
         "QuantityInput",
