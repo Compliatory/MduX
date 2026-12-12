@@ -378,6 +378,26 @@ int runCheck(const mx::InfusionAssets& assets) {
     expect(app->screen() == "infusion-home", "a presentation change returns to the start page");
     expect(!app->locked(), "the lock state is kept through the change");
 
+    // An index outside the set is refused and nothing changes.
+    const auto rateBefore = app->rateInForce();
+    expect(!app->show(mx::infusionLocales.size(), 0, false), "a locale outside the approved set is refused");
+    expect(!app->show(0, mx::infusionThemes.size(), false), "a theme outside the set is refused");
+    expect(app->rateInForce() == rateBefore && app->screen() == "infusion-home" && !app->locked(), "a refused presentation changes nothing");
+
+    // A press begun on a navigation button does not cross a locale: its release afterwards activates nothing.
+    if (!app->show(0, 0, false)) {
+        return 1;
+    }
+    if (const auto button = mx::InfusionApp::centre(app->frameScreen(), "nav-drug")) {
+        now += 1000;
+        app->pointer(ms::PointerKind::Down, button->x, button->y, now);
+        if (!app->show(1, 0, false)) {
+            return 1;
+        }
+        app->pointer(ms::PointerKind::Up, button->x, button->y, now);
+        expect(app->screen() == "infusion-home", "a press begun before a locale change is not completed after it");
+    }
+
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
                      "graph and the layer behaved",

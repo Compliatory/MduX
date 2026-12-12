@@ -96,6 +96,11 @@ public:
     /// Presents the product in a locale, theme and arrangement. Everything an operator had begun ends; the lock is kept.
     [[nodiscard]] bool show(std::size_t locale, std::size_t theme, bool rightToLeft) {
         namespace ms = mdux::medui;
+        // An index outside the approved set is refused before anything changes (ADR-091): no fallback to another locale.
+        if (locale >= infusionLocales.size() || theme >= infusionThemes.size()) {
+            return false;
+        }
+        latch_.cancel();  // a press does not cross a locale: its release after the change activates nothing
         locale_      = locale;
         theme_       = theme;
         direction_   = rightToLeft ? ms::LayoutDirection::RightToLeft : ms::LayoutDirection::LeftToRight;
