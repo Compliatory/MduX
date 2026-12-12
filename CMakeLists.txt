@@ -3165,6 +3165,495 @@ foreach(theme light dark high-contrast)
     set_tests_properties("verify.product.gallery.theme.${theme}" PROPERTIES LABELS "verify")
 endforeach()
 
+# The illustrative infusion controller (#562, ADR-093): the second reference product, built from `.medui` screens alone.
+# Its own unit table (a volume is a quantity the shared table lacks), its own Body face, one text package per locale
+# shared by its screens, a frame and one screen per page, and a layer. Illustrative: no clinical intent.
+mdux_bake_artifact(
+    KIND unit
+    ID infusion-units
+    TOOL mdux-unitbake
+    RECIPE recipes/unit/infusion-units.toml
+    OUTPUTS
+        package.json
+        report.json
+)
+mdux_bake_artifact(
+    KIND font
+    ID dejavu-infusion
+    TOOL mdux-textbake
+    RECIPE recipes/font/dejavu-infusion.toml
+    SOURCES
+        recipes/font/dejavu-ui/DejaVuSans.ttf
+        recipes/font/noto-sans/NotoSans-Regular.ttf
+        recipes/text/infusion-en-us.toml
+        recipes/text/infusion-fr-fr.toml
+        recipes/text/infusion-ru-ru.toml
+        recipes/text/infusion-vi-vn.toml
+    OUTPUTS
+        package.json
+        report.json
+        atlas.bin
+)
+foreach(locale en-us fr-fr ru-ru vi-vn)
+    mdux_bake_artifact(
+        KIND text
+        ID infusion-${locale}
+        TOOL mdux-textbake
+        RECIPE recipes/text/infusion-${locale}.toml
+        SOURCES
+            generated/font/dejavu-infusion/package.json
+            generated/font/dejavu-infusion/report.json
+            recipes/font/dejavu-ui/DejaVuSans.ttf
+        OUTPUTS
+            package.json
+            report.json
+            runs.bin
+    )
+endforeach()
+mdux_compile_screen(
+    ID infusion-frame
+    RECIPE recipes/screen/infusion-frame.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/icon/ui-symbols/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-home
+    RECIPE recipes/screen/infusion-home.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/unit/infusion-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-drug
+    RECIPE recipes/screen/infusion-drug.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-drug-dialog
+    RECIPE recipes/screen/infusion-drug-dialog.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-rate
+    RECIPE recipes/screen/infusion-rate.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/unit/infusion-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-bolus
+    RECIPE recipes/screen/infusion-bolus.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/unit/infusion-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-limits
+    RECIPE recipes/screen/infusion-limits.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/unit/infusion-units/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-alarms
+    RECIPE recipes/screen/infusion-alarms.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+mdux_compile_screen(
+    ID infusion-device
+    RECIPE recipes/screen/infusion-device.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+        generated/icon/ui-symbols/package.json
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
+# The infusion controller as a product (#562): the navigation graph over its committed screens, refused where a screen is
+# unreachable, has no way back or is not in the product.
+mdux_bake_artifact(
+    KIND product
+    ID infusion-controller
+    TOOL mdux-meduic
+    RECIPE recipes/product/infusion-controller.toml
+    SOURCES
+        generated/screen/infusion-frame/package.json
+        generated/screen/infusion-home/package.json
+        generated/screen/infusion-drug/package.json
+        generated/screen/infusion-rate/package.json
+        generated/screen/infusion-bolus/package.json
+        generated/screen/infusion-limits/package.json
+        generated/screen/infusion-alarms/package.json
+        generated/screen/infusion-device/package.json
+        generated/screen/infusion-drug-dialog/package.json
+    OUTPUTS
+        product.json
+        report.json
+)
+
+# Its composed frames, per locale, direction and theme, as the gallery's are.
+add_test(NAME "verify.product.infusion-controller"
+    COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/infusion-controller" "--locales=all")
+add_test(NAME "verify.product.infusion-controller.rtl"
+    COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/infusion-controller" "--locales=all" "--direction=rtl")
+set_tests_properties("verify.product.infusion-controller" "verify.product.infusion-controller.rtl" PROPERTIES LABELS "verify")
+foreach(theme light dark high-contrast)
+    add_test(NAME "verify.product.infusion-controller.theme.${theme}"
+        COMMAND mdux-verify-ui "--product=${CMAKE_SOURCE_DIR}/generated/product/infusion-controller" "--locales=all" "--theme=${theme}")
+    set_tests_properties("verify.product.infusion-controller.theme.${theme}" PROPERTIES LABELS "verify")
+endforeach()
+
+# The infusion controller's scenarios (#562): each replayed over a generic host of its screen's controls, and the product's
+# graph replayed over its compiled edges. Illustrative only.
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-rate-entry
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-rate-entry.toml
+    SOURCES
+        recipes/scenario/infusion-rate-entry/entry.scenario
+        generated/screen/infusion-rate/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-home-start
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-home-start.toml
+    SOURCES
+        recipes/scenario/infusion-home-start/start.scenario
+        generated/screen/infusion-home/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-home-keys
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-home-keys.toml
+    SOURCES
+        recipes/scenario/infusion-home-keys/keys.scenario
+        generated/screen/infusion-home/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-bolus-confirm
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-bolus-confirm.toml
+    SOURCES
+        recipes/scenario/infusion-bolus-confirm/bolus.scenario
+        generated/screen/infusion-bolus/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-alarms-requests
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-alarms-requests.toml
+    SOURCES
+        recipes/scenario/infusion-alarms-requests/requests.scenario
+        generated/screen/infusion-alarms/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-limits-edit
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-limits-edit.toml
+    SOURCES
+        recipes/scenario/infusion-limits-edit/edit.scenario
+        generated/screen/infusion-limits/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-drug-selection
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-drug-selection.toml
+    SOURCES
+        recipes/scenario/infusion-drug-selection/selection.scenario
+        generated/screen/infusion-drug/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-frame-lock
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-frame-lock.toml
+    SOURCES
+        recipes/scenario/infusion-frame-lock/lock.scenario
+        generated/screen/infusion-frame/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
+    ID infusion-navigation
+    TOOL mdux-scenariobake
+    RECIPE recipes/scenario/infusion-navigation.toml
+    SOURCES
+        recipes/scenario/infusion-navigation/navigation.scenario
+        generated/product/infusion-controller/product.json
+        generated/screen/infusion-frame/package.json
+        generated/screen/infusion-home/package.json
+        generated/screen/infusion-drug/package.json
+        generated/screen/infusion-rate/package.json
+        generated/screen/infusion-bolus/package.json
+        generated/screen/infusion-limits/package.json
+        generated/screen/infusion-alarms/package.json
+        generated/screen/infusion-device/package.json
+        generated/screen/infusion-drug-dialog/package.json
+    OUTPUTS
+        scenario.json
+        report.json
+)
+
 # ...and the generated C++ for it (issue #201). Build-tree only, never committed. This is the last
 # link in the chain the epic set out to build: a `.medui` file becomes a committed artifact, the
 # artifact becomes `constexpr` C++, and a pixel test links that C++ and renders it - so the first
@@ -3231,6 +3720,30 @@ mdux_emit_screen_package(ID gallery-dialog OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-message OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+# The illustrative infusion controller's screens and product graph as generated C++ (#562), for InfusionControllerExample
+# and the no-allocation case.
+set(MDUX_INFUSION_MODULES "")
+mdux_emit_screen_package(ID infusion-frame OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-home OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-drug OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-drug-dialog OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-rate OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-bolus OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-limits OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-alarms OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-device OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_product_package(ID infusion-controller OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+set(MDUX_INFUSION_EMIT_TARGETS emit-product-infusion-controller emit-screen-infusion-frame emit-screen-infusion-home emit-screen-infusion-drug emit-screen-infusion-drug-dialog emit-screen-infusion-rate emit-screen-infusion-bolus emit-screen-infusion-limits emit-screen-infusion-alarms emit-screen-infusion-device)
 mdux_emit_screen_package(
     ID paragraph-panel
     OUT_MODULE MDUX_PARAGRAPH_SCREEN_MODULE

@@ -376,6 +376,7 @@ public:
         mdux::medui::DurationMeaning  meaning{mdux::medui::DurationMeaning::Elapsed};
         std::int64_t                  milliseconds{0};
         std::optional<std::uint64_t>  since{};  ///< empty until the batch that carries the bind has a time
+        mdux::medui::DurationRun      run{mdux::medui::DurationRun::Running};  ///< `Stopped` holds the value still
     };
 
     /// The values the host holds, as they would be bound, for a host that proposes a change and takes it back.
@@ -637,6 +638,24 @@ public:
             if (!held.since.has_value()) {
                 held.since = nowMs;
             }
+        }
+    }
+
+    /// States whether a bound duration is running or stopped (ADR-080). The time that has passed is folded in first, so a
+    /// stopped duration holds the value it had at the instant it stopped and a restarted one runs on from there.
+    /// An expired countdown stays expired.
+    void setDurationRun(std::string_view nodeId, mdux::medui::DurationRun run) noexcept {
+        for (Duration& held : durations_) {
+            if (held.nodeId != nodeId || held.run == run) {
+                continue;
+            }
+            if (held.since.has_value() && nowMs_ >= *held.since && held.run == mdux::medui::DurationRun::Running) {
+                const auto passed = static_cast<std::int64_t>(nowMs_ - *held.since);
+                held.milliseconds = held.meaning == mdux::medui::DurationMeaning::Remaining ? std::max<std::int64_t>(held.milliseconds - passed, 0)
+                                                                                           : held.milliseconds + passed;
+            }
+            held.since = nowMs_;
+            held.run   = run;
         }
     }
 
@@ -1077,6 +1096,11 @@ public:
         }
     }
 
+    /// Whether the screen's `ScreenLock` is engaged: the state this host holds for it, true for a screen with none to hold.
+    [[nodiscard]] bool isLocked() const noexcept {
+        return std::ranges::any_of(lockSlots_, [](const mdux::medui::LockSlot& slot) { return slot.locked; });
+    }
+
     [[nodiscard]] mdux::medui::LockBinding lockBinding() const noexcept {
         const auto made = mdux::medui::LockBinding::create(*screen_, lockSlots_);
         return (made ? *made : mdux::medui::LockBinding{}).speaking(locales_.key());
@@ -1215,10 +1239,11 @@ public:
                 continue;
             }
             const std::int64_t passed = held.since.has_value() ? static_cast<std::int64_t>(nowMs_ - *held.since) : 0;
-            ms::DurationSlot   slot{.nodeId = held.nodeId, .meaning = held.meaning, .run = ms::DurationRun::Running, .milliseconds = held.milliseconds + passed};
+            const bool         stopped = held.run == ms::DurationRun::Stopped;
+            ms::DurationSlot   slot{.nodeId = held.nodeId, .meaning = held.meaning, .run = held.run, .milliseconds = held.milliseconds + (stopped ? 0 : passed)};
             if (held.meaning == ms::DurationMeaning::Remaining) {
-                slot.milliseconds = std::max<std::int64_t>(held.milliseconds - passed, 0);
-                slot.run          = slot.milliseconds == 0 ? ms::DurationRun::Expired : ms::DurationRun::Running;
+                slot.milliseconds = std::max<std::int64_t>(held.milliseconds - (stopped ? 0 : passed), 0);
+                slot.run          = slot.milliseconds == 0 ? ms::DurationRun::Expired : held.run;
             }
             out.push_back(slot);
         }

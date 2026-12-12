@@ -25,6 +25,20 @@ because the history is unavailable.
 
 ## Unreleased
 
+### An illustrative infusion controller as the second reference product (#562)
+
+- `infusion-controller` is a fictional product of nine `.medui` screens (a frame, seven pages and a drug dialog), a navigation graph,
+  one face, a unit table and four **unreviewed** Tier 1 text packages. Every screen has the full evidence bundle; eight scenarios
+  replay entry, confirmation, alarm requests, limits, selection, lock, keyboard and navigation; one no-allocation case draws all nine
+  screens in every locale and theme. It is illustrative only and makes no clinical, validation or certification claim.
+- `InfusionControllerExample` runs the product with a host that draws nothing: `--check` (no device), `--render=<dir>` (headless),
+  and a test that refuses a draw primitive in the host's source.
+- `docs/medui/infusion-controller-sufficiency.md` records the components used, those absent and the workarounds, with an issue-worthy
+  list (none filed). ADR-093 records the decisions.
+- Not done: one approved locale per script tier. Only Tier 1 exists, and no locale is approved; `ar-SA` is a candidate, and CJK,
+  Devanagari and Thai are refused (ADR-088 to ADR-090). Keyboard reach of on-screen keys and across the frame is not delivered, and the
+  host has no interactive window.
+
 ### Tooling parity: tests and the unclaimed profiles (#561)
 
 - Two committed scenarios, `choice-panel-interaction` and `range-panel-interaction`, replay the five choice controls and the

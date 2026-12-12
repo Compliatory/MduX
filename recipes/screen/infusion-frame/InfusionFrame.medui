@@ -1,0 +1,170 @@
+// The frame of the illustrative infusion controller (#562, ADR-093): the identity, the alarm region, the device status
+// and the screen lock, shown with every screen of the product beneath it. The navigation buttons are the product's
+// graph (ADR-059).
+//
+// **Illustrative only.** The product is fictional: no name, quantity, limit or workflow here is clinical, and no
+// clinical intent may be inferred from them. The host binds values and carries events; it draws nothing.
+@patient_data
+Screen InfusionFrame {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    Row {
+        id: identity-row;
+        height: 56px;
+
+        @safety_critical(cv_check: [Bounds])
+        PatientBanner {
+            id: identity;
+            width: 1264px;
+            height: 56px;
+            fields: [Name, DateOfBirth, Identifier];
+            requirement: "SRS-IC-PATIENT";
+            source: "host.patient";
+        }
+    }
+
+    Row {
+        id: status-row;
+        height: 136px;
+        spacing: 8px;
+
+        @safety_critical(cv_check: [Bounds])
+        AlarmBanner {
+            id: banner;
+            width: 656px;
+            height: 136px;
+            source: "alarms.banner";
+            requirement: "SRS-IC-ALARM-BANNER";
+            messages: [t("STR-IC-MSG-OCCLUSION"), t("STR-IC-MSG-AIR"), t("STR-IC-MSG-NEAR-END"), t("STR-IC-MSG-BATTERY")];
+        }
+
+        Column {
+            id: device-column;
+            width: 280px;
+            height: 136px;
+            spacing: 8px;
+
+            @safety_critical(cv_check: [Bounds])
+            DeviceStatus {
+                id: battery;
+                width: 280px;
+                height: 64px;
+                kind: Battery;
+                requirement: "SRS-IC-DEVICE-BATTERY";
+                source: "device.battery";
+                states: [t("STR-IC-BATTERY-FULL"), t("STR-IC-BATTERY-CHARGING"), t("STR-IC-BATTERY-LOW")];
+                icons: [icon("battery-full"), icon("battery-charging"), icon("battery-low")];
+                colors: [Theme.Colors.Nominal, Theme.Colors.Neutral, Theme.Colors.Alert];
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            DeviceStatus {
+                id: mains;
+                width: 280px;
+                height: 64px;
+                kind: Mains;
+                requirement: "SRS-IC-DEVICE-MAINS";
+                source: "device.mains";
+                states: [t("STR-IC-MAINS-ON"), t("STR-IC-MAINS-OFF")];
+                icons: [icon("mains-on"), icon("mains-off")];
+                colors: [Theme.Colors.Nominal, Theme.Colors.Alert];
+            }
+        }
+
+        ScreenLock {
+            id: guard;
+            width: 312px;
+            height: 136px;
+            mode: Lock;
+            unlock: HoldToUnlock;
+            hold: 2000 ms;
+            label: t("STR-IC-UNLOCK-HOLD");
+            source: "ui.lock";
+            requirement: "SRS-IC-LOCK";
+        }
+    }
+
+    Row {
+        id: nav-row;
+        height: 56px;
+        spacing: 8px;
+
+        Button {
+            id: nav-home;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-HOME");
+            color: Theme.Colors.Title;
+            source: "ui.nav.home";
+            navigate: screen("infusion-home");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+
+        Button {
+            id: nav-drug;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-DRUG");
+            color: Theme.Colors.Title;
+            source: "ui.nav.drug";
+            navigate: screen("infusion-drug");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+
+        Button {
+            id: nav-rate;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-RATE");
+            color: Theme.Colors.Title;
+            source: "ui.nav.rate";
+            navigate: screen("infusion-rate");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+
+        Button {
+            id: nav-bolus;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-BOLUS");
+            color: Theme.Colors.Title;
+            source: "ui.nav.bolus";
+            navigate: screen("infusion-bolus");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+
+        Button {
+            id: nav-limits;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-LIMITS");
+            color: Theme.Colors.Title;
+            source: "ui.nav.limits";
+            navigate: screen("infusion-limits");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+
+        Button {
+            id: nav-alarms;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-ALARMS");
+            color: Theme.Colors.Title;
+            source: "ui.nav.alarms";
+            navigate: screen("infusion-alarms");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+
+        Button {
+            id: nav-device;
+            width: 172px;
+            height: 56px;
+            label: t("STR-IC-NAV-DEVICE");
+            color: Theme.Colors.Title;
+            source: "ui.nav.device";
+            navigate: screen("infusion-device");
+            requirement: "SRS-IC-NAVIGATE";
+        }
+    }
+}

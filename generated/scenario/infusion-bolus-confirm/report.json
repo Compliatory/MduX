@@ -1,0 +1,57 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-bolus-confirm/bolus.scenario",
+      "sha256": "55b1b9f847af780592e8c6253ed320ad56efe5599192dad8b20e71442ad9a871"
+    },
+    {
+      "path": "generated/screen/infusion-bolus/package.json",
+      "sha256": "9a7e67d3fd476b25c41acf7b6d953cd2d66ba7ecb348e9456ebc1fddb03b0a4b"
+    }
+  ],
+  "options": {
+    "id": "infusion-bolus-confirm",
+    "screen": "infusion-bolus",
+    "source": "recipes/scenario/infusion-bolus-confirm/bolus.scenario",
+    "verification": {
+      "captures": [
+        "rest",
+        "above-soft",
+        "out-of-range",
+        "hold-start",
+        "hold-middle",
+        "hold-end"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "e1aabfc5ce050a4801f6ecf3f7072a7066eaf3042c884ab00e8d60a70a87a7b8"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "5f4c4fdc6caec8b67498fb8a72e88a0da3c2a63c8074db4b6a955c4b3fd7e582"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-bolus-confirm.toml",
+    "sha256": "5200c7bd5ac2d466c2b542afbf32b1520f13b4d804b41d4919b4ff3caee341db"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

@@ -1,0 +1,50 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-alarms-requests/requests.scenario",
+      "sha256": "d9853fd22575e1198712786069bbb7e03a1cf4db6087be0254f0ea1e8de85f05"
+    },
+    {
+      "path": "generated/screen/infusion-alarms/package.json",
+      "sha256": "72abbeccac208e7dc4ba5a7aa47a2cdc33c9620beda2cc7d428cbfaf60c2fc3e"
+    }
+  ],
+  "options": {
+    "id": "infusion-alarms-requests",
+    "screen": "infusion-alarms",
+    "source": "recipes/scenario/infusion-alarms-requests/requests.scenario",
+    "verification": {
+      "captures": [],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "8693ef2559215a3800225aabef7b923b49c8b49e6349e798fa424e866ff1d33e"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "a46eef85938e6460b311cedcfc66835a9e5b7d94a26a0e1290b5077441c1da9f"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-alarms-requests.toml",
+    "sha256": "e8a486f497bee2aec96ed1203ed96a36f26bb0f4b7d18508956491a425b26b59"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

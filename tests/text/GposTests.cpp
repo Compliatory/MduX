@@ -1568,7 +1568,7 @@ const mdux::spec::Register committedKerning{
                           pairsSeen += baked.size();
                           ++packages;
                       }
-                      checks.expect(packages == 7 && pairsSeen > 1000, std::format("{} packages hold {} pairs", packages, pairsSeen));
+                      checks.expect(packages == 8 && pairsSeen > 1000, std::format("{} packages hold {} pairs", packages, pairsSeen));
                       checks.raise();
                   })
             .Execute();

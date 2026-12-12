@@ -1,0 +1,62 @@
+# Drug and concentration selection of the illustrative infusion controller (#562, ADR-093, ADR-043): the drug from a paged
+# list, the concentration from a dropdown, and a press that never changes a bound value by itself: the replay's host
+# applies what the press asks with the governed `selection*()` functions. A selection nobody bound shows no mark, which is
+# not "the first entry". Illustrative only: invented names, no clinical intent.
+
+scenario infusion-drug-selection
+screen infusion-drug
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-DRUG SRS-IC-CONCENTRATION SRS-IC-DRUG-APPLY
+
+advance
+expect value drug-list none
+expect value concentration none
+expect view concentration 0 closed
+capture unbound
+
+# The concentration: open, cancel on the face, open again and choose.
+pointer down concentration face
+pointer up concentration face
+advance
+expect view concentration 0 open
+capture list-open
+pointer down concentration face
+pointer up concentration face
+advance
+expect view concentration 0 closed
+expect value concentration none
+
+pointer down concentration face
+pointer up concentration face
+advance
+pointer down concentration 1
+pointer up concentration 1
+advance
+expect value concentration 1
+expect view concentration 0 closed
+
+# The drug: one choice, and a second replaces it.
+pointer down drug-list 2
+pointer up drug-list 2
+advance
+expect value drug-list 2
+pointer down drug-list 0
+pointer up drug-list 0
+advance
+expect value drug-list 0
+capture chosen
+
+# A release outside the armed row activates nothing.
+pointer down drug-list 1
+pointer up drug-list 3
+advance
+expect value drug-list 0
+
+# What the host holds is shown, and an unbind returns to no mark.
+bind drug-list 3
+bind concentration none
+advance
+expect value drug-list 3
+expect value concentration none
+capture host-bound

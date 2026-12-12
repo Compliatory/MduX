@@ -1,0 +1,26 @@
+[
+  {
+    "bounds": {
+      "height": 56,
+      "width": 400,
+      "x": 8,
+      "y": 280
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "device-battery"
+  },
+  {
+    "bounds": {
+      "height": 56,
+      "width": 400,
+      "x": 424,
+      "y": 280
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "device-mains"
+  }
+]

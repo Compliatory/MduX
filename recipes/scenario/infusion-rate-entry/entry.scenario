@@ -1,0 +1,208 @@
+# Rate and volume entry of the illustrative infusion controller (#562, ADR-093), on the screen's two quantities.
+# Illustrative only: fictional figures, no clinical intent. The entries below are the quantity-entry panel's, over this
+# screen's rate (hard range 0.1 to 500.0 mL/h) and the follow-on volume cases at the end (1 to 999 mL, one soft limit).
+# Bounded quantity entry (#541, ADR-076). Each of the issue's cases: a valid entry and its confirmation, a value
+# outside the hard range, one outside a soft limit, a cancelled read-back and a value too precise for its template.
+# `activations` counts the commits a control has yielded since the start; `value` is what is in force.
+#
+# The rate's keypad: parts 0..8 are 1..9, 9 the separator, 10 zero, then `delete` and `commit`. The volume's, which
+# takes no fraction: 0..8, `delete`, 10 zero, `commit`.
+
+scenario infusion-rate-entry
+screen infusion-rate
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-ENTRY-RATE SRS-IC-ENTRY-VOLUME
+
+bind rate 250
+bind volume 250
+advance
+expect value rate 250
+expect entry -
+
+# A valid entry: 12.5 is read back, and reaches the host only once confirmed.
+pointer down rate-keys 0
+pointer up rate-keys 0
+advance
+pointer down rate-keys 1
+pointer up rate-keys 1
+advance
+pointer down rate-keys 9
+pointer up rate-keys 9
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+expect entry rate entering
+expect value rate 250
+capture entering
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+expect entry rate read-back
+expect value rate 250
+expect commit -
+capture read-back
+wait 400
+advance
+pointer down rate confirm
+pointer up rate confirm
+advance
+expect commit rate 125 within
+expect value rate 125
+expect entry -
+expect activations rate 1
+
+# A second press of confirm, and one made too soon after the read-back appeared, confirm nothing.
+pointer down rate confirm
+pointer up rate confirm
+advance
+expect commit -
+expect activations rate 1
+pointer down rate-keys 0
+pointer up rate-keys 0
+advance
+pointer down rate-keys 2
+pointer up rate-keys 2
+advance
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+pointer down rate confirm
+pointer up rate confirm
+advance
+expect commit -
+expect entry rate read-back
+wait 400
+advance
+pointer down rate cancel
+pointer up rate cancel
+advance
+expect entry -
+expect value rate 125
+expect activations rate 1
+
+# Outside the hard range: refused at entry, never clamped, and nothing can be confirmed.
+pointer down rate-keys 5
+pointer up rate-keys 5
+advance
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+expect entry rate out-of-range
+expect value rate 125
+capture out-of-range
+pointer down rate confirm
+pointer up rate confirm
+advance
+expect commit -
+expect activations rate 1
+pointer down rate-keys delete
+pointer up rate-keys delete
+advance
+expect entry rate entering
+
+# More fraction digits than the template writes: refused, never rounded.
+pointer down rate-keys 0
+pointer up rate-keys 0
+advance
+pointer down rate-keys 9
+pointer up rate-keys 9
+advance
+pointer down rate-keys 1
+pointer up rate-keys 1
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+expect entry rate invalid
+capture over-precise
+pointer down rate-keys commit
+pointer up rate-keys commit
+advance
+expect entry rate invalid
+expect commit -
+expect value rate 125
+pointer down rate-keys delete
+pointer up rate-keys delete
+advance
+
+# A digit after a leading zero is refused: a separator may have been missed.
+pointer down rate-keys 10
+pointer up rate-keys 10
+advance
+pointer down rate-keys 4
+pointer up rate-keys 4
+advance
+expect entry rate invalid
+pointer down rate-keys delete
+pointer up rate-keys delete
+advance
+
+# The volume takes no fraction: 300 is read back and confirmed, 600 is above its soft limit, 0 is outside the hard range
+# and a fourth digit is more than the template writes.
+pointer down volume-keys 2
+pointer up volume-keys 2
+advance
+pointer down volume-keys 10
+pointer up volume-keys 10
+advance
+pointer down volume-keys 10
+pointer up volume-keys 10
+advance
+pointer down volume-keys commit
+pointer up volume-keys commit
+advance
+expect entry volume read-back
+capture volume-read-back
+wait 400
+advance
+pointer down volume confirm
+pointer up volume confirm
+advance
+expect commit volume 300 within
+expect value volume 300
+expect activations volume 1
+
+pointer down volume-keys 5
+pointer up volume-keys 5
+advance
+pointer down volume-keys 10
+pointer up volume-keys 10
+advance
+pointer down volume-keys 10
+pointer up volume-keys 10
+advance
+pointer down volume-keys commit
+pointer up volume-keys commit
+advance
+expect entry volume read-back
+capture volume-above-soft
+wait 400
+advance
+pointer down volume cancel
+pointer up volume cancel
+advance
+expect entry -
+expect value volume 300
+
+pointer down volume-keys 10
+pointer up volume-keys 10
+advance
+pointer down volume-keys commit
+pointer up volume-keys commit
+advance
+expect entry volume out-of-range
+expect value volume 300
+pointer down volume-keys delete
+pointer up volume-keys delete
+advance

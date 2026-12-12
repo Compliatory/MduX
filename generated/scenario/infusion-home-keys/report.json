@@ -1,0 +1,50 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-home-keys/keys.scenario",
+      "sha256": "8eea9c9e3a35644dd3f29d12b9464a5341381eb1cc3211a36291f16cef6c0a40"
+    },
+    {
+      "path": "generated/screen/infusion-home/package.json",
+      "sha256": "2aa216bfddfe73b9cab28127173be7026d5cd584fb26e6c348124867ac8aaf69"
+    }
+  ],
+  "options": {
+    "id": "infusion-home-keys",
+    "screen": "infusion-home",
+    "source": "recipes/scenario/infusion-home-keys/keys.scenario",
+    "verification": {
+      "captures": [],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "e55e678dc093d2ebbe52e01f67e384144e9c96e9ba592a9600020d08f627f7e3"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "02b77627c59a2c78f6f35060e2acc698f04bb6958432b2f23728f431ea5cc093"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-home-keys.toml",
+    "sha256": "979a7ad3ecaa424bdf56d2cb9c8599fae6af68c1b4227f9260360d20317be16e"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

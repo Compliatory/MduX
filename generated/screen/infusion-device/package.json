@@ -1,0 +1,1376 @@
+{
+  "approvedIconPackages": [
+    {
+      "packageId": "ui-symbols",
+      "packageSha256": "7a63c2e0733b8902570d5313a0f817fae1a6f0d2805cb23b628903fbebe459ef"
+    }
+  ],
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "infusion-en-us",
+      "packageSha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "infusion-fr-fr",
+      "packageSha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "infusion-ru-ru",
+      "packageSha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "infusion-vi-vn",
+      "packageSha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "id": "infusion-device",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 56,
+        "width": 400,
+        "x": 8,
+        "y": 280
+      },
+      "glyphBound": 18,
+      "id": "device-battery",
+      "kind": "DeviceStatus",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 400,
+        "x": 872,
+        "y": 280
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Alert"
+        ],
+        "requirement": "SRS-IC-DEVICE-BATTERY-DETAIL",
+        "source": "device.battery",
+        "stateKeys": [
+          "STR-IC-BATTERY-FULL",
+          "STR-IC-BATTERY-CHARGING",
+          "STR-IC-BATTERY-LOW"
+        ],
+        "statusKind": "Battery",
+        "symbols": [
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "battery-full",
+            "rects": [
+              [
+                8,
+                0,
+                8,
+                3
+              ],
+              [
+                0,
+                3,
+                24,
+                2
+              ],
+              [
+                0,
+                5,
+                2,
+                17
+              ],
+              [
+                22,
+                5,
+                2,
+                17
+              ],
+              [
+                4,
+                7,
+                16,
+                3
+              ],
+              [
+                4,
+                12,
+                16,
+                3
+              ],
+              [
+                4,
+                17,
+                16,
+                3
+              ],
+              [
+                0,
+                22,
+                24,
+                2
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "battery-charging",
+            "rects": [
+              [
+                8,
+                0,
+                8,
+                3
+              ],
+              [
+                0,
+                3,
+                24,
+                2
+              ],
+              [
+                0,
+                5,
+                2,
+                17
+              ],
+              [
+                22,
+                5,
+                2,
+                17
+              ],
+              [
+                14,
+                6,
+                3,
+                1
+              ],
+              [
+                13,
+                7,
+                4,
+                1
+              ],
+              [
+                12,
+                8,
+                5,
+                1
+              ],
+              [
+                10,
+                9,
+                6,
+                1
+              ],
+              [
+                9,
+                10,
+                6,
+                1
+              ],
+              [
+                8,
+                11,
+                6,
+                1
+              ],
+              [
+                7,
+                12,
+                10,
+                3
+              ],
+              [
+                11,
+                15,
+                5,
+                1
+              ],
+              [
+                11,
+                16,
+                4,
+                1
+              ],
+              [
+                10,
+                17,
+                4,
+                1
+              ],
+              [
+                9,
+                18,
+                5,
+                1
+              ],
+              [
+                8,
+                19,
+                5,
+                1
+              ],
+              [
+                8,
+                20,
+                4,
+                1
+              ],
+              [
+                8,
+                21,
+                3,
+                1
+              ],
+              [
+                0,
+                22,
+                24,
+                2
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "battery-low",
+            "rects": [
+              [
+                8,
+                0,
+                8,
+                3
+              ],
+              [
+                0,
+                3,
+                24,
+                2
+              ],
+              [
+                0,
+                5,
+                2,
+                17
+              ],
+              [
+                22,
+                5,
+                2,
+                17
+              ],
+              [
+                10,
+                7,
+                4,
+                6
+              ],
+              [
+                10,
+                14,
+                4,
+                2
+              ],
+              [
+                4,
+                17,
+                16,
+                3
+              ],
+              [
+                0,
+                22,
+                24,
+                2
+              ]
+            ],
+            "width": 24
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 400,
+        "x": 424,
+        "y": 280
+      },
+      "glyphBound": 15,
+      "id": "device-mains",
+      "kind": "DeviceStatus",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 400,
+        "x": 456,
+        "y": 280
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Alert"
+        ],
+        "requirement": "SRS-IC-DEVICE-MAINS-DETAIL",
+        "source": "device.mains",
+        "stateKeys": [
+          "STR-IC-MAINS-ON",
+          "STR-IC-MAINS-OFF"
+        ],
+        "statusKind": "Mains",
+        "symbols": [
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "mains-on",
+            "rects": [
+              [
+                6,
+                0,
+                3,
+                7
+              ],
+              [
+                15,
+                0,
+                3,
+                7
+              ],
+              [
+                0,
+                7,
+                24,
+                3
+              ],
+              [
+                4,
+                10,
+                16,
+                7
+              ],
+              [
+                8,
+                17,
+                8,
+                3
+              ],
+              [
+                11,
+                20,
+                3,
+                4
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "mains-off",
+            "rects": [
+              [
+                0,
+                0,
+                3,
+                1
+              ],
+              [
+                6,
+                0,
+                3,
+                3
+              ],
+              [
+                15,
+                0,
+                3,
+                3
+              ],
+              [
+                21,
+                0,
+                3,
+                1
+              ],
+              [
+                0,
+                1,
+                4,
+                1
+              ],
+              [
+                20,
+                1,
+                4,
+                1
+              ],
+              [
+                0,
+                2,
+                5,
+                1
+              ],
+              [
+                19,
+                2,
+                5,
+                1
+              ],
+              [
+                1,
+                3,
+                8,
+                1
+              ],
+              [
+                15,
+                3,
+                8,
+                1
+              ],
+              [
+                2,
+                4,
+                7,
+                1
+              ],
+              [
+                15,
+                4,
+                7,
+                1
+              ],
+              [
+                3,
+                5,
+                5,
+                1
+              ],
+              [
+                16,
+                5,
+                5,
+                1
+              ],
+              [
+                4,
+                6,
+                5,
+                1
+              ],
+              [
+                15,
+                6,
+                5,
+                1
+              ],
+              [
+                5,
+                7,
+                5,
+                1
+              ],
+              [
+                14,
+                7,
+                5,
+                1
+              ],
+              [
+                6,
+                8,
+                5,
+                1
+              ],
+              [
+                13,
+                8,
+                5,
+                1
+              ],
+              [
+                7,
+                9,
+                10,
+                1
+              ],
+              [
+                8,
+                10,
+                8,
+                1
+              ],
+              [
+                9,
+                11,
+                6,
+                2
+              ],
+              [
+                8,
+                13,
+                8,
+                1
+              ],
+              [
+                7,
+                14,
+                10,
+                1
+              ],
+              [
+                6,
+                15,
+                5,
+                1
+              ],
+              [
+                13,
+                15,
+                5,
+                1
+              ],
+              [
+                5,
+                16,
+                5,
+                1
+              ],
+              [
+                14,
+                16,
+                5,
+                1
+              ],
+              [
+                4,
+                17,
+                5,
+                1
+              ],
+              [
+                15,
+                17,
+                5,
+                1
+              ],
+              [
+                3,
+                18,
+                5,
+                1
+              ],
+              [
+                16,
+                18,
+                5,
+                1
+              ],
+              [
+                2,
+                19,
+                5,
+                1
+              ],
+              [
+                17,
+                19,
+                5,
+                1
+              ],
+              [
+                1,
+                20,
+                5,
+                1
+              ],
+              [
+                18,
+                20,
+                5,
+                1
+              ],
+              [
+                0,
+                21,
+                5,
+                1
+              ],
+              [
+                19,
+                21,
+                5,
+                1
+              ],
+              [
+                0,
+                22,
+                4,
+                1
+              ],
+              [
+                20,
+                22,
+                4,
+                1
+              ],
+              [
+                0,
+                23,
+                3,
+                1
+              ],
+              [
+                21,
+                23,
+                3,
+                1
+              ]
+            ],
+            "width": 24
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 400,
+        "x": 8,
+        "y": 344
+      },
+      "glyphBound": 14,
+      "id": "device-link",
+      "kind": "DeviceStatus",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 400,
+        "x": 872,
+        "y": 344
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Fault"
+        ],
+        "requirement": "SRS-IC-DEVICE-LINK",
+        "source": "device.link",
+        "stateKeys": [
+          "STR-IC-LINK-UP",
+          "STR-IC-LINK-DOWN"
+        ],
+        "statusKind": "Connectivity",
+        "symbols": [
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "link-up",
+            "rects": [
+              [
+                0,
+                0,
+                11,
+                3
+              ],
+              [
+                0,
+                3,
+                3,
+                5
+              ],
+              [
+                8,
+                3,
+                3,
+                3
+              ],
+              [
+                6,
+                6,
+                5,
+                2
+              ],
+              [
+                0,
+                8,
+                11,
+                1
+              ],
+              [
+                0,
+                9,
+                12,
+                1
+              ],
+              [
+                0,
+                10,
+                13,
+                1
+              ],
+              [
+                9,
+                11,
+                5,
+                1
+              ],
+              [
+                10,
+                12,
+                5,
+                1
+              ],
+              [
+                11,
+                13,
+                13,
+                1
+              ],
+              [
+                12,
+                14,
+                12,
+                1
+              ],
+              [
+                13,
+                15,
+                11,
+                1
+              ],
+              [
+                13,
+                16,
+                5,
+                2
+              ],
+              [
+                21,
+                16,
+                3,
+                5
+              ],
+              [
+                13,
+                18,
+                3,
+                3
+              ],
+              [
+                13,
+                21,
+                11,
+                3
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "link-down",
+            "rects": [
+              [
+                0,
+                0,
+                11,
+                3
+              ],
+              [
+                21,
+                0,
+                3,
+                1
+              ],
+              [
+                20,
+                1,
+                4,
+                1
+              ],
+              [
+                19,
+                2,
+                5,
+                1
+              ],
+              [
+                0,
+                3,
+                3,
+                5
+              ],
+              [
+                8,
+                3,
+                3,
+                5
+              ],
+              [
+                18,
+                3,
+                5,
+                1
+              ],
+              [
+                17,
+                4,
+                5,
+                1
+              ],
+              [
+                16,
+                5,
+                5,
+                1
+              ],
+              [
+                15,
+                6,
+                5,
+                1
+              ],
+              [
+                14,
+                7,
+                5,
+                1
+              ],
+              [
+                0,
+                8,
+                11,
+                3
+              ],
+              [
+                13,
+                8,
+                5,
+                1
+              ],
+              [
+                13,
+                9,
+                4,
+                1
+              ],
+              [
+                13,
+                10,
+                3,
+                1
+              ],
+              [
+                8,
+                13,
+                3,
+                1
+              ],
+              [
+                13,
+                13,
+                11,
+                3
+              ],
+              [
+                7,
+                14,
+                4,
+                1
+              ],
+              [
+                6,
+                15,
+                5,
+                1
+              ],
+              [
+                5,
+                16,
+                5,
+                1
+              ],
+              [
+                13,
+                16,
+                3,
+                5
+              ],
+              [
+                21,
+                16,
+                3,
+                5
+              ],
+              [
+                4,
+                17,
+                5,
+                1
+              ],
+              [
+                3,
+                18,
+                5,
+                1
+              ],
+              [
+                2,
+                19,
+                5,
+                1
+              ],
+              [
+                1,
+                20,
+                5,
+                1
+              ],
+              [
+                0,
+                21,
+                5,
+                1
+              ],
+              [
+                13,
+                21,
+                11,
+                3
+              ],
+              [
+                0,
+                22,
+                4,
+                1
+              ],
+              [
+                0,
+                23,
+                3,
+                1
+              ]
+            ],
+            "width": 24
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 400,
+        "x": 424,
+        "y": 344
+      },
+      "glyphBound": 22,
+      "id": "device-line",
+      "kind": "DeviceStatus",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 400,
+        "x": 456,
+        "y": 344
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Fault"
+        ],
+        "requirement": "SRS-IC-DEVICE-LINE",
+        "source": "device.line",
+        "stateKeys": [
+          "STR-IC-LINE-GOOD",
+          "STR-IC-LINE-WEAK",
+          "STR-IC-LINE-NONE"
+        ],
+        "statusKind": "SignalQuality",
+        "symbols": [
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "signal-good",
+            "rects": [
+              [
+                18,
+                0,
+                6,
+                24
+              ],
+              [
+                9,
+                8,
+                6,
+                16
+              ],
+              [
+                0,
+                16,
+                6,
+                8
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "signal-weak",
+            "rects": [
+              [
+                18,
+                0,
+                6,
+                1
+              ],
+              [
+                18,
+                1,
+                1,
+                22
+              ],
+              [
+                23,
+                1,
+                1,
+                22
+              ],
+              [
+                9,
+                8,
+                6,
+                1
+              ],
+              [
+                9,
+                9,
+                1,
+                14
+              ],
+              [
+                14,
+                9,
+                1,
+                14
+              ],
+              [
+                0,
+                16,
+                6,
+                8
+              ],
+              [
+                9,
+                23,
+                6,
+                1
+              ],
+              [
+                18,
+                23,
+                6,
+                1
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "signal-none",
+            "rects": [
+              [
+                0,
+                0,
+                3,
+                1
+              ],
+              [
+                11,
+                0,
+                3,
+                1
+              ],
+              [
+                21,
+                0,
+                3,
+                3
+              ],
+              [
+                0,
+                1,
+                4,
+                1
+              ],
+              [
+                10,
+                1,
+                4,
+                1
+              ],
+              [
+                0,
+                2,
+                5,
+                1
+              ],
+              [
+                9,
+                2,
+                5,
+                1
+              ],
+              [
+                1,
+                3,
+                5,
+                1
+              ],
+              [
+                8,
+                3,
+                5,
+                1
+              ],
+              [
+                2,
+                4,
+                10,
+                1
+              ],
+              [
+                3,
+                5,
+                8,
+                1
+              ],
+              [
+                4,
+                6,
+                6,
+                2
+              ],
+              [
+                3,
+                8,
+                8,
+                1
+              ],
+              [
+                2,
+                9,
+                10,
+                1
+              ],
+              [
+                1,
+                10,
+                5,
+                1
+              ],
+              [
+                8,
+                10,
+                5,
+                1
+              ],
+              [
+                0,
+                11,
+                5,
+                1
+              ],
+              [
+                9,
+                11,
+                5,
+                1
+              ],
+              [
+                0,
+                12,
+                4,
+                1
+              ],
+              [
+                10,
+                12,
+                4,
+                1
+              ],
+              [
+                0,
+                13,
+                3,
+                1
+              ],
+              [
+                11,
+                13,
+                3,
+                1
+              ],
+              [
+                0,
+                22,
+                6,
+                2
+              ],
+              [
+                9,
+                22,
+                6,
+                2
+              ],
+              [
+                18,
+                22,
+                6,
+                2
+              ]
+            ],
+            "width": 24
+          }
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 400,
+        "x": 840,
+        "y": 344
+      },
+      "glyphBound": 16,
+      "id": "device-storage",
+      "kind": "DeviceStatus",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 400,
+        "x": 40,
+        "y": 344
+      },
+      "spec": {
+        "colorTokens": [],
+        "requirement": "SRS-IC-DEVICE-STORAGE",
+        "source": "device.storage",
+        "stateKeys": [
+          "STR-IC-STORAGE-FREE",
+          "STR-IC-STORAGE-FULL"
+        ],
+        "statusKind": "Storage",
+        "symbols": [
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "storage-free",
+            "rects": [
+              [
+                0,
+                0,
+                24,
+                2
+              ],
+              [
+                0,
+                2,
+                2,
+                20
+              ],
+              [
+                22,
+                2,
+                2,
+                20
+              ],
+              [
+                4,
+                17,
+                16,
+                3
+              ],
+              [
+                0,
+                22,
+                24,
+                2
+              ]
+            ],
+            "width": 24
+          },
+          {
+            "directional": false,
+            "height": 24,
+            "iconId": "storage-full",
+            "rects": [
+              [
+                0,
+                0,
+                24,
+                2
+              ],
+              [
+                0,
+                2,
+                2,
+                20
+              ],
+              [
+                22,
+                2,
+                2,
+                20
+              ],
+              [
+                4,
+                4,
+                16,
+                16
+              ],
+              [
+                0,
+                22,
+                24,
+                2
+              ]
+            ],
+            "width": 24
+          }
+        ]
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

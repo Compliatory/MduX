@@ -1,0 +1,127 @@
+// Home and status of the illustrative infusion controller (#562, ADR-093): what is running, how much, and for how
+// long, with the start of an infusion confirmed twice and its stop one press away.
+//
+// **Illustrative only.** Fictional values and wording; no clinical intent. Every value is the host's binding.
+Screen InfusionHome {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+    focus_order: [[start, stop]];
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    Row {
+        id: tiles;
+        height: 112px;
+        spacing: 8px;
+
+        ParameterTile {
+            id: tile-rate;
+            width: 416px;
+            height: 112px;
+            requirement: "SRS-IC-HOME-RATE";
+            label: t("STR-IC-RATE");
+            template: "TPL-IC-RATE";
+            unit: unit("mL-per-h");
+            source: "infusion.rate";
+            limits_source: "infusion.rate.limits";
+            color: Theme.Colors.Title;
+        }
+
+        ParameterTile {
+            id: tile-infused;
+            width: 416px;
+            height: 112px;
+            requirement: "SRS-IC-HOME-INFUSED";
+            label: t("STR-IC-INFUSED");
+            template: "TPL-IC-INFUSED";
+            unit: unit("mL");
+            source: "infusion.infused";
+            limits_source: "infusion.infused.limits";
+            color: Theme.Colors.Title;
+        }
+
+        ParameterTile {
+            id: tile-pressure;
+            width: 416px;
+            height: 112px;
+            requirement: "SRS-IC-HOME-PRESSURE";
+            label: t("STR-IC-PRESSURE");
+            template: "TPL-IC-PRESSURE";
+            unit: unit("mmHg");
+            source: "infusion.pressure";
+            limits_source: "infusion.pressure.limits";
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: status;
+        height: 64px;
+        spacing: 8px;
+
+        StatusIndicator {
+            id: run-state;
+            width: 400px;
+            height: 64px;
+            requirement: "SRS-IC-HOME-STATE";
+            source: "infusion.state";
+            states: [t("STR-IC-STATE-STOPPED"), t("STR-IC-STATE-RUNNING"), t("STR-IC-STATE-PAUSED"), t("STR-IC-STATE-BOLUS"), t("STR-IC-STATE-COMPLETE")];
+            colors: [Theme.Colors.Neutral, Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Alert, Theme.Colors.Neutral];
+        }
+
+        StatusIndicator {
+            id: drug-in-force;
+            width: 400px;
+            height: 64px;
+            requirement: "SRS-IC-HOME-DRUG";
+            source: "infusion.drug";
+            states: [t("STR-IC-DRUG-1"), t("STR-IC-DRUG-2"), t("STR-IC-DRUG-3"), t("STR-IC-DRUG-4")];
+            colors: [Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral];
+        }
+
+        Countdown {
+            id: remaining;
+            width: 416px;
+            height: 64px;
+            source: "infusion.remaining";
+            format: HoursMinutesSeconds;
+            requirement: "SRS-IC-HOME-REMAINING";
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: actions;
+        height: 96px;
+        spacing: 8px;
+
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        ConfirmAction {
+            id: start;
+            width: 400px;
+            height: 96px;
+            label: t("STR-IC-START");
+            color: Theme.Colors.PrimaryAction;
+            mode: TwoStep;
+            confirm_label: t("STR-IC-CONFIRM-START");
+            timeout: 5000 ms;
+            on_press: NoOp;
+            requirement: "SRS-IC-START";
+        }
+
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        CriticalButton {
+            id: stop;
+            width: 400px;
+            height: 96px;
+            label: t("STR-IC-STOP");
+            color: Theme.Colors.Fault;
+            on_press: TriggerHalt;
+            requirement: "SRS-IC-STOP";
+        }
+    }
+}

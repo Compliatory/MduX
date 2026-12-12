@@ -1,0 +1,61 @@
+# The frame of the illustrative infusion controller (#562, ADR-093): identity, alarm region, device status, lock and navigation.
+# Illustrative only: a fictional product, no clinical intent, and its translations are unreviewed.
+
+[package]
+id            = "infusion-frame"
+source        = "recipes/screen/infusion-frame/InfusionFrame.medui"
+surfaceWidth  = 1280
+surfaceHeight = 800
+
+[budget]
+maxVertices = 16384
+maxIndices  = 24576
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-infusion/package.json"
+packages    = [
+    "generated/text/infusion-en-us/package.json",
+    "generated/text/infusion-fr-fr/package.json",
+    "generated/text/infusion-ru-ru/package.json",
+    "generated/text/infusion-vi-vn/package.json",
+]
+
+[icons]
+packages = ["generated/icon/ui-symbols/package.json"]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# The sizes of the identity this demonstration shows (ADR-082); they describe no product. A fictional name and identifier.
+[patientBanner]
+nameCharset       = "IC_NAME"
+nameCells         = 16
+identifierCharset = "IC_ID"
+identifierCells   = 10
+
+[dynamicText]
+names           = ["IC_NAME", "IC_NAME", "IC_NAME", "IC_NAME", "IC_ID", "IC_ID", "IC_ID"]
+firstCodePoints = [32, 44, 65, 97, 45, 48, 65]
+lastCodePoints  = [32, 46, 90, 122, 45, 57, 90]
+
+# A demonstration panel pitch, touch profile and viewing distance (ADR-049, ADR-050); they describe no
+# product, and the minima are provisional.
+[panel]
+pixelPitchMicrometres = 420
+
+[touch]
+profile = "standard"
+
+[viewing]
+distanceMillimetres = 700

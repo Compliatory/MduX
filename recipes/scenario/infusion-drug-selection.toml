@@ -1,0 +1,13 @@
+# A scenario of the illustrative infusion controller (#562, ADR-093), compiled and verified as the other scenarios are.
+# Illustrative only: fictional figures, no clinical intent.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/infusion-drug-selection/.
+
+[package]
+id     = "infusion-drug-selection"
+source = "recipes/scenario/infusion-drug-selection/selection.scenario"
+screen = "infusion-drug"

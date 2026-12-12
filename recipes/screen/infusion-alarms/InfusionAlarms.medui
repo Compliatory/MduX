@@ -1,0 +1,55 @@
+// The alarms page of the illustrative infusion controller (#562, ADR-093): the active alarms in the host's order, and the
+// two requests an operator can make of the host. The banner is the frame's and nothing is drawn over it.
+//
+// **Illustrative only.** The messages name no real clinical function; priorities, order and acknowledged state are the
+// host's. No conformity to IEC 60601-1-8 is claimed.
+Screen InfusionAlarms {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+    focus_order: [[acknowledge, pause-audio]];
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    @safety_critical(cv_check: [Bounds])
+    AlarmList {
+        id: active;
+        width: 1264px;
+        height: 256px;
+        source: "alarms.active";
+        requirement: "SRS-IC-ALARM-LIST";
+        messages: [t("STR-IC-MSG-OCCLUSION"), t("STR-IC-MSG-AIR"), t("STR-IC-MSG-NEAR-END"), t("STR-IC-MSG-BATTERY")];
+        max_rows: 4;
+    }
+
+    Row {
+        id: requests;
+        height: 96px;
+        spacing: 16px;
+
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        CriticalButton {
+            id: acknowledge;
+            width: 400px;
+            height: 96px;
+            label: t("STR-IC-ACK");
+            color: Theme.Colors.PrimaryAction;
+            on_press: AcknowledgeAlarm;
+            requirement: "SRS-IC-ALARM-ACK";
+        }
+
+        @safety_critical(cv_check: [Bounds, ColorHash])
+        CriticalButton {
+            id: pause-audio;
+            width: 400px;
+            height: 96px;
+            label: t("STR-IC-PAUSE");
+            color: Theme.Colors.PrimaryAction;
+            on_press: PauseAudio;
+            requirement: "SRS-IC-ALARM-PAUSE";
+        }
+    }
+}

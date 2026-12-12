@@ -1,0 +1,82 @@
+// Alarm-limit editing of the illustrative infusion controller (#562, ADR-093): a low and a high limit of the line
+// pressure and of the rate, one edited at a time and confirmed. A pair that would meet or cross is refused, never
+// pushed (ADR-077).
+//
+// **Illustrative only.** The parameters, ranges and steps are invented. Alarm limits are a manufacturer's and a
+// clinician's to set.
+Screen InfusionLimits {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    Row {
+        id: limits;
+        height: 320px;
+        spacing: 16px;
+
+        Column {
+            id: pressure-column;
+            width: 612px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: pressure-caption;
+                width: 592px;
+                height: 24px;
+                text: t("STR-IC-PRESSURE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            LimitEditor {
+                id: pressure-limits;
+                width: 612px;
+                height: 264px;
+                low_source: "alarm.pressure.low";
+                high_source: "alarm.pressure.high";
+                requirement: "SRS-IC-LIMIT-PRESSURE";
+                min: 40;
+                max: 600;
+                step: 5;
+                unit: unit("mmHg");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: rate-column;
+            width: 612px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: rate-caption;
+                width: 592px;
+                height: 24px;
+                text: t("STR-IC-RATE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            LimitEditor {
+                id: rate-limits;
+                width: 612px;
+                height: 264px;
+                low_source: "alarm.rate.low";
+                high_source: "alarm.rate.high";
+                requirement: "SRS-IC-LIMIT-RATE";
+                min: 1;
+                max: 500;
+                step: 1;
+                unit: unit("mL-per-h");
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+}

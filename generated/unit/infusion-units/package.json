@@ -1,0 +1,32 @@
+{
+  "id": "infusion-units",
+  "kind": "unit",
+  "schemaVersion": 1,
+  "units": [
+    {
+      "id": "mL",
+      "quantity": "volume",
+      "symbol": "mL"
+    },
+    {
+      "id": "mL-per-h",
+      "quantity": "volume-rate",
+      "symbol": "mL/h"
+    },
+    {
+      "id": "mmHg",
+      "quantity": "pressure",
+      "symbol": "mmHg"
+    },
+    {
+      "id": "percent",
+      "quantity": "fraction",
+      "symbol": "%"
+    },
+    {
+      "id": "ug",
+      "quantity": "mass",
+      "symbol": "µg"
+    }
+  ]
+}

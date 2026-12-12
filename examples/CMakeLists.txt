@@ -443,6 +443,61 @@ if(UNIX)
     target_link_libraries(ComponentGalleryExample PRIVATE Threads::Threads)
 endif()
 
+# The illustrative infusion controller (#562, ADR-093): a second reference product, run as a host that draws nothing.
+# No windowing: `--check` needs no device and `--render` a headless one. Its packages are embedded.
+add_executable(InfusionControllerExample
+    InfusionControllerExample.cpp
+)
+
+target_sources(InfusionControllerExample
+    PRIVATE
+        FILE_SET generated_screen_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SCREEN_DIR}
+            FILES ${MDUX_INFUSION_MODULES}
+        FILE_SET generated_ui_shader_modules
+            TYPE CXX_MODULES
+            BASE_DIRS ${MDUX_GENERATED_SHADER_DIR}
+            FILES ${MDUX_UI_SHADER_MODULE}
+)
+add_dependencies(InfusionControllerExample emit-shader-mdux-ui ${MDUX_INFUSION_EMIT_TARGETS})
+
+target_link_libraries(InfusionControllerExample PRIVATE MduX::MduX glfw)
+target_include_directories(InfusionControllerExample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-infusion/package.json SYMBOL infusion_font_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/font/dejavu-infusion/atlas.bin SYMBOL infusion_font_atlas)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-en-us/package.json SYMBOL infusion_text_en_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-en-us/runs.bin SYMBOL infusion_text_en_runs)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-fr-fr/package.json SYMBOL infusion_text_fr_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-fr-fr/runs.bin SYMBOL infusion_text_fr_runs)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-ru-ru/package.json SYMBOL infusion_text_ru_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-ru-ru/runs.bin SYMBOL infusion_text_ru_runs)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-vi-vn/package.json SYMBOL infusion_text_vi_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/text/infusion-vi-vn/runs.bin SYMBOL infusion_text_vi_runs)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/theme/light/package.json SYMBOL infusion_theme_light_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/theme/dark/package.json SYMBOL infusion_theme_dark_json)
+mdux_embed_blob(InfusionControllerExample FILE ${CMAKE_SOURCE_DIR}/generated/theme/high-contrast/package.json SYMBOL infusion_theme_contrast_json)
+
+set_target_properties(InfusionControllerExample
+    PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+)
+
+if(TARGET __CMAKE::CXX23)
+    set_target_properties(InfusionControllerExample PROPERTIES CXX_MODULE_STD ON)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(InfusionControllerExample PRIVATE /experimental:module /std:c++latest)
+endif()
+
+if(UNIX)
+    target_link_libraries(InfusionControllerExample PRIVATE Threads::Threads)
+endif()
+
 # The CI presentation smoke test and the offscreen frame check are registered in
 # tests/CMakeLists.txt as `example.monitor.smoke` / `example.monitor.headless` (ADR-019 clause 5) -
 # `enable_testing()` has not run yet at this point in the configure, so `add_test()` here would be

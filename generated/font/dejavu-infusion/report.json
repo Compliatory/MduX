@@ -1,0 +1,2394 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+      "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
+    },
+    {
+      "path": "recipes/font/noto-sans/NotoSans-Regular.ttf",
+      "sha256": "89c3c497f618fdaa0b2d1e98fef93582f28c71debd2c4a8cdf41f190ced2909d"
+    },
+    {
+      "path": "recipes/text/infusion-en-us.toml",
+      "sha256": "934eed93b34c703db8e8111c08fbef0fb375fbcd64a0eb82fbda8b234559d04c"
+    },
+    {
+      "path": "recipes/text/infusion-fr-fr.toml",
+      "sha256": "31c99a49acfda304c38f5b9f0ddbc8e7130bf77c1188ff0e9a63634bc293ab03"
+    },
+    {
+      "path": "recipes/text/infusion-ru-ru.toml",
+      "sha256": "53719ccb7c99f7754a9b4ea67a47c2f1f940d6f804eebe741ff20bfc97b35d67"
+    },
+    {
+      "path": "recipes/text/infusion-vi-vn.toml",
+      "sha256": "3d2694c5587338386259c877825d940c8c7a0d1f9eae6c180b9777b042718b02"
+    }
+  ],
+  "options": {
+    "atlas": "",
+    "charset": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 160,
+        "last": 160,
+        "name": "no-break-space"
+      },
+      {
+        "first": 171,
+        "last": 255,
+        "name": "latin1-accented"
+      },
+      {
+        "first": 256,
+        "last": 383,
+        "name": "latin-extended-a"
+      },
+      {
+        "first": 416,
+        "last": 417,
+        "name": "latin-extended-b-o-horn"
+      },
+      {
+        "first": 431,
+        "last": 432,
+        "name": "latin-extended-b-u-horn"
+      },
+      {
+        "first": 536,
+        "last": 539,
+        "name": "latin-extended-b-comma-below"
+      },
+      {
+        "first": 7840,
+        "last": 7929,
+        "name": "latin-extended-additional"
+      },
+      {
+        "first": 902,
+        "last": 902,
+        "name": "greek-alpha-tonos"
+      },
+      {
+        "first": 904,
+        "last": 906,
+        "name": "greek-epsilon-to-iota-tonos"
+      },
+      {
+        "first": 908,
+        "last": 908,
+        "name": "greek-omicron-tonos"
+      },
+      {
+        "first": 910,
+        "last": 929,
+        "name": "greek-upsilon-tonos-to-rho"
+      },
+      {
+        "first": 931,
+        "last": 974,
+        "name": "greek-sigma-to-omega-tonos"
+      },
+      {
+        "first": 1024,
+        "last": 1119,
+        "name": "cyrillic-core"
+      },
+      {
+        "first": 1168,
+        "last": 1169,
+        "name": "cyrillic-ghe-upturn"
+      },
+      {
+        "first": 1318,
+        "last": 1319,
+        "name": "cyrillic-shha-descender"
+      },
+      {
+        "first": 1326,
+        "last": 1327,
+        "name": "cyrillic-el-descender"
+      },
+      {
+        "first": 8592,
+        "last": 8593,
+        "name": "arrows-left-up"
+      },
+      {
+        "first": 8629,
+        "last": 8629,
+        "name": "arrow-return"
+      }
+    ],
+    "dynamic": [
+      {
+        "first": 32,
+        "last": 126,
+        "name": "basic-latin-printable"
+      },
+      {
+        "first": 160,
+        "last": 160,
+        "name": "no-break-space"
+      },
+      {
+        "first": 176,
+        "last": 176,
+        "name": "degree-sign"
+      },
+      {
+        "first": 181,
+        "last": 181,
+        "name": "micro-sign"
+      },
+      {
+        "first": 8592,
+        "last": 8593,
+        "name": "arrows-left-up"
+      },
+      {
+        "first": 8629,
+        "last": 8629,
+        "name": "arrow-return"
+      }
+    ],
+    "fallback": [
+      "recipes/font/noto-sans/NotoSans-Regular.ttf"
+    ],
+    "glyphs": [
+      {
+        "codePoint": 32,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 33,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 34,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 35,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 36,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 37,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 38,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 39,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 40,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 41,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 42,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 43,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 44,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 45,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 46,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 47,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 48,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 49,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 50,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 51,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 52,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 53,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 54,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 55,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 56,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 57,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 58,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 59,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 60,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 61,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 62,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 63,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 64,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 65,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 66,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 67,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 68,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 69,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 70,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 71,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 72,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 73,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 74,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 75,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 76,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 77,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 78,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 79,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 80,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 81,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 82,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 83,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 84,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 85,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 86,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 87,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 88,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 89,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 90,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 91,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 92,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 93,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 94,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 95,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 96,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 97,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 98,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 99,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 100,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 101,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 102,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 103,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 104,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 105,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 106,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 107,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 108,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 109,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 110,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 111,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 112,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 113,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 114,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 115,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 116,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 117,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 118,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 119,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 120,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 121,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 122,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 123,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 124,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 125,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 126,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:basic-latin-printable"
+        ]
+      },
+      {
+        "codePoint": 160,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:no-break-space"
+        ]
+      },
+      {
+        "codePoint": 176,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:degree-sign"
+        ]
+      },
+      {
+        "codePoint": 181,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:micro-sign"
+        ]
+      },
+      {
+        "codePoint": 193,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-PRESSURE",
+          "text:infusion-vi-vn/STR-IC-APPLY",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 201,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-fr-fr/STR-ALARM-HIGH",
+          "text:infusion-fr-fr/STR-LOCK-LOCKED"
+        ]
+      },
+      {
+        "codePoint": 204,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-ALARM-MEDIUM"
+        ]
+      },
+      {
+        "codePoint": 224,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-fr-fr/STR-IC-VTBI",
+          "text:infusion-vi-vn/STR-PATIENT-BIRTHDATE",
+          "text:infusion-vi-vn/STR-LOCK-LOCKED",
+          "text:infusion-vi-vn/STR-QUANTITY-READBACK",
+          "text:infusion-vi-vn/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-vi-vn/STR-IC-STATE-COMPLETE",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 225,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-DIALOG-CONFIRM",
+          "text:infusion-vi-vn/STR-LIMIT-CONFIRM",
+          "text:infusion-vi-vn/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-vi-vn/STR-QUANTITY-READBACK",
+          "text:infusion-vi-vn/STR-QUANTITY-INVALID",
+          "text:infusion-vi-vn/STR-QUANTITY-CONFIRM",
+          "text:infusion-vi-vn/STR-IC-NAV-ALARMS",
+          "text:infusion-vi-vn/STR-IC-CONFIRM-START",
+          "text:infusion-vi-vn/STR-IC-ACK"
+        ]
+      },
+      {
+        "codePoint": 226,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-fr-fr/STR-LOCK-RELEASE",
+          "text:infusion-vi-vn/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 227,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-PATIENT-ID",
+          "text:infusion-vi-vn/STR-LOCK-LOCKED",
+          "text:infusion-vi-vn/STR-IC-INFUSED",
+          "text:infusion-vi-vn/STR-IC-STATE-STOPPED",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 233,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-fr-fr/STR-LIMIT-CROSSED",
+          "text:infusion-fr-fr/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-fr-fr/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-fr-fr/STR-LOCK-LOCKED",
+          "text:infusion-fr-fr/STR-QUANTITY-READBACK",
+          "text:infusion-fr-fr/STR-IC-MSG-NEAR-END",
+          "text:infusion-fr-fr/STR-IC-MAINS-ON",
+          "text:infusion-fr-fr/STR-IC-NAV-RATE",
+          "text:infusion-fr-fr/STR-IC-RATE",
+          "text:infusion-fr-fr/STR-IC-INFUSED",
+          "text:infusion-fr-fr/STR-IC-STATE-STOPPED",
+          "text:infusion-fr-fr/STR-IC-STATE-COMPLETE",
+          "text:infusion-fr-fr/STR-IC-START",
+          "text:infusion-fr-fr/STR-IC-CONFIRM-START",
+          "text:infusion-fr-fr/STR-IC-LINK-DOWN",
+          "text:infusion-fr-fr/STR-IC-STORAGE-FREE",
+          "text:infusion-fr-fr/STR-IC-STORAGE-FULL",
+          "text:infusion-vi-vn/STR-QUANTITY-OUT-OF-RANGE"
+        ]
+      },
+      {
+        "codePoint": 234,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-fr-fr/STR-IC-STATE-STOPPED",
+          "text:infusion-fr-fr/STR-IC-STOP",
+          "text:infusion-vi-vn/STR-LIMIT-HIGH",
+          "text:infusion-vi-vn/STR-LIMIT-NEW-HIGH",
+          "text:infusion-vi-vn/STR-PATIENT-NAME",
+          "text:infusion-vi-vn/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-vi-vn/STR-IC-BOLUS-GIVE"
+        ]
+      },
+      {
+        "codePoint": 236,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LOCK-LOCKED"
+        ]
+      },
+      {
+        "codePoint": 237,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-vi-vn/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-vi-vn/STR-IC-MSG-AIR",
+          "text:infusion-vi-vn/STR-IC-NAV-HOME",
+          "text:infusion-vi-vn/STR-IC-INFUSED",
+          "text:infusion-vi-vn/STR-IC-VTBI",
+          "text:infusion-vi-vn/STR-IC-LINE-GOOD",
+          "text:infusion-vi-vn/STR-IC-LINE-WEAK",
+          "text:infusion-vi-vn/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 242,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-STORAGE-FREE"
+        ]
+      },
+      {
+        "codePoint": 243,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-DIALOG-YES",
+          "text:infusion-vi-vn/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-vi-vn/STR-LOCK-LOCKED",
+          "text:infusion-vi-vn/STR-IC-MSG-AIR",
+          "text:infusion-vi-vn/STR-IC-MAINS-ON",
+          "text:infusion-vi-vn/STR-IC-LINK-UP",
+          "text:infusion-vi-vn/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 244,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-DIALOG-NO",
+          "text:infusion-vi-vn/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-vi-vn/STR-QUANTITY-INVALID",
+          "text:infusion-vi-vn/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 249,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-vi-vn/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-vi-vn/STR-IC-MAINS-OFF"
+        ]
+      },
+      {
+        "codePoint": 272,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-STATE-STOPPED",
+          "text:infusion-vi-vn/STR-IC-STATE-RUNNING",
+          "text:infusion-vi-vn/STR-IC-DIALOG-TITLE"
+        ]
+      },
+      {
+        "codePoint": 273,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LOCK-LOCKED",
+          "text:infusion-vi-vn/STR-LOCK-CLEANING",
+          "text:infusion-vi-vn/STR-IC-MSG-OCCLUSION",
+          "text:infusion-vi-vn/STR-IC-MSG-AIR",
+          "text:infusion-vi-vn/STR-IC-BATTERY-FULL",
+          "text:infusion-vi-vn/STR-IC-BATTERY-CHARGING",
+          "text:infusion-vi-vn/STR-IC-MAINS-ON",
+          "text:infusion-vi-vn/STR-IC-UNLOCK-HOLD",
+          "text:infusion-vi-vn/STR-IC-NAV-RATE",
+          "text:infusion-vi-vn/STR-IC-RATE",
+          "text:infusion-vi-vn/STR-IC-INFUSED",
+          "text:infusion-vi-vn/STR-IC-PRESSURE",
+          "text:infusion-vi-vn/STR-IC-START",
+          "text:infusion-vi-vn/STR-IC-CONFIRM-START",
+          "text:infusion-vi-vn/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 432,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LIMIT-LOW",
+          "text:infusion-vi-vn/STR-LIMIT-NEW-LOW",
+          "text:infusion-vi-vn/STR-PATIENT-NAME",
+          "text:infusion-vi-vn/STR-PATIENT-ID",
+          "text:infusion-vi-vn/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-vi-vn/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-vi-vn/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-vi-vn/STR-IC-MSG-OCCLUSION",
+          "text:infusion-vi-vn/STR-IC-MSG-AIR",
+          "text:infusion-vi-vn/STR-IC-MAINS-ON",
+          "text:infusion-vi-vn/STR-IC-PRESSURE"
+        ]
+      },
+      {
+        "codePoint": 1041,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-NAV-BOLUS",
+          "text:infusion-ru-ru/STR-IC-STATE-BOLUS"
+        ]
+      },
+      {
+        "codePoint": 1042,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE"
+        ]
+      },
+      {
+        "codePoint": 1043,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-NAV-HOME"
+        ]
+      },
+      {
+        "codePoint": 1044,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-YES",
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE"
+        ]
+      },
+      {
+        "codePoint": 1045,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM"
+        ]
+      },
+      {
+        "codePoint": 1047,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-LOW",
+          "text:infusion-ru-ru/STR-IC-BATTERY-CHARGING",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE"
+        ]
+      },
+      {
+        "codePoint": 1048,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-HIGH",
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM",
+          "text:infusion-ru-ru/STR-ALARM-LOW",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-STATE-RUNNING"
+        ]
+      },
+      {
+        "codePoint": 1049,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-HIGH",
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM",
+          "text:infusion-ru-ru/STR-ALARM-LOW"
+        ]
+      },
+      {
+        "codePoint": 1050,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-OK",
+          "text:infusion-ru-ru/STR-ALARM-HIGH",
+          "text:infusion-ru-ru/STR-ALARM-LOW",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION"
+        ]
+      },
+      {
+        "codePoint": 1051,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-IC-NAV-LIMITS"
+        ]
+      },
+      {
+        "codePoint": 1053,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-NO",
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM",
+          "text:infusion-ru-ru/STR-ALARM-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 1054,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-OK",
+          "text:infusion-ru-ru/STR-DIALOG-CANCEL",
+          "text:infusion-ru-ru/STR-ALARM-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-CANCEL",
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-CANCEL",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 1055,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-NAV-DRUG",
+          "text:infusion-ru-ru/STR-IC-NAV-DEVICE",
+          "text:infusion-ru-ru/STR-IC-STATE-PAUSED",
+          "text:infusion-ru-ru/STR-IC-START",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-DRUG-CAPTION",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1056,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING"
+        ]
+      },
+      {
+        "codePoint": 1057,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-HIGH",
+          "text:infusion-ru-ru/STR-ALARM-MEDIUM",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-STOP",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK"
+        ]
+      },
+      {
+        "codePoint": 1058,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS"
+        ]
+      },
+      {
+        "codePoint": 1059,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD"
+        ]
+      },
+      {
+        "codePoint": 1067,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-ALARM-HIGH"
+        ]
+      },
+      {
+        "codePoint": 1069,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LOCK-LOCKED"
+        ]
+      },
+      {
+        "codePoint": 1072,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CANCEL",
+          "text:infusion-ru-ru/STR-DIALOG-YES",
+          "text:infusion-ru-ru/STR-LIMIT-CANCEL",
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CANCEL",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-BATTERY-CHARGING",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-NAV-HOME",
+          "text:infusion-ru-ru/STR-IC-NAV-DRUG",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-PAUSED",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE",
+          "text:infusion-ru-ru/STR-IC-DRUG-CAPTION",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1073,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-NAV-DEVICE",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE"
+        ]
+      },
+      {
+        "codePoint": 1074,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-NAV-HOME",
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-PAUSE",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE"
+        ]
+      },
+      {
+        "codePoint": 1075,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 1076,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-CHARGING",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-STATE-RUNNING",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE"
+        ]
+      },
+      {
+        "codePoint": 1077,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CANCEL",
+          "text:infusion-ru-ru/STR-DIALOG-NO",
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-LIMIT-CANCEL",
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CANCEL",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-NAV-DRUG",
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-DRUG-CAPTION",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1078,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD"
+        ]
+      },
+      {
+        "codePoint": 1079,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-STATE-PAUSED",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-PAUSE",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1080,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-NAV-LIMITS",
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS",
+          "text:infusion-ru-ru/STR-IC-NAV-DEVICE",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-PAUSE",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 1081,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK"
+        ]
+      },
+      {
+        "codePoint": 1082,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-CHARGING",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-START",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 1083,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-HOME",
+          "text:infusion-ru-ru/STR-IC-NAV-BOLUS",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-BOLUS",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-PAUSE",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1084,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CANCEL",
+          "text:infusion-ru-ru/STR-LIMIT-CANCEL",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CANCEL",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-NAV-LIMITS",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1085,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CANCEL",
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-LIMIT-CANCEL",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CANCEL",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-HOME",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1086,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-NAV-BOLUS",
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS",
+          "text:infusion-ru-ru/STR-IC-NAV-DEVICE",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-BOLUS",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-STOP",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1087,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-DRUG",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-STOP",
+          "text:infusion-ru-ru/STR-IC-DRUG-CAPTION",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1088,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-LOCK-LOCKED",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-BATTERY-CHARGING",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-NAV-DRUG",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-NAV-ALARMS",
+          "text:infusion-ru-ru/STR-IC-NAV-DEVICE",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-DRUG-CAPTION",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD"
+        ]
+      },
+      {
+        "codePoint": 1089,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-NAV-BOLUS",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-BOLUS",
+          "text:infusion-ru-ru/STR-IC-START",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE"
+        ]
+      },
+      {
+        "codePoint": 1090,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CANCEL",
+          "text:infusion-ru-ru/STR-DIALOG-NO",
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-CANCEL",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-QUANTITY-CANCEL",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-MAINS-OFF",
+          "text:infusion-ru-ru/STR-IC-UNLOCK-HOLD",
+          "text:infusion-ru-ru/STR-IC-NAV-DRUG",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-NAV-LIMITS",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-PRESSURE",
+          "text:infusion-ru-ru/STR-IC-STATE-STOPPED",
+          "text:infusion-ru-ru/STR-IC-STATE-RUNNING",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-STOP",
+          "text:infusion-ru-ru/STR-IC-DRUG-CAPTION",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-TITLE",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-PAUSE",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-LINE-NONE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1091,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LOCK-RELEASE",
+          "text:infusion-ru-ru/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-STATE-PAUSED",
+          "text:infusion-ru-ru/STR-IC-START",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 1092,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END"
+        ]
+      },
+      {
+        "codePoint": 1093,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-HIGH",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-IC-MSG-AIR",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD"
+        ]
+      },
+      {
+        "codePoint": 1094,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-PATIENT-NAME",
+          "text:infusion-ru-ru/STR-PATIENT-ID",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 1095,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-CROSSED",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-LOCK-CLEANING",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-INVALID",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 1096,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-STATE-COMPLETE",
+          "text:infusion-ru-ru/STR-IC-LINE-GOOD"
+        ]
+      },
+      {
+        "codePoint": 1098,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-VTBI"
+        ]
+      },
+      {
+        "codePoint": 1099,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-LIMIT-NEW-LOW",
+          "text:infusion-ru-ru/STR-LIMIT-NEW-HIGH",
+          "text:infusion-ru-ru/STR-PATIENT-UNAVAILABLE",
+          "text:infusion-ru-ru/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-ru-ru/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-ru-ru/STR-IC-NAV-LIMITS",
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-LINE-WEAK"
+        ]
+      },
+      {
+        "codePoint": 1100,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-ru-ru/STR-QUANTITY-READBACK",
+          "text:infusion-ru-ru/STR-QUANTITY-CONFIRM",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-RATE",
+          "text:infusion-ru-ru/STR-IC-RATE",
+          "text:infusion-ru-ru/STR-IC-CONFIRM-START",
+          "text:infusion-ru-ru/STR-IC-APPLY",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-ACK",
+          "text:infusion-ru-ru/STR-IC-PAUSE",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1102,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MAINS-ON",
+          "text:infusion-ru-ru/STR-IC-NAV-BOLUS",
+          "text:infusion-ru-ru/STR-IC-STATE-BOLUS",
+          "text:infusion-ru-ru/STR-IC-DIALOG-QUESTION",
+          "text:infusion-ru-ru/STR-IC-VTBI",
+          "text:infusion-ru-ru/STR-IC-BOLUS-DOSE",
+          "text:infusion-ru-ru/STR-IC-BOLUS-GIVE",
+          "text:infusion-ru-ru/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 1103,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-DIALOG-CONFIRM",
+          "text:infusion-ru-ru/STR-LIMIT-CONFIRM",
+          "text:infusion-ru-ru/STR-PATIENT-BIRTHDATE",
+          "text:infusion-ru-ru/STR-IC-MSG-OCCLUSION",
+          "text:infusion-ru-ru/STR-IC-MSG-NEAR-END",
+          "text:infusion-ru-ru/STR-IC-MSG-BATTERY",
+          "text:infusion-ru-ru/STR-IC-BATTERY-FULL",
+          "text:infusion-ru-ru/STR-IC-BATTERY-CHARGING",
+          "text:infusion-ru-ru/STR-IC-BATTERY-LOW",
+          "text:infusion-ru-ru/STR-IC-NAV-HOME",
+          "text:infusion-ru-ru/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-ru-ru/STR-IC-LINK-UP",
+          "text:infusion-ru-ru/STR-IC-LINK-DOWN",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FREE",
+          "text:infusion-ru-ru/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 1105,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-ru-ru/STR-IC-INFUSED",
+          "text:infusion-ru-ru/STR-IC-STATE-RUNNING",
+          "text:infusion-ru-ru/STR-IC-VTBI"
+        ]
+      },
+      {
+        "codePoint": 7841,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LIMIT-LOW",
+          "text:infusion-vi-vn/STR-LIMIT-HIGH",
+          "text:infusion-vi-vn/STR-LIMIT-NEW-LOW",
+          "text:infusion-vi-vn/STR-LIMIT-NEW-HIGH",
+          "text:infusion-vi-vn/STR-LIMIT-CROSSED",
+          "text:infusion-vi-vn/STR-IC-BATTERY-CHARGING",
+          "text:infusion-vi-vn/STR-IC-NAV-LIMITS",
+          "text:infusion-vi-vn/STR-IC-STATE-RUNNING",
+          "text:infusion-vi-vn/STR-IC-STATE-PAUSED",
+          "text:infusion-vi-vn/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 7843,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LOCK-RELEASE",
+          "text:infusion-vi-vn/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-vi-vn/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-vi-vn/STR-QUANTITY-OUT-OF-RANGE",
+          "text:infusion-vi-vn/STR-IC-NAV-ALARMS"
+        ]
+      },
+      {
+        "codePoint": 7844,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-ALARM-LOW"
+        ]
+      },
+      {
+        "codePoint": 7845,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-STATE-COMPLETE",
+          "text:infusion-vi-vn/STR-IC-LINK-DOWN"
+        ]
+      },
+      {
+        "codePoint": 7847,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-BATTERY-FULL",
+          "text:infusion-vi-vn/STR-IC-START",
+          "text:infusion-vi-vn/STR-IC-CONFIRM-START",
+          "text:infusion-vi-vn/STR-IC-VTBI",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 7853,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-DIALOG-CONFIRM",
+          "text:infusion-vi-vn/STR-LIMIT-CONFIRM",
+          "text:infusion-vi-vn/STR-PATIENT-UNCONFIRMED",
+          "text:infusion-vi-vn/STR-QUANTITY-READBACK",
+          "text:infusion-vi-vn/STR-QUANTITY-CONFIRM",
+          "text:infusion-vi-vn/STR-IC-CONFIRM-START",
+          "text:infusion-vi-vn/STR-IC-ACK"
+        ]
+      },
+      {
+        "codePoint": 7855,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-MSG-OCCLUSION",
+          "text:infusion-vi-vn/STR-IC-MSG-NEAR-END",
+          "text:infusion-vi-vn/STR-IC-START",
+          "text:infusion-vi-vn/STR-IC-CONFIRM-START",
+          "text:infusion-vi-vn/STR-IC-PAUSE"
+        ]
+      },
+      {
+        "codePoint": 7871,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LOCK-CLEANING",
+          "text:infusion-vi-vn/STR-IC-MSG-BATTERY",
+          "text:infusion-vi-vn/STR-IC-BATTERY-LOW",
+          "text:infusion-vi-vn/STR-IC-NAV-DEVICE",
+          "text:infusion-vi-vn/STR-IC-LINK-UP",
+          "text:infusion-vi-vn/STR-IC-LINK-DOWN",
+          "text:infusion-vi-vn/STR-IC-LINE-WEAK"
+        ]
+      },
+      {
+        "codePoint": 7873,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-MSG-OCCLUSION",
+          "text:infusion-vi-vn/STR-IC-MSG-AIR",
+          "text:infusion-vi-vn/STR-IC-MSG-NEAR-END",
+          "text:infusion-vi-vn/STR-IC-INFUSED",
+          "text:infusion-vi-vn/STR-IC-PRESSURE",
+          "text:infusion-vi-vn/STR-IC-VTBI",
+          "text:infusion-vi-vn/STR-IC-BOLUS-DOSE"
+        ]
+      },
+      {
+        "codePoint": 7875,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-QUANTITY-READBACK",
+          "text:infusion-vi-vn/STR-IC-UNLOCK-HOLD",
+          "text:infusion-vi-vn/STR-IC-INFUSED",
+          "text:infusion-vi-vn/STR-IC-VTBI"
+        ]
+      },
+      {
+        "codePoint": 7879,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-PATIENT-NAME",
+          "text:infusion-vi-vn/STR-PATIENT-ID",
+          "text:infusion-vi-vn/STR-LOCK-CLEANING",
+          "text:infusion-vi-vn/STR-QUANTITY-INVALID",
+          "text:infusion-vi-vn/STR-IC-MAINS-ON",
+          "text:infusion-vi-vn/STR-IC-LINE-GOOD",
+          "text:infusion-vi-vn/STR-IC-LINE-WEAK",
+          "text:infusion-vi-vn/STR-IC-LINE-NONE"
+        ]
+      },
+      {
+        "codePoint": 7883,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-QUANTITY-INVALID",
+          "text:infusion-vi-vn/STR-IC-NAV-DEVICE"
+        ]
+      },
+      {
+        "codePoint": 7885,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 7889,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-NAV-DRUG",
+          "text:infusion-vi-vn/STR-IC-NAV-RATE",
+          "text:infusion-vi-vn/STR-IC-RATE",
+          "text:infusion-vi-vn/STR-IC-DRUG-CAPTION",
+          "text:infusion-vi-vn/STR-IC-DIALOG-TITLE",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION",
+          "text:infusion-vi-vn/STR-IC-LINK-UP",
+          "text:infusion-vi-vn/STR-IC-LINK-DOWN",
+          "text:infusion-vi-vn/STR-IC-LINE-GOOD",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FREE"
+        ]
+      },
+      {
+        "codePoint": 7891,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 7893,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-DIALOG-TITLE"
+        ]
+      },
+      {
+        "codePoint": 7897,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LOCK-CLEANING",
+          "text:infusion-vi-vn/STR-IC-NAV-RATE",
+          "text:infusion-vi-vn/STR-IC-RATE",
+          "text:infusion-vi-vn/STR-IC-CONCENTRATION-CAPTION",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FREE",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 7899,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-LIMIT-LOW",
+          "text:infusion-vi-vn/STR-LIMIT-HIGH",
+          "text:infusion-vi-vn/STR-LIMIT-NEW-LOW",
+          "text:infusion-vi-vn/STR-LIMIT-NEW-HIGH",
+          "text:infusion-vi-vn/STR-LIMIT-CROSSED",
+          "text:infusion-vi-vn/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-vi-vn/STR-IC-MAINS-ON",
+          "text:infusion-vi-vn/STR-IC-NAV-LIMITS",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FREE",
+          "text:infusion-vi-vn/STR-IC-STORAGE-FULL"
+        ]
+      },
+      {
+        "codePoint": 7901,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-PATIENT-NAME",
+          "text:infusion-vi-vn/STR-PATIENT-ID",
+          "text:infusion-vi-vn/STR-QUANTITY-BELOW-SOFT",
+          "text:infusion-vi-vn/STR-QUANTITY-ABOVE-SOFT",
+          "text:infusion-vi-vn/STR-IC-MSG-OCCLUSION",
+          "text:infusion-vi-vn/STR-IC-MSG-AIR",
+          "text:infusion-vi-vn/STR-IC-PRESSURE"
+        ]
+      },
+      {
+        "codePoint": 7903,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-UNLOCK-HOLD"
+        ]
+      },
+      {
+        "codePoint": 7907,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-QUANTITY-INVALID"
+        ]
+      },
+      {
+        "codePoint": 7909,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-APPLY",
+          "text:infusion-vi-vn/STR-IC-DIALOG-QUESTION"
+        ]
+      },
+      {
+        "codePoint": 7911,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-DIALOG-CANCEL",
+          "text:infusion-vi-vn/STR-LIMIT-CANCEL",
+          "text:infusion-vi-vn/STR-QUANTITY-CANCEL"
+        ]
+      },
+      {
+        "codePoint": 7915,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-STATE-STOPPED",
+          "text:infusion-vi-vn/STR-IC-STATE-PAUSED",
+          "text:infusion-vi-vn/STR-IC-STOP"
+        ]
+      },
+      {
+        "codePoint": 7919,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-UNLOCK-HOLD"
+        ]
+      },
+      {
+        "codePoint": 7921,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "text:infusion-vi-vn/STR-IC-PRESSURE"
+        ]
+      },
+      {
+        "codePoint": 8592,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:arrows-left-up"
+        ]
+      },
+      {
+        "codePoint": 8593,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:arrows-left-up"
+        ]
+      },
+      {
+        "codePoint": 8629,
+        "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+        "requiredBy": [
+          "dynamic:arrow-return"
+        ]
+      }
+    ],
+    "id": "dejavu-infusion",
+    "kerning": {
+      "legacyKern": "agrees",
+      "legacyPairsCompared": 27264,
+      "pairs": 395,
+      "source": "GPOS",
+      "unkernedFaces": [
+        "recipes/font/noto-sans/NotoSans-Regular.ttf"
+      ]
+    },
+    "lineBox": {
+      "ascent": 15,
+      "descent": 4
+    },
+    "locale": "",
+    "locales": [
+      "en-US",
+      "fr-FR",
+      "vi-VN",
+      "ru-RU"
+    ],
+    "marks": [
+      {
+        "first": 768,
+        "last": 772,
+        "name": "grave-to-macron"
+      },
+      {
+        "first": 774,
+        "last": 780,
+        "name": "breve-to-caron"
+      },
+      {
+        "first": 803,
+        "last": 803,
+        "name": "dot-below"
+      },
+      {
+        "first": 806,
+        "last": 808,
+        "name": "comma-below-to-ogonek"
+      }
+    ],
+    "maxPages": 4,
+    "pageHeight": 128,
+    "pageWidth": 256,
+    "pixelSize": 16,
+    "sidecar": "atlas.bin",
+    "source": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+    "subsetTexts": [
+      "recipes/text/infusion-en-us.toml",
+      "recipes/text/infusion-fr-fr.toml",
+      "recipes/text/infusion-ru-ru.toml",
+      "recipes/text/infusion-vi-vn.toml"
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
+    },
+    {
+      "path": "atlas.bin",
+      "sha256": "5fe47872fb8d8c944c8e236f8eba7a6309d3edfd647c1207ffed43a8c8678445"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/font/dejavu-infusion.toml",
+    "sha256": "afbb109a9bcf9fd003ac17fb3b5b0cec52ef28c107a7738330d1937aa5481a4b"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

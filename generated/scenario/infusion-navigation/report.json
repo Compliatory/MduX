@@ -1,0 +1,70 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-navigation/navigation.scenario",
+      "sha256": "75cbf8bed8700a87da48e21ee7acb3e608b090a99520d0ba00f6c1ab9a1cdae4"
+    },
+    {
+      "path": "generated/product/infusion-controller/product.json",
+      "sha256": "44183c574099b7d8f6c82417d03067cfa2ec76e4b580e0fa3bc2677c7c14a7e5"
+    },
+    {
+      "path": "generated/screen/infusion-home/package.json",
+      "sha256": "2aa216bfddfe73b9cab28127173be7026d5cd584fb26e6c348124867ac8aaf69"
+    },
+    {
+      "path": "generated/screen/infusion-drug/package.json",
+      "sha256": "ac5a5e160fd0be50fc628356fd8acb242942473059efeefb3c5ca7afc5191f66"
+    },
+    {
+      "path": "generated/screen/infusion-rate/package.json",
+      "sha256": "dbaf3403b03446ba8bd077def49d918c04029c99454f2c4cba4252e785a029e1"
+    },
+    {
+      "path": "generated/screen/infusion-bolus/package.json",
+      "sha256": "9a7e67d3fd476b25c41acf7b6d953cd2d66ba7ecb348e9456ebc1fddb03b0a4b"
+    },
+    {
+      "path": "generated/screen/infusion-limits/package.json",
+      "sha256": "72f077354f60222bd338cb976929a40c65a583929b67737145f6f8ca1be28b13"
+    },
+    {
+      "path": "generated/screen/infusion-alarms/package.json",
+      "sha256": "72abbeccac208e7dc4ba5a7aa47a2cdc33c9620beda2cc7d428cbfaf60c2fc3e"
+    },
+    {
+      "path": "generated/screen/infusion-device/package.json",
+      "sha256": "1d9da5c473a050ae66d7044a29ed611fd1a73999323b1b086bae238c2eea5ad9"
+    },
+    {
+      "path": "generated/screen/infusion-frame/package.json",
+      "sha256": "9d75c792e87ebde37fe3a2edcb73ab7d3f137b11a1dfce9588b24df8e7355e13"
+    },
+    {
+      "path": "generated/screen/infusion-drug-dialog/package.json",
+      "sha256": "dc200a9738ec3e200fba01e953a58a62cbfa017b2a93ee1a144f3484e7f85983"
+    },
+    {
+      "path": "generated/screen/infusion-frame/package.json",
+      "sha256": "9d75c792e87ebde37fe3a2edcb73ab7d3f137b11a1dfce9588b24df8e7355e13"
+    }
+  ],
+  "options": {
+    "id": "infusion-navigation",
+    "product": "infusion-controller",
+    "source": "recipes/scenario/infusion-navigation/navigation.scenario"
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "865f0704e6dd356b8aaa1399dd397e663682d3a44fe1d8d18b6424ba05a6f8cf"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-navigation.toml",
+    "sha256": "d8f7b21d53487185ac1b2ab03f23f7b1d4b6ba6d3dd1f16675794c03631a8dc1"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

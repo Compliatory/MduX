@@ -1,0 +1,126 @@
+{
+  "edges": [
+    {
+      "action": "Show",
+      "from": "infusion-drug",
+      "nodeId": "apply",
+      "requirement": "SRS-IC-DRUG-APPLY",
+      "target": "infusion-drug-dialog"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-home",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-home"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-drug",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-drug"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-rate",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-rate"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-bolus",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-bolus"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-limits",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-limits"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-alarms",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-alarms"
+    },
+    {
+      "action": "Show",
+      "from": "infusion-frame",
+      "nodeId": "nav-device",
+      "requirement": "SRS-IC-NAVIGATE",
+      "target": "infusion-device"
+    },
+    {
+      "action": "Back",
+      "from": "infusion-drug-dialog",
+      "nodeId": "dialog",
+      "requirement": "SRS-IC-DRUG-DIALOG",
+      "target": ""
+    }
+  ],
+  "frame": "infusion-frame",
+  "id": "infusion-controller",
+  "kind": "product",
+  "layers": [
+    {
+      "extent": {
+        "height": 200,
+        "width": 616,
+        "x": 632,
+        "y": 320
+      },
+      "id": "infusion-drug-dialog",
+      "mirroredExtent": {
+        "height": 200,
+        "width": 616,
+        "x": 32,
+        "y": 320
+      },
+      "sha256": "dc200a9738ec3e200fba01e953a58a62cbfa017b2a93ee1a144f3484e7f85983"
+    }
+  ],
+  "pagers": [],
+  "schemaVersion": 1,
+  "screens": [
+    {
+      "id": "infusion-home",
+      "sha256": "2aa216bfddfe73b9cab28127173be7026d5cd584fb26e6c348124867ac8aaf69"
+    },
+    {
+      "id": "infusion-drug",
+      "sha256": "ac5a5e160fd0be50fc628356fd8acb242942473059efeefb3c5ca7afc5191f66"
+    },
+    {
+      "id": "infusion-rate",
+      "sha256": "dbaf3403b03446ba8bd077def49d918c04029c99454f2c4cba4252e785a029e1"
+    },
+    {
+      "id": "infusion-bolus",
+      "sha256": "9a7e67d3fd476b25c41acf7b6d953cd2d66ba7ecb348e9456ebc1fddb03b0a4b"
+    },
+    {
+      "id": "infusion-limits",
+      "sha256": "72f077354f60222bd338cb976929a40c65a583929b67737145f6f8ca1be28b13"
+    },
+    {
+      "id": "infusion-alarms",
+      "sha256": "72abbeccac208e7dc4ba5a7aa47a2cdc33c9620beda2cc7d428cbfaf60c2fc3e"
+    },
+    {
+      "id": "infusion-device",
+      "sha256": "1d9da5c473a050ae66d7044a29ed611fd1a73999323b1b086bae238c2eea5ad9"
+    },
+    {
+      "id": "infusion-frame",
+      "sha256": "9d75c792e87ebde37fe3a2edcb73ab7d3f137b11a1dfce9588b24df8e7355e13"
+    }
+  ],
+  "start": "infusion-home",
+  "terminal": []
+}

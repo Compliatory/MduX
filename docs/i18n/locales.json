@@ -113,6 +113,10 @@
           "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
         },
         {
+          "id": "dejavu-infusion",
+          "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
+        },
+        {
           "id": "dejavu-patient",
           "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
         },
@@ -169,6 +173,10 @@
         {
           "id": "grouping-panel-en-us",
           "sha256": "7c30983e16c3db7d027eb0b324f739651234d0d0b0a21c6b4c075ea83b8d1b3f"
+        },
+        {
+          "id": "infusion-en-us",
+          "sha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
         },
         {
           "id": "keyboard-panel-en-us",
@@ -264,6 +272,14 @@
         "gallery-tables",
         "gallery-toasts",
         "grouping-panel",
+        "infusion-alarms",
+        "infusion-bolus",
+        "infusion-drug",
+        "infusion-drug-dialog",
+        "infusion-frame",
+        "infusion-home",
+        "infusion-limits",
+        "infusion-rate",
         "keyboard-panel",
         "limit-panel",
         "locale-panel",
@@ -384,6 +400,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
+        "L5: not verified in this locale with its current packages: infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
@@ -416,6 +433,10 @@
         {
           "id": "dejavu-gallery",
           "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
+        },
+        {
+          "id": "dejavu-infusion",
+          "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
         },
         {
           "id": "dejavu-patient",
@@ -474,6 +495,10 @@
         {
           "id": "grouping-panel-fr-fr",
           "sha256": "1afd0fd89195cf45746af30b4d497046b86609d1ff4a2aa05675ff1e0fad1b31"
+        },
+        {
+          "id": "infusion-fr-fr",
+          "sha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
         },
         {
           "id": "keyboard-panel-fr-fr",
@@ -569,6 +594,14 @@
         "gallery-tables",
         "gallery-toasts",
         "grouping-panel",
+        "infusion-alarms",
+        "infusion-bolus",
+        "infusion-drug",
+        "infusion-drug-dialog",
+        "infusion-frame",
+        "infusion-home",
+        "infusion-limits",
+        "infusion-rate",
         "keyboard-panel",
         "limit-panel",
         "locale-panel",
@@ -689,6 +722,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
+        "L5: not verified in this locale with its current packages: infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
@@ -721,6 +755,10 @@
         {
           "id": "dejavu-gallery",
           "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
+        },
+        {
+          "id": "dejavu-infusion",
+          "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
         },
         {
           "id": "dejavu-patient",
@@ -779,6 +817,10 @@
         {
           "id": "grouping-panel-ru-ru",
           "sha256": "93591329de38f48215b878e35bb386f624a22c033dce6f29b3cea3399e9fd71a"
+        },
+        {
+          "id": "infusion-ru-ru",
+          "sha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
         },
         {
           "id": "keyboard-panel-ru-ru",
@@ -874,6 +916,14 @@
         "gallery-tables",
         "gallery-toasts",
         "grouping-panel",
+        "infusion-alarms",
+        "infusion-bolus",
+        "infusion-drug",
+        "infusion-drug-dialog",
+        "infusion-frame",
+        "infusion-home",
+        "infusion-limits",
+        "infusion-rate",
         "keyboard-panel",
         "limit-panel",
         "locale-panel",
@@ -994,6 +1044,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
+        "L5: not verified in this locale with its current packages: infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
@@ -1026,6 +1077,10 @@
         {
           "id": "dejavu-gallery",
           "sha256": "b2a97b3deec45e902b0d17542059a8e6e9eabe275351f95de2772f79fc46ef5b"
+        },
+        {
+          "id": "dejavu-infusion",
+          "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
         },
         {
           "id": "dejavu-patient",
@@ -1084,6 +1139,10 @@
         {
           "id": "grouping-panel-vi-vn",
           "sha256": "c746d3d250019633343d8e460c83f45f19e85673b5189c4eb6bb4f0917b83f47"
+        },
+        {
+          "id": "infusion-vi-vn",
+          "sha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
         },
         {
           "id": "keyboard-panel-vi-vn",
@@ -1179,6 +1238,14 @@
         "gallery-tables",
         "gallery-toasts",
         "grouping-panel",
+        "infusion-alarms",
+        "infusion-bolus",
+        "infusion-drug",
+        "infusion-drug-dialog",
+        "infusion-frame",
+        "infusion-home",
+        "infusion-limits",
+        "infusion-rate",
         "keyboard-panel",
         "limit-panel",
         "locale-panel",
@@ -1299,6 +1366,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
+        "L5: not verified in this locale with its current packages: infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"

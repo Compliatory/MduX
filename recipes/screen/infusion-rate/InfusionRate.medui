@@ -1,0 +1,100 @@
+// Rate and volume entry of the illustrative infusion controller (#562, ADR-093): each quantity typed on a keypad, read
+// back with its unit, and reaching the host only once confirmed (ADR-076). A value outside its hard range is refused,
+// never clamped; one outside a soft limit is flagged.
+//
+// **Illustrative only.** The ranges and soft limits are invented figures. They describe no product, drug or patient;
+// real limits are a manufacturer's and a clinician's to set.
+Screen InfusionRate {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+    focus_order: [[rate, volume]];
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    Row {
+        id: entries;
+        height: 408px;
+        spacing: 16px;
+
+        Column {
+            id: rate-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: rate-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-IC-RATE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: rate;
+                width: 368px;
+                height: 160px;
+                source: "infusion.rate.entry";
+                requirement: "SRS-IC-ENTRY-RATE";
+                template: "TPL-IC-RATE";
+                unit: unit("mL-per-h");
+                hard_min: 0.1;
+                hard_max: 500.0;
+                soft_min: 1.0;
+                soft_max: 250.0;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: rate-keys;
+                width: 288px;
+                height: 208px;
+                keys: DigitsDecimal;
+                target: rate;
+            }
+        }
+
+        Column {
+            id: volume-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: volume-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-IC-VTBI");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: volume;
+                width: 368px;
+                height: 160px;
+                source: "infusion.volume.entry";
+                requirement: "SRS-IC-ENTRY-VOLUME";
+                template: "TPL-IC-VOLUME";
+                unit: unit("mL");
+                hard_min: 1;
+                hard_max: 999;
+                soft_max: 500;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: volume-keys;
+                width: 288px;
+                height: 208px;
+                keys: Digits;
+                target: volume;
+            }
+        }
+    }
+}

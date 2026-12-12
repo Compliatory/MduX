@@ -1,0 +1,95 @@
+{
+  "captureNames": [],
+  "id": "infusion-alarms-requests",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-IC-ALARM-ACK",
+    "SRS-IC-ALARM-PAUSE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "infusion-alarms",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 208,
+        "y": 592
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 208,
+        "y": 592
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "AcknowledgeAlarm",
+        "kind": "action",
+        "node": "acknowledge",
+        "requirement": "SRS-IC-ALARM-ACK"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 624,
+        "y": 592
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 624,
+        "y": 592
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "PauseAudio",
+        "kind": "action",
+        "node": "pause-audio",
+        "requirement": "SRS-IC-ALARM-PAUSE"
+      },
+      "kind": "expect"
+    }
+  ]
+}

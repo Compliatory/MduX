@@ -1,0 +1,50 @@
+[
+  {
+    "bounds": {
+      "height": 56,
+      "width": 1264,
+      "x": 8,
+      "y": 8
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "identity"
+  },
+  {
+    "bounds": {
+      "height": 136,
+      "width": 656,
+      "x": 8,
+      "y": 72
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "banner"
+  },
+  {
+    "bounds": {
+      "height": 64,
+      "width": 280,
+      "x": 672,
+      "y": 72
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "battery"
+  },
+  {
+    "bounds": {
+      "height": 64,
+      "width": 280,
+      "x": 672,
+      "y": 144
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "mains"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "bounds": {
+      "height": 160,
+      "width": 368,
+      "x": 8,
+      "y": 312
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "rate"
+  },
+  {
+    "bounds": {
+      "height": 160,
+      "width": 368,
+      "x": 416,
+      "y": 312
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "volume"
+  }
+]

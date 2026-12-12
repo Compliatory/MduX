@@ -31,6 +31,15 @@ import mdux.medui.generated.screen_container_layout;
 import mdux.medui.generated.screen_gallery_layout;
 import mdux.medui.generated.screen_gallery_readings;
 import mdux.medui.generated.screen_patient_panel;
+import mdux.medui.generated.screen_infusion_frame;
+import mdux.medui.generated.screen_infusion_home;
+import mdux.medui.generated.screen_infusion_drug;
+import mdux.medui.generated.screen_infusion_drug_dialog;
+import mdux.medui.generated.screen_infusion_rate;
+import mdux.medui.generated.screen_infusion_bolus;
+import mdux.medui.generated.screen_infusion_limits;
+import mdux.medui.generated.screen_infusion_alarms;
+import mdux.medui.generated.screen_infusion_device;
 import mdux.medui.generated.screen_trend_panel;
 import mdux.medui.input;
 import mdux.medui.limits;
@@ -4554,3 +4563,167 @@ const mdux::spec::Register statesAllocateNothing{"Drawing a node in each data qu
                                                                })
                                                          .Execute();
                                                  }};
+
+
+const mdux::spec::Register infusionControllerAllocatesNothing{
+    "Drawing every screen of the illustrative infusion controller in every locale, with its bindings, allocates nothing (#562)", "noheap", [] {
+        return speclab::Test("screen-infusion-controller-no-allocation")
+            .Given("the nine committed infusion screens, their committed packages and fictional bindings", [] {})
+            .When("each is drawn in each approved locale and theme", [] {})
+            .Then("frames are drawn and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const auto font = mdux::font::FontPackage::parse(read("generated/font/dejavu-infusion/package.json"));
+                speclab::core::Assertions::require(font.has_value(), "the committed face parses");
+                std::vector<mdux::theme::ThemePackage> themes;
+                for (const std::string_view id : {"light", "dark", "high-contrast"}) {
+                    const std::string json   = read(std::format("generated/theme/{}/package.json", id));
+                    auto              parsed = mdux::theme::ThemePackage::parse(json);
+                    speclab::core::Assertions::require(parsed.has_value(), "a committed theme parses");
+                    themes.push_back(std::move(*parsed));
+                }
+                const std::array<const ms::ScreenPackage*, 9> screens{&mdux::medui::generated::screen_infusion_frame::screen,
+                                                                      &mdux::medui::generated::screen_infusion_home::screen,
+                                                                      &mdux::medui::generated::screen_infusion_drug::screen,
+                                                                      &mdux::medui::generated::screen_infusion_drug_dialog::screen,
+                                                                      &mdux::medui::generated::screen_infusion_rate::screen,
+                                                                      &mdux::medui::generated::screen_infusion_bolus::screen,
+                                                                      &mdux::medui::generated::screen_infusion_limits::screen,
+                                                                      &mdux::medui::generated::screen_infusion_alarms::screen,
+                                                                      &mdux::medui::generated::screen_infusion_device::screen};
+                constexpr std::array<std::string_view, 4> textIds{"infusion-en-us", "infusion-fr-fr", "infusion-ru-ru", "infusion-vi-vn"};
+
+                // Everything that reads a file or builds a set happens here, before the window: one locale set per
+                // screen and locale, joined through the committed siblings.
+                std::vector<std::string> keep;
+                std::vector<ms::LocaleBinding> sets;
+                for (const ms::ScreenPackage* screen : screens) {
+                    for (const std::string_view id : textIds) {
+                        const std::string canonical = read(std::format("generated/text/{}/package.json", id));
+                        const std::string sidecar   = read(std::format("generated/text/{}/runs.bin", id));
+                        keep.push_back(canonical);
+                        keep.push_back(sidecar);
+                        static std::deque<mdux::text::TextPackage> parsedPackages;
+                        auto                                       text = mdux::text::TextPackage::parse(keep[keep.size() - 2]);
+                        speclab::core::Assertions::require(text.has_value(), "a committed text package parses");
+                        parsedPackages.push_back(std::move(*text));
+                        const auto bound = ms::TextBinding::create(*screen,
+                                                                   *font,
+                                                                   parsedPackages.back(),
+                                                                   std::as_bytes(std::span{keep[keep.size() - 2].data(), keep[keep.size() - 2].size()}),
+                                                                   std::as_bytes(std::span{keep.back().data(), keep.back().size()}));
+                        speclab::core::Assertions::require(bound.has_value(), "the screen binds its text");
+                        sets.push_back(mdux::spec::localeOf(*screen, *bound));
+                    }
+                }
+                static std::array<mdux::draw::UiVertex, 24576>  vertices{};
+                static std::array<mdux::draw::Index, 36864>     indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+
+                static constexpr std::u32string_view name   = U"DOE TEST, Jane";
+                static constexpr std::u32string_view number = U"TEST-00000";
+                static constexpr std::array<ms::AlarmEntry, 2> entries{
+                    {{.priority = ms::AlarmPriority::High, .message = 0, .acknowledged = false},
+                     {.priority = ms::AlarmPriority::Low, .message = 3, .acknowledged = true}}
+                };
+                const std::array<ms::PatientSlot, 1> patientSlots{
+                    {{.nodeId = "identity", .name = name, .identifier = number, .dateOfBirth = ms::CivilDate{.year = 2000, .month = 1, .day = 1}, .confirmed = true}}};
+                const std::array<ms::AlarmSlot, 1>     bannerSlots{{{.nodeId = "banner", .entries = std::span{entries}.first(1)}}};
+                const std::array<ms::AlarmSlot, 1>     listSlots{{{.nodeId = "active", .entries = entries}}};
+                const std::array<ms::StatusSlot, 2>    frameStatus{{{.nodeId = "battery", .state = 0}, {.nodeId = "mains", .state = 1}}};
+                const std::array<ms::StatusSlot, 2>    homeStatus{{{.nodeId = "run-state", .state = 1}, {.nodeId = "drug-in-force", .state = 2}}};
+                const std::array<ms::StatusSlot, 5>    deviceStatus{{{.nodeId = "device-battery", .state = 2},
+                                                                  {.nodeId = "device-mains", .state = 0},
+                                                                  {.nodeId = "device-link", .state = 1},
+                                                                  {.nodeId = "device-line", .state = 2},
+                                                                  {.nodeId = "device-storage", .state = 0}}};
+                const std::array<ms::ParameterSlot, 3> tiles{{{.nodeId = "tile-rate", .rendering = "###.# mL/h", .value = 125, .low = 10, .high = 250},
+                                                              {.nodeId = "tile-infused", .rendering = "###.# mL", .value = 453, .low = 0, .high = 5000},
+                                                              {.nodeId = "tile-pressure", .rendering = "### mmHg", .value = 120, .low = 40, .high = 300, .alarm = ms::AlarmPriority::Medium}}};
+                const std::array<ms::DurationSlot, 1>  remaining{{{.nodeId = "remaining", .meaning = ms::DurationMeaning::Remaining, .run = ms::DurationRun::Running, .milliseconds = 5'400'000}}};
+                const std::array<ms::SelectionSlot, 1> drugs{{{.nodeId = "drug-list", .selected = 1U}}};
+                const std::array<ms::QuantitySlot, 2>  quantities{{{.nodeId = "rate", .value = 125}, {.nodeId = "volume", .value = 250}}};
+                const std::array<ms::QuantitySlot, 1>  dose{{{.nodeId = "dose", .value = 100}}};
+                const std::array<ms::LimitSlot, 2>     limits{{{.nodeId = "pressure-limits", .low = 80, .high = 300}, {.nodeId = "rate-limits", .low = 10, .high = 250}}};
+                const std::array<ms::LockSlot, 1>      locked{{{.nodeId = "guard", .locked = true}}};
+
+                std::size_t              drawn    = 0;
+                std::size_t              expected = 0;
+                std::vector<std::string> refusals;
+                const std::size_t        before   = allocations();
+                for (std::size_t theme = 0; theme < themes.size(); ++theme) {
+                    for (std::size_t locale = 0; locale < textIds.size(); ++locale) {
+                        for (std::size_t index = 0; index < screens.size(); ++index) {
+                            const ms::ScreenPackage& screen = *screens[index];
+                            const auto               made   = ms::ThemeBinding::create(screen, themes, static_cast<std::uint32_t>(theme));
+                            auto                     list   = mdux::draw::DrawList::create(vertices, indices, commands, screen.budget);
+                            if (!made.has_value() || !list.has_value()) {
+                                continue;
+                            }
+                            ms::StatusBinding    status;
+                            ms::AlarmBinding     alarms;
+                            ms::ParameterBinding parameters;
+                            ms::PatientBinding   patients;
+                            ms::DurationBinding  durations;
+                            ms::SelectionBinding selections;
+                            ms::QuantityBinding  quantity;
+                            ms::LimitBinding     limit;
+                            ms::LockBinding      locks;
+                            bool                 joined = true;
+                            const auto           take   = [&joined](auto result, auto& into) {
+                                joined = joined && result.has_value();
+                                if (result.has_value()) {
+                                    into = *result;
+                                }
+                            };
+                            if (index == 0) {
+                                take(ms::StatusBinding::create(screen, frameStatus), status);
+                                take(ms::AlarmBinding::create(screen, bannerSlots), alarms);
+                                take(ms::PatientBinding::create(screen, patientSlots), patients);
+                                take(ms::LockBinding::create(screen, locked), locks);
+                            } else if (index == 1) {
+                                take(ms::StatusBinding::create(screen, homeStatus), status);
+                                take(ms::ParameterBinding::create(screen, tiles), parameters);
+                                take(ms::DurationBinding::create(screen, remaining), durations);
+                            } else if (index == 2) {
+                                take(ms::SelectionBinding::create(screen, drugs), selections);
+                            } else if (index == 4) {
+                                take(ms::QuantityBinding::create(screen, quantities), quantity);
+                            } else if (index == 5) {
+                                take(ms::QuantityBinding::create(screen, dose), quantity);
+                            } else if (index == 6) {
+                                take(ms::LimitBinding::create(screen, limits), limit);
+                            } else if (index == 7) {
+                                take(ms::AlarmBinding::create(screen, listSlots), alarms);
+                            } else if (index == 8) {
+                                take(ms::StatusBinding::create(screen, deviceStatus), status);
+                            }
+                            ++expected;
+                            if (!joined) {
+                                refusals.push_back(std::format("{} bindings", screen.id));
+                                continue;
+                            }
+                            const auto frame = ms::render(screen, *list, sets[index * textIds.size() + locale], {}, {}, {}, status, {}, {}, *made, {}, {}, {}, selections, {}, {}, {}, {}, {}, {},
+                                                          alarms, parameters, {}, {}, {}, quantity, {}, limit, {}, {}, {}, durations, patients, locks);
+                            drawn += frame.has_value() ? 1 : 0;
+                            if (!frame.has_value()) {
+                                refusals.push_back(std::format("{} {}", screen.id, ms::describe(frame.error())));
+                            }
+                        }
+                    }
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(expected == 108, std::format("nine screens in four locales and three themes, got {}", expected));
+                checks.expect(drawn == expected, std::format("every frame is drawn, got {} of {} ({})", drawn, expected, refusals.empty() ? std::string{} : refusals.front()));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};

@@ -1,0 +1,431 @@
+{
+  "captureNames": [
+    "rest",
+    "proposed",
+    "committed",
+    "crossed",
+    "rate-proposed"
+  ],
+  "id": "infusion-limits-edit",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-IC-LIMIT-PRESSURE",
+    "SRS-IC-LIMIT-RATE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "infusion-limits",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "pressure-limits",
+      "upper": 300,
+      "value": 80
+    },
+    {
+      "kind": "bind",
+      "node": "rate-limits",
+      "upper": 250,
+      "value": 10
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limits",
+        "upper": 300,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "rate-limits",
+        "upper": 250,
+        "value": 10
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "rest"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "high",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "high-end",
+        "transition": "Move"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "high-end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "pressure-limits",
+        "stage": "editing-high"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limits",
+        "upper": 300,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "",
+        "node": "",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "proposed"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "confirm",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "confirm",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "",
+        "node": "",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "confirm",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "confirm",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "high",
+        "node": "pressure-limits",
+        "value": 600
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limits",
+        "upper": 600,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "pressure-limits"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "committed"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "low",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "low-end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "pressure-limits",
+        "stage": "crossed-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limits",
+        "upper": 600,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "crossed"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "confirm",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "confirm",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "commit",
+        "limit": "",
+        "node": "",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limits",
+        "upper": 600,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "cancel",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "pressure-limits",
+        "part": "cancel",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limits",
+        "upper": 600,
+        "value": 80
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "rate-limits",
+        "part": "low",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "rate-limits",
+        "part": "low-start",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "rate-limits",
+        "stage": "editing-low"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "rate-proposed"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "rate-limits",
+        "part": "cancel",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "rate-limits",
+        "part": "cancel",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "entry",
+        "node": "",
+        "stage": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "rate-limits",
+        "upper": 250,
+        "value": 10
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "rate-limits"
+      },
+      "kind": "expect"
+    }
+  ]
+}

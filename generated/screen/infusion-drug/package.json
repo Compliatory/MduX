@@ -1,0 +1,332 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "infusion-en-us",
+      "packageSha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "infusion-fr-fr",
+      "packageSha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "infusion-ru-ru",
+      "packageSha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "infusion-vi-vn",
+      "packageSha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "drug-list",
+        "part": 0,
+        "towards": [
+          4,
+          1,
+          4,
+          -1
+        ]
+      },
+      {
+        "node": "drug-list",
+        "part": 1,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "drug-list",
+        "part": 2,
+        "towards": [
+          1,
+          3,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "drug-list",
+        "part": 3,
+        "towards": [
+          2,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "concentration",
+        "part": 5,
+        "towards": [
+          -1,
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "drug-list",
+        "part": 0,
+        "towards": [
+          4,
+          1,
+          -1,
+          4
+        ]
+      },
+      {
+        "node": "drug-list",
+        "part": 1,
+        "towards": [
+          0,
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "drug-list",
+        "part": 2,
+        "towards": [
+          1,
+          3,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "drug-list",
+        "part": 3,
+        "towards": [
+          2,
+          5,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "concentration",
+        "part": 5,
+        "towards": [
+          -1,
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ],
+    "order": [
+      {
+        "group": 0,
+        "node": "drug-list"
+      },
+      {
+        "group": 0,
+        "node": "concentration"
+      },
+      {
+        "group": 1,
+        "node": "apply"
+      }
+    ]
+  },
+  "id": "infusion-drug",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 280
+      },
+      "glyphBound": 8,
+      "id": "drug-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-IC-DRUG-CAPTION"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 432,
+        "y": 280
+      },
+      "glyphBound": 13,
+      "id": "concentration-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 448,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-IC-CONCENTRATION-CAPTION"
+      }
+    },
+    {
+      "bounds": {
+        "height": 168,
+        "width": 400,
+        "x": 8,
+        "y": 312
+      },
+      "glyphBound": 40,
+      "id": "drug-list",
+      "kind": "OptionList",
+      "mirroredBounds": {
+        "height": 168,
+        "width": 400,
+        "x": 872,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-IC-DRUG-1",
+          "STR-IC-DRUG-2",
+          "STR-IC-DRUG-3",
+          "STR-IC-DRUG-4"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "requirement": "SRS-IC-DRUG",
+        "source": "infusion.drug.selection",
+        "visibleRows": 4
+      }
+    },
+    {
+      "bounds": {
+        "height": 40,
+        "width": 400,
+        "x": 432,
+        "y": 312
+      },
+      "glyphBound": 40,
+      "id": "concentration",
+      "kind": "Dropdown",
+      "mirroredBounds": {
+        "height": 40,
+        "width": 400,
+        "x": 448,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "keys": [
+          "STR-IC-CONC-1",
+          "STR-IC-CONC-2",
+          "STR-IC-CONC-3"
+        ],
+        "maxSelected": 0,
+        "mode": "Single",
+        "popup": {
+          "height": 120,
+          "width": 400,
+          "x": 432,
+          "y": 352
+        },
+        "requirement": "SRS-IC-CONCENTRATION",
+        "source": "infusion.concentration.selection",
+        "visibleRows": 3
+      }
+    },
+    {
+      "bounds": {
+        "height": 72,
+        "width": 400,
+        "x": 8,
+        "y": 488
+      },
+      "glyphBound": 12,
+      "id": "apply",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 400,
+        "x": 872,
+        "y": 488
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-IC-APPLY",
+        "navigationAction": "Show",
+        "navigationTarget": "infusion-drug-dialog",
+        "requirement": "SRS-IC-DRUG-APPLY",
+        "source": "ui.drug.apply"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

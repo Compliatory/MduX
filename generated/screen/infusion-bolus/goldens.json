@@ -1,0 +1,28 @@
+[
+  {
+    "bounds": {
+      "height": 160,
+      "width": 368,
+      "x": 8,
+      "y": 312
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "dose"
+  },
+  {
+    "bounds": {
+      "height": 120,
+      "width": 368,
+      "x": 416,
+      "y": 312
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "give-bolus"
+  }
+]

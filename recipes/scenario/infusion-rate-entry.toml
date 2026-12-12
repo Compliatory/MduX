@@ -1,0 +1,14 @@
+# The rate and volume entry of the illustrative infusion controller (#562, ADR-093), compiled and verified as the other
+# screens' scenarios are. `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+# Illustrative only: fictional figures, no clinical intent.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/infusion-rate-entry/.
+
+[package]
+id     = "infusion-rate-entry"
+source = "recipes/scenario/infusion-rate-entry/entry.scenario"
+screen = "infusion-rate"

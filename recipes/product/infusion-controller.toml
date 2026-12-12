@@ -1,0 +1,25 @@
+# The illustrative infusion controller (#562, ADR-093) as a product: its pages as screens, the frame shown with each
+# (identity, alarm region, device status, lock and navigation), the modal layer a drug change is confirmed in, and the
+# navigation graph the frame's buttons declare. The order of `screens` is the order Next and Previous follow.
+#
+# **Illustrative only.** The product is fictional: its drugs, quantities, limits and workflows carry no clinical intent
+# and nothing here is a device, a validated design or a claim about one.
+
+[package]
+id = "infusion-controller"
+
+[product]
+start    = "infusion-home"
+frame    = "generated/screen/infusion-frame/package.json"
+screens  = [
+    "generated/screen/infusion-home/package.json",
+    "generated/screen/infusion-drug/package.json",
+    "generated/screen/infusion-rate/package.json",
+    "generated/screen/infusion-bolus/package.json",
+    "generated/screen/infusion-limits/package.json",
+    "generated/screen/infusion-alarms/package.json",
+    "generated/screen/infusion-device/package.json",
+]
+layers   = ["generated/screen/infusion-drug-dialog/package.json"]
+pagers   = []
+terminal = []

@@ -1,0 +1,160 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/infusion-alarms/InfusionAlarms.medui",
+      "sha256": "90bcad1e5810c7769589a4e8b904ce2e8a4efaaf51e451c41d87e71118526c4d"
+    },
+    {
+      "path": "generated/font/dejavu-infusion/package.json",
+      "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
+    },
+    {
+      "path": "generated/text/infusion-en-us/package.json",
+      "sha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "path": "generated/text/infusion-en-us/runs.bin",
+      "sha256": "f5af08d3a6a8facd3eb4c633175f43d5e70caf8e55b91181ea1cd27ad3c0380a"
+    },
+    {
+      "path": "generated/text/infusion-fr-fr/package.json",
+      "sha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "path": "generated/text/infusion-fr-fr/runs.bin",
+      "sha256": "aa4fa1e1fb010af7c13c86bdea1fa2a024dde29cea0dab0404888fccc6a335c4"
+    },
+    {
+      "path": "generated/text/infusion-ru-ru/package.json",
+      "sha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "path": "generated/text/infusion-ru-ru/runs.bin",
+      "sha256": "25346bc58715ba066d2002d93a8f905bfc05224b77302b11bbc5a21bbb4bde61"
+    },
+    {
+      "path": "generated/text/infusion-vi-vn/package.json",
+      "sha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    },
+    {
+      "path": "generated/text/infusion-vi-vn/runs.bin",
+      "sha256": "0ef7d2e63b8f668c80b835921920e6d671ee3124870a6f394056c740d2076192"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "active",
+        "acknowledge",
+        "pause-audio"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-infusion/package.json",
+    "id": "infusion-alarms",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/infusion-alarms/InfusionAlarms.medui",
+    "surfaceHeight": 800,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/infusion-en-us/package.json",
+      "generated/text/infusion-fr-fr/package.json",
+      "generated/text/infusion-ru-ru/package.json",
+      "generated/text/infusion-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "715e10973f9b03c680f073c695bf175116b92c01a228d801ab17fd1ddfab1c88"
+    },
+    {
+      "path": "package.json",
+      "sha256": "72abbeccac208e7dc4ba5a7aa47a2cdc33c9620beda2cc7d428cbfaf60c2fc3e"
+    },
+    {
+      "path": "states.json",
+      "sha256": "c08ad8c2173c79e86c4d53037539f6e88636f741d146a275cc54cc3f956bd83c"
+    },
+    {
+      "path": "appearances.json",
+      "sha256": "55d8959175a2f0bb74e716f6846827800a579d12c7f817e577d15306816c46b7"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "501bfaebf529a2ffc3e32c90c7b6267c7df9e6bd45f38f10f6491fc5abdac733"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/infusion-alarms.toml",
+    "sha256": "d7b537c59077dc8eaab5dfaac95f11ea9aaf74214aea2d41a43cde28d55b5215"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "appearances.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

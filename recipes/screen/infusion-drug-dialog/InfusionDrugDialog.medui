@@ -1,0 +1,49 @@
+// The question put before a change of drug or concentration is applied (#562, ADR-093): a modal layer whose two answers
+// close it. The answer is the host's to act on; nothing here changes what is infusing.
+//
+// **Illustrative only.** Fictional wording.
+Screen InfusionDrugDialog {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 1280px, 800px;
+
+    // The band above the layer: the frame's, and nothing is drawn here.
+    Row {
+        id: above;
+        height: 320px;
+    }
+
+    Row {
+        id: body;
+        height: 184px;
+
+        Column {
+            id: beside;
+            width: 640px;
+            height: 184px;
+        }
+
+        Column {
+            id: content;
+            width: 600px;
+            height: 184px;
+
+            Dialog {
+                id: dialog;
+                width: 600px;
+                height: 184px;
+                title: t("STR-IC-DIALOG-TITLE");
+                buttons: ConfirmCancel;
+                source: "infusion.drug.answer";
+                requirement: "SRS-IC-DRUG-DIALOG";
+
+                Label {
+                    id: dialog-question;
+                    width: 584px;
+                    height: 32px;
+                    text: t("STR-IC-DIALOG-QUESTION");
+                    color: Theme.Colors.Title;
+                }
+            }
+        }
+    }
+}

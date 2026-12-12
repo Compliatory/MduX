@@ -1,0 +1,328 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "infusion-en-us",
+      "packageSha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "infusion-fr-fr",
+      "packageSha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "infusion-ru-ru",
+      "packageSha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "infusion-vi-vn",
+      "packageSha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "start",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "stop",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "start",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "stop",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": [
+      {
+        "group": 0,
+        "node": "start"
+      },
+      {
+        "group": 0,
+        "node": "stop"
+      }
+    ]
+  },
+  "id": "infusion-home",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 112,
+        "width": 416,
+        "x": 8,
+        "y": 280
+      },
+      "glyphBound": 16,
+      "id": "tile-rate",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 112,
+        "width": 416,
+        "x": 856,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-IC-RATE",
+        "limitsSource": "infusion.rate.limits",
+        "pattern": "###.# mL/h",
+        "requirement": "SRS-IC-HOME-RATE",
+        "source": "infusion.rate",
+        "templateId": "TPL-IC-RATE",
+        "unit": "mL/h"
+      }
+    },
+    {
+      "bounds": {
+        "height": 112,
+        "width": 416,
+        "x": 432,
+        "y": 280
+      },
+      "glyphBound": 28,
+      "id": "tile-infused",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 112,
+        "width": 416,
+        "x": 432,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-IC-INFUSED",
+        "limitsSource": "infusion.infused.limits",
+        "pattern": "###.# mL",
+        "requirement": "SRS-IC-HOME-INFUSED",
+        "source": "infusion.infused",
+        "templateId": "TPL-IC-INFUSED",
+        "unit": "mL"
+      }
+    },
+    {
+      "bounds": {
+        "height": 112,
+        "width": 416,
+        "x": 856,
+        "y": 280
+      },
+      "glyphBound": 29,
+      "id": "tile-pressure",
+      "kind": "ParameterTile",
+      "mirroredBounds": {
+        "height": 112,
+        "width": 416,
+        "x": 8,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-IC-PRESSURE",
+        "limitsSource": "infusion.pressure.limits",
+        "pattern": "### mmHg",
+        "requirement": "SRS-IC-HOME-PRESSURE",
+        "source": "infusion.pressure",
+        "templateId": "TPL-IC-PRESSURE",
+        "unit": "mmHg"
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 8,
+        "y": 400
+      },
+      "glyphBound": 11,
+      "id": "run-state",
+      "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 872,
+        "y": 400
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Neutral"
+        ],
+        "requirement": "SRS-IC-HOME-STATE",
+        "source": "infusion.state",
+        "stateKeys": [
+          "STR-IC-STATE-STOPPED",
+          "STR-IC-STATE-RUNNING",
+          "STR-IC-STATE-PAUSED",
+          "STR-IC-STATE-BOLUS",
+          "STR-IC-STATE-COMPLETE"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 416,
+        "y": 400
+      },
+      "glyphBound": 10,
+      "id": "drug-in-force",
+      "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 464,
+        "y": 400
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral"
+        ],
+        "requirement": "SRS-IC-HOME-DRUG",
+        "source": "infusion.drug",
+        "stateKeys": [
+          "STR-IC-DRUG-1",
+          "STR-IC-DRUG-2",
+          "STR-IC-DRUG-3",
+          "STR-IC-DRUG-4"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 64,
+        "width": 416,
+        "x": 824,
+        "y": 400
+      },
+      "id": "remaining",
+      "kind": "Countdown",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 416,
+        "x": 40,
+        "y": 400
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "format": "HoursMinutesSeconds",
+        "requirement": "SRS-IC-HOME-REMAINING",
+        "source": "infusion.remaining"
+      }
+    },
+    {
+      "bounds": {
+        "height": 96,
+        "width": 400,
+        "x": 8,
+        "y": 472
+      },
+      "glyphBound": 22,
+      "id": "start",
+      "kind": "ConfirmAction",
+      "mirroredBounds": {
+        "height": 96,
+        "width": 400,
+        "x": 872,
+        "y": 472
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "confirmLabelKey": "STR-IC-CONFIRM-START",
+        "labelKey": "STR-IC-START",
+        "mode": "TwoStep",
+        "onPress": "NoOp",
+        "requirement": "SRS-IC-START",
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "bounds": {
+        "height": 96,
+        "width": 400,
+        "x": 416,
+        "y": 472
+      },
+      "glyphBound": 7,
+      "id": "stop",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 96,
+        "width": 400,
+        "x": 464,
+        "y": 472
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Fault",
+        "labelKey": "STR-IC-STOP",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-IC-STOP"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

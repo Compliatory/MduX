@@ -1,0 +1,88 @@
+# Start and stop of the illustrative infusion controller (#562, ADR-093, ADR-075). The start is a two-step confirmation
+# and every way of not completing it leaves no trace; the stop is one press of a CriticalButton. The dictionary's closed
+# event set has no "start infusion": the confirmed start is a `NoOp` the host recognises by its requirement (gap G-01).
+# Illustrative only: no clinical intent.
+
+scenario infusion-home-start
+screen infusion-home
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-START SRS-IC-STOP
+
+advance
+expect activations start 0
+capture rest
+
+# The first press arms and the second activates.
+pointer down start
+pointer up start
+advance
+expect activations start 0
+capture armed
+wait 400
+advance
+pointer down start
+pointer up start
+advance
+expect action start NoOp SRS-IC-START TwoStep
+expect activations start 1
+
+# An armed control left alone disarms after its 5 s: the next press only arms.
+pointer down start
+pointer up start
+advance
+wait 5000
+advance
+pointer down start
+pointer up start
+advance
+expect activations start 1
+
+# A second press sooner than 300 ms after the first release is taken for contact bounce: it disarms.
+wait 5000
+advance
+pointer down start
+pointer up start
+pointer down start
+pointer up start
+advance
+expect activations start 1
+
+# A press elsewhere disarms it, and that press, released at once, activates nothing either.
+wait 400
+advance
+pointer down start
+pointer up start
+advance
+wait 400
+advance
+pointer down run-state
+pointer up run-state
+advance
+pointer down start
+pointer up start
+advance
+expect activations start 1
+
+# Focus lost while armed disarms.
+wait 5000
+advance
+pointer down start
+pointer up start
+advance
+focus leave start
+advance
+focus enter start
+advance
+wait 400
+advance
+pointer down start
+pointer up start
+advance
+expect activations start 1
+
+# The stop is one press, traced to its requirement.
+pointer down stop
+pointer up stop
+advance
+expect action stop TriggerHalt SRS-IC-STOP
