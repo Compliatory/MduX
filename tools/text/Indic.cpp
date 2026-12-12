@@ -354,16 +354,17 @@ using Glyphs = std::vector<gsub::Glyph>;
         }
         glyph.mark = true;
         const std::size_t cp = std::min(glyph.source, text.size() - 1);
+        if (hasRole(glyphs[i], signRole)) {
+            // Documented limitation (ADR-090): a pre-base sign is drawn before its base, and a font that classes its glyph as a mark would
+            // need it anchored on the base that follows. That anchor relation is not designed, so it is refused rather than guessed, whether or
+            // not a glyph (a half form) stands before it: that one is not the base the sign belongs to.
+            refuse(refusal, Reason::MarkUnanchored, glyph.source,
+                   std::format("the pre-base vowel sign {} is classed as a mark by the font's GDEF, and a mark drawn before its base would need an anchor on the base that "
+                               "follows it, which this shaper does not place",
+                               hex(text[cp])));
+            return false;
+        }
         if (!base.has_value()) {
-            if (hasRole(glyphs[i], signRole)) {
-                // Documented limitation (ADR-090): a pre-base sign is drawn before its base, and a font that classes its glyph as a mark would
-                // need it anchored on the base that follows. That anchor relation is not designed, so it is refused rather than guessed.
-                refuse(refusal, Reason::MarkUnanchored, glyph.source,
-                       std::format("the pre-base vowel sign {} is classed as a mark by the font's GDEF, and a mark drawn before its base would need an anchor on the base that "
-                                   "follows it, which this shaper does not place",
-                                   hex(text[cp])));
-                return false;
-            }
             refuse(refusal, Reason::MarkUnanchored, glyph.source, std::format("the mark glyph {} ({}) has no glyph before it to stand on", glyph.id, hex(text[cp])));
             return false;
         }

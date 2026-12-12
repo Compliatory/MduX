@@ -503,6 +503,10 @@ const mdux::spec::Register rephDecidesTheBase{
                       checks.expect(!markedSign.shaped.has_value() && markedSign.refusal.reason == indic::Reason::MarkUnanchored &&
                                         markedSign.refusal.message.find("pre-base vowel sign") != std::string::npos,
                                     "a pre-base sign classed as a mark by GDEF is refused with the documented message");
+                      const auto afterHalf = shape(U"\u0924\u094D\u0915\u093F", {.extraMarks = {gI}});
+                      checks.expect(!afterHalf.shaped.has_value() && afterHalf.refusal.reason == indic::Reason::MarkUnanchored &&
+                                        afterHalf.refusal.message.find("pre-base vowel sign") != std::string::npos,
+                                    "the same refusal with a half form before the sign: it is not anchored on the half form");
                       // A mark the font does not class as one is never taken for a base.
                       const auto forgotten = shape(U"\u0915\u0902", {.forgetMark = gAnusvara});
                       checks.expect(!forgotten.shaped.has_value() && forgotten.refusal.reason == indic::Reason::MarkUnanchored, "anusvara left out of GDEF");
