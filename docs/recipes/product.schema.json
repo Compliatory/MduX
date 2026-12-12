@@ -21,6 +21,11 @@
       "description": "The ids of the declared pagers: groups of screens turned by an index the host binds.",
       "items": {"type": "string", "minLength": 1}
     },
+    "role": {
+      "type": "string",
+      "description": "The role every role-variant screen of the product was compiled for (#550, ADR-085); the product's id ends in '-' and this name. Absent for a product no role gates.",
+      "pattern": "^[a-z][a-z0-9]{0,15}$"
+    },
     "screens": {
       "type": "array",
       "description": "The screen packages of the product, in the order `Next` and `Previous` follow.",

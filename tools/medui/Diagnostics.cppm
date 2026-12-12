@@ -183,6 +183,11 @@ enum class Code : std::uint8_t {
     RegionOutsideImage,              ///< MDUX-X068 (#549)
     RegionLabelsNotDistinct,         ///< MDUX-X069 (#549)
     RegionTooSmall,                  ///< MDUX-X070 (#549)
+    RoleSetMalformed,                ///< MDUX-X071 (#550)
+    RoleListEmpty,                   ///< MDUX-X072 (#550)
+    DuplicateRole,                   ///< MDUX-X073 (#550)
+    RoleGateNotAdmitted,             ///< MDUX-X074 (#550)
+    ProductRolesDiffer,              ///< MDUX-X075 (#550)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

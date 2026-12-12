@@ -1,0 +1,156 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/role-panel/RolePanel.medui",
+      "sha256": "3991f294cce8ae61a2c653d34812304efccf4a49bc1951df07e719e931e10284"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "7eefee1d49ca3c6e2490dd546c9fb2070c96d29d9d8e881fd07bbf1e702f1c89"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "d485a54aa4eb4f2f4f374bb0618354854fcd0f2c009b54a693a0b3443ba10fca"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "fe46978357af78cc07927891cf6c34f10695d0b78a07459ad5bd9b0baf7e8a62"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "a36865f2f2cd6e9f309879beb52f0bf67b913d6dccf3fd6c8d5d23b95a2a199c"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "3afbdf572415ddd3733fd5dfb846240ed327d59aef9056d32bba812cdd264126"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "f865f405e27b0e470ecd2b204d6ba1761694ec1be5b791233700e98568b87afe"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "9280a68710cd13e4050f6c5cb33f7c6e5b2650382843ff4dd34f8dd0ea60699f"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "ed9aa19b361863c0f53f5c89cf014172f4b423089123b5e6205f54277ab87d15"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "ac743b520a0b1b99a801b150255ef6c8f0f897c74de509b9766e78838cc022d0"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "halt"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "role-panel-clinician",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "roles": {
+      "active": "clinician",
+      "names": [
+        "clinician",
+        "service"
+      ]
+    },
+    "source": "recipes/screen/role-panel/RolePanel.medui",
+    "surfaceHeight": 480,
+    "surfaceWidth": 800,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "3f4cfb2248468b383d580b9a25101997673708c5aaa4ab36e1f07d181efdeec3"
+    },
+    {
+      "path": "package.json",
+      "sha256": "959aec3ec67027bfd8dde182cecf1073671f4bc96614dd1b8c366e0218adabd4"
+    },
+    {
+      "path": "states.json",
+      "sha256": "088b1d143b740f7e4c3a048107e2aba5c6fe94a47f5fbad19bfe20e54104f219"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "78389e4b23b4515bd72814dcb01f86a5dc3a9562e079b1795d9156e8114bf228"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/role-panel-clinician.toml",
+    "sha256": "6f894dda499c6846acfcc14d3fafffd79f38d1ef46822e905c98e60dc4aeae8e"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

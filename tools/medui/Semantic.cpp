@@ -1311,9 +1311,74 @@ public:
         }
     }
 
+    /// The components a role may be gated off from (#550, ADR-085): leaves a role can do without. It is the list
+    /// `mdux::medui::mayBeRoleGated()` states over compiled payloads, which `validate()` holds the package to.
+    [[nodiscard]] static bool mayBeGated(std::string_view component) noexcept {
+        static constexpr std::array<std::string_view, 10> admitted{
+            "Button", "IconButton", "Label", "Paragraph", "Divider", "Checkbox", "Switch", "ToggleButton", "Slider", "Stepper"};
+        return std::ranges::contains(admitted, component);
+    }
+
+    /// `@roles(NAME, ...)` (#550, ADR-085): at least one name, each once, each in the recipe's closed set, on a node that
+    /// may be gated, directly in the screen or in a layout container, which is neither `@safety_critical` nor where the
+    /// screen starts its focus. Every other rule that would make a node required is a node kind the list leaves out.
+    void analyzeRoles(const ast::Screen& screen) {
+        std::string_view initial;
+        for (const ast::Field& field : screen.focus) {
+            if (field.name == "initial_focus" && field.value != nullptr) {
+                initial = field.value->text;
+            }
+        }
+        for (const ast::Node& node : screen.nodes) {
+            analyzeRolesOf(node, true, initial);
+        }
+    }
+
+    void analyzeRolesOf(const ast::Node& node, bool containersOnly, std::string_view initial) {
+        for (const ast::Annotation& annotation : node.annotations) {
+            if (annotation.name != "roles") {
+                continue;
+            }
+            if (annotation.arguments.empty()) {
+                report(Code::RoleListEmpty, annotation.position, "'@roles' names no role");
+            }
+            std::vector<std::string_view> seen;
+            for (const ast::Field& argument : annotation.arguments) {
+                if (argument.name != "role" || argument.value == nullptr || argument.value->kind != ast::ValueKind::Identifier) {
+                    report(Code::ForbiddenConstruct, argument.namePosition, "'@roles' takes role names, written bare: @roles(service)");
+                    continue;
+                }
+                const std::string_view name = argument.value->text;
+                if (std::ranges::contains(seen, name)) {
+                    report(Code::DuplicateRole, argument.value->position, std::format("role '{}' is named twice in '@roles'", name));
+                    continue;
+                }
+                seen.push_back(name);
+                if (inputs_.resources != ResourcePolicy::Skipped && !std::ranges::contains(inputs_.roleNames, name)) {
+                    report(Code::UnknownResourceId, argument.value->position, std::format("role '{}' is not in the recipe's closed [roles] set", name));
+                }
+            }
+            const ast::Field* id = fieldFor(node, "id");
+            const bool        critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& other) { return other.name == "safety_critical"; });
+            if (!mayBeGated(node.component) || !containersOnly || critical || !node.children.empty()
+                || (id != nullptr && id->value != nullptr && !initial.empty() && id->value->text == initial)) {
+                report(Code::RoleGateNotAdmitted,
+                       annotation.position,
+                       std::format("a {} cannot be gated to roles{}",
+                                   node.component,
+                                   critical ? ": it is @safety_critical, which no role may be without" : ""));
+            }
+        }
+        const bool layout = node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay";
+        for (const ast::Node& child : node.children) {
+            analyzeRolesOf(child, containersOnly && layout, initial);
+        }
+    }
+
     [[nodiscard]] SemanticResult run(const ast::Screen& screen) {
         analyzeHeader(screen);
         analyzePatientData(screen);
+        analyzeRoles(screen);
         for (const ast::Node& node : screen.nodes) {
             analyzeNode(node);
         }

@@ -205,6 +205,10 @@ struct PackageInputs {
     const mdux::font::FontPackage* labelFont{nullptr};
     /// The approved locales' text packages: a `TrendChart`'s time labels are as wide as the widest (#544).
     std::span<const mdux::text::TextPackage> texts{};
+    /// The recipe's closed role set and the role this screen is the variant for (#550); both empty for a screen no role gates.
+    /// A node's `@roles` becomes its gate against this list.
+    std::span<const std::string> roles{};
+    std::string_view             role{};
 };
 
 /**
@@ -252,6 +256,9 @@ public:
         showsPatientData_ = shows;
     }
 
+    /// Records the closed role set and the role this screen is the variant for (#550, ADR-085). Interns the names.
+    void declareRoles(std::span<const std::string> names, std::string_view active);
+
     /// Records that the screen takes no unstated data quality (ADR-063).
     void requireStatedQuality(bool required) noexcept {
         requiresStatedQuality_ = required;
@@ -277,6 +284,11 @@ public:
     /// Empty text interns to an empty view without storing anything: "absent" is a legal value for
     /// every optional name, and it is not worth a deque entry.
     [[nodiscard]] std::string_view intern(std::string_view text);
+
+    /// The id a navigation target resolves to in this screen (#550, ADR-085): a screen compiled for a role names its
+    /// destination by stem, and the destination is that stem's variant for the same role. A screen with no role is
+    /// unchanged.
+    [[nodiscard]] std::string_view internTarget(std::string_view stem);
 
     /// Interns a list of names and returns a stable span of the views, for a `StatusIndicator`'s
     /// parallel `stateKeys` and `colorTokens`.
@@ -332,6 +344,8 @@ private:
     std::deque<std::vector<mdux::medui::PatientColumn>> storedPatientColumns_;
     std::deque<std::vector<mdux::medui::RegionHit>>     storedRegions_;
     bool                                              showsPatientData_{false};
+    std::vector<std::string_view>                     roles_;
+    std::string_view                                  role_;
     std::vector<mdux::medui::FontApproval>            storedFonts;
     std::uint32_t                                     fontPageWidth{0};
     std::uint32_t                                     fontPageHeight{0};

@@ -262,6 +262,30 @@
         }
       }
     },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active",
+        "names"
+      ],
+      "description": "Present when the screen is a role variant (#550, ADR-085): the closed set of roles the product declares, and the one this compile is for. Absent for a screen no role gates anything on.",
+      "properties": {
+        "active": {
+          "type": "string",
+          "description": "The role this recipe compiles; the package id ends in '-' and this name."
+        },
+        "names": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]{0,15}$"
+          },
+          "description": "Two to eight distinct role names."
+        }
+      }
+    },
     "contrast": {
       "type": "object",
       "additionalProperties": false,

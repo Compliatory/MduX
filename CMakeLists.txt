@@ -2962,6 +2962,50 @@ mdux_compile_screen(
         generated/theme/high-contrast/package.json
 )
 
+# The role-gated panel for the clinician role (#550, ADR-085): one source, one variant per role of the closed set.
+mdux_compile_screen(
+    ID role-panel-clinician
+    RECIPE recipes/screen/role-panel-clinician.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        recipes/screen/role-panel/RolePanel.medui
+)
+
+# The role-gated panel for the service role (#550, ADR-085): one source, one variant per role of the closed set.
+mdux_compile_screen(
+    ID role-panel-service
+    RECIPE recipes/screen/role-panel-service.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-gallery/package.json
+        generated/font/dejavu-gallery/atlas.bin
+        generated/text/gallery-en-us/package.json
+        generated/text/gallery-en-us/runs.bin
+        generated/text/gallery-fr-fr/package.json
+        generated/text/gallery-fr-fr/runs.bin
+        generated/text/gallery-ru-ru/package.json
+        generated/text/gallery-ru-ru/runs.bin
+        generated/text/gallery-vi-vn/package.json
+        generated/text/gallery-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+        recipes/screen/role-panel/RolePanel.medui
+)
+
 mdux_compile_screen(
     ID lock-cleaning-panel
     RECIPE recipes/screen/lock-cleaning-panel.toml

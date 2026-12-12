@@ -209,6 +209,9 @@ struct SemanticInputs {
     /// The character sets the product declares, by the name a `TextInput` `charset:` writes. A name
     /// outside them is `MEDUI-E035`, under the same `resources` policy as `imageIds`.
     std::span<const std::string_view>        charsets{};
+    /// The closed role set of the recipe's `[roles]` (#550, ADR-085): the names an `@roles` may write. Empty means none
+    /// resolves, under the same `resources` policy as `imageIds`.
+    std::span<const std::string_view>        roleNames{};
     LocalePolicy                             locales{LocalePolicy::Required};
     ResourcePolicy                           resources{ResourcePolicy::Required};
 };

@@ -167,6 +167,10 @@ struct Recipe {
     std::optional<TouchProfile>  touchProfile;           ///< `[touch]`; required with it
     std::optional<std::uint32_t> viewingDistanceMillimetres;  ///< `[viewing]`; required with `[panel]` by a screen that draws text (ADR-050)
     bool                         requiresStatedQuality{false};  ///< `[dataQuality] stated`: no silent `Valid` (ADR-063)
+    /// `[roles]` (#550, ADR-085): the product's closed role set, and the one this compile is the variant for. Empty for a
+    /// screen no role gates anything on. A name a screen's `@roles` writes is looked up here and nowhere else.
+    std::vector<std::string> accessRoles;
+    std::string              activeRole;
 
     /// The fully resolved options, as `report.json` records them.
     [[nodiscard]] evidence::json::Value toOptions() const;

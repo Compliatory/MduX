@@ -163,6 +163,11 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X068 A2-DRAFT-E13
 # local-extension: MDUX-X069 A2-DRAFT-E13
 # local-extension: MDUX-X070 A2-DRAFT-E13
+# local-extension: MDUX-X071 A2-DRAFT-E14
+# local-extension: MDUX-X072 A2-DRAFT-E14
+# local-extension: MDUX-X073 A2-DRAFT-E14
+# local-extension: MDUX-X074 A2-DRAFT-E14
+# local-extension: MDUX-X075 A2-DRAFT-E14
 # local-extension: ParameterTile A2-DRAFT-E2
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7

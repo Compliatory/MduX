@@ -1,0 +1,58 @@
+// Role-gated controls (#550, ADR-085): one source, compiled once for each role of the product's closed set. A node gated
+// with @roles is absent from every other role's screen - no rectangle, no draw, no focus stop, no press - while its slot
+// stays empty, so nothing else moves. A critical control is gated for no role.
+Screen RolePanel {
+    layout: Vertical { spacing: 8px; padding: 16px; }
+    surface: 800px, 480px;
+
+    Label {
+        id: title;
+        width: 320px;
+        height: 32px;
+        text: t("STR-GA-C-BUTTON");
+        color: Theme.Colors.Title;
+    }
+
+    Button {
+        id: apply;
+        width: 320px;
+        height: 64px;
+        label: t("STR-GA-APPLY");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.apply";
+        requirement: "SRS-RL-APPLY";
+    }
+
+    @roles(clinician)
+    Button {
+        id: next-item;
+        width: 320px;
+        height: 64px;
+        label: t("STR-GA-NEXT-ITEM");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.next-item";
+        requirement: "SRS-RL-NEXT";
+    }
+
+    @roles(service)
+    Button {
+        id: calibrate;
+        width: 320px;
+        height: 64px;
+        label: t("STR-GA-RESET");
+        color: Theme.Colors.PrimaryAction;
+        source: "ui.calibrate";
+        requirement: "SRS-RL-CALIBRATE";
+    }
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 320px;
+        height: 64px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+        requirement: "SRS-RL-HALT";
+    }
+}

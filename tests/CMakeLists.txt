@@ -952,6 +952,7 @@ add_executable(medui_spec
     medui/LimitTests.cpp
     medui/LockTests.cpp
     medui/RegionTests.cpp
+    medui/RoleTests.cpp
     medui/SweepTests.cpp
     medui/TrendTests.cpp
     medui/DurationTests.cpp
@@ -1276,6 +1277,7 @@ add_executable(medui_tools_spec
     medui/ConfirmCompileTests.cpp
     medui/LockCompileTests.cpp
     medui/RegionCompileTests.cpp
+    medui/RoleCompileTests.cpp
     medui/QuantityCompileTests.cpp
     medui/LimitCompileTests.cpp
     medui/SweepCompileTests.cpp

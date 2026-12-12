@@ -56,6 +56,7 @@ public:
     std::string                        id;
     std::string                        start;
     std::string                        frame;
+    std::string                        role;  ///< the role every role variant of the product was compiled for, or empty (#550)
     std::vector<std::string>           screens;
     std::vector<std::pair<std::string, std::string>> digests;  ///< every screen, frame and layer: id, package sha256
     std::vector<std::array<std::string, 5>> edgeNames;  ///< from, nodeId, action, target, requirement

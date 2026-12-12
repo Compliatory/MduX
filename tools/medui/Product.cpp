@@ -174,6 +174,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::string       id;
     std::string       start;
     std::string       framePath;
+    std::string       role;  ///< `[product] role` (#550): the one role this product's variants were compiled for
     std::vector<std::string> paths;
     std::vector<std::string> terminal;
     std::vector<std::string> layerPaths;
@@ -197,6 +198,9 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         }
         if (const toml::Value* frame = product->find("frame"); frame != nullptr) {
             framePath = frame->asString();
+        }
+        if (const toml::Value* named = product->find("role"); named != nullptr) {
+            role = named->asString();
         }
         if (const toml::Value* layers = product->find("layers"); layers != nullptr) {
             for (const toml::Value& path : layers->asArray()) {
@@ -252,6 +256,8 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<std::array<ms::NodeRect, 2>>    extents;
     std::vector<std::pair<std::int32_t, std::int32_t>> surfaces;
     std::vector<json::Value> layerDigests;
+    std::vector<std::pair<std::string, std::string>> variantRoles;  ///< every screen, frame and layer that is a role variant: id, role
+    std::set<std::string>                            roleSets;      ///< the closed sets those variants declare
     enum class As : std::uint8_t { Screen, Frame, Layer };
     const auto load = [&](const std::string& path, As as) {
         const auto bytes = readBytes(root / path, reader);
@@ -266,6 +272,15 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         }
         const ms::ScreenPackage package = read.document.package();
         const std::string       screen{package.id};
+        // A role variant belongs to the product of its role and no other (#550, ADR-085).
+        if (!package.role.empty()) {
+            variantRoles.emplace_back(screen, std::string{package.role});
+            std::string set;
+            for (const std::string_view name : package.roles) {
+                set += std::string{name} + ",";
+            }
+            roleSets.insert(set);
+        }
         const auto              digest = evidence::sha256(std::span<const std::byte>{*bytes});
         report.inputs.push_back({.path = path, .sha256 = digest});
         surfaces.emplace_back(package.surfaceWidth, package.surfaceHeight);
@@ -459,6 +474,31 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     for (const std::string& path : layerPaths) {
         load(path, As::Layer);
     }
+    // One role a product (#550, ADR-085): every variant is compiled for the product's role and for the one set of roles, a
+    // product that states a role holds at least one variant, and its id ends in the role. Each product of a role is
+    // its own graph, so a screen only a gated control opens is unreachable here, and refused below, where its role is
+    // not allowed to open it.
+    {
+        const std::string suffix = "-" + role;
+        const bool        named  = !role.empty();
+        if (named && (!ms::isRoleName(role) || id.size() <= suffix.size() || !id.ends_with(suffix))) {
+            fail(diagnostics, Code::ProductRolesDiffer, file, std::format("the product '{}' states the role '{}' and its id does not end in '{}'", id, role, suffix));
+        }
+        if (named && variantRoles.empty()) {
+            fail(diagnostics, Code::ProductRolesDiffer, file, std::format("the product states the role '{}' and holds no screen compiled for a role", role));
+        }
+        for (const auto& [screen, held] : variantRoles) {
+            if (!named || held != role) {
+                fail(diagnostics,
+                     Code::ProductRolesDiffer,
+                     file,
+                     std::format("the screen '{}' was compiled for the role '{}', and the product {}", screen, held, named ? std::format("is the product of '{}'", role) : std::string{"states no role"}));
+            }
+        }
+        if (roleSets.size() > 1) {
+            fail(diagnostics, Code::ProductRolesDiffer, file, "the role variants of this product declare different role sets");
+        }
+    }
     // A dialog's answers leave by the way it was entered: the opening control's transition, and its requirement
     // where the dialog (a `MessageBox`) declares none of its own.
     // One edge answers for every way in, so the openers must agree on what it takes from them.
@@ -541,7 +581,12 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             fail(diagnostics,
                  item ? Code::NavigationTargetNotInGraph : Code::NavigationTargetUnknown,
                  file,
-                 std::format("'{}' of screen '{}' navigates to '{}', which the product does not hold", edge.nodeId, edge.from, edge.target));
+                 std::format("'{}' of screen '{}' navigates to '{}', which the product does not hold{}",
+                             edge.nodeId,
+                             edge.from,
+                             edge.target,
+                             role.empty() ? std::string{}
+                                          : std::format(" (a role variant names a destination by its stem, and '{}' is that stem's variant for the role '{}')", edge.target, role)));
         }
     }
     if (!diagnostics.empty()) {
@@ -824,6 +869,9 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         put(product, "menus", json::Value::array(std::move(menuRows)));
     }
     put(product, "pagers", json::Value::array(std::move(pagerValues)));
+    if (!role.empty()) {
+        put(product, "role", text(role));
+    }
     put(product, "schemaVersion", json::Value::unsignedInteger(evidence::kSchemaVersion));
     put(product, "screens", json::Value::array(std::move(screenRows)));
     put(product, "start", text(start));
@@ -839,6 +887,9 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     put(options, "frame", text(framePath));
     put(options, "layers", names(layerPaths));
     put(options, "pagers", names(pagerTables));
+    if (!role.empty()) {
+        put(options, "role", text(role));
+    }
     put(options, "screens", names(paths));
     put(options, "start", text(start));
     put(options, "terminal", names(terminal));
@@ -888,7 +939,7 @@ bool verifyProduct(const ProductOutputs&         outputs,
 }
 
 ms::ProductPackage ProductDocument::package() const noexcept {
-    return {.id = id, .start = start, .frame = frame, .screens = screenViews_, .edges = edges_, .layers = layers_, .pagers = pagers_};
+    return {.id = id, .start = start, .frame = frame, .screens = screenViews_, .edges = edges_, .layers = layers_, .pagers = pagers_, .role = role};
 }
 
 void ProductDocument::seal() {
@@ -941,6 +992,7 @@ std::optional<ProductDocument> readProduct(std::string_view text_, const std::st
     product.id    = member(*parsed, "id");
     product.start = member(*parsed, "start");
     product.frame = member(*parsed, "frame");
+    product.role  = member(*parsed, "role");
     for (const json::Value& row : screens->elements()) {
         product.digests.emplace_back(member(row, "id"), member(row, "sha256"));
         if (const std::string screen = member(row, "id"); screen != product.frame) {
