@@ -102,6 +102,7 @@ public:
         }
         owner_ = Owner::None;
         if (started_) {
+            tickAll();
             if (const auto left = boundValue(0, "remaining")) {
                 remainingMs_ = *left;  // the time left runs on through a change of presentation
             }
@@ -217,6 +218,7 @@ public:
     void pointer(mdux::medui::PointerKind kind, mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
         now_         = nowMs;
+        tickAll();
         const ms::PointerEvent event{.kind = kind, .x = x, .y = y};
         if (locked_) {
             owner_ = Owner::None;
@@ -299,6 +301,7 @@ public:
         now_ = nowMs;
         toFrame(std::nullopt);
         toPage(pages_[std::min(pageIndex(), pageCount - 1)], std::nullopt);
+        tickAll();
     }
 
     /// The centre of a node of a screen, for a press on it.
@@ -586,6 +589,14 @@ private:
             }
         }
         return all.first(std::min<std::size_t>(all.size(), 1));
+    }
+
+    /// Time runs for every page's durations whether or not the page is shown: the countdown on the home page keeps its
+    /// reference to the host's clock, so returning to it, or rebuilding it, never reads a stale instant.
+    void tickAll() noexcept {
+        for (Panel& page : pages_) {
+            page.host->tick(now_);
+        }
     }
 
     void releaseGestures() {

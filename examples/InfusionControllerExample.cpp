@@ -463,6 +463,27 @@ int runCheck(const mx::InfusionAssets& assets) {
         expect(count("node=give-bolus") == bolusBefore + 1, "a hold kept on its control confirms");
     }
 
+    // The countdown runs while its page is hidden: leave home, let time pass, come back (and again with a locale change away from home).
+    if (!app->show(0, 0, false)) {
+        return 1;
+    }
+    app->advance(now);
+    const auto startLeft = app->boundValue(0, "remaining");
+    nav("nav-device");
+    now += 30'000;
+    app->advance(now);
+    nav("nav-home");
+    const auto backLeft = app->boundValue(0, "remaining");
+    expect(startLeft && backLeft && *startLeft - *backLeft >= 29'000, "the countdown ran while its page was hidden");
+    nav("nav-device");
+    now += 30'000;
+    app->advance(now);
+    if (!app->show(2, 2, false)) {
+        return 1;
+    }
+    const auto rebuiltLeft = app->boundValue(0, "remaining");
+    expect(backLeft && rebuiltLeft && *backLeft - *rebuiltLeft >= 29'000, "a presentation change away from home keeps the time that passed");
+
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
                      "graph and the layer behaved",
