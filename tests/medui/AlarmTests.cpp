@@ -193,4 +193,41 @@ const mdux::spec::Register drawing{
             .Execute();
     }};
 
+// The bounds are ranges that secondary sources report for visual alarm signals. They have not been checked against
+// the official text of any standard, and this scenario establishes no conformity: it keeps the figures from drifting.
+const mdux::spec::Register flashingFigures{
+    "The flashing figures stay inside the ranges secondary sources report",
+    "unit",
+    [] {
+        return speclab::Test("medui-alarm-figures")
+            .Given("the figure of each priority", [] {})
+            .When("it is compared with the reported ranges", [] {})
+            .Then("period, frequency and duty are inside them, and Low is steady in the alert colour",
+                  [] {
+                      mdux::spec::Checks checks;
+                      struct Range {
+                          ms::AlarmPriority priority;
+                          std::uint32_t     periodMs;
+                          std::uint32_t     lowestMilliHz;
+                          std::uint32_t     highestMilliHz;
+                      };
+                      for (const Range& range : {Range{ms::AlarmPriority::High, 500, 1400, 2800}, Range{ms::AlarmPriority::Medium, 2000, 400, 800}}) {
+                          const std::string   name{ms::toWire(range.priority)};
+                          const std::uint32_t period = ms::alarmFlashPeriodMs(range.priority);
+                          checks.expect(period == range.periodMs, name + ": its period");
+                          checks.expect(1'000'000U / period >= range.lowestMilliHz && 1'000'000U / period <= range.highestMilliHz, name + ": its frequency");
+                          std::uint32_t filled = 0;
+                          for (std::uint32_t at = 0; at < period; ++at) {
+                              filled += ms::alarmFilled(range.priority, false, at) ? 1U : 0U;
+                          }
+                          const std::uint32_t percent = filled * 100U / period;
+                          checks.expect(percent == 50 && percent >= 20 && percent <= 60, name + ": its duty");
+                      }
+                      checks.expect(ms::alarmFlashPeriodMs(ms::AlarmPriority::Low) == 0 && ms::alarmFilled(ms::AlarmPriority::Low, false, 1234), "Low is steady");
+                      checks.expect(ms::alarmColorToken(ms::AlarmPriority::Low) == "Theme.Colors.Alert", "Low is drawn in the alert colour");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

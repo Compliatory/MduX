@@ -51,7 +51,9 @@ differs by priority; its table of indicator-light characteristics is part of thi
 the mark over injected time at a period set by the priority, and keep flashing when the host asks for reduced
 motion. The compiler refuses anything that could be drawn over their region (`MDUX-X034`), and
 `mdux-verify-ui` renders every priority and phase (`VUI021`). The periods and shapes are demonstration values
-with no clinical or usability evaluation, and whether they meet this clause has not been assessed.
+with no clinical or usability evaluation. The periods, the duty and the colours sit inside ranges reported by
+secondary sources; those ranges have not been checked against the official text, and whether the figures meet
+this clause has not been assessed.
 
 What remains with the manufacturer: whether the signal is perceivable at the device's real viewing distance,
 angle and ambient light, which depends on the display, its mounting and its environment, and whether a drawn
