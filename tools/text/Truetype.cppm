@@ -3,8 +3,8 @@
 // Created: 2026-08-07
 //
 // MduX — mdux.tools.truetype
-// Role: Host-only TrueType parser, glyf only: walks the offset table, head/maxp/loca and one glyf record at a time,
-//       deliberately not linking freetype or any other font SOUP.
+// Role: Host-only OpenType outline parser: walks the offset table, head/maxp and either loca/glyf or a CFF/CFF2 table one
+//       glyph at a time, deliberately not linking freetype or any other font SOUP.
 // Zone: host-tool | Alloc: unrestricted | Throws: never
 // Compliance: ADR-004 Trust zones in C++ (host-tools zone: never linked into MduXCore or MduX)
 // Compliance: ADR-005 Error handling and exceptions policy (host tools may throw; this returns)
@@ -13,8 +13,11 @@
 //             font whose semantics depend on a library)
 // Compliance: ADR-010 No on-device text shaping (the parser is one of the host-side enforcement points; everything it
 //             rejects never reaches the runtime)
-// LLM: Read ADR-010 and ADR-008 decision 6 first. This is a glyf-only, FreeType-free parser; widening it to accept
-//      hinting or CFF semantics lets a font whose rendering depends on a library reach the baker.
+// Compliance: ADR-028 Script support, shaping in the baker (D7, as ADR-087 amends it: CFF and CFF2 outlines are read)
+// Compliance: ADR-087 CFF and CFF2 outlines in the baker
+// LLM: Read ADR-010, ADR-008 decision 6 and ADR-087 first. This is a FreeType-free parser; widening it to accept hinting
+//      semantics lets a font whose rendering depends on a library reach the baker. CFF outlines are read by
+//      `mdux.tools.cff`, which this module only dispatches to and whose every refusal it carries as a `ParseError`.
 //
 // ## Why this is hand-written rather than linked against FreeType
 //
@@ -38,8 +41,8 @@
 // exactly two scope rejections, and both are cases where there is no outline for the baker to
 // turn into coverage:
 //
-// - CFF or CFF2 outlines (`CFF `/`CFF2` present, so the outlines are not in `glyf` at all):
-//   `CffOutlinesRejected`
+// - CFF or CFF2 outlines were refused here by `CffOutlinesRejected` until #553: they are now read by `mdux.tools.cff`
+//   (ADR-087), and that code is retired, kept only so the enumerators after it keep their values.
 // - composite glyphs (`numberOfContours == -1`), whose outline is a transform over other
 //   glyphs rather than a contour list: `CompositeGlyphRejected`. ADR-010 decision 5 speaks of
 //   "composite glyph substitutions the baker did not pre-bake", which is the seam S4 (#160)
@@ -99,6 +102,7 @@ export module mdux.tools.truetype;
 
 import std;
 import mdux.core.result;
+import mdux.tools.cff;
 
 export namespace mdux::tools::truetype {
 
@@ -113,7 +117,7 @@ enum class ParseError : std::uint8_t {
     DuplicateTable,             ///< a table tag appears twice in the directory
     MissingRequiredTable,       ///< head, maxp, glyf or loca is absent
     TableOutOfBounds,           ///< a table's offset+length exceeds the file
-    CffOutlinesRejected,        ///< 'CFF ' or 'CFF2' table present - this is a CFF outline font
+    CffOutlinesRejected,        ///< retired (#553): CFF and CFF2 outlines are read; kept for enumerator stability
     TruncatedHead,              ///< 'head' table is shorter than 54 bytes
     HeadBadMagicNumber,         ///< 'head' magic check (0x5F0F3CF5) failed
     UnsupportedUnitsPerEm,      ///< unitsPerEm is outside the spec's [16, 16384] range
@@ -144,7 +148,30 @@ enum class ParseError : std::uint8_t {
     TruncatedHhea,              ///< 'hhea' is shorter than 36 bytes
     TruncatedHmtx,              ///< 'hmtx' is shorter than numberOfHMetrics requires
     UnsupportedMetricCount,     ///< hhea.numberOfHMetrics is zero, or exceeds maxp.numGlyphs
+    OutlineTablesConflict,      ///< 'glyf' with 'CFF '/'CFF2', both CFF tables, or a container word that disagrees with the outline tables (#553)
+    TruncatedFvar,              ///< 'fvar' is too short for the axes it declares (read only when an instance is requested, #553)
+    VariationAxisUnknown,       ///< an instance names an axis the font does not have, or names one twice (#553)
+    VariationInstanceNotDefault,///< an instance asks an axis for a value other than its default: only the default instance is baked (#553)
+
+    /// The first value of the range that carries a `cff::CffError`: `fromCff(e)` is this plus `e`. Values from here are
+    /// named by `cffError()` and described by `cff::describe()`; they are never enumerated here, so a new CFF refusal is one
+    /// edit in `mdux.tools.cff` and not two.
+    CffRefused = 128,
 };
+
+/// The `ParseError` that carries a CFF refusal.
+[[nodiscard]] constexpr ParseError fromCff(cff::CffError error) noexcept {
+    return static_cast<ParseError>(static_cast<std::uint8_t>(ParseError::CffRefused) + static_cast<std::uint8_t>(error));
+}
+
+/// The CFF refusal a `ParseError` carries, or nullopt for any other.
+[[nodiscard]] constexpr std::optional<cff::CffError> cffError(ParseError error) noexcept {
+    const auto value = static_cast<std::uint8_t>(error);
+    if (value < static_cast<std::uint8_t>(ParseError::CffRefused)) {
+        return std::nullopt;
+    }
+    return static_cast<cff::CffError>(value - static_cast<std::uint8_t>(ParseError::CffRefused));
+}
 
 [[nodiscard]] std::string_view describe(ParseError error) noexcept;
 
@@ -232,7 +259,11 @@ struct Font {
     std::uint16_t indexToLocFormat{0};  ///< 0 = short (uint16/2) offsets, 1 = long (uint32) offsets
 
     std::span<const std::byte> head{};
-    std::span<const std::byte> glyf{};
+    std::span<const std::byte> glyf{};  ///< empty for a CFF font
+
+    /// The outlines of a font whose container is 'OTTO': a parsed `CFF ` or `CFF2` table. Absent for `glyf` outlines; when
+    /// present, `glyf` and `loca` are empty and `parseGlyph()` reads the charstring instead (ADR-087).
+    std::optional<cff::Font> cffOutlines{};
 
     /// Byte offsets into `glyf`. `numGlyphs + 1` entries; the last is the past-the-end offset
     /// of the last glyph, i.e. the byte length of `glyf` the directory asserts.
@@ -254,11 +285,27 @@ struct Font {
     std::vector<CmapRange> characterMap{};
 };
 
-/// Walks the offset table, head, maxp, loca and the implicit "is this a TrueType outline font"
-/// check. Rejects a CFF/CFF2 outline font up front, since it has no `glyf` to read; a `GPOS`,
+/// One axis of a variation instance: the tag and the 16.16 fixed-point value asked of it.
+struct AxisSetting {
+    std::string_view tag{};
+    std::int32_t     value{0};
+};
+
+/// What `parse()` is asked for beyond the font. An empty instance is the default instance, which is every font's baked form;
+/// a setting is accepted only if it names an axis the font's `fvar` has, once, at that axis' own default (ADR-087).
+struct ParseOptions {
+    std::span<const AxisSetting> instance{};
+};
+
+/// Walks the offset table, head, maxp and either loca (a `glyf` font) or the CFF table (an 'OTTO' font) and the implicit
+/// "is this an outline font" check. A font with both outline kinds, or a container word that disagrees with its
+/// outline tables, is `OutlineTablesConflict`; a `GPOS`,
 /// `GSUB`, `GDEF`, `morx` or `mort` table is left unread rather than refused (see "v1 scope"
 /// above). Does not read any glyf record; `parseGlyph()` does that, one at a time, against the
 /// `Font` this returns.
+[[nodiscard]] mdux::core::Result<Font, ParseError> parse(std::span<const std::byte> bytes, const ParseOptions& options) noexcept;
+
+/// `parse()` at the default instance.
 [[nodiscard]] mdux::core::Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept;
 
 /// Walks one glyf record against `font`, identified by `glyphIndex`. Rejects a composite glyph

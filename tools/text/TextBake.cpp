@@ -24,6 +24,7 @@ import mdux.evidence.report;
 import mdux.text.schema;
 import mdux.tools.cli;
 import mdux.tools.toml;
+import mdux.tools.cff;
 import mdux.tools.truetype;
 import mdux.tools.gpos;
 import mdux.tools.gsub;
@@ -133,6 +134,28 @@ constexpr std::string_view recipeShapingMalformed = "TXT054";
 constexpr std::string_view kerningUnusable        = "TXT055";
 constexpr std::string_view kerningSourcesDisagree = "TXT056";
 constexpr std::string_view kerningAcrossMark      = "TXT057";
+// CFF and CFF2 outlines (#553, ADR-087): a table that is not what its own offsets say, a form the reader does not read
+// (an operator, a seac glyph, a Type 1 charstring, a fractional operand), and a bound it holds a font to (stack, subroutine
+// depth, stems, steps, points). Three codes, so an author learns which of the three to fix, and the message names which.
+constexpr std::string_view cffTableMalformed      = "TXT058";
+constexpr std::string_view cffFormUnsupported     = "TXT059";
+constexpr std::string_view cffBoundExceeded       = "TXT060";
+
+/// The diagnostic code for a refusal of the outline parser: one of the three CFF codes when the refusal came from the CFF
+/// reader, `otherwise` for every other.
+[[nodiscard]] std::string_view codeFor(truetype::ParseError error, std::string_view otherwise) noexcept {
+    if (const auto refusal = truetype::cffError(error)) {
+        switch (cff::refusalOf(*refusal)) {
+            case cff::Refusal::Structure:
+                return cffTableMalformed;
+            case cff::Refusal::Operator:
+                return cffFormUnsupported;
+            case cff::Refusal::Bound:
+                return cffBoundExceeded;
+        }
+    }
+    return otherwise;
+}
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -1553,7 +1576,7 @@ struct FaceGlyph {
         if (!outline.has_value()) {
             // Composites land here, which is the ADR-010 seam: the parser refuses them and
             // this is where an author is told which character could not be pre-baked.
-            report(diagnostics, std::string{recipePath}, 0, glyphOutlineRejected,
+            report(diagnostics, std::string{recipePath}, 0, codeFor(outline.error(), glyphOutlineRejected),
                    std::format("U+{:04X} (glyph {}): {}", static_cast<std::uint32_t>(point), *glyphIndex,
                                truetype::describe(outline.error())));
             failed = true;
@@ -2210,7 +2233,7 @@ struct KerningPlan {
     }
     auto font = truetype::parse(*fontBytes);
     if (!font.has_value()) {
-        report(diagnostics, std::string{recipePath}, 0, fontUnparsed,
+        report(diagnostics, std::string{recipePath}, 0, codeFor(font.error(), fontUnparsed),
                std::format("'{}': {}", spec.source, truetype::describe(font.error())));
         return std::nullopt;
     }
@@ -2230,7 +2253,7 @@ struct KerningPlan {
         fallbackBytes.push_back(std::move(*bytes));
         auto face = truetype::parse(fallbackBytes.back());
         if (!face.has_value()) {
-            report(diagnostics, std::string{recipePath}, 0, fontUnparsed, std::format("'{}': {}", path, truetype::describe(face.error())));
+            report(diagnostics, std::string{recipePath}, 0, codeFor(face.error(), fontUnparsed), std::format("'{}': {}", path, truetype::describe(face.error())));
             return std::nullopt;
         }
         faces.push_back(std::move(*face));

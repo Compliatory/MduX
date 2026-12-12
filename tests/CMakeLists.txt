@@ -800,6 +800,7 @@ add_executable(text_tools_spec
     text/ShapingTests.cpp
     text/GsubTests.cpp
     text/GposTests.cpp
+    text/CffTests.cpp
     text/BidiTests.cpp
     text/ComposeTests.cpp
     text/SubsetTests.cpp

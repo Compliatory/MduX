@@ -7,7 +7,8 @@
   "design": [
     "docs/adr/ADR-028-script-support-shaping-in-the-baker.md",
     "docs/adr/ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md",
-    "docs/adr/ADR-086-kerning-mark-filtering-and-cursive-attachment-in-the-baker.md"
+    "docs/adr/ADR-086-kerning-mark-filtering-and-cursive-attachment-in-the-baker.md",
+    "docs/adr/ADR-087-cff-and-cff2-outlines-in-the-baker.md"
   ],
   "components": [
     "Label",
@@ -16,6 +17,7 @@
   "issues": [
     "#401",
     "#551",
+    "#553",
     "#559"
   ],
   "requirements": [

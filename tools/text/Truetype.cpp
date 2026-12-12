@@ -3,11 +3,13 @@
 // Created: 2026-08-07
 //
 // MduX — mdux.tools.truetype
-// Role: Implementation of the host-only TrueType (glyf) parser.
+// Role: Implementation of the host-only OpenType outline parser: the table directory, `glyf` records, and the dispatch to
+//       the CFF reader for an 'OTTO' font.
 // Zone: host-tool | Alloc: unrestricted | Throws: never
 // Compliance: ADR-004 Trust zones in C++ (host-tools zone)
 // Compliance: ADR-007 Evidence pipeline doctrine
 // Compliance: ADR-010 No on-device text shaping
+// Compliance: ADR-087 CFF and CFF2 outlines in the baker
 // LLM: Read Truetype.cppm and tests/text/TruetypeTests.cpp first. Every read must go through beU16/beI16/beU32 bounds
 //      checks, in buffer order, so a malformed glyf fails with its first problem rather than reading off the end.
 //
@@ -29,6 +31,7 @@ module mdux.tools.truetype;
 
 import std;
 import mdux.core.result;
+import mdux.tools.cff;
 
 namespace mdux::tools::truetype {
 
@@ -38,12 +41,11 @@ using mdux::core::Result;
 namespace {
 
 // Recognised sfnt version words. 0x00010000 is the canonical TrueType ID; 'true' and 'typ1' are
-// the Apple and legacy alternative containers. 'OTTO' is CFF-flavoured OpenType: it is admitted
-// at this gate and rejected by the directory walk below on its 'CFF '/'CFF2' tag, so an author
-// who hands the baker an OpenType/CFF font gets `CffOutlinesRejected`, which names the actual
-// problem, rather than `NotATrueTypeOutlineFont`, which would only say the container word was
-// unfamiliar. An 'OTTO' font carrying neither a CFF table nor glyf falls out as
-// MissingRequiredTable.
+// the Apple and legacy alternative containers. 'OTTO' is CFF-flavoured OpenType (#553, ADR-087): it
+// must carry exactly one of 'CFF ' and 'CFF2' and no 'glyf', and the other three words must carry
+// 'glyf' and neither CFF table. A font whose container word and outline tables disagree is
+// `OutlineTablesConflict`, never read as one kind or the other: two readings of one font are two
+// glyph shapes for one code point.
 constexpr std::uint32_t sfntVersionTrue    = 0x00010000u;
 constexpr std::uint32_t sfntVersionTrueTag = 0x74727565u;  // 'true'
 constexpr std::uint32_t sfntVersionTyp1    = 0x74797031u;  // 'typ1'
@@ -355,6 +357,9 @@ constexpr std::uint8_t flagReservedMask    = 0x80u;
 }  // namespace
 
 std::string_view describe(ParseError error) noexcept {
+    if (const auto refusal = cffError(error)) {
+        return cff::describe(*refusal);
+    }
     switch (error) {
         case ParseError::Empty:
             return "font is empty";
@@ -371,7 +376,17 @@ std::string_view describe(ParseError error) noexcept {
         case ParseError::TableOutOfBounds:
             return "a table's offset + length exceeds the file size";
         case ParseError::CffOutlinesRejected:
-            return "a 'CFF ' or 'CFF2' table is present - this is a CFF outline font, not glyf";
+            return "retired: a 'CFF ' or 'CFF2' table is read since #553, so this is no longer produced";
+        case ParseError::OutlineTablesConflict:
+            return "the font's container word and outline tables disagree: 'glyf' with 'CFF '/'CFF2', both CFF tables, an 'OTTO' font with 'glyf', or CFF outlines in a TrueType container";
+        case ParseError::TruncatedFvar:
+            return "'fvar' is shorter than the axes it declares";
+        case ParseError::VariationAxisUnknown:
+            return "the requested instance names an axis the font's 'fvar' does not have, or names one twice";
+        case ParseError::VariationInstanceNotDefault:
+            return "the requested instance is not the default instance: only the default instance is baked";
+        case ParseError::CffRefused:
+            return "a CFF refusal";
         case ParseError::TruncatedHead:
             return "'head' table is shorter than 54 bytes";
         case ParseError::HeadBadMagicNumber:
@@ -449,6 +464,9 @@ struct Directory {
     std::optional<std::pair<std::uint32_t, std::uint32_t>> cmap;
     std::optional<std::pair<std::uint32_t, std::uint32_t>> hhea;
     std::optional<std::pair<std::uint32_t, std::uint32_t>> hmtx;
+    std::optional<std::pair<std::uint32_t, std::uint32_t>> cff;
+    std::optional<std::pair<std::uint32_t, std::uint32_t>> cff2;
+    std::optional<std::pair<std::uint32_t, std::uint32_t>> fvar;
 };
 
 [[nodiscard]] Result<Directory, ParseError> walkDirectory(std::span<const std::byte> bytes, std::uint16_t numTables) noexcept {
@@ -468,9 +486,9 @@ struct Directory {
             return err(ParseError::DuplicateTable);
         }
 
-        // A CFF/CFF2 font is refused here rather than falling out as MissingRequiredTable: its
-        // outlines live in a table this parser does not read at all, so "no glyf" is a symptom
-        // and "these are CFF outlines" is the diagnosis the author needs.
+        // 'CFF ' and 'CFF2' are sliced like the other tables below and read by `mdux.tools.cff`
+        // (#553): which outline kind a font has is decided in `parse()`, from the tables found
+        // here together with the container word, never from the first tag the walk meets.
         //
         // GPOS, GSUB, GDEF and the Apple AAT tables morx/mort are deliberately *not* refused.
         // ADR-010 forbids on-device shaping, and this walk is what makes that true: those tags
@@ -479,9 +497,6 @@ struct Directory {
         // and a runtime handed that artifact has nothing to apply. Refusing on presence instead
         // would refuse every font a designer has ever shipped (8 of 8 stock DejaVu faces carry
         // both GPOS and GSUB) while adding no safety this omission does not already provide.
-        if (tagStr == "CFF " || tagStr == "CFF2")
-            return err(ParseError::CffOutlinesRejected);
-
         // Bounds-check the record's slice before storing it; a later subspan() takes the validated
         // length without re-checking, which is the whole point of doing the walk in pass one.
         const auto end = static_cast<std::uint64_t>(*tableOffset) + static_cast<std::uint64_t>(*tableLength);
@@ -504,6 +519,12 @@ struct Directory {
             out.hhea = record;
         else if (tagStr == "hmtx")
             out.hmtx = record;
+        else if (tagStr == "CFF ")
+            out.cff = record;
+        else if (tagStr == "CFF2")
+            out.cff2 = record;
+        else if (tagStr == "fvar")
+            out.fvar = record;
     }
     return out;
 }
@@ -549,7 +570,62 @@ readLoca(std::span<const std::byte> loca, std::uint16_t numGlyphs, std::uint16_t
 
 }  // namespace
 
+namespace {
+
+/// Holds the font to the instance it was asked for. Only `fvar` can say what a font's default is, so a request at all needs
+/// the table: a font without one has no axis to set, and a setting the table does not name, or names twice, is refused
+/// rather than ignored. The comparison is exact on the 16.16 value.
+[[nodiscard]] std::optional<ParseError> checkInstance(std::span<const std::byte> bytes, const std::optional<std::pair<std::uint32_t, std::uint32_t>>& fvar,
+                                                      std::span<const AxisSetting> instance) noexcept {
+    if (instance.empty()) {
+        return std::nullopt;
+    }
+    if (!fvar.has_value()) {
+        return ParseError::VariationAxisUnknown;
+    }
+    const auto table     = bytes.subspan(fvar->first, fvar->second);
+    const auto axesAt    = beU16(table, 4);
+    const auto axisCount = beU16(table, 8);
+    const auto axisSize  = beU16(table, 10);
+    if (!axesAt || !axisCount || !axisSize || *axisSize < 20u
+        || static_cast<std::uint64_t>(*axesAt) + static_cast<std::uint64_t>(*axisCount) * *axisSize > table.size()) {
+        return ParseError::TruncatedFvar;
+    }
+    std::set<std::string> named;
+    for (const AxisSetting& setting : instance) {
+        if (!named.insert(std::string{setting.tag}).second) {
+            return ParseError::VariationAxisUnknown;
+        }
+        bool found = false;
+        for (std::uint16_t i = 0; i < *axisCount && !found; ++i) {
+            const std::size_t record = static_cast<std::size_t>(*axesAt) + static_cast<std::size_t>(i) * *axisSize;
+            const auto        tag    = beU32(table, record);
+            const auto        value  = beU32(table, record + 8);  // defaultValue, after minValue
+            if (!tag || !value) {
+                return ParseError::TruncatedFvar;
+            }
+            if (tagToString(*tag) != setting.tag) {
+                continue;
+            }
+            found = true;
+            if (std::bit_cast<std::int32_t>(*value) != setting.value) {
+                return ParseError::VariationInstanceNotDefault;
+            }
+        }
+        if (!found) {
+            return ParseError::VariationAxisUnknown;
+        }
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
 Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept {
+    return parse(bytes, ParseOptions{});
+}
+
+Result<Font, ParseError> parse(std::span<const std::byte> bytes, const ParseOptions& options) noexcept {
     if (bytes.empty()) {
         return err(ParseError::Empty);
     }
@@ -581,8 +657,24 @@ Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept {
     if (!directory.has_value()) {
         return err(directory.error());
     }
-    if (!directory->head.has_value() || !directory->maxp.has_value() || !directory->loca.has_value() || !directory->glyf.has_value()) {
+    // Which outlines the font has is decided here and nowhere else: the container word and the outline tables must say the
+    // same thing. 'OTTO' is PostScript outlines (exactly one of 'CFF ' and 'CFF2'), every other word is `glyf`. Anything
+    // else - both kinds, both CFF tables, a word and tables that disagree - could be read two ways, and a font read two
+    // ways has two shapes for one code point.
+    const bool hasGlyf     = directory->glyf.has_value();
+    const bool hasCff      = directory->cff.has_value();
+    const bool hasCff2     = directory->cff2.has_value();
+    const bool postScript  = hasCff || hasCff2;
+    const bool otto        = *sfnt == sfntVersionOtto;
+    if ((hasCff && hasCff2) || (postScript && hasGlyf) || (postScript && !otto) || (otto && hasGlyf)) {
+        return err(ParseError::OutlineTablesConflict);
+    }
+    if (!directory->head.has_value() || !directory->maxp.has_value()
+        || (!postScript && (!directory->loca.has_value() || !directory->glyf.has_value())) || (otto && !postScript)) {
         return err(ParseError::MissingRequiredTable);
+    }
+    if (const auto refused = checkInstance(bytes, directory->fvar, options.instance)) {
+        return err(*refused);
     }
     // `cmap` and `hhea`/`hmtx` are required rather than optional, and the codes are distinct from
     // MissingRequiredTable so an author learns which capability is missing. Without `cmap` a
@@ -598,8 +690,8 @@ Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept {
 
     const auto [headOffset, headLength] = *directory->head;
     const auto [maxpOffset, maxpLength] = *directory->maxp;
-    const auto [locaOffset, locaLength] = *directory->loca;
-    const auto [glyfOffset, glyfLength] = *directory->glyf;
+    const auto [locaOffset, locaLength] = directory->loca.value_or(std::pair<std::uint32_t, std::uint32_t>{0, 0});
+    const auto [glyfOffset, glyfLength] = directory->glyf.value_or(std::pair<std::uint32_t, std::uint32_t>{0, 0});
     const auto [cmapOffset, cmapLength] = *directory->cmap;
     const auto [hheaOffset, hheaLength] = *directory->hhea;
     const auto [hmtxOffset, hmtxLength] = *directory->hmtx;
@@ -643,9 +735,12 @@ Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept {
         return err(ParseError::TruncatedMaxp);
     }
 
-    auto locaOffsets = readLoca(loca, *numGlyphs, static_cast<std::uint16_t>(*indexToLocFormat), static_cast<std::uint32_t>(glyfLength));
-    if (!locaOffsets.has_value()) {
-        return err(locaOffsets.error());
+    Result<std::vector<std::uint32_t>, ParseError> locaOffsets{std::vector<std::uint32_t>{}};
+    if (!postScript) {
+        locaOffsets = readLoca(loca, *numGlyphs, static_cast<std::uint16_t>(*indexToLocFormat), static_cast<std::uint32_t>(glyfLength));
+        if (!locaOffsets.has_value()) {
+            return err(locaOffsets.error());
+        }
     }
 
     Font font;
@@ -656,6 +751,14 @@ Result<Font, ParseError> parse(std::span<const std::byte> bytes) noexcept {
     font.head             = head;
     font.glyf             = glyf;
     font.loca             = std::move(*locaOffsets);
+    if (postScript) {
+        const auto [cffOffset, cffLength] = hasCff ? *directory->cff : *directory->cff2;
+        auto       outlines = cff::parse(bytes.subspan(cffOffset, cffLength), hasCff ? cff::Flavour::Cff : cff::Flavour::Cff2, *numGlyphs, *unitsPerEm);
+        if (!outlines.has_value()) {
+            return err(fromCff(outlines.error()));
+        }
+        font.cffOutlines = std::move(*outlines);
+    }
 
     // hhea's numberOfHMetrics sits at offset 34, the last field of a 36-byte table.
     auto hhea = bytes.subspan(hheaOffset, hheaLength);
@@ -1122,7 +1225,43 @@ Result<SimpleGlyph, ParseError> parseGlyphAtDepth(const Font& font, std::uint16_
 
 }  // namespace
 
+namespace {
+
+/// One CFF glyph as the shape `parseGlyph()` returns: straight contours, every point on the curve, with the bounding box
+/// the points give. The charstring has no `glyf` header to read it from.
+[[nodiscard]] Result<SimpleGlyph, ParseError> parseCffGlyph(const Font& font, std::uint16_t glyphIndex) noexcept {
+    if (glyphIndex >= font.numGlyphs || font.cffOutlines->numGlyphs != font.numGlyphs) {
+        return err(glyphIndex >= font.numGlyphs ? ParseError::GlyphIndexOutOfRange : ParseError::LocaSizeMismatch);
+    }
+    auto flattened = cff::glyph(*font.cffOutlines, glyphIndex);
+    if (!flattened.has_value()) {
+        return err(fromCff(flattened.error()));
+    }
+    SimpleGlyph glyph;
+    glyph.glyphIndex       = glyphIndex;
+    glyph.endPtsOfContours = std::move(flattened->contourEnds);
+    glyph.points.reserve(flattened->points.size());
+    for (const cff::Point& point : flattened->points) {
+        glyph.points.push_back(GlyphPoint{.x = point.x, .y = point.y, .onCurve = true});
+        if (glyph.points.size() == 1) {
+            glyph.xMin = glyph.xMax = point.x;
+            glyph.yMin = glyph.yMax = point.y;
+        } else {
+            glyph.xMin = std::min(glyph.xMin, point.x);
+            glyph.xMax = std::max(glyph.xMax, point.x);
+            glyph.yMin = std::min(glyph.yMin, point.y);
+            glyph.yMax = std::max(glyph.yMax, point.y);
+        }
+    }
+    return glyph;
+}
+
+}  // namespace
+
 Result<SimpleGlyph, ParseError> parseGlyph(const Font& font, std::uint16_t glyphIndex) noexcept {
+    if (font.cffOutlines.has_value()) {
+        return parseCffGlyph(font, glyphIndex);
+    }
     std::size_t budget = maxCompositeResolutions;
     return parseGlyphAtDepth(font, glyphIndex, 0u, budget);
 }

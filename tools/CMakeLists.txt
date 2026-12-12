@@ -500,6 +500,7 @@ target_sources(MduXTextBakeLib
         BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
         FILES
             text/TextBake.cppm
+            text/Cff.cppm
             text/Truetype.cppm
             text/Gpos.cppm
             text/Gsub.cppm
@@ -510,6 +511,7 @@ target_sources(MduXTextBakeLib
             text/Raster.cppm
     PRIVATE
         text/TextBake.cpp
+        text/Cff.cpp
         text/Truetype.cpp
         text/Gpos.cpp
         text/Gsub.cpp
