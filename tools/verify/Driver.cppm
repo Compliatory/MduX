@@ -212,6 +212,13 @@ struct TextTargets {
     /// The states of an entry in each quantity input (#541), written with ASCII digits and a point: the run writes them
     /// as its locale does. Their frames follow `confirmViews`'.
     std::vector<mdux::medui::QuantityView> quantityViews;
+    /// One state of a limit editor (#542): the pair in force and the edit over it, if any.
+    struct LimitCase {
+        mdux::medui::LimitSlot slot{};
+        mdux::medui::LimitView view{};
+    };
+    /// The states of each limit editor beyond the rest frame. Their frames follow `quantityViews`'.
+    std::vector<LimitCase> limitViews;
 };
 
 /**

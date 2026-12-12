@@ -441,6 +441,12 @@ enum class ScreenError : std::uint8_t {
     DuplicateQuantitySlot,         ///< two quantity slots name the same node
     QuantityOutOfRange,            ///< a bound quantity lies outside the hard range, refused and never clamped
     QuantityViewMismatch,          ///< an entry view names no `QuantityInput` of this screen, or shows what it cannot
+    UnknownLimitNode,              ///< a limit slot names no `LimitEditor` on this screen
+    DuplicateLimitSlot,            ///< two limit slots name the same node
+    LimitOutOfRange,               ///< a limit lies outside its editor's range, refused and never clamped
+    LimitOffGrid,                  ///< a limit is off its editor's step grid, refused and never snapped
+    LimitsNotOrdered,              ///< a low limit is not strictly below its high limit, or an edit would make it so
+    LimitViewMismatch,             ///< an edit view names no `LimitEditor` of this screen, or shows what it cannot
     UnimplementedEvent,            ///< a pressed `CriticalButton` names no member of the closed `SystemEvent` set
     UntracedCriticalControl,       ///< a pressed `CriticalButton` declares no requirement to trace it to
     SlotRetargeted,                ///< a slot names another node or stream than the one its binding was created for
@@ -2586,6 +2592,84 @@ struct QuantityView {
 /// The part of a `QuantityInput` a press resolved to (#541).
 enum class QuantityPart : std::uint8_t { Field, Cancel, Confirm };
 
+/// The two limits a `LimitEditor` shows as in force (#542), in the node's fixed-point units. Both or neither: a
+/// pair with one limit missing cannot be offered.
+struct LimitSlot {
+    std::string_view nodeId{};
+    std::int64_t     low{0};
+    std::int64_t     high{0};
+};
+
+/// Whether `spec` can show this pair: each inside the range and on the grid, never snapped or clamped, and the low
+/// one strictly below the high one.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> checkLimitPair(const LimitSpec& spec, std::int64_t low, std::int64_t high) noexcept;
+
+/// `value` for one limit against the other one, which stays where it is. An edit that would meet or cross the partner
+/// is `LimitsNotOrdered`: the partner is never moved and the value is never adjusted to fit.
+[[nodiscard]] mdux::core::Result<std::int64_t, ScreenError>
+proposeLimit(const LimitSpec& spec, LimitSide side, std::int64_t partner, std::int64_t value) noexcept;
+
+/// The limit pairs a frame draws, once the join with the screen is proved. `render()` proves them again.
+class LimitBinding {
+public:
+    constexpr LimitBinding() noexcept = default;
+
+    /// Refused: an unknown or repeated node, and a pair `checkLimitPair()` refuses.
+    [[nodiscard]] static mdux::core::Result<LimitBinding, ScreenError> create(const ScreenPackage& screen, std::span<const LimitSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const LimitSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const LimitSlot* find(std::string_view nodeId) const noexcept {
+        for (const LimitSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const LimitBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr LimitBinding(std::string_view screenId, std::span<const LimitSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const LimitSlot> slots_{};
+    std::string_view           screenId_{};
+    mdux::evidence::Digest     targets_{};
+};
+
+/// What an edit of one limit shows (#542). `mdux.medui.limits` decides it; `render()` draws it, and it applies
+/// nothing. A view naming another screen is not this frame's and is ignored. `proposed` never meets or crosses the
+/// partner: a refused request sets `crossed` and leaves `proposed` at the last value that was admitted.
+struct LimitView {
+    std::string_view screenId{};
+    std::string_view nodeId{};
+    LimitSide        side{LimitSide::Low};
+    bool             editing{false};
+    bool             crossed{false};
+    std::int64_t     proposed{0};
+
+    [[nodiscard]] constexpr bool operator==(const LimitView&) const noexcept = default;
+};
+
+/// What a press on a `LimitEditor` resolved to (#542): the part, and on a track the grid value under the pointer.
+/// It is not `PressAction::value`, and names no `source`: a press applies nothing, `mdux.medui.limits` does.
+struct LimitPress {
+    LimitPart    part{LimitPart::Low};
+    std::int64_t at{0};
+
+    [[nodiscard]] constexpr bool operator==(const LimitPress&) const noexcept = default;
+};
+
 /// Where a `ConfirmAction` stands in its gesture (#540). `mdux.medui.confirm` decides it; `render()` draws it.
 enum class ConfirmPhase : std::uint8_t {
     Idle,     ///< no attempt: the unarmed face
@@ -2672,7 +2756,9 @@ struct MotionView {
                                                                  const NoticeQueue&      notices    = {},
                                                                  const ConfirmView&      confirm    = {},
                                                                  const QuantityBinding&  quantities = {},
-                                                                 const QuantityView&     quantityEntry = {}) noexcept;
+                                                                 const QuantityView&     quantityEntry = {},
+                                                                 const LimitBinding&     limits     = {},
+                                                                 const LimitView&        limitEdit  = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2743,6 +2829,9 @@ struct PressAction {
     /// On a `QuantityInput` (#541), what was pressed. It applies nothing: `mdux.medui.quantity` is the one place a
     /// value comes from, after a read-back.
     std::optional<QuantityPart> quantity{};
+    /// On a `LimitEditor` pressed by a pointer (#542). Absent for a keyboard activation, which names the node and,
+    /// in `option`, the limit.
+    std::optional<LimitPress> limit{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };

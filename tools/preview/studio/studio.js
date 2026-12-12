@@ -24,6 +24,7 @@ const fixtureTables = {
     Table: "tables", List: "tables", Message: "messages", ParameterTile: "parameters",
     AlarmBanner: "alarms", AlarmList: "alarms",
     Toast: "notices", QuantityInput: "quantities",
+    LimitEditor: "limits",
     DatePicker: "dates", TimePicker: "dates", Calendar: "dates",
     Dropdown: "selections", WheelPicker: "selections", OptionList: "selections",
 };

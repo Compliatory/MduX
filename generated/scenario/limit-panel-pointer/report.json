@@ -1,0 +1,56 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/limit-panel-pointer/pointer.scenario",
+      "sha256": "0c3f55d1cf3b1c8451ece834003fcfcfa343b98823358df051b415a83996bdb6"
+    },
+    {
+      "path": "generated/screen/limit-panel/package.json",
+      "sha256": "14f47d996fb86b2d65b3c750456ab8d1eeedde6a13992baa07dab582a4ba2b9b"
+    }
+  ],
+  "options": {
+    "id": "limit-panel-pointer",
+    "screen": "limit-panel",
+    "source": "recipes/scenario/limit-panel-pointer/pointer.scenario",
+    "verification": {
+      "captures": [
+        "rest",
+        "proposed",
+        "committed",
+        "crossed",
+        "ends"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "eb98100d81ff57b31c0cae1a7cef83dd393f5352af886ecfd8611a5c3c2d2ded"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "0600201e1003b0a5c1083364425a52b0fdd9a72bc53e066aed629665beeeb4de"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/limit-panel-pointer.toml",
+    "sha256": "b858a7aef6e90c58fb836ce1ebd86e665756b3bfec3916a84b4bc9d91a908774"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

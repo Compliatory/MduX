@@ -58,7 +58,7 @@ namespace {
         case ms::ExpectKind::LatchArmed:   return std::format("latch {}", e.nodeId.empty() ? "-" : e.nodeId);
         case ms::ExpectKind::FrameStat:    return std::format("frame {} {}", ms::toWire(e.statField), e.count);
         case ms::ExpectKind::Overflow:     return std::format("overflow {}", e.flag ? "true" : "false");
-        case ms::ExpectKind::Value:        return std::format("value {} {}", e.nodeId, e.flag ? std::to_string(e.value) : "none");
+        case ms::ExpectKind::Value:        return std::format("value {} {}{}", e.nodeId, e.flag ? std::to_string(e.value) : "none", e.upper ? std::format(" {}", *e.upper) : "");
         case ms::ExpectKind::View:         return std::format("view {} {} {}", e.nodeId, e.count, e.flag ? "open" : "closed");
         case ms::ExpectKind::Activations:  return std::format("activations {} {}", e.nodeId, e.count);
         case ms::ExpectKind::Dropped:      return std::format("dropped {} {}", e.nodeId, e.count);
@@ -121,7 +121,10 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 out += std::format("    capture {}\n", step.capture);
                 break;
             case ms::StepKind::Bind:
-                out += std::format("    set    bind {} {}\n", step.stateNode, step.hasBound ? std::to_string(step.bound) : "none");
+                out += std::format("    set    bind {} {}{}\n",
+                                   step.stateNode,
+                                   step.hasBound ? std::to_string(step.bound) : "none",
+                                   step.boundUpper ? std::format(" {}", *step.boundUpper) : "");
                 break;
             case ms::StepKind::Rotary:
                 out += std::format("    queue  rotary {} {}\n", ms::toWire(step.rotary.kind), step.rotary.detents);

@@ -752,6 +752,57 @@ std::vector<mdux::medui::QuantityView> quantityStateViews(const mdux::medui::Scr
     return views;
 }
 
+/// The pair a limit editor is drawn with at rest: a quarter and three quarters along its grid.
+[[nodiscard]] mdux::medui::LimitSlot restLimits(const mdux::medui::CompiledNode& node, const mdux::medui::LimitSpec& spec) {
+    const std::int64_t steps = (spec.maximum - spec.minimum) / spec.step;
+    return {.nodeId = node.id, .low = spec.minimum + (steps / 4) * spec.step, .high = spec.minimum + ((3 * steps + 3) / 4) * spec.step};
+}
+
+/// Every state a limit editor can show (#542): at rest, at both ends of its range and with each limit at one end;
+/// then each limit edited unchanged and moved to the end of its side, and each refused as crossing.
+std::vector<TextTargets::LimitCase> limitStateViews(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
+    std::vector<TextTargets::LimitCase> cases;
+    const auto*                         spec = std::get_if<mdux::medui::LimitSpec>(&node.payload);
+    if (spec == nullptr || spec->step <= 0 || spec->maximum - spec->minimum < spec->step) {
+        return cases;
+    }
+    const std::int64_t           steps  = (spec->maximum - spec->minimum) / spec->step;
+    const std::int64_t           middle = spec->minimum + std::max<std::int64_t>(steps / 2, 1) * spec->step;
+    const mdux::medui::LimitSlot rest   = restLimits(node, *spec);
+    cases.push_back({.slot = rest});
+    for (const auto& [low, high] : {std::pair{spec->minimum, middle}, std::pair{middle, spec->maximum}, std::pair{spec->minimum, spec->maximum}}) {
+        if (low < high && (low != rest.low || high != rest.high)) {
+            cases.push_back({.slot = {.nodeId = node.id, .low = low, .high = high}});
+        }
+    }
+    using mdux::medui::LimitSide;
+    for (const LimitSide side : {LimitSide::Low, LimitSide::High}) {
+        const std::int64_t     held = side == LimitSide::Low ? rest.low : rest.high;
+        const std::int64_t     end  = side == LimitSide::Low ? spec->minimum : spec->maximum;
+        mdux::medui::LimitView view{.screenId = screen.id, .nodeId = node.id, .side = side, .editing = true, .proposed = held};
+        cases.push_back({.slot = rest, .view = view});
+        if (end != held) {
+            view.proposed = end;
+            cases.push_back({.slot = rest, .view = view});
+        }
+        view.proposed = held;
+        view.crossed  = true;
+        cases.push_back({.slot = rest, .view = view});
+    }
+    return cases;
+}
+
+/// The pairs a frame of `screen` binds: every limit editor at rest, except `shown`'s node, which shows its pair.
+[[nodiscard]] std::vector<mdux::medui::LimitSlot> limitSlots(const mdux::medui::ScreenPackage& screen, const mdux::medui::LimitSlot& shown = {}) {
+    std::vector<mdux::medui::LimitSlot> slots;
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        if (const auto* spec = std::get_if<mdux::medui::LimitSpec>(&node.payload); spec != nullptr && spec->step > 0) {
+            slots.push_back(shown.nodeId == node.id ? shown : restLimits(node, *spec));
+        }
+    }
+    return slots;
+}
+
 /// `view` with its typed digits and point written as `words`' locale writes them.
 [[nodiscard]] mdux::medui::QuantityView localised(mdux::medui::QuantityView view, const mdux::medui::TextBinding& words) {
     const mdux::text::NumberFormat format =
@@ -894,7 +945,9 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::NoticeQueue&      notices    = {},
             const mdux::medui::ConfirmView&      confirm    = {},
             const mdux::medui::QuantityBinding&  quantities = {},
-            const mdux::medui::QuantityView&     entry      = {}) noexcept {
+            const mdux::medui::QuantityView&     entry      = {},
+            const mdux::medui::LimitBinding&     limits     = {},
+            const mdux::medui::LimitView&        limitEdit  = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -908,7 +961,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
                                pages.value_or(mdux::medui::PageBinding{}), notices,
                                screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{}, quantities,
-                               screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{});
+                               screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{}, limits,
+                               screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{});
 }
 
 }  // namespace
@@ -945,6 +999,18 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
         }
         if (std::holds_alternative<mdux::medui::QuantitySpec>(node.payload)) {
             continue;  // below: each state of an entry needs its own frame, numbered after the confirmed actions'
+        }
+        // A limit editor's two names are on the rest frame; the words of an edit are below.
+        if (std::holds_alternative<mdux::medui::LimitSpec>(node.payload)) {
+            for (const mdux::medui::LimitWord which : {mdux::medui::LimitWord::Low, mdux::medui::LimitWord::High}) {
+                if (const auto word = mv::choiceWord(node, static_cast<std::size_t>(which)); word.has_value()) {
+                    result.targets.push_back({.node  = *word,
+                                              .owner = node.id,
+                                              .id    = std::format("{}/{}", node.id, static_cast<unsigned>(which)),
+                                              .value = 0});
+                }
+            }
+            continue;
         }
         // A menu's words (#534): every item, or those of the page this run shows.
         if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr) {
@@ -1075,6 +1141,38 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                 shows(QuantityWord::Confirm);
             } else if (view.refusal != mdux::medui::QuantityRefusal::None) {
                 shows(view.refusal == mdux::medui::QuantityRefusal::Invalid ? QuantityWord::Invalid : QuantityWord::OutOfRange);
+            }
+            ++state;
+        }
+    }
+    // A `LimitEditor` (#542): the rest pairs need a frame each, and each edit the words it shows.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        std::size_t state = 0;
+        for (const TextTargets::LimitCase& shown : limitStateViews(screen, node)) {
+            result.limitViews.push_back(shown);
+            const std::size_t frame = result.views.size() + result.tableViews.size() + result.noticeViews.size() + result.confirmViews.size()
+                                      + result.quantityViews.size() + result.limitViews.size();
+            const auto shows = [&](mdux::medui::LimitWord which) {
+                if (const auto word = mv::choiceWord(node, static_cast<std::size_t>(which)); word.has_value()) {
+                    result.targets.push_back({.node  = *word,
+                                              .owner = node.id,
+                                              .id    = std::format("{}/{}/{}", node.id, state, static_cast<unsigned>(which)),
+                                              .value = 0,
+                                              .frame = frame});
+                }
+            };
+            using mdux::medui::LimitWord;
+            if (shown.view.editing) {
+                if (shown.view.crossed) {
+                    shows(LimitWord::Crossed);
+                } else {
+                    shows(shown.view.side == mdux::medui::LimitSide::Low ? LimitWord::NewLow : LimitWord::NewHigh);
+                    const std::int64_t held = shown.view.side == mdux::medui::LimitSide::Low ? shown.slot.low : shown.slot.high;
+                    if (shown.view.proposed != held) {
+                        shows(LimitWord::Confirm);
+                    }
+                }
+                shows(LimitWord::Cancel);
             }
             ++state;
         }
@@ -1769,6 +1867,8 @@ struct Shown {
     mdux::medui::ConfirmView confirm{};
     /// One quantity is entered at a time (#541), over its sample as the value in force.
     mdux::medui::QuantityView quantity{};
+    /// One limit editor is shown in a state of its own (#542), the others at rest.
+    TextTargets::LimitCase limit{};
 };
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
@@ -1793,6 +1893,8 @@ struct Shown {
         values.confirm = held[*value];
     } else if (const auto entries = quantityStateViews(screen, *node); *value < entries.size()) {
         values.quantity = entries[*value];
+    } else if (const auto limits = limitStateViews(screen, *node); *value < limits.size()) {
+        values.limit = limits[*value];
     } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
         values.selections.push_back(views[*value]);
     }
@@ -1843,6 +1945,18 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
                 return;
             }
         }
+        // A limit editor's answers exist only while a limit is edited, and its confirm only for a change (#542).
+        if (std::holds_alternative<mdux::medui::LimitSpec>(node.payload) && onePart && option >= 2) {
+            const auto views = limitStateViews(screen, node);
+            if (!value.has_value() || *value >= views.size() || !views[*value].view.editing) {
+                return;
+            }
+            const auto&        shownCase = views[*value];
+            const std::int64_t held      = shownCase.view.side == mdux::medui::LimitSide::Low ? shownCase.slot.low : shownCase.slot.high;
+            if (option == 3 && (shownCase.view.crossed || shownCase.view.proposed == held)) {
+                return;
+            }
+        }
         // The runtime's own rule for which kind of node shows which kind of state, asked rather
         // than copied.
         if (mdux::medui::StateBinding::create(screen, slot).has_value()) {
@@ -1889,6 +2003,10 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         }
         // Every state of a quantity's entry (#541).
         for (std::uint32_t view = 0; view < quantityStateViews(screen, node).size(); ++view) {
+            values.emplace_back(view);
+        }
+        // Every state of a limit editor (#542): each end of its range and each edit.
+        for (std::uint32_t view = 0; view < limitStateViews(screen, node).size(); ++view) {
             values.emplace_back(view);
         }
         // A table's pager marks, on its first page and on its last.
@@ -2005,13 +2123,16 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const TableData rows  = tableData(screen, {.last = values.lastPage});
             const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
             const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() && values.quantity.nodeId.empty()
+                                && limitSlots(screen).empty()
                                        ? mdux::medui::TextBinding{}
                                        : words;
-            const mdux::medui::QuantityView entry = localised(values.quantity, words);
+            const mdux::medui::QuantityView entry   = localised(values.quantity, words);
+            const auto                      pairs   = limitSlots(screen, values.limit.slot);
+            const auto                      limited = mdux::medui::LimitBinding::create(screen, pairs).value_or(mdux::medui::LimitBinding{});
             base->reset();
             const bool unmarkedDrawn =
                 renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
-                            {}, values.confirm, {}, entry)
+                            {}, values.confirm, {}, entry, limited, values.limit.view)
                     .has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
@@ -2020,7 +2141,8 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
             const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
-                                           ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry);
+                                           ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry, limited,
+                                           values.limit.view);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -2744,6 +2866,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::LimitSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ToastSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
@@ -2869,7 +2992,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     // A range's value and a confirmed action's face (#540) are drawn only with a font bound.
     const bool hasRange = std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
         return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)
-               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload);
+               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) || std::holds_alternative<mdux::medui::LimitSpec>(node.payload);
     });
     mdux::medui::TextBinding rangeFont;
     if (hasRange && !locales.empty()) {
@@ -3064,6 +3187,12 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             report(result.diagnostics, packagePath, "VUI008", "the screen's sample quantities cannot be bound: " + std::string{mdux::medui::describe(quantified.error())});
             return result;
         }
+        const std::vector<mdux::medui::LimitSlot> restSlots = limitSlots(screen);
+        const auto                                limited   = mdux::medui::LimitBinding::create(screen, restSlots);
+        if (!limited.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's limit pairs cannot be bound: " + std::string{mdux::medui::describe(limited.error())});
+            return result;
+        }
         const auto drawArrangement = [&](const mdux::medui::ScreenPackage&    arrangement,
                                          const mdux::medui::ChoiceBinding&    chosen,
                                          const mdux::medui::SelectionBinding* view,
@@ -3072,7 +3201,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::TableBinding*     table,
                                          const mdux::medui::NoticeQueue*      notices = nullptr,
                                          const mdux::medui::ConfirmView&      confirm = {},
-                                         const mdux::medui::QuantityView&     entry   = {}) {
+                                         const mdux::medui::QuantityView&     entry   = {},
+                                         const TextTargets::LimitCase&        limit   = {}) {
+            const std::vector<mdux::medui::LimitSlot> pairs = limitSlots(screen, limit.slot);
+            const auto                                shown = mdux::medui::LimitBinding::create(screen, pairs);
             drawList->reset();
             return renderShown(arrangement,
                                        *drawList,
@@ -3099,7 +3231,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        notices != nullptr ? *notices : mdux::medui::NoticeQueue{},
                                        confirm,
                                        *quantified,
-                                       entry);
+                                       entry,
+                                       shown.value_or(mdux::medui::LimitBinding{}),
+                                       limit.view);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3269,6 +3403,21 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             }
             viewPixels.emplace_back(read->begin(), read->end());
         }
+        // Then one per state of each limit editor (#542).
+        for (std::size_t index = 0; hasText && index < words.limitViews.size(); ++index) {
+            const TextTargets::LimitCase& shown = words.limitViews[index];
+            if (!drawArrangement(frameScreen, *off, nullptr, nullptr, nullptr, nullptr, nullptr, {}, {}, shown).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused a limit state of '" + std::string{shown.slot.nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a limit state failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
+        }
         std::vector<mv::FramebufferView> viewFrames;
         viewFrames.reserve(viewPixels.size());
         for (const auto& held : viewPixels) {
@@ -3307,6 +3456,31 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &single);
             if (single.error.has_value() || !read.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a range control failed");
+                return result;
+            }
+            alone.emplace_back(&node, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
+        }
+        // And each limit editor's two values (#542), which must read the same in the frame of the whole screen.
+        for (const mdux::medui::CompiledNode& node : screen.nodes) {
+            if (!hasText || !std::holds_alternative<mdux::medui::LimitSpec>(node.payload)) {
+                continue;
+            }
+            mdux::medui::ScreenPackage only = screen;
+            only.nodes                      = std::span{&node, 1};
+            const std::vector<mdux::medui::LimitSlot> pairs = limitSlots(only);
+            const auto                                bound = mdux::medui::LimitBinding::create(only, pairs);
+            drawList->reset();
+            if (!bound.has_value()
+                || !renderShown(only, *drawList, *binding, {}, {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                *bound)
+                        .has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused limit editor '" + std::string{node.id} + "' alone");
+                return result;
+            }
+            Recording single{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &single);
+            if (single.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a limit editor failed");
                 return result;
             }
             alone.emplace_back(&node, std::vector<mdux::core::ColorRgba8>{read->begin(), read->end()});
@@ -3892,20 +4066,32 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             if (std::ranges::contains(illegible, node->id)) {
                 continue;
             }
-            const auto& range = std::get<mdux::medui::RangeSpec>(node->payload);
-            const auto  face  = theme.resolve(range.colorToken);
+            const auto* const limit = std::get_if<mdux::medui::LimitSpec>(&node->payload);
+            std::vector<mdux::medui::NodeRect> boxes;
+            std::string_view                   token;
+            if (limit != nullptr) {
+                token = limit->colorToken;
+                boxes = {mdux::medui::limitValue(*limit, node->bounds, mdux::medui::LimitSide::Low),
+                         mdux::medui::limitValue(*limit, node->bounds, mdux::medui::LimitSide::High)};
+            } else {
+                const auto& range = std::get<mdux::medui::RangeSpec>(node->payload);
+                token             = range.colorToken;
+                const std::size_t readouts = range.kind == mdux::medui::RangeKind::Stepper ? 1U : mdux::medui::rangeParts(range.kind);
+                for (std::size_t part = 0; part < readouts; ++part) {
+                    boxes.push_back(mdux::medui::rangeReadout(range, node->bounds, part));
+                }
+            }
+            const auto  face  = theme.resolve(token);
             const auto  ink   = face.has_value() ? theme.inkOnFace(mdux::medui::quantise(*face)) : theme.inkOnFace({});
             const auto  drawn = mv::FramebufferView::createPacked(reference, screen.surfaceWidth, screen.surfaceHeight);
             if (!face.has_value() || !ink.has_value() || !drawn.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "range control '" + std::string{node->id} + "' cannot be measured");
                 return result;
             }
-            const std::size_t readouts = range.kind == mdux::medui::RangeKind::Stepper ? 1U : mdux::medui::rangeParts(range.kind);
-            bool              repainted = false;
-            bool              inked     = true;
-            for (std::size_t part = 0; part < readouts; ++part) {
-                const mdux::medui::NodeRect box   = mdux::medui::rangeReadout(range, node->bounds, part);
-                std::size_t                 solid = 0;
+            bool repainted = false;
+            bool inked     = true;
+            for (const mdux::medui::NodeRect& box : boxes) {
+                std::size_t solid = 0;
                 for (mdux::core::Px y = box.y; y < box.y + box.height; ++y) {
                     for (mdux::core::Px x = box.x; x < box.x + box.width; ++x) {
                         const auto expected = drawn->pixelAt(x, y);
@@ -4459,6 +4645,11 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             const auto listing = mdux::medui::SelectionBinding::create(screen, values.selections);
             const TableData heldRows  = tableData(screen, {.last = values.lastPage});
             const auto      heldPages = mdux::medui::TableBinding::create(screen, heldRows.slots);
+            const auto      pairs     = limitSlots(screen, values.limit.slot);
+            const auto      limits    = mdux::medui::LimitBinding::create(screen, pairs);
+            if (!limits.has_value()) {
+                return Marked{};
+            }
             if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()
                 || !heldPages.has_value()) {
                 return Marked{};
@@ -4489,7 +4680,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    {},
                                                    values.confirm,
                                                    *quantified,
-                                                   localised(values.quantity, hasText ? *binding : mdux::medui::TextBinding{}));
+                                                   localised(values.quantity, hasText ? *binding : mdux::medui::TextBinding{}),
+                                                   *limits,
+                                                   values.limit.view);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -4515,6 +4708,11 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             std::vector<Shown> states;
             for (const mdux::medui::ConfirmView& view : confirmStateViews(screen, node)) {
                 states.emplace_back().confirm = view;
+            }
+            // And of every limit editor's pair and edit (#542, ADR-077).
+            // The first case is the pair at rest, which is the idle frame itself.
+            for (const TextTargets::LimitCase& shown : limitStateViews(screen, node) | std::views::drop(1)) {
+                states.emplace_back().limit = shown;
             }
             // And of every quantity's entry (#541, ADR-076).
             for (const mdux::medui::QuantityView& view : quantityStateViews(screen, node)) {
@@ -4669,6 +4867,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     if (!chosen.quantity.nodeId.empty()) {
                         selection.chosen.quantity = chosen.quantity;
                     }
+                    if (!chosen.limit.slot.nodeId.empty()) {
+                        selection.chosen.limit = chosen.limit;
+                    }
                 }
                 frames.push_back(std::move(*rendered));
             }
@@ -4730,6 +4931,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                              })
                        && earlier.chosen.confirm == worst[resource].chosen.confirm
                        && earlier.chosen.quantity == worst[resource].chosen.quantity
+                       && earlier.chosen.limit.view == worst[resource].chosen.limit.view
+                       && earlier.chosen.limit.slot.nodeId == worst[resource].chosen.limit.slot.nodeId
+                       && earlier.chosen.limit.slot.low == worst[resource].chosen.limit.slot.low
+                       && earlier.chosen.limit.slot.high == worst[resource].chosen.limit.slot.high
                        && std::ranges::equal(earlier.chosen.choices,
                                              worst[resource].chosen.choices,
                                              [](const mdux::medui::ChoiceSlot& a, const mdux::medui::ChoiceSlot& b) {

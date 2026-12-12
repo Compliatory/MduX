@@ -46,6 +46,13 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
         }
         return;
     }
+    // A limit editor (#542): the two tracks, which a pointer drags along, and the two answers of an edit.
+    if (std::holds_alternative<ms::LimitSpec>(payload)) {
+        for (std::uint32_t part = 0; part < ms::limitParts; ++part) {
+            add(part, ms::controlPressArea(payload, bounds, part));
+        }
+        return;
+    }
     // A confirmed action (#540): the whole face, or the thumb alone for a slide, which is what a drag must start on.
     if (std::holds_alternative<ms::ConfirmSpec>(payload)) {
         add(0, ms::controlPressArea(payload, bounds, 0));

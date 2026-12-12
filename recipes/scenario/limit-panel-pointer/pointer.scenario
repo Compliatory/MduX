@@ -1,0 +1,141 @@
+# Paired alarm limits by pointer (#542, ADR-077): each limit edited along its own track, confirmed only by a second
+# action, and every way an edit ends without changing anything. Values are fixed point: 36.0 degC is 360.
+#
+# `activations` counts the limits a control has had changed since the start; `value` is the pair in force.
+
+scenario limit-panel-pointer
+screen limit-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-LP-TEMPERATURE SRS-LP-PRESSURE
+
+bind temperature 360 385
+bind pressure 80 160
+advance
+expect value temperature 360 385
+expect value pressure 80 160
+expect entry -
+capture rest
+
+# The high limit is dragged to the top of the range, shown as a proposal, and reaches the host only on confirm.
+pointer down temperature high
+pointer move temperature high-end
+pointer up temperature high-end
+advance
+expect entry temperature editing-high
+expect value temperature 360 385
+expect commit -
+capture proposed
+# Too soon after the proposal changed: a bounce confirms nothing.
+pointer down temperature confirm
+pointer up temperature confirm
+advance
+expect commit -
+expect entry temperature editing-high
+wait 400
+advance
+pointer down temperature confirm
+pointer up temperature confirm
+advance
+expect commit temperature 430 high
+expect value temperature 360 430
+expect entry -
+expect activations temperature 1
+capture committed
+
+# A second press of confirm changes nothing.
+pointer down temperature confirm
+pointer up temperature confirm
+advance
+expect commit -
+expect activations temperature 1
+
+# The low limit dragged past the high one: refused, the high limit stays where it is, and nothing can be confirmed.
+pointer down pressure low
+pointer up pressure low-end
+advance
+expect entry pressure crossed-low
+expect value pressure 80 160
+capture crossed
+wait 400
+advance
+pointer down pressure confirm
+pointer up pressure confirm
+advance
+expect commit -
+expect value pressure 80 160
+pointer down pressure cancel
+pointer up pressure cancel
+advance
+expect entry -
+expect value pressure 80 160
+
+# And the high limit past the low one.
+pointer down pressure high-start
+pointer up pressure high-start
+advance
+expect entry pressure crossed-high
+expect value pressure 80 160
+pointer down pressure cancel
+pointer up pressure cancel
+advance
+expect entry -
+
+# A release off the track is abandoned, not committed.
+pointer down pressure low-start
+advance
+expect entry pressure editing-low
+pointer up pressure high
+advance
+expect entry -
+expect value pressure 80 160
+
+# A pointer cancel abandons an edit.
+pointer down pressure low-start
+pointer up pressure low-start
+advance
+expect entry pressure editing-low
+pointer cancel
+advance
+expect entry -
+expect value pressure 80 160
+
+# A value that moves under an edit abandons it: the proposal was made against another pair.
+pointer down temperature low-start
+pointer up temperature low-start
+advance
+expect entry temperature editing-low
+bind temperature 370 430
+advance
+expect entry -
+wait 400
+advance
+pointer down temperature confirm
+pointer up temperature confirm
+advance
+expect commit -
+expect value temperature 370 430
+
+# An edit left alone is abandoned after a minute.
+pointer down temperature low-start
+pointer up temperature low-start
+advance
+expect entry temperature editing-low
+wait 60000
+advance
+expect entry -
+expect value temperature 370 430
+
+# The low limit to the bottom of its range.
+pointer down temperature low-start
+pointer up temperature low-start
+advance
+wait 400
+advance
+pointer down temperature confirm
+pointer up temperature confirm
+advance
+expect commit temperature 300 low
+expect value temperature 300 430
+expect activations temperature 2
+capture ends

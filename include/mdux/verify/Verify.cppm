@@ -856,6 +856,9 @@ struct GoldenEntry {
     if (const auto* range = std::get_if<mdux::medui::RangeSpec>(&node.payload); range != nullptr) {
         return range->colorToken;
     }
+    if (const auto* limit = std::get_if<mdux::medui::LimitSpec>(&node.payload); limit != nullptr) {
+        return limit->colorToken;
+    }
     if (const auto* selection = std::get_if<mdux::medui::SelectionSpec>(&node.payload); selection != nullptr) {
         return selection->colorToken;
     }
@@ -1288,6 +1291,31 @@ struct PlacedGlyph {
             .bounds   = mdux::medui::facing(node, area),
             .payload  = mdux::medui::ButtonSpec{.labelKey = mdux::medui::quantityWordKey(word), .colorToken = mdux::medui::keyFaceToken,
                                                 .requirement = quantity->requirement},
+            .mirrored = node.mirrored
+        };
+    }
+    // A limit editor's words (#542), indexed as `LimitWord`: each limit's name over its track, one word in the
+    // status row, and the two answers of an edit.
+    if (const auto* limit = std::get_if<mdux::medui::LimitSpec>(&node.payload); limit != nullptr) {
+        if (index >= mdux::medui::limitWords.size()) {
+            return std::nullopt;
+        }
+        const mdux::medui::LimitWord word = mdux::medui::limitWords[index];
+        mdux::medui::NodeRect area = mdux::medui::quantityAnswerLabel(mdux::medui::quantityConfirmFace(node.bounds));
+        if (word == mdux::medui::LimitWord::Low || word == mdux::medui::LimitWord::High) {
+            area = mdux::medui::limitLabel(*limit, node.bounds, word == mdux::medui::LimitWord::Low ? mdux::medui::LimitSide::Low : mdux::medui::LimitSide::High);
+        } else if (word == mdux::medui::LimitWord::NewLow || word == mdux::medui::LimitWord::NewHigh) {
+            area = mdux::medui::limitProposalWord(node.bounds);
+        } else if (word == mdux::medui::LimitWord::Crossed) {
+            area = mdux::medui::limitRefusalWord(node.bounds);
+        } else if (word == mdux::medui::LimitWord::Cancel) {
+            area = mdux::medui::quantityAnswerLabel(mdux::medui::quantityCancelFace(node.bounds));
+        }
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::facing(node, area),
+            .payload  = mdux::medui::ButtonSpec{.labelKey = mdux::medui::limitWordKey(word), .colorToken = limit->colorToken,
+                                                .requirement = limit->requirement},
             .mirrored = node.mirrored
         };
     }

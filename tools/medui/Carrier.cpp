@@ -133,6 +133,36 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // The two limits are told apart by their words and positions (#542): no two fixed words of a `LimitEditor`
+        // draw the same text.
+        if (std::holds_alternative<ms::LimitSpec>(node.payload)) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                for (const ms::LimitWord word : ms::limitWords) {
+                    drawn.push_back(drawnAs(font, locale, ms::limitWordKey(word)));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::LimitWordsNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   ms::limitWordKey(ms::limitWords[earlier]),
+                                                                   ms::limitWordKey(ms::limitWords[later]),
+                                                                   std::string_view{locale.package->locale})));
+                    }
+                }
+            }
+            continue;
+        }
         // Two options, or a switch's two states, that draw the same words cannot be told apart by an
         // operator whatever their keys are (#449).
         const auto* choice    = std::get_if<ms::ChoiceSpec>(&node.payload);

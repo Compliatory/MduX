@@ -45,7 +45,7 @@ is concrete, or says that it is not.
 | Visual alarm signal — what the operator sees | `AlarmBanner` and `AlarmList`: colour, shape and text by priority, flashing over injected time |
 | Auditory alarm signal — what the operator hears | Not provided. Audio is an explicit non-goal of epic #388 |
 | Alarm signal inactivation — acknowledge, pause, silence | `AcknowledgeAlarm` and `PauseAudio`, delivered to the host, which owns the state they change |
-| Alarm limit and alarm preset | Not provided by E1. A paired limit editor is proposed separately as E6 |
+| Alarm limit and alarm preset | `LimitEditor` presents and constrains a limit's entry (ADR-077); presets, defaults and applying a limit are not provided |
 | Distributed alarm system | Not provided |
 
 ## Relationship to IEC 62366-1 and ISO 14971

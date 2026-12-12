@@ -1,0 +1,109 @@
+# Paired alarm limits without a pointer (#542, ADR-077): each limit is a focus stop; Commit opens an edit of it,
+# directions or the encoder step the proposal, and a second Commit confirms. Back and Cancel drop it.
+
+scenario limit-panel-keys
+screen limit-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-LP-TEMPERATURE SRS-LP-PRESSURE
+
+bind temperature 360 385
+bind pressure 80 90
+advance
+key down FocusNext
+advance
+expect focus temperature 0
+capture focused
+
+# The low limit: open, two steps up, confirm.
+key down Commit
+key up Commit
+advance
+expect entry temperature editing-low
+key down DirectionUp
+key down DirectionRight
+advance
+expect focus temperature 0
+expect value temperature 360 385
+capture proposed
+wait 400
+advance
+key down Commit
+key up Commit
+advance
+expect commit temperature 362 low
+expect value temperature 362 385
+expect entry -
+expect activations temperature 1
+
+# The high limit by encoder, cancelled: nothing changes and the focus stays.
+key down FocusNext
+advance
+expect focus temperature 1
+key down Commit
+key up Commit
+advance
+rotate -5
+advance
+expect entry temperature editing-high
+key down Back
+advance
+expect entry -
+expect focus temperature 1
+expect value temperature 362 385
+
+# A step that would meet the other limit is refused: 80 and 90 mmHg on a step of five.
+key down FocusNext
+advance
+expect focus pressure 0
+key down Commit
+key up Commit
+advance
+key down DirectionUp
+advance
+expect entry pressure editing-low
+key down DirectionUp
+advance
+expect entry pressure crossed-low
+expect value pressure 80 90
+capture crossed
+wait 400
+advance
+key down Commit
+key up Commit
+advance
+expect commit -
+expect value pressure 80 90
+expect entry pressure crossed-low
+# A step back clears the refusal.
+key down DirectionDown
+advance
+expect entry pressure editing-low
+key down Cancel
+advance
+expect entry -
+expect value pressure 80 90
+
+# Moving the focus abandons an edit.
+key down Commit
+key up Commit
+advance
+key down DirectionDown
+key down FocusNext
+advance
+expect entry -
+expect focus pressure 1
+expect value pressure 80 90
+
+# Confirming an unchanged proposal closes the edit and commits nothing.
+key down Commit
+key up Commit
+advance
+wait 400
+advance
+key down Commit
+key up Commit
+advance
+expect commit -
+expect entry -
+expect activations pressure 0

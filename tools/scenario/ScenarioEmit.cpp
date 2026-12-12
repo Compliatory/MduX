@@ -248,6 +248,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 break;
             case ms::StepKind::Bind:
                 out += std::format(", .stateNode = {}, .hasBound = {}, .bound = {}", quotedLiteral(s.stateNode), s.hasBound, s.bound);
+                if (s.boundUpper.has_value()) {
+                    out += std::format(", .boundUpper = std::int64_t{{{}}}", *s.boundUpper);
+                }
                 break;
             case ms::StepKind::Turn:
                 out += std::format(", .stateNode = {}, .bound = {}", quotedLiteral(s.stateNode), s.bound);
@@ -311,6 +314,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                         break;
                     case ms::ExpectKind::Value:
                         out += std::format(", .nodeId = {}, .value = {}, .flag = {}", quotedLiteral(e.nodeId), e.value, e.flag);
+                        if (e.upper.has_value()) {
+                            out += std::format(", .upper = std::int64_t{{{}}}", *e.upper);
+                        }
                         break;
                     case ms::ExpectKind::View:
                         out += std::format(", .count = {}u, .nodeId = {}, .flag = {}", e.count, quotedLiteral(e.nodeId), e.flag);

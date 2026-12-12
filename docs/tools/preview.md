@@ -135,6 +135,7 @@ keys are rejected. The compile response lists `requiredBindings` with kind, key 
 | `pages` | Tabs, Pager or Wizard node ID | the tab or page shown, from zero, or `null` for none; an index past the children is refused. A Wizard takes `{"page": n, "complete": [bool, ...]}`, one boolean per step |
 | `notices` | Toast node ID | the notice shown, as a position in the node's `messages`, or `null` for none; drawn at full opacity |
 | `quantities` | QuantityInput node ID | the value in force as a fixed-point integer, or `null` for none; an entry or read-back is not previewed |
+| `limits` | LimitEditor node ID | `[low, high]` as fixed-point integers, or `null` for none; a pair out of order, off the grid or out of range is refused, and an edit is not previewed |
 | `quality` | node ID | a `DataQuality` position 0-3, or `null` to state nothing; optional, and required for every node of a screen that takes no unstated quality (ADR-063) |
 | `fields` | TextInput node ID | `{text: UTF8_STRING, caret: CODEPOINT_INDEX_OR_NULL}` |
 | `parameters` | ParameterTile node ID | `{value, low, high, alarm, acknowledged}`: three integers or null, `alarm` an alarm priority name or null, `acknowledged` a boolean |

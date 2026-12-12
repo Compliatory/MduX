@@ -3,8 +3,9 @@
   "pattern": "paired-limit-editor",
   "title": "Low and high limits are edited as a pair that cannot cross",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-077-paired-alarm-limits.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -18,7 +19,31 @@
       "id": "REQ-IP-LIMITS-01",
       "title": "Low above or equal to high shall be refused, and an edit that would cross the other limit shall be refused, not pushed.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-E6."
+      "verification_intent": "Binding and interaction cases, replayed scenarios."
+    },
+    {
+      "id": "REQ-IP-LIMITS-02",
+      "title": "A limit off its step grid or outside its range shall be refused and nothing clamped or rounded.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Binding cases, compile refusals."
+    },
+    {
+      "id": "REQ-IP-LIMITS-03",
+      "title": "A limit shall be applied only after a separate confirming action no sooner than the provisional 300 ms after the proposal changed.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Interaction cases, replayed scenarios."
+    },
+    {
+      "id": "REQ-IP-LIMITS-04",
+      "title": "An interrupted edit, or one whose bound limits changed, shall be abandoned with both limits unchanged.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Interaction cases, a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-LIMITS-05",
+      "title": "The values in force, the proposal, the side edited and a refusal shall be shown without relying on colour.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "The screen verifier."
     }
   ],
   "hazards": [
@@ -28,16 +53,92 @@
       "controlled_by": [
         "REQ-IP-LIMITS-01"
       ]
+    },
+    {
+      "id": "HAZ-IP-LIMITS-02",
+      "description": "An alarm limit takes a value the operator did not choose.",
+      "controlled_by": [
+        "REQ-IP-LIMITS-02",
+        "REQ-IP-LIMITS-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-LIMITS-03",
+      "description": "A stale or interrupted edit is confirmed later, or a bounced contact confirms it.",
+      "controlled_by": [
+        "REQ-IP-LIMITS-03",
+        "REQ-IP-LIMITS-04"
+      ]
+    },
+    {
+      "id": "HAZ-IP-LIMITS-04",
+      "description": "The wrong limit is edited, or a proposal is read as the limit in force.",
+      "controlled_by": [
+        "REQ-IP-LIMITS-05"
+      ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-LIMITS-05",
+      "description": "The layout, thumb forms, wording, 300 ms gap, 60 s timeout and demonstration ranges are unvalidated. Open: clinical and usability review; clinical ranges and defaults are the manufacturer's."
+    },
+    {
+      "id": "HAZ-IP-LIMITS-06",
+      "description": "A host applies the committed limit without its own check, lets an unauthorised user change it, or stops handing over focus loss and the limits in force. Open: a host obligation."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-LIMITS-01",
       "requirement_id": "REQ-IP-LIMITS-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/LimitTests.cpp",
+        "generated/scenario/limit-panel-pointer/scenario-verification.json",
+        "generated/scenario/limit-panel-keys/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LIMITS-02",
+      "requirement_id": "REQ-IP-LIMITS-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LimitTests.cpp",
+        "tests/medui/LimitCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LIMITS-03",
+      "requirement_id": "REQ-IP-LIMITS-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LimitTests.cpp",
+        "generated/scenario/limit-panel-pointer/scenario-verification.json",
+        "generated/scenario/limit-panel-keys/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LIMITS-04",
+      "requirement_id": "REQ-IP-LIMITS-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/LimitTests.cpp",
+        "generated/scenario/limit-panel-pointer/scenario-verification.json",
+        "generated/scenario/limit-panel-keys/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-LIMITS-05",
+      "requirement_id": "REQ-IP-LIMITS-05",
+      "method": "test",
+      "evidence_refs": [
+        "generated/screen/limit-panel/verification.json",
+        "generated/screen/gallery-limits/verification.json"
       ],
       "passed": false
     }

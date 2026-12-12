@@ -289,6 +289,11 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
         return node.entries != 0 && (part == "middle" || part == "end");
     }
     // The two answers of a quantity's read-back (#541).
+    // A limit editor's tracks (#542), at their middles or ends, and the answers of an edit.
+    if (node.kind == "LimitEditor") {
+        return part == "low" || part == "high" || part == "low-start" || part == "low-end" || part == "high-start" || part == "high-end"
+               || part == "confirm" || part == "cancel";
+    }
     if (node.kind == "QuantityInput") {
         return part == "confirm" || part == "cancel";
     }
@@ -373,7 +378,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (node.kind == "QuantityInput") {
         return *value >= node.minimum && *value <= node.maximum ? value : std::nullopt;
     }
-    if (node.kind == "Slider" || node.kind == "Stepper") {
+    if (node.kind == "Slider" || node.kind == "Stepper" || node.kind == "LimitEditor") {
         const bool onGrid = node.step > 0 && *value >= node.minimum && *value <= node.maximum && (*value - node.minimum) % node.step == 0;
         return onGrid ? value : std::nullopt;
     }
@@ -386,7 +391,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
            || kind == "Drawer" || kind == "Toast" || kind == "Slider"
-           || kind == "Stepper" || kind == "QuantityInput";
+           || kind == "Stepper" || kind == "QuantityInput" || kind == "LimitEditor";
 }
 
 }  // namespace
@@ -748,8 +753,10 @@ std::optional<Script> parseScript(std::string_view              text,
             step.stateValue = static_cast<std::uint8_t>(*value);
             ++pendingEvents;
         } else if (directive == "bind") {
-            if (f.size() != 3) {
-                report(diagnostics, scriptPath, lineNo, badArity, "`bind <node> <value|none>`");
+            const ScreenNode* const named  = f.size() >= 2 ? findNode(nodes, f[1]) : nullptr;
+            const bool              limits = f.size() == 4 && named != nullptr && named->kind == "LimitEditor";
+            if (f.size() != 3 && !limits) {
+                report(diagnostics, scriptPath, lineNo, badArity, "`bind <node> <value|none>`, or `bind <LimitEditor> <low> <high>`");
                 return std::nullopt;
             }
             const ScreenNode* node = findNode(nodes, f[1]);
@@ -757,7 +764,22 @@ std::optional<Script> parseScript(std::string_view              text,
                 report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no control '{}' that holds a value", f[1]));
                 return std::nullopt;
             }
-            if (f[2] != "none") {
+            if (limits) {
+                // Both limits or neither, and the low one strictly below: a pair the runtime would refuse is refused here.
+                const auto low  = parseValue(*node, f[2]);
+                const auto high = parseValue(*node, f[3]);
+                if (!low.has_value() || !high.has_value() || *low >= *high) {
+                    report(diagnostics, scriptPath, lineNo, malformedValue,
+                           std::format("'{}' and '{}' are not a low and a high limit the LimitEditor '{}' can hold", f[2], f[3], f[1]));
+                    return std::nullopt;
+                }
+                step.hasBound   = true;
+                step.bound      = *low;
+                step.boundUpper = *high;
+            } else if (node->kind == "LimitEditor" && f[2] != "none") {
+                report(diagnostics, scriptPath, lineNo, malformedValue, std::format("the LimitEditor '{}' takes two limits or `none`", f[1]));
+                return std::nullopt;
+            } else if (f[2] != "none") {
                 const auto value = parseValue(*node, f[2]);
                 if (!value.has_value()) {
                     report(diagnostics, scriptPath, lineNo, malformedValue,
@@ -1109,10 +1131,15 @@ std::optional<Script> parseScript(std::string_view              text,
                     break;
                 }
                 case ms::ExpectKind::Value: {
-                    if (!arity(2, 2)) {
+                    if (!arity(2, 3)) {
                         return std::nullopt;
                     }
                     const ScreenNode* node = findNode(nodes, args[0]);
+                    const bool        pair = node != nullptr && node->kind == "LimitEditor";
+                    if (pair ? (args[1] == "none") != (args.size() == 2) : args.size() != 2) {
+                        report(diagnostics, scriptPath, lineNo, badArity, "`expect value <node> <value|none>`, or `<LimitEditor> <low> <high>`");
+                        return std::nullopt;
+                    }
                     if (node == nullptr || !holdsValue(node->kind)) {
                         report(diagnostics, scriptPath, lineNo, unknownTarget,
                                std::format("the screen has no control '{}' that holds a value", args[0]));
@@ -1127,6 +1154,15 @@ std::optional<Script> parseScript(std::string_view              text,
                         }
                         step.expect.flag  = true;
                         step.expect.value = *value;
+                        if (pair) {
+                            const auto high = parseValue(*node, args[2]);
+                            if (!high.has_value()) {
+                                report(diagnostics, scriptPath, lineNo, malformedValue,
+                                       std::format("'{}' is not a value the {} '{}' can hold", args[2], node->kind, args[0]));
+                                return std::nullopt;
+                            }
+                            step.expect.upper = *high;
+                        }
                     }
                     step.expect.nodeId = args[0];
                     break;
@@ -1194,10 +1230,16 @@ std::optional<Script> parseScript(std::string_view              text,
                     if (args.size() == 1 && args[0] == "-") {
                         break;
                     }
-                    const ScreenNode* node  = findNode(nodes, args[0]);
-                    const auto        value = args.size() == 3 && node != nullptr && node->kind == "QuantityInput" ? parseValue(*node, args[1]) : std::nullopt;
-                    if (!value.has_value() || (args[2] != "within" && args[2] != "below" && args[2] != "above")) {
-                        report(diagnostics, scriptPath, lineNo, malformedValue, "`expect commit <QuantityInput> <value> <within|below|above>`, or `-`");
+                    // A `LimitEditor` (#542) writes `expect commit <node> <value> <low|high>`.
+                    const ScreenNode* node   = findNode(nodes, args[0]);
+                    const bool        limit  = node != nullptr && node->kind == "LimitEditor";
+                    const bool        entered = node != nullptr && node->kind == "QuantityInput";
+                    const auto        value  = args.size() == 3 && (limit || entered) ? parseValue(*node, args[1]) : std::nullopt;
+                    const bool        said   = value.has_value()
+                                     && (limit ? args[2] == "low" || args[2] == "high" : args[2] == "within" || args[2] == "below" || args[2] == "above");
+                    if (!said) {
+                        report(diagnostics, scriptPath, lineNo, malformedValue,
+                               "`expect commit <QuantityInput> <value> <within|below|above>`, `<LimitEditor> <value> <low|high>`, or `-`");
                         return std::nullopt;
                     }
                     step.expect.nodeId = args[0];
@@ -1214,13 +1256,17 @@ std::optional<Script> parseScript(std::string_view              text,
                         break;
                     }
                     const ScreenNode* node = findNode(nodes, args[0]);
-                    if (args.size() != 2 || node == nullptr || node->kind != "QuantityInput"
-                        || (args[1] != "idle" && args[1] != "entering" && args[1] != "invalid" && args[1] != "out-of-range" && args[1] != "read-back")) {
+                    static constexpr std::array<std::string_view, 5> quantityStages{"idle", "entering", "invalid", "out-of-range", "read-back"};
+                    static constexpr std::array<std::string_view, 5> limitStages{"idle", "editing-low", "editing-high", "crossed-low", "crossed-high"};
+                    const bool limit = node != nullptr && node->kind == "LimitEditor";
+                    if (args.size() != 2 || node == nullptr || (!limit && node->kind != "QuantityInput")
+                        || !std::ranges::contains(limit ? limitStages : quantityStages, args[1])) {
                         report(diagnostics,
                                scriptPath,
                                lineNo,
                                malformedValue,
-                               "`expect entry <QuantityInput> <idle|entering|invalid|out-of-range|read-back>`, or `-`");
+                               "`expect entry <QuantityInput> <idle|entering|invalid|out-of-range|read-back>`, "
+                               "`<LimitEditor> <idle|editing-low|editing-high|crossed-low|crossed-high>`, or `-`");
                         return std::nullopt;
                     }
                     step.expect.nodeId = args[0];

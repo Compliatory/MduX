@@ -475,6 +475,16 @@ or on a frame screen or modal layer (`MDUX-X051`). It has no golden colour: use 
 a `QuantityEntry` and applies only the `QuantityCommit` it returns. Committed examples: `recipes/screen/quantity-panel/`
 and `recipes/screen/gallery-quantities/`.
 
+## Paired alarm limits (local extension, ADR-077)
+
+`LimitEditor` takes `width`, `height`, `low_source`, `high_source`, `requirement`, `min`, `max`, `step`, `unit` and
+`color`, all required. The range follows `Slider`'s rules and the two sources differ (`MDUX-X007`). It needs height for
+two limits, a status row and the answers: 232 px is enough. It is not placed on a page, step, drawer or dialog
+(`MDUX-X039`) or on a frame screen or modal layer (`MDUX-X053`). Every approved text package carries the seven
+`STR-LIMIT-*` words, all different (`MDUX-X052`). Use `cv_check: [Bounds]`. The host binds `{low, high}` (`low < high`,
+on the grid), drives a `LimitEntry` and applies only the `LimitCommit` it returns. Committed examples:
+`recipes/screen/limit-panel/` and `recipes/screen/gallery-limits/`.
+
 ## Confirmed actions (local extension, ADR-075)
 
 `ConfirmAction` is for an action one press must not perform. It takes `width`, `height`, `label`, `color`, `mode`,

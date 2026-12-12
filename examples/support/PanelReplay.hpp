@@ -26,7 +26,7 @@
 //
 // Include this header **after** `import std;`, `import mdux.core.result;`, `import mdux.core.units;`,
 // `import mdux.draw;`, `import mdux.font.schema;`, `import mdux.medui.field;`, `import mdux.medui.input;`,
-// `import mdux.medui.schema;`, `import mdux.medui.confirm;`, `import mdux.medui.quantity;`, `import mdux.medui.screen;`,
+// `import mdux.medui.schema;`, `import mdux.medui.confirm;`, `import mdux.medui.quantity;`, `import mdux.medui.limits;`, `import mdux.medui.screen;`,
 // `import mdux.text.schema;`,
 // `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
 // `FrameStorage`).
@@ -197,6 +197,15 @@ public:
                 return false;
             }
             posted_[postedCount_++] = static_cast<std::uint32_t>(bound.value);
+        } else if (const auto* limit = std::get_if<ms::LimitSpec>(&node->payload)) {
+            // Both limits or neither: a pair the control cannot show is refused and what was bound stays.
+            if (bound.hasValue && (!bound.upper.has_value() || !ms::checkLimitPair(*limit, bound.value, *bound.upper).has_value())) {
+                return false;
+            }
+            std::erase_if(limits_, [&](const ms::LimitSlot& slot) { return slot.nodeId == node->id; });
+            if (bound.hasValue) {
+                limits_.push_back({.nodeId = node->id, .low = bound.value, .high = *bound.upper});
+            }
         } else if (const auto* quantity = std::get_if<ms::QuantitySpec>(&node->payload)) {
             if (bound.hasValue && !ms::withinHardRange(*quantity, bound.value)) {
                 return false;
@@ -228,13 +237,18 @@ public:
         format_  = format;
         shifted_ = {};
         quantity_.cancel();  // what was typed was typed in the other locale
+        limit_.cancel();
     }
 
     /// The quantity entry in progress: its node, empty for none, and where it stands.
     [[nodiscard]] std::string_view entryNode() const noexcept {
-        return quantity_.node();
+        return quantity_.node().empty() ? limit_.node() : quantity_.node();
     }
     [[nodiscard]] std::string_view entryStage() const noexcept {
+        if (const mdux::medui::LimitView limit = limit_.view(); limit.editing) {
+            const bool low = limit.side == mdux::medui::LimitSide::Low;
+            return limit.crossed ? (low ? "crossed-low" : "crossed-high") : (low ? "editing-low" : "editing-high");
+        }
         const mdux::medui::QuantityView view = quantity_.view();
         switch (view.stage) {
             case mdux::medui::QuantityStage::Idle:     return "idle";
@@ -273,11 +287,12 @@ public:
         std::vector<mdux::medui::DateTimeSlot>           dates{};
         std::vector<mdux::medui::PageSlot>               pages{};
         std::vector<mdux::medui::QuantitySlot>           quantities{};
+        std::vector<mdux::medui::LimitSlot>              limits{};
         std::vector<std::array<std::optional<bool>, mdux::medui::maxChoiceOptions>> checklists{};
     };
 
     [[nodiscard]] Values values() const {
-        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_, .quantities = quantities_};
+        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_, .quantities = quantities_, .limits = limits_};
         for (const TableRows& rows : tableRows_) {
             held.tableBound.push_back(rows.bound);
             held.cells.push_back(rows.cells);
@@ -295,6 +310,7 @@ public:
         tables_     = held.tables;
         dates_      = held.dates;
         quantities_ = held.quantities;
+        limits_     = held.limits;
         pages_      = held.pages;
         // In place: the choice slots view this storage.
         std::ranges::copy(std::span{held.checklists}.first(std::min(held.checklists.size(), checklists_.size())), checklists_.begin());
@@ -376,6 +392,20 @@ public:
             if (part.empty() || part == "confirm" || part == "cancel") {
                 area = ms::controlPressArea(*node, part == "cancel" ? 1U : part == "confirm" ? 2U : 0U);
             }
+        } else if (std::holds_alternative<ms::LimitSpec>(node->payload)) {
+            // A track at its middle or one of its ends, or one of the two answers of an edit.
+            const std::size_t     track = part.starts_with("high") ? 1U : 0U;
+            const std::string_view edge = part.ends_with("-start") ? "start" : part.ends_with("-end") ? "end" : "";
+            if (part == "cancel" || part == "confirm") {
+                area = ms::controlPressArea(*node, part == "cancel" ? 2U : 3U);
+            } else if (part.starts_with("low") || part.starts_with("high")) {
+                ms::NodeRect whole = ms::controlPressArea(*node, track);
+                if (!edge.empty()) {
+                    whole.x     = edge == "start" ? whole.x : whole.x + whole.width - 1;
+                    whole.width = 1;
+                }
+                area = whole;
+            }
         } else if (std::holds_alternative<ms::TableSpec>(node->payload)) {
             if (part != "back" && part != "forward") {
                 return std::nullopt;
@@ -449,6 +479,7 @@ public:
         bool                                    droppedBatch{false};
         std::uint32_t                           refusedEdits{0};
         std::optional<mdux::medui::QuantityCommit> committed{};  ///< a quantity confirmed after its read-back
+        std::optional<mdux::medui::LimitCommit>    limit{};      ///< an alarm limit confirmed
     };
 
     /// Drains one accepted batch and applies it, in ADR-018's order.
@@ -482,6 +513,7 @@ public:
             keyboard_.cancel();
             confirm_.cancel();  // the release that was lost must not be assumed
             quantity_.cancel();
+            limit_.cancel();
             // Events were lost, perhaps between a letter and its mark.
             for (Field& field : fields_) {
                 field.editor->interrupt();
@@ -504,6 +536,7 @@ public:
                     keyboard_.cancel();
                     confirm_.cancel();
                     quantity_.cancel();
+                    limit_.cancel();
                     continue;
                 }
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
@@ -516,7 +549,8 @@ public:
                 if (pointer->kind == ms::PointerKind::Down) {
                     confirm_.pointerDown(*screen_, hit ? *press : std::nullopt, pointer->x, pointer->y, confirmContext(), nowMs, disabled_);
                     quantity_.pointerDown(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_);
-                    if (hit && ((*press)->confirm.has_value() || (*press)->quantity.has_value()) && disabled(node)) {
+                    limit_.pointerDown(*screen_, hit ? *press : std::nullopt, limitContext(), disabled_);
+                    if (hit && ((*press)->confirm.has_value() || (*press)->quantity.has_value() || (*press)->limit.has_value()) && disabled(node)) {
                         outcome.withheld = node;
                     }
                     keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView(), pageBinding());
@@ -531,9 +565,11 @@ public:
                     perform(confirm_.pointerMove(*screen_, pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
                     held_.moved(hit ? *press : std::nullopt);
                     quantity_.pointerMove(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_);
+                    limit_.pointerMove(*screen_, hit ? *press : std::nullopt, limitContext(), disabled_);
                 } else if (pointer->kind == ms::PointerKind::Up) {
                     perform(confirm_.pointerUp(*screen_, hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
                     perform(quantity_.pointerUp(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_), outcome);
+                    perform(limit_.pointerUp(*screen_, hit ? *press : std::nullopt, limitContext(), disabled_), outcome);
                     keyboard_.pointerReleased();
                     held_.release();
                     if (latch_.release(node, option) && hit) {
@@ -588,6 +624,10 @@ public:
                 if (key->repeat && !ms::mayRepeat(key->key)) {
                     continue;
                 }
+                // A limit being edited takes the caret and direction keys, and `Back` or `Cancel` drops it (#542).
+                if (limit_.step(*screen_, keyboard_.focused(), keyboard_.focusedOption(), *key, limitContext(), disabled_)) {
+                    continue;
+                }
                 // Leaving, by either key, abandons a confirmation before it can do anything else.
                 if (key->key == ms::KeyCode::Back || key->key == ms::KeyCode::Cancel) {
                     confirm_.cancel();
@@ -607,6 +647,11 @@ public:
                         if (!key->repeat) {
                             confirm_.keyDown(*screen_, key->modified ? std::string_view{} : keyboard_.armed(), confirmContext(), nowMs, disabled_);
                             quantity_.keyDown(*screen_, key->modified ? std::string_view{} : keyboard_.armed(), quantityContext(), disabled_);
+                            limit_.keyDown(*screen_,
+                                           key->modified ? std::string_view{} : keyboard_.armed(),
+                                           keyboard_.focusedOption(),
+                                           limitContext(),
+                                           disabled_);
                         }
                     } else {
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
@@ -614,6 +659,12 @@ public:
                         const bool committed = action && action->has_value() && !key->modified;
                         perform(confirm_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
                         perform(quantity_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, quantityContext(), disabled_), outcome);
+                        perform(limit_.keyUp(*screen_,
+                                             committed ? (*action)->nodeId : std::string_view{},
+                                             committed ? (*action)->option : 0U,
+                                             limitContext(),
+                                             disabled_),
+                                outcome);
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
@@ -654,7 +705,10 @@ public:
                     }
                 }
             } else if (const auto* turn = std::get_if<ms::RotaryEvent>(&*event)) {
-                keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion(), pageBinding());
+                // An encoder steps the limit being edited, and otherwise moves the focus.
+                if (!limit_.rotate(*screen_, keyboard_.focused(), keyboard_.focusedOption(), *turn, limitContext(), disabled_)) {
+                    keyboard_.rotate(*screen_, *turn, disabled_, selectionBinding(), tableBinding(), motion(), pageBinding());
+                }
                 latch_.cancel();
             } else if (const auto* focus = std::get_if<ms::FocusEvent>(&*event)) {
                 // A field entered again puts its caret after the last scalar.
@@ -668,12 +722,14 @@ public:
                     held_.cancel();
                     confirm_.cancel();
                     quantity_.cancel();
+                    limit_.cancel();
                     keyboard_.blur();
                 }
             }
             // A pointer press takes the keyboard focus to no control, which ends nothing; a move to another does.
             confirm_.focusChanged(keyboard_.focused());
             quantity_.focusChanged(keyboard_.focused());
+            limit_.focusChanged(keyboard_.focused(), keyboard_.focusedOption());
         }
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
@@ -685,6 +741,7 @@ public:
             activate(*due, outcome);
         }
         quantity_.observe(*screen_, quantityContext(), disabled_);
+        limit_.observe(*screen_, limitContext(), disabled_);
         // After the input, so that a release seen in this frame cancels a hold rather than losing the race.
         if (!partOfBatch_ || quiet) {
             perform(confirm_.advance(*screen_, confirmContext(), nowMs, disabled_), outcome);
@@ -697,6 +754,14 @@ public:
         for (mdux::medui::NamedControl& control : controls_) {
             control.hasValue = false;
             control.value    = 0;
+            control.upper.reset();
+            for (const mdux::medui::LimitSlot& slot : limits_) {
+                if (slot.nodeId == control.nodeId) {
+                    control.hasValue = true;
+                    control.value    = slot.low;
+                    control.upper    = slot.high;
+                }
+            }
             for (const mdux::medui::QuantitySlot& slot : quantities_) {
                 if (slot.nodeId == control.nodeId) {
                     control.hasValue = true;
@@ -797,6 +862,7 @@ public:
         keyboard_.cancel();
         confirm_.cancel();
         quantity_.cancel();
+        limit_.cancel();
     }
 
     [[nodiscard]] std::string_view latchArmed() const noexcept {
@@ -859,6 +925,10 @@ public:
         if (!quantities) {
             return mdux::core::err(quantities.error());
         }
+        const auto limits = ms::LimitBinding::create(*screen_, limits_);
+        if (!limits) {
+            return mdux::core::err(limits.error());
+        }
         const auto recorded =
             ms::render(*screen_,
                        *list,
@@ -886,7 +956,9 @@ public:
                        notices_,
                        confirm_.view(),
                        *quantities,
-                       quantity_.view());
+                       quantity_.view(),
+                       *limits,
+                       limit_.view());
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -916,6 +988,7 @@ private:
         held_.cancel();
         confirm_.cancel();  // a page change ends whatever was being confirmed
         quantity_.cancel();
+        limit_.cancel();
         keyboard_.revalidate(*screen_, disabled_, selectionBinding(), tableBinding(), pageBinding());
     }
 
@@ -1185,6 +1258,35 @@ private:
         return node != nullptr && std::holds_alternative<mdux::medui::QuantitySpec>(node->payload) ? node->id : std::string_view{};
     }
 
+    [[nodiscard]] mdux::medui::LimitContext limitContext() const noexcept {
+        return {.screen = screen_->id,
+                .layer  = {},
+                .moving = mdux::medui::motionRunning(*screen_, motion()),
+                .nowMs  = nowMs_,
+                .locale = locale_,
+                .values = limits_};
+    }
+
+    /// Applies a confirmed alarm limit: the one place an edit changes a limit in force (#542). Only the limit the
+    /// commit names changes; its partner is left as it is.
+    void perform(std::optional<mdux::medui::LimitCommit> commit, Outcome& outcome) {
+        if (!commit.has_value()) {
+            return;
+        }
+        for (mdux::medui::LimitSlot& slot : limits_) {
+            if (slot.nodeId == commit->nodeId) {
+                (commit->side == mdux::medui::LimitSide::Low ? slot.low : slot.high) = commit->value;
+            }
+        }
+        for (mdux::medui::NamedControl& control : controls_) {
+            if (control.nodeId == commit->nodeId) {
+                ++control.activations;
+            }
+        }
+        commit->sequence = ++sequence_;
+        outcome.limit    = *commit;
+    }
+
     /// Applies a confirmed quantity: the one place an entry changes the value in force (#541).
     void perform(std::optional<mdux::medui::QuantityCommit> commit, Outcome& outcome) {
         if (!commit.has_value()) {
@@ -1225,6 +1327,11 @@ private:
         // A press on a `ConfirmAction` is the start of its gesture, which `confirm_` follows, and no activation.
         // A press on a `QuantityInput` carries no value either; `quantity_` follows it.
         if (action.confirm.has_value() || action.quantity.has_value()) {
+            return;
+        }
+        // A `LimitEditor` is worked by `limit_` alone, by pointer and by keys: activating it applies nothing.
+        if (const ms::CompiledNode* const pressed = screen_->find(action.nodeId);
+            pressed != nullptr && std::holds_alternative<ms::LimitSpec>(pressed->payload)) {
             return;
         }
         if (disabled(action.nodeId)) {
@@ -1437,6 +1544,8 @@ private:
     mdux::medui::HeldRepeat                 held_{};
     mdux::medui::ConfirmGate                confirm_{};
     mdux::medui::QuantityEntry              quantity_{};
+    mdux::medui::LimitEntry                 limit_{};
+    std::vector<mdux::medui::LimitSlot>     limits_{};
     std::vector<mdux::medui::QuantitySlot>  quantities_{};
     mdux::text::NumberFormat                format_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
@@ -1511,6 +1620,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
         observation.engaged      = host.engaged();
         observation.staged       = host.staged();
         observation.commit       = batch.committed;
+        observation.limitCommit  = batch.limit;
         observation.entryNode    = host.entryNode();
         observation.entryStage   = host.entryStage();
 

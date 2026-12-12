@@ -1,0 +1,13 @@
+# The limit panel's keys scenario (#542, ADR-077), compiled and verified as the endoscope monitor's scenarios are.
+# `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/limit-panel-keys/.
+
+[package]
+id     = "limit-panel-keys"
+source = "recipes/scenario/limit-panel-keys/keys.scenario"
+screen = "limit-panel"

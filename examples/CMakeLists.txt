@@ -280,6 +280,7 @@ add_dependencies(ComponentGalleryExample
     emit-screen-gallery-toasts
     emit-screen-gallery-confirms
     emit-screen-gallery-quantities
+    emit-screen-gallery-limits
     emit-screen-gallery-flows
 )
 

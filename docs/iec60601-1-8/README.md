@@ -91,7 +91,7 @@ application as closed events. Everything else belongs to the device and its manu
 | Visual alarm-signal presentation | `AlarmBanner` and `AlarmList` draw what the host reports ([ADR-062](../adr/ADR-062-alarm-presentation.md)) |
 | Auditory alarm signals | The host — epic #388 lists audio as an explicit non-goal |
 | Acknowledge and pause as operator inputs | `AcknowledgeAlarm` and `PauseAudio`, traced events the host acts on |
-| Alarm limits and their clinical defaults | The manufacturer; a paired limit editor is proposed separately as E6 |
+| Alarm limits and their clinical defaults | The manufacturer; `LimitEditor` (ADR-077) only presents and constrains their entry |
 | Distributed alarm systems | The device and its network; no MduX mechanism |
 | Alarm logging | The device; no MduX mechanism |
 

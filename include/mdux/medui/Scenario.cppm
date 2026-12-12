@@ -49,6 +49,7 @@ import std;
 import mdux.core.result;
 import mdux.core.units;
 import mdux.medui.input;
+import mdux.medui.limits;
 import mdux.medui.quantity;
 import mdux.medui.reading;
 import mdux.medui.schema;
@@ -243,6 +244,7 @@ struct Expectation {
     std::optional<mdux::medui::ConfirmMode> mode{};
     std::string_view          source{};         ///< ButtonSource; Navigation: the refusal, empty for none
     std::int64_t              value{0};         ///< Reading, in the template's fixed-point units; Value (see `ScenarioBind`)
+    std::optional<std::int64_t> upper{};        ///< Value: a `LimitEditor`'s high limit, `value` being its low one (#542)
     FrameStatField            statField{FrameStatField::Unspecified};  ///< FrameStat
     bool                      flag{false};      ///< Overflow; Value: a value is bound; View: the list is open
 
@@ -342,6 +344,7 @@ struct ScenarioStep {
     std::string_view          part{};
     bool                      hasBound{false};  ///< Bind: false unbinds the control
     std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`; a date is YYYYMMDD and a time HHMM (#489). Turn: the page
+    std::optional<std::int64_t> boundUpper{};   ///< Bind: a `LimitEditor`'s high limit, `bound` being its low one (#542)
     std::uint32_t             waitMs{0};        ///< Wait
 
     // No defaulted operator==: `expect` holds a `std::span` (see `Expectation`).
@@ -638,6 +641,7 @@ struct ScenarioBind {
     std::string_view nodeId{};
     bool             hasValue{false};
     std::int64_t     value{0};
+    std::optional<std::int64_t> upper{};  ///< a `LimitEditor`'s high limit (#542)
 };
 
 /// A page a `Turn` step asks a pager for, for the host to apply before the batch's events.
@@ -651,6 +655,7 @@ struct NamedControl {
     std::string_view nodeId{};
     bool             hasValue{false};
     std::int64_t     value{0};         ///< as `ScenarioBind::value`
+    std::optional<std::int64_t> upper{};  ///< as `ScenarioBind::upper`
     std::uint32_t    first{0};         ///< the first option of the page shown
     bool             open{false};
     std::uint32_t    activations{0};   ///< since the replay began
@@ -722,6 +727,7 @@ struct ScenarioObservation {
     std::string_view                 engaged{};     ///< the engaged slider, or empty
     std::int64_t                     staged{0};
     std::optional<QuantityCommit>    commit{};      ///< the quantity this batch confirmed (#541)
+    std::optional<LimitCommit>       limitCommit{};  ///< the alarm limit this batch confirmed (#542)
     std::string_view                 entryNode{};   ///< the quantity being entered, or empty
     std::string_view                 entryStage{};  ///< `idle`, `entering`, `invalid`, `out-of-range` or `read-back`
 };
@@ -880,7 +886,7 @@ public:
                 }
                 case StepKind::Bind:
                     if (bindCount_ < binds_.size()) {
-                        binds_[bindCount_++] = ScenarioBind{.nodeId = step.stateNode, .hasValue = step.hasBound, .value = step.bound};
+                        binds_[bindCount_++] = ScenarioBind{.nodeId = step.stateNode, .hasValue = step.hasBound, .value = step.bound, .upper = step.boundUpper};
                     }
                     break;
                 case StepKind::Turn:
@@ -1070,7 +1076,7 @@ private:
                         continue;
                     }
                     if (e.kind == ExpectKind::Value) {
-                        return control.hasValue == e.flag && (!e.flag || control.value == e.value);
+                        return control.hasValue == e.flag && (!e.flag || (control.value == e.value && control.upper == e.upper));
                     }
                     if (e.kind == ExpectKind::View) {
                         return control.first == e.count && control.open == e.flag;
@@ -1083,10 +1089,16 @@ private:
                 return false;
             }
             case ExpectKind::Commit:
-                // `source` is the soft-limit verdict; an empty node asserts that nothing was confirmed.
-                return e.nodeId.empty() ? !obs.commit.has_value()
-                                        : obs.commit.has_value() && obs.commit->nodeId == e.nodeId && obs.commit->value == e.value
-                                              && mdux::medui::toWire(obs.commit->breach) == e.source;
+                // `source` is the soft-limit verdict, or the limit changed; an empty node asserts nothing was confirmed.
+                if (e.nodeId.empty()) {
+                    return !obs.commit.has_value() && !obs.limitCommit.has_value();
+                }
+                if (obs.limitCommit.has_value()) {
+                    return obs.limitCommit->nodeId == e.nodeId && obs.limitCommit->value == e.value
+                           && mdux::medui::toWire(obs.limitCommit->side) == e.source;
+                }
+                return obs.commit.has_value() && obs.commit->nodeId == e.nodeId && obs.commit->value == e.value
+                       && mdux::medui::toWire(obs.commit->breach) == e.source;
             case ExpectKind::Entry:
                 return e.nodeId.empty() ? obs.entryNode.empty() : e.source == (obs.entryNode == e.nodeId ? obs.entryStage : std::string_view{"idle"});
             case ExpectKind::Screen:

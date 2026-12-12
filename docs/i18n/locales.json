@@ -28,7 +28,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
         },
         {
           "id": "dejavu-ui",
@@ -74,7 +74,7 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "65d35086e87bf669f57dca13490a38754461de503c4602333c3c5a5f80ef227f"
+          "sha256": "1ea98d56e758b683062bec9d9efc731fd485adbee81d70c43167b7d5158057b3"
         },
         {
           "id": "gallery-entry-en-us",
@@ -160,6 +160,7 @@
         "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
+        "gallery-limits",
         "gallery-marks",
         "gallery-menus",
         "gallery-message",
@@ -174,6 +175,7 @@
         "gallery-toasts",
         "grouping-panel",
         "keyboard-panel",
+        "limit-panel",
         "locale-panel",
         "notice-panel",
         "pager-panel",
@@ -216,6 +218,7 @@
         "Image",
         "Keyboard",
         "Label",
+        "LimitEditor",
         "LineChart",
         "List",
         "Menu",
@@ -304,7 +307,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
         },
         {
           "id": "dejavu-ui",
@@ -354,7 +357,7 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "699d79e404b559eaefba1df83a9577ec43f568ee637aedb09d737a591546cd95"
+          "sha256": "bfbb623a8cf70f37bf3abcb1b5a3e5a8ed3a963fe68ca0c6ca5d1dd20fc1511b"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -436,6 +439,7 @@
         "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
+        "gallery-limits",
         "gallery-marks",
         "gallery-menus",
         "gallery-message",
@@ -450,6 +454,7 @@
         "gallery-toasts",
         "grouping-panel",
         "keyboard-panel",
+        "limit-panel",
         "locale-panel",
         "notice-panel",
         "pager-panel",
@@ -492,6 +497,7 @@
         "Image",
         "Keyboard",
         "Label",
+        "LimitEditor",
         "LineChart",
         "List",
         "Menu",
@@ -580,7 +586,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
         },
         {
           "id": "dejavu-ui",
@@ -630,7 +636,7 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "8a702f1ec6347678351146f6fe795a26994c36c8a6069a372dd51e6c9b7d8742"
+          "sha256": "86818658eab7b1a6f8d04428824ccdf37984e1fa5dfd713a57ef43bb8282a9f6"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -712,6 +718,7 @@
         "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
+        "gallery-limits",
         "gallery-marks",
         "gallery-menus",
         "gallery-message",
@@ -726,6 +733,7 @@
         "gallery-toasts",
         "grouping-panel",
         "keyboard-panel",
+        "limit-panel",
         "locale-panel",
         "notice-panel",
         "pager-panel",
@@ -768,6 +776,7 @@
         "Image",
         "Keyboard",
         "Label",
+        "LimitEditor",
         "LineChart",
         "List",
         "Menu",
@@ -856,7 +865,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
         },
         {
           "id": "dejavu-ui",
@@ -906,7 +915,7 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "3f647e85a5f9b32925c17ed198a09eb1acdc111be99da79f05f8e66170f2a845"
+          "sha256": "a09e95c854e9e57fb56b1263f07bee296cc6dc2b220197761ba670cf7292c6fc"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -988,6 +997,7 @@
         "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
+        "gallery-limits",
         "gallery-marks",
         "gallery-menus",
         "gallery-message",
@@ -1002,6 +1012,7 @@
         "gallery-toasts",
         "grouping-panel",
         "keyboard-panel",
+        "limit-panel",
         "locale-panel",
         "notice-panel",
         "pager-panel",
@@ -1044,6 +1055,7 @@
         "Image",
         "Keyboard",
         "Label",
+        "LimitEditor",
         "LineChart",
         "List",
         "Menu",

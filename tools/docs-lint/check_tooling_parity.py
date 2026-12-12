@@ -57,6 +57,7 @@ _BOUND = {
     "alarms": ("AlarmBanner", "AlarmList"),
     "notices": ("Toast",),
     "quantities": ("QuantityInput",),
+    "limits": ("LimitEditor",),
 }
 # Nothing a host supplies is bound: layout constructs, words, marks and controls drawn from the screen.
 _STATIC = (
