@@ -26,6 +26,8 @@ theme = next((a for a in sys.argv[1:] if a.startswith("--theme=")), "")
 direction = next((a for a in sys.argv[1:] if a.startswith("--direction=")), "")
 Path(frames).mkdir(parents=True, exist_ok=True)
 for locale in ("en-US", "fr-FR"):
+    (Path(frames) / "page-1").mkdir(exist_ok=True)
+    (Path(frames) / "page-1" / f"{screen}.{locale}.frame.png").write_bytes(b"page 1 " + locale.encode())
     (Path(frames) / f"{screen}.{locale}.frame.png").write_bytes(("png " + locale + theme + direction).encode())
 """
 
@@ -77,9 +79,11 @@ class CatalogueTests(unittest.TestCase):
     def test_every_theme_and_direction_has_its_frames_and_a_page(self):
         root, verify = tree()
         out = self.run_into(root, verify, "out")
-        for appearance in ("governed.ltr", "governed.rtl", "dark.ltr", "dark.rtl", "light.ltr", "light.rtl"):
+        for appearance in ("governed.ltr", "governed.rtl", "dark.ltr", "light.ltr"):
             self.assertTrue((out / "pages/gallery-a" / f"{appearance}.html").is_file(), appearance)
             self.assertTrue((out / "frames/gallery-a" / appearance / "gallery-a.fr-FR.frame.png").is_file(), appearance)
+            page = (out / "pages/gallery-a" / f"{appearance}.html").read_text(encoding="utf-8")
+            self.assertIn("page-1/gallery-a.fr-FR.frame.png", page, "a page of a multi-page screen is shown")
 
     def test_nothing_absolute_or_timestamped_is_written_and_reasons_are_escaped(self):
         root, verify = tree()
@@ -96,6 +100,39 @@ class CatalogueTests(unittest.TestCase):
         out = Path(tempfile.mkdtemp()) / "out"
         self.assertEqual(catalogue.main([f"--root={root}", f"--verify={verify}", f"--output={out}", "--commit=x"]), 1)
         self.assertFalse((out / "pages/gallery-a/dark.ltr.html").exists())
+
+    def test_a_stored_png_is_recompressed_and_stays_a_valid_png(self):
+        import struct, zlib
+        rows = b"".join(b"\x00" + b"\x10\x20\x30\xff" * 64 for _ in range(64))
+        stored = zlib.compressobj(0)
+        idat = stored.compress(rows) + stored.flush()
+        chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 6, 0, 0, 0)) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+        path = Path(tempfile.mkdtemp()) / "a.frame.png"
+        path.write_bytes(png)
+        catalogue.recompress(path)
+        packed = path.read_bytes()
+        self.assertLess(len(packed), len(png) // 4)
+        body = b"".join(packed[i + 8:i + 8 + n] for i, n in self._chunks(packed) if packed[i + 4:i + 8] == b"IDAT")
+        self.assertEqual(zlib.decompress(body), rows)
+        self.assertTrue(packed.endswith(chunk(b"IEND", b"")))
+
+    @staticmethod
+    def _chunks(data):
+        import struct
+        position = 8
+        while position < len(data):
+            (length,) = struct.unpack(">I", data[position:position + 4])
+            yield position, length
+            position += 12 + length
+
+    def test_the_right_to_left_arrangement_is_previewed_once_unless_asked_for_in_every_theme(self):
+        root, verify = tree()
+        once = self.run_into(root, verify, "once")
+        self.assertTrue((once / "pages/gallery-a/governed.rtl.html").is_file())
+        self.assertFalse((once / "pages/gallery-a/dark.rtl.html").exists())
+        every = self.run_into(root, verify, "every", "--rtl-in-every-theme")
+        self.assertTrue((every / "pages/gallery-a/dark.rtl.html").is_file())
 
     def test_the_pages_state_that_they_are_not_evidence(self):
         root, verify = tree()

@@ -25,8 +25,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import struct
 import subprocess
 import sys
+import zlib
 from html import escape
 from pathlib import Path
 
@@ -52,7 +54,7 @@ def commit_of(root: Path, given: str | None) -> str:
 
 def render(verify: str, root: Path, screen: str, theme: str, direction: str, frames: Path) -> str | None:
     frames.mkdir(parents=True, exist_ok=True)
-    for old in frames.glob("*.frame.png"):
+    for old in frames.rglob("*.frame.png"):
         old.unlink()  # a frame of an earlier run is never shown for this one
     command = [verify, f"--screen={root / 'generated' / 'screen' / screen}", "--locales=all", f"--frame-image-dir={frames}"]
     if theme:
@@ -60,7 +62,41 @@ def render(verify: str, root: Path, screen: str, theme: str, direction: str, fra
     if direction == "rtl":
         command.append("--direction=rtl")
     result = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-    return None if result.returncode == 0 else (result.stdout + result.stderr).strip()
+    if result.returncode != 0:
+        return (result.stdout + result.stderr).strip()
+    for frame in sorted(frames.rglob("*.frame.png")):  # a screen of several pages writes one folder per page
+        recompress(frame)
+    return None
+
+
+def recompress(path: Path) -> None:
+    """Re-encodes a frame's pixel data at the best deflate level, leaving every other byte alone.
+
+    `mdux-verify-ui` writes frames with stored deflate blocks (about 4 MB each); the same scanlines compress about a
+    hundredfold, which is what makes the whole gallery small enough to carry. A file that is not a PNG this can read is left as it is.
+    """
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return
+    position, chunks, pixels = 8, [], b""
+    while position + 8 <= len(data):
+        (length,) = struct.unpack(">I", data[position:position + 4])
+        kind, body = data[position + 4:position + 8], data[position + 8:position + 8 + length]
+        position += 12 + length
+        if kind == b"IDAT":
+            pixels += body
+        else:
+            chunks.append((kind, body))
+    try:
+        packed = zlib.compress(zlib.decompress(pixels), 9)
+    except zlib.error:
+        return
+    out = bytearray(data[:8])
+    for kind, body in chunks:
+        if kind == b"IEND":
+            out += struct.pack(">I", len(packed)) + b"IDAT" + packed + struct.pack(">I", zlib.crc32(b"IDAT" + packed))
+        out += struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    path.write_bytes(bytes(out))
 
 
 def appearance_name(theme: str, direction: str) -> str:
@@ -96,10 +132,12 @@ def component_page(component: dict, axes: dict, appearances: dict[str, dict[str,
     return "\n".join(out) + "\n"
 
 
-def screen_page(screen: str, theme: str, direction: str, locales: list[str], root_rel: str) -> str:
+def screen_page(screen: str, theme: str, direction: str, frames: list[str]) -> str:
     name = appearance_name(theme, direction)
-    images = "".join(f"<h3>{escape(locale)}</h3><img src='../../frames/{escape(screen)}/{escape(name)}/{escape(screen)}.{escape(locale)}.frame.png'"
-                     f" alt='{escape(screen)} {escape(locale)} {escape(name)}'>" for locale in locales)
+    images = "".join(f"<h3>{escape(Path(frame).name.removeprefix(screen + '.').removesuffix('.frame.png'))}"
+                     f"{' ' + escape(str(Path(frame).parent)) if str(Path(frame).parent) != '.' else ''}</h3>"
+                     f"<img src='../../frames/{escape(screen)}/{escape(name)}/{escape(frame)}' alt='{escape(screen)} {escape(frame)} {escape(name)}'>"
+                     for frame in frames)
     return (f"<!doctype html><meta charset=utf-8><title>{escape(screen)} {escape(name)}</title>{STYLE}"
             f"<h1>{escape(screen)} ({escape(name)})</h1>{NOTICE}<p><a href='../../index.html'>index</a></p>{images}\n")
 
@@ -111,6 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--commit")
     parser.add_argument("--screen", action="append")
+    parser.add_argument("--rtl-in-every-theme", action="store_true",
+                        help="also render the right-to-left arrangement in each theme (the default renders it in the governed palette)")
     arguments = parser.parse_args(argv)
     root, output = arguments.root.resolve(), arguments.output.resolve()
     matrix_path = root / "docs/medui/gallery-matrix.json"
@@ -125,20 +165,23 @@ def main(argv: list[str] | None = None) -> int:
     failed, appearances, provenance_pages = [], {}, {}
     for screen in pages:
         bundle = root / "generated" / "screen" / screen
-        locales = json.loads((bundle / "verification.json").read_text(encoding="utf-8"))["renderScopes"]
         provenance_pages[screen] = {name: digest(bundle / name) for name in sorted(p.name for p in bundle.glob("*.json"))}
         appearances[screen] = {}
         (output / "pages" / screen).mkdir(parents=True, exist_ok=True)
         for theme in [""] + axes["themes"]:
             for direction in DIRECTIONS:
+                if direction == "rtl" and theme and not arguments.rtl_in_every_theme:
+                    continue  # the matrix verifies it in every theme; the pages preview the arrangement once
                 name = appearance_name(theme, direction)
                 problem = render(arguments.verify, root, screen, theme, direction, output / "frames" / screen / name)
                 if problem is not None:
                     failed.append(screen)
                     print(f"error: {screen} {name}: {problem}", file=sys.stderr)
                     continue
-                appearances[screen][name] = locales
-                (output / "pages" / screen / f"{name}.html").write_text(screen_page(screen, theme, direction, locales, ""),
+                shown = sorted(path.relative_to(output / "frames" / screen / name).as_posix()
+                               for path in (output / "frames" / screen / name).rglob("*.frame.png"))
+                appearances[screen][name] = shown
+                (output / "pages" / screen / f"{name}.html").write_text(screen_page(screen, theme, direction, shown),
                                                                         encoding="utf-8", newline="\n")
 
     for component in matrix["components"]:

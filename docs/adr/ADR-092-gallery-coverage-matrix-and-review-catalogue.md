@@ -63,7 +63,7 @@ committed evidence without multiplying the bundle, what the catalogue is and whe
    that). The issue asks for theme scopes "as locales are today"; this is the compact form of that, chosen for the size of the
    tree. The cost is that a theme-specific outcome cannot be read from the bundle, only whether the set is the same and
    held; a failing appearance is still reported by the bake and by `verify.screen.<id>.theme.<theme>`. **Every screen's bake
-   now renders eight times as many scopes**; a full re-bake went from about two to about six minutes on a 24-thread machine.
+   now renders eight times as many scopes**; re-baking every screen took about six minutes on a 24-thread machine (the one measurement made; the cost of CI's cold build on a smaller runner was not measured).
    The `verify.screen.*` tests are kept: they verify the *committed* bundle independently of what the bake recorded.
 4. **The locale axis is read, not listed.** Every locale a page's `approvedTextPackages` names, and every locale
    `docs/i18n/locales.json` marks approved or admitted under ADR-010. A candidate nothing approves (`ar-SA`, ADR-088) is not
@@ -71,14 +71,17 @@ committed evidence without multiplying the bundle, what the catalogue is and whe
    direction is verified as a layout preview over the approved left-to-right locales (ADR-056): it proves arrangement, not a
    translation, and the matrix does not say otherwise.
 5. **The catalogue is deterministic review material and is not published by this change.** `tools/gallery/catalogue.py`
-   renders every gallery page with `mdux-verify-ui` in every theme and direction (the verifier's own frame readback, so a reviewer
-   sees what was checked), and writes an indexed static directory: `index.html`, one page per component with its state-by-
-   appearance coverage from the matrix, one page per screen and appearance with the frames of every locale, and
-   `provenance.json` with the commit, the digest of every committed bundle file and of the matrix. No timestamp, no absolute path,
-   sorted names; frames are readbacks of a Vulkan device and may differ in a last bit from another's, which is why the
-   byte-compared evidence is `generated/` and the catalogue is not. **It is never an input to verification**: nothing reads
-   it. A frame per *state* is not rendered; state evidence is the matrix. CI's existing `component-gallery` artifact step
-   now also carries the catalogue.
+   renders every gallery page with `mdux-verify-ui` (the verifier's own frame readback, so a reviewer sees what was
+   checked) in the governed palette in both directions and in each approved theme left-to-right (`--rtl-in-every-theme` adds
+   the rest: the matrix verifies them, the pages need not repeat them), and writes an indexed static directory: `index.html`,
+   one page per component with its state-by-appearance coverage from the matrix, one page per screen and appearance with
+   the frames of every locale, and `provenance.json` with the commit, the digest of every committed bundle file and of the
+   matrix. The verifier writes frames with stored deflate blocks (4 MB each; the full set was 4.5 GB), so the generator
+   re-encodes them at the best level with the standard library, which is what makes the set small enough to carry.
+   No timestamp, no absolute path, sorted names; frames are readbacks of a Vulkan device and may differ in a last bit
+   from another's, which is why the byte-compared evidence is `generated/` and the catalogue is not. **It is never an input to
+   verification**: nothing reads it. A frame per *state* is not rendered; state evidence is the matrix. CI's existing
+   `component-gallery` artifact step now also carries the catalogue.
    **Decision for the maintainer - where it is published.** Proposed: a release asset (a `.tar.gz` of the directory) attached
    by a release job that already holds the tag, so the pages for a release are the ones rendered from that tag's commit and
    digests, and nothing is served from the repository. Alternatives: GitHub Pages from a workflow (a public site for
