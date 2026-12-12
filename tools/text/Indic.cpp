@@ -294,6 +294,24 @@ namespace {
 
 using Glyphs = std::vector<gsub::Glyph>;
 
+/// Whether a Devanagari character is a mark that stands on its base, from the pinned categories.
+[[nodiscard]] bool devanagariMark(char32_t point) noexcept {
+    if (!isDevanagari(point)) {
+        return false;
+    }
+    switch (syllabicOf(point)) {
+        case Syllabic::Nukta:
+        case Syllabic::Virama:
+        case Syllabic::Bindu:
+        case Syllabic::CantillationMark: return true;
+        case Syllabic::VowelDependent: {
+            const Positional position = positionalOf(point);
+            return position == Positional::Top || position == Positional::Bottom || position == Positional::TopAndBottom;
+        }
+        default: return false;
+    }
+}
+
 [[nodiscard]] bool markGlyph(const gsub::Substitution& substitution, std::uint16_t id) {
     return substitution.definitions().classOf(id) == 3;
 }
@@ -301,8 +319,11 @@ using Glyphs = std::vector<gsub::Glyph>;
 /// A syllable's (or a Thai text's) glyphs placed: marks anchored by `mark`, `mkmk`, `abvm` and `blwm`, and `dist` spacing. `side` says for a
 /// character whether it stands above (1) or below (2) its base, or 0 when that does not matter; two marks of one non-zero side need `mkmk`.
 /// `first` is the index the first glyph will have in the final vector, which `attachedTo` is relative to.
-[[nodiscard]] bool place(const Font& font, gpos::Script script, const Glyphs& glyphs, std::u32string_view text, int (*side)(char32_t), std::size_t first,
-                         std::vector<PlacedGlyph>& out, Refusal& refusal) {
+/// `isMark` says from the Unicode data, whatever the font's GDEF says, whether a character of the text is a mark: a glyph drawn for such a
+/// character that GDEF does not class as a mark is refused, never taken for a new base. A glyph a lookup substituted is the font's own
+/// answer (a halant fused into a below-base form is a base-like glyph) and is not judged.
+[[nodiscard]] bool place(const Font& font, gpos::Script script, const Glyphs& glyphs, std::u32string_view text, int (*side)(char32_t), bool (*isMark)(char32_t),
+                         std::size_t first, std::vector<PlacedGlyph>& out, Refusal& refusal) {
     std::vector<PlacedGlyph> placed;
     placed.reserve(glyphs.size());
     std::optional<std::size_t> base;
@@ -314,6 +335,12 @@ using Glyphs = std::vector<gsub::Glyph>;
             glyph.xAdvance   = spacing->xAdvance;
         }
         if (!markGlyph(*font.substitution, glyph.id)) {
+            const std::size_t at = std::min(glyph.source, text.size() - 1);
+            if (isMark != nullptr && !glyphs[i].substituted && isMark(text[at])) {
+                refuse(refusal, Reason::MarkUnanchored, glyph.source,
+                       std::format("{} is a mark and the font's GDEF does not class glyph {} as one, so it would be taken for a base", hex(text[at]), glyph.id));
+                return false;
+            }
             base = i;
             sideLast[1].reset();
             sideLast[2].reset();
@@ -410,36 +437,6 @@ using Glyphs = std::vector<gsub::Glyph>;
         return false;
     }
 
-    // The base consonant: the last one, unless the font forms a below-base, post-base or vattu form of it after a halant.
-    std::vector<std::size_t> consonants;
-    for (std::size_t k = 0; k < cps.size(); ++k) {
-        if (isConsonantPoint(cps[k]) || (syllable.kind == Kind::Placeholder && k == 0)) {
-            consonants.push_back(k);
-        }
-    }
-    std::optional<std::size_t> base;
-    if (!consonants.empty()) {
-        const std::size_t firstEligible = syllable.rephCandidate ? 1 : 0;
-        std::size_t       b             = consonants.size() - 1;
-        while (b > firstEligible && cps[consonants[b] - 1] == halant) {
-            // The font's own rules decide it, written as halant and consonant or as the consonant before them too.
-            const std::size_t                  k        = consonants[b];
-            const std::size_t                  previous = cps[k - 2] == nukta && k >= 3 ? k - 3 : k - 2;
-            const std::array<std::uint16_t, 2> pair{*font.glyphOf(halant), *font.glyphOf(cps[k])};
-            const std::array<std::uint16_t, 3> triple{*font.glyphOf(cps[previous]), *font.glyphOf(halant), *font.glyphOf(cps[k])};
-            bool                               below = false;
-            for (const std::string_view feature : {"blwf", "pstf", "vatu"}) {
-                below = below || substitution.wouldSubstitute(script, font.language, feature, pair) ||
-                        substitution.wouldSubstitute(script, font.language, feature, triple);
-            }
-            if (!below) {
-                break;
-            }
-            --b;
-        }
-        base = consonants[b];
-    }
-
     if (!run("nukt", everywhere) || !run("akhn", everywhere)) {
         return false;
     }
@@ -465,6 +462,37 @@ using Glyphs = std::vector<gsub::Glyph>;
             reph                = true;
         }
     }
+    // The base consonant: the last one, unless the font forms a below-base, post-base or vattu form of it after a halant.
+    std::vector<std::size_t> consonants;
+    for (std::size_t k = 0; k < cps.size(); ++k) {
+        if (isConsonantPoint(cps[k]) || (syllable.kind == Kind::Placeholder && k == 0)) {
+            consonants.push_back(k);
+        }
+    }
+    std::optional<std::size_t> base;
+    if (!consonants.empty()) {
+        // Ra is left out of the choice only where rphf actually formed a reph from it.
+        const std::size_t firstEligible = reph ? 1 : 0;
+        std::size_t       b             = consonants.size() - 1;
+        while (b > firstEligible && cps[consonants[b] - 1] == halant) {
+            // The font's own rules decide it, written as halant and consonant or as the consonant before them too.
+            const std::size_t                  k        = consonants[b];
+            const std::size_t                  previous = cps[k - 2] == nukta && k >= 3 ? k - 3 : k - 2;
+            const std::array<std::uint16_t, 2> pair{*font.glyphOf(halant), *font.glyphOf(cps[k])};
+            const std::array<std::uint16_t, 3> triple{*font.glyphOf(cps[previous]), *font.glyphOf(halant), *font.glyphOf(cps[k])};
+            bool                               below = false;
+            for (const std::string_view feature : {"blwf", "pstf", "vatu"}) {
+                below = below || substitution.wouldSubstitute(script, font.language, feature, pair) ||
+                        substitution.wouldSubstitute(script, font.language, feature, triple);
+            }
+            if (!below) {
+                break;
+            }
+            --b;
+        }
+        base = consonants[b];
+    }
+
     if (base.has_value()) {
         const std::size_t at = *base;
         const auto        fromBase = [at](const Glyphs& all, std::size_t i) { return all[i].source >= at && all[i].role != rephRole; };
@@ -571,7 +599,7 @@ std::optional<Shaped> shapeDevanagari(std::u32string_view input, const Font& fon
         for (gsub::Glyph& glyph : glyphs) {
             glyph.source += syllable.begin;
         }
-        if (!place(font, gpos::Script::Devanagari, glyphs, result.text, nullptr, result.glyphs.size(), result.glyphs, refusal)) {
+        if (!place(font, gpos::Script::Devanagari, glyphs, result.text, nullptr, devanagariMark, result.glyphs.size(), result.glyphs, refusal)) {
             return std::nullopt;
         }
     }
@@ -610,6 +638,11 @@ enum class ThaiClass : std::uint8_t { Consonant, LeadingVowel, AboveVowel, Below
         return ThaiClass::Simple;
     }
     return ThaiClass::Refused;
+}
+
+[[nodiscard]] bool thaiMark(char32_t point) {
+    const ThaiClass cls = thaiClassOf(point);
+    return cls == ThaiClass::AboveVowel || cls == ThaiClass::BelowVowel || cls == ThaiClass::Tone;
 }
 
 [[nodiscard]] int thaiSide(char32_t point) {
@@ -700,7 +733,7 @@ std::optional<Shaped> shapeThai(std::u32string_view input, const Font& font, Ref
     if (const auto why = substitution.refuseUnapplied(gsub::Script::Thai, font.language, glyphs); why.has_value()) {
         return refuse(refusal, Reason::Feature, 0, std::format("an unapplied feature is reached: {}", why->what));
     }
-    if (!place(font, gpos::Script::Thai, glyphs, text, thaiSide, 0, result.glyphs, refusal)) {
+    if (!place(font, gpos::Script::Thai, glyphs, text, thaiSide, thaiMark, 0, result.glyphs, refusal)) {
         return std::nullopt;
     }
     return result;

@@ -364,6 +364,8 @@ struct DevanagariOptions {
     std::string                                   script{"dev2"};
     std::vector<std::pair<std::string, Lookup>>   extraGsub;      ///< (feature, lookup) appended after the standard ones
     std::vector<std::pair<std::string, Lookup>>   extraGpos;
+    std::optional<std::uint16_t>                  forgetMark;  ///< a mark glyph GDEF leaves out
+    bool                                          gdef{true};  ///< whether the font has a GDEF table
 };
 
 /// The base glyphs a mark can stand on, each with an above and a below anchor.
@@ -421,9 +423,18 @@ struct DevanagariOptions {
     for (const auto& [glyph, anchors] : bases) {
         baseGlyphs.push_back(glyph);
     }
-    return sfnt({{"GSUB", layoutTable(options.script, features, lookups)},
-                 {"GPOS", layoutTable(options.script, positionFeatures, positions)},
-                 {"GDEF", gdefTable(marks, baseGlyphs)}});
+    std::vector<std::uint16_t> classed;
+    for (const std::uint16_t mark : marks) {
+        if (mark != options.forgetMark) {
+            classed.push_back(mark);
+        }
+    }
+    std::vector<std::pair<std::string, Bytes>> tables{{"GSUB", layoutTable(options.script, features, lookups)},
+                                                      {"GPOS", layoutTable(options.script, positionFeatures, positions)}};
+    if (options.gdef) {
+        tables.push_back({"GDEF", gdefTable(classed, baseGlyphs)});
+    }
+    return sfnt(tables);
 }
 
 struct Outcome {
@@ -463,6 +474,36 @@ struct Class {
     std::u32string_view text;
     Ids                expected;
 };
+
+const mdux::spec::Register rephDecidesTheBase{
+    "Ra is left out of the base choice only where rphf formed a reph from it, and an unclassified mark is refused", "evidence-unit", [] {
+        return speclab::Test("indic-reph-and-base")
+            .Given("a synthetic dev2 font with and without an rphf lookup, and one whose GDEF forgets a mark", [] {})
+            .When("syllables starting with Ra and a halant are shaped", [] {})
+            .Then("the base, and so the matra, follows what the font really formed",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         with = shape(U"\u0930\u094D\u0939\u093F");
+                      checks.expect(with.shaped.has_value() && with.ids == Ids{gI, gHa, gReph}, "a reph forms: Ha is the base and the sign precedes it");
+                      const auto without = shape(U"\u0930\u094D\u0939\u093F", {.reph = false});
+                      checks.expect(without.shaped.has_value() && without.ids == Ids{gI, gRa, gHaBelow},
+                                    "no reph, and Ha takes its below-base form: Ra is the base and the sign precedes it");
+                      const auto doubled = shape(U"\u0930\u094D\u0930\u093F");
+                      checks.expect(doubled.shaped.has_value() && doubled.ids == Ids{gI, gRa, gReph}, "Ra halant Ra: the first Ra is the reph, the second the base");
+                      const auto lone = shape(U"\u0930\u094D");
+                      checks.expect(lone.shaped.has_value() && lone.ids == Ids{gRa, gHalant}, "Ra and a halant alone draw no reph");
+                      const auto nukta = shape(U"\u0930\u093C\u094D\u0915\u093F");
+                      checks.expect(!nukta.shaped.has_value() && nukta.refusal.reason == indic::Reason::NotDrawable,
+                                    "Ra and a nukta compose to U+0931 in NFC, a letter of its own that this font does not draw, and not a reph candidate");
+                      // A mark the font does not class as one is never taken for a base.
+                      const auto forgotten = shape(U"\u0915\u0902", {.forgetMark = gAnusvara});
+                      checks.expect(!forgotten.shaped.has_value() && forgotten.refusal.reason == indic::Reason::MarkUnanchored, "anusvara left out of GDEF");
+                      const auto noGdef = shape(U"\u0915\u0902", {.gdef = false});
+                      checks.expect(!noGdef.shaped.has_value() && noGdef.refusal.reason == indic::Reason::MarkUnanchored, "no GDEF at all");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
 
 const mdux::spec::Register reorderingClasses{
     "Every Devanagari reordering class shapes to the glyph order its rules give", "evidence-unit", [] {
@@ -775,6 +816,7 @@ constexpr std::uint16_t tKo = 100, tNo = 101, tEk = 102, tI = 103, tU = 104, tAa
 struct ThaiOptions {
     std::string                                 script{"thai"};
     bool                                        stacking{true};  ///< the ccmp that shifts a tone mark over a vowel, and its mkmk
+    bool                                        gdef{true};      ///< whether the font has a GDEF table
     std::vector<std::pair<std::string, Lookup>> extraGsub;
 };
 
@@ -800,9 +842,12 @@ struct ThaiOptions {
         positionFeatures.push_back({"mkmk", {1}});
     }
     const std::vector<std::uint16_t> marks{tEk, tI, tU, tTho, tEkHigh, tNikhahit};
-    return sfnt({{"GSUB", layoutTable(options.script, features, lookups)},
-                 {"GPOS", layoutTable(options.script, positionFeatures, positions)},
-                 {"GDEF", gdefTable(marks, {1, 3, tKo, tNo, tAa, tAm, tE})}});
+    std::vector<std::pair<std::string, Bytes>> tables{{"GSUB", layoutTable(options.script, features, lookups)},
+                                                      {"GPOS", layoutTable(options.script, positionFeatures, positions)}};
+    if (options.gdef) {
+        tables.push_back({"GDEF", gdefTable(marks, {1, 3, tKo, tNo, tAa, tAm, tE})});
+    }
+    return sfnt(tables);
 }
 
 [[nodiscard]] Outcome thai(std::u32string_view text, const ThaiOptions& options = {}) {
@@ -863,6 +908,7 @@ const mdux::spec::Register thaiRefusals{
                       refused(U"\u0E01\u0E34\u0E48", indic::Reason::MarkUnanchored, "no mkmk at all in the font", {.stacking = false});
                       refused(U"\u0E01\u0E34\u0E38\u0E48", indic::Reason::MarkUnanchored,
                               "a tone mark over an above vowel with a below vowel between them has no mkmk anchor, so it is not attached to the base");
+                      refused(U"\u0E01\u0E48", indic::Reason::MarkUnanchored, "a tone mark in a font with no GDEF is never taken for a base", {.gdef = false});
                       refused(U"\u0E02", indic::Reason::NotDrawable, "a consonant the font draws by no glyph");
                       refused(U"\u0E01", indic::Reason::Feature, "a font that declares no thai script", {.script = "latn"});
                       refused(U"\u0E01", indic::Reason::Feature, "a default-on feature reached", {.extraGsub = {{"calt", {1, {singles({{tKo, tNo}})}}}}});
