@@ -10,19 +10,19 @@
     },
     {
       "path": "recipes/text/gallery-en-us.toml",
-      "sha256": "472ffd39768849ec37212ed679523c3617f2cd14e31ee2bbd43206d3f8420bfe"
+      "sha256": "86dc87ee037834a09becfd9faf31801481f3b2966ec91dc58fd4ad43acaf6d5e"
     },
     {
       "path": "recipes/text/gallery-fr-fr.toml",
-      "sha256": "3996473bd3eb97382e12b9a3a1d5f2b80fb6ee4df78817a5b0afa46eb6dc5cd0"
+      "sha256": "f4549b0714e3d91e36443b3a0c0ba80ca13b843b83c89d50dc508c1b87933b26"
     },
     {
       "path": "recipes/text/gallery-ru-ru.toml",
-      "sha256": "c36e0b4eb613b70dc9274e0bdf786af4e31fe33ebee5824bb7df6184c59d2626"
+      "sha256": "0442f1226142df4fa93941b62e0cb54bbfb175dd104b9a20678fc23d72bc5142"
     },
     {
       "path": "recipes/text/gallery-vi-vn.toml",
-      "sha256": "99a139dec7a98b0802b854c61211b425469f1319bba7b4f9ebbbd4e5acf11aef"
+      "sha256": "d5456c3b969f0874ffddc3c3798b83fa7ceeb701cad2c08001d85603d54cbeec"
     }
   ],
   "options": {
@@ -866,6 +866,8 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
           "text:gallery-vi-vn/STR-GA-CARD-TITLE",
           "text:gallery-vi-vn/STR-GA-TAB-DISPLAY",
+          "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
+          "text:gallery-vi-vn/STR-GA-NOTICE-PRINTER",
           "text:gallery-vi-vn/calendar.field"
         ]
       },
@@ -889,6 +891,8 @@
           "text:gallery-vi-vn/STR-DIALOG-CONFIRM",
           "text:gallery-vi-vn/STR-GA-ALARM-2",
           "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
+          "text:gallery-vi-vn/STR-GA-PAGE-TOASTS",
+          "text:gallery-vi-vn/STR-GA-NOTICE-PRINTER",
           "text:gallery-vi-vn/clock.DateFull",
           "text:gallery-vi-vn/calendar.field",
           "text:gallery-vi-vn/calendar.month",
@@ -905,7 +909,9 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-END",
           "text:gallery-vi-vn/STR-GA-CHECK-TUBING",
           "text:gallery-vi-vn/STR-GA-CHECK-AIR",
-          "text:gallery-vi-vn/STR-GA-CHECK-ALARM"
+          "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
+          "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
+          "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT"
         ]
       },
       {
@@ -955,6 +961,8 @@
           "text:gallery-fr-fr/STR-GA-CHECK-TUBING",
           "text:gallery-fr-fr/STR-GA-CHECK-AIR",
           "text:gallery-fr-fr/STR-GA-CHECK-ALARM",
+          "text:gallery-fr-fr/STR-GA-NOTICE-SAVED",
+          "text:gallery-fr-fr/STR-GA-NOTICE-EXPORT",
           "text:gallery-fr-fr/MSG-GA-INFUSION",
           "text:gallery-fr-fr/clock.DateFull",
           "text:gallery-fr-fr/calendar.field",
@@ -970,7 +978,8 @@
         "requiredBy": [
           "text:gallery-fr-fr/STR-GA-VERDICT-READY",
           "text:gallery-fr-fr/STR-GA-HALT",
-          "text:gallery-fr-fr/STR-GA-OFF"
+          "text:gallery-fr-fr/STR-GA-OFF",
+          "text:gallery-fr-fr/STR-GA-NOTICE-PRINTER"
         ]
       },
       {
@@ -1008,7 +1017,8 @@
           "text:gallery-vi-vn/STR-GA-VERDICT-FINITE",
           "text:gallery-vi-vn/STR-GA-VERDICT-FULL",
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
-          "text:gallery-vi-vn/STR-DIALOG-NO"
+          "text:gallery-vi-vn/STR-DIALOG-NO",
+          "text:gallery-vi-vn/STR-GA-PAGE-TOASTS"
         ]
       },
       {
@@ -1058,6 +1068,8 @@
           "text:gallery-vi-vn/STR-GA-CHECK-TUBING",
           "text:gallery-vi-vn/STR-GA-CHECK-AIR",
           "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
+          "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
+          "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT",
           "text:gallery-vi-vn/MSG-GA-PENDING"
         ]
       },
@@ -1077,6 +1089,7 @@
           "text:gallery-vi-vn/STR-GA-FIRST-PAGE",
           "text:gallery-vi-vn/STR-GA-CHECK-AIR",
           "text:gallery-vi-vn/STR-GA-CHECK-ALARM",
+          "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/MSG-GA-INFUSION"
         ]
       },
@@ -1086,6 +1099,7 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-QUALITY",
           "text:gallery-vi-vn/STR-GA-VERDICT-GRID",
+          "text:gallery-vi-vn/STR-GA-NOTICE-SAVED",
           "text:gallery-vi-vn/MSG-GA-INFUSION",
           "text:gallery-vi-vn/clock.DateFull"
         ]
@@ -1204,7 +1218,8 @@
           "text:gallery-ru-ru/STR-ALARM-MEDIUM",
           "text:gallery-ru-ru/STR-ALARM-LOW",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
-          "text:gallery-ru-ru/STR-GA-CARD-TITLE"
+          "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED"
         ]
       },
       {
@@ -1250,7 +1265,9 @@
           "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/STR-GA-PAGE-DRAWERS",
           "text:gallery-ru-ru/STR-GA-STEP-PREPARE",
-          "text:gallery-ru-ru/STR-GA-STEP-TEST"
+          "text:gallery-ru-ru/STR-GA-STEP-TEST",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER"
         ]
       },
       {
@@ -1276,7 +1293,8 @@
           "text:gallery-ru-ru/STR-GA-STATE-HEAD",
           "text:gallery-ru-ru/STR-ALARM-HIGH",
           "text:gallery-ru-ru/STR-ALARM-MEDIUM",
-          "text:gallery-ru-ru/STR-GA-TAB-SERVICE"
+          "text:gallery-ru-ru/STR-GA-TAB-SERVICE",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS"
         ]
       },
       {
@@ -1333,7 +1351,8 @@
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-COMPONENT-PREVIOUS",
           "text:gallery-ru-ru/STR-GA-COMPONENT-NEXT",
-          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY"
+          "text:gallery-ru-ru/STR-GA-TAB-DISPLAY",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT"
         ]
       },
       {
@@ -1400,6 +1419,9 @@
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-CHECK-AIR",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1419,6 +1441,7 @@
           "text:gallery-ru-ru/STR-GA-VERDICT-SET",
           "text:gallery-ru-ru/STR-GA-FAULT",
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1452,6 +1475,8 @@
           "text:gallery-ru-ru/STR-GA-STEP-PRIME",
           "text:gallery-ru-ru/STR-GA-STEP-TEST",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1470,6 +1495,7 @@
           "text:gallery-ru-ru/STR-GA-PAGE-FLOWS",
           "text:gallery-ru-ru/STR-GA-STEP-PREPARE",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
           "text:gallery-ru-ru/calendar.monthShort",
@@ -1540,6 +1566,10 @@
           "text:gallery-ru-ru/STR-GA-STEP-TEST",
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1581,6 +1611,8 @@
           "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
           "text:gallery-ru-ru/STR-GA-CHECK-AIR",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/MSG-GA-INFUSION"
         ]
       },
@@ -1623,6 +1655,9 @@
           "text:gallery-ru-ru/STR-GA-PAGE-DRAWERS",
           "text:gallery-ru-ru/STR-GA-PAGE-FLOWS",
           "text:gallery-ru-ru/STR-GA-STEP-PRIME",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1640,6 +1675,7 @@
           "text:gallery-ru-ru/STR-GA-FAULT",
           "text:gallery-ru-ru/STR-GA-ALARM-3",
           "text:gallery-ru-ru/STR-GA-CARD-TITLE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -1685,6 +1721,9 @@
           "text:gallery-ru-ru/STR-GA-STEP-PRIME",
           "text:gallery-ru-ru/STR-GA-STEP-TEST",
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1794,6 +1833,10 @@
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-CHECK-AIR",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -1843,6 +1886,11 @@
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-CHECK-AIR",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -1869,6 +1917,7 @@
           "text:gallery-ru-ru/STR-GA-TILE-TEMPERATURE",
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
           "text:gallery-ru-ru/calendar.monthShort",
@@ -1912,6 +1961,9 @@
           "text:gallery-ru-ru/STR-GA-STEP-TEST",
           "text:gallery-ru-ru/STR-GA-CHECK-TUBING",
           "text:gallery-ru-ru/STR-GA-CHECK-ALARM",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.month",
@@ -1941,6 +1993,8 @@
           "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2004,6 +2058,10 @@
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/STR-GA-OPEN-DRAWER",
           "text:gallery-ru-ru/STR-GA-STEP-PREPARE",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT",
+          "text:gallery-ru-ru/STR-GA-NOTICE-PRINTER",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
@@ -2052,7 +2110,8 @@
         "codePoint": 1093,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-ru-ru/STR-GA-CHECK-AIR"
+          "text:gallery-ru-ru/STR-GA-CHECK-AIR",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED"
         ]
       },
       {
@@ -2092,13 +2151,15 @@
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-VERDICT-GRID",
           "text:gallery-ru-ru/STR-GA-VERDICT-MANY",
-          "text:gallery-ru-ru/STR-GA-ALARM-2"
+          "text:gallery-ru-ru/STR-GA-ALARM-2",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT"
         ]
       },
       {
         "codePoint": 1097,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
           "text:gallery-ru-ru/MSG-GA-PENDING"
         ]
       },
@@ -2114,7 +2175,8 @@
           "text:gallery-ru-ru/STR-GA-PAGE-MARKS",
           "text:gallery-ru-ru/STR-GA-OFF",
           "text:gallery-ru-ru/STR-GA-ALARM-2",
-          "text:gallery-ru-ru/STR-GA-OPEN-DRAWER"
+          "text:gallery-ru-ru/STR-GA-OPEN-DRAWER",
+          "text:gallery-ru-ru/STR-GA-NOTICE-SAVED"
         ]
       },
       {
@@ -2129,6 +2191,7 @@
           "text:gallery-ru-ru/STR-GA-DIALOG-TEXT",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
           "text:gallery-ru-ru/STR-GA-OPEN-DRAWER",
+          "text:gallery-ru-ru/STR-GA-POST-NOTICE",
           "text:gallery-ru-ru/MSG-GA-INFUSION",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field"
@@ -2164,6 +2227,7 @@
           "text:gallery-ru-ru/STR-GA-FIRST-PAGE",
           "text:gallery-ru-ru/STR-GA-SECOND-PAGE",
           "text:gallery-ru-ru/STR-GA-THIRD-PAGE",
+          "text:gallery-ru-ru/STR-GA-PAGE-TOASTS",
           "text:gallery-ru-ru/MSG-GA-PENDING",
           "text:gallery-ru-ru/clock.DateFull",
           "text:gallery-ru-ru/calendar.field",
@@ -2177,7 +2241,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-ru-ru/STR-GA-ALARM-1",
-          "text:gallery-ru-ru/STR-GA-CHECK-AIR"
+          "text:gallery-ru-ru/STR-GA-CHECK-AIR",
+          "text:gallery-ru-ru/STR-GA-NOTICE-EXPORT"
         ]
       },
       {
@@ -2217,7 +2282,8 @@
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-QUALITY",
-          "text:gallery-vi-vn/STR-GA-ALARM-1"
+          "text:gallery-vi-vn/STR-GA-ALARM-1",
+          "text:gallery-vi-vn/STR-GA-NOTICE-EXPORT"
         ]
       },
       {
@@ -2263,7 +2329,8 @@
         "codePoint": 7861,
         "face": "recipes/font/dejavu-ui/DejaVuSans.ttf",
         "requiredBy": [
-          "text:gallery-vi-vn/STR-GA-VERDICT-READY"
+          "text:gallery-vi-vn/STR-GA-VERDICT-READY",
+          "text:gallery-vi-vn/STR-GA-NOTICE-PRINTER"
         ]
       },
       {
@@ -2272,7 +2339,8 @@
         "requiredBy": [
           "text:gallery-vi-vn/STR-GA-RESET",
           "text:gallery-vi-vn/STR-GA-HOLD",
-          "text:gallery-vi-vn/STR-GA-CARD-TITLE"
+          "text:gallery-vi-vn/STR-GA-CARD-TITLE",
+          "text:gallery-vi-vn/STR-GA-NOTICE-SAVED"
         ]
       },
       {
@@ -2301,7 +2369,8 @@
           "text:gallery-vi-vn/STR-GA-PAGE-CHARTS",
           "text:gallery-vi-vn/STR-GA-VERDICT-NONE",
           "text:gallery-vi-vn/STR-GA-HOLD",
-          "text:gallery-vi-vn/STR-GA-STEP-TEST"
+          "text:gallery-vi-vn/STR-GA-STEP-TEST",
+          "text:gallery-vi-vn/STR-GA-POST-NOTICE"
         ]
       },
       {
@@ -2329,7 +2398,8 @@
           "text:gallery-vi-vn/STR-GA-VALUE",
           "text:gallery-vi-vn/STR-GA-ALARM-2",
           "text:gallery-vi-vn/STR-GA-STEP-PREPARE",
-          "text:gallery-vi-vn/STR-GA-STEP-PRIME"
+          "text:gallery-vi-vn/STR-GA-STEP-PRIME",
+          "text:gallery-vi-vn/STR-GA-POST-NOTICE"
         ]
       },
       {

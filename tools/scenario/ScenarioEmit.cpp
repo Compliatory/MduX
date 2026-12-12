@@ -113,6 +113,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::View:         return "mdux::medui::ExpectKind::View";
         case ms::ExpectKind::Activations:  return "mdux::medui::ExpectKind::Activations";
         case ms::ExpectKind::Motion:       return "mdux::medui::ExpectKind::Motion";
+        case ms::ExpectKind::Dropped:      return "mdux::medui::ExpectKind::Dropped";
         case ms::ExpectKind::Screen:       return "mdux::medui::ExpectKind::Screen";
         case ms::ExpectKind::Layer:        return "mdux::medui::ExpectKind::Layer";
         case ms::ExpectKind::Navigation:   return "mdux::medui::ExpectKind::Navigation";
@@ -311,6 +312,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                         break;
                     case ms::ExpectKind::Activations:
                     case ms::ExpectKind::Motion:
+                    case ms::ExpectKind::Dropped:
                         out += std::format(", .count = {}u, .nodeId = {}", e.count, quotedLiteral(e.nodeId));
                         break;
                     case ms::ExpectKind::Screen:

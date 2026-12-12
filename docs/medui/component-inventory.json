@@ -486,6 +486,14 @@
     {
       "entry": "MDUX-X043",
       "proposal": "A2-DRAFT-D3"
+    },
+    {
+      "entry": "MDUX-X044",
+      "proposal": "A2-DRAFT-D5"
+    },
+    {
+      "entry": "MDUX-X045",
+      "proposal": "A2-DRAFT-D5"
     }
   ],
   "components": [
@@ -5461,8 +5469,90 @@
     },
     {
       "name": "Toast",
-      "status": "proposed",
-      "workstream": "D5"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-D5",
+      "workstream": "D5",
+      "issue": 536,
+      "stateCarriers": [
+        "keyed-text"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "include/mdux/medui/Notice.cppm",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Notice.cppm",
+            "tests/medui/ToastTests.cpp",
+            "tests/medui/ToastCompileTests.cpp"
+          ],
+          "note": "the only bound input is a message index; one outside the set is refused and a full queue counts its drops"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "takes no input; no usability evaluation of whether a notice is read in its time"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "shows no bound value of an acquisition; no state is pinned"
+        },
+        "AC-08": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every message is drawn and verified on committed screens, which pin no golden of it"
+        },
+        "AC-09": {
+          "status": "partial",
+          "closedBy": "F11",
+          "note": "its words are keyed and approved per locale like any other"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; posting is the host's"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/transient-notices.json"
+          ]
+        }
+      }
     },
     {
       "name": "AlarmBanner",

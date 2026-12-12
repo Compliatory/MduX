@@ -380,6 +380,23 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                               .requirement = name("requirement"),
                               .transition  = motionOf(document, source).first};
     }
+    if (resolved.component == "Toast") {
+        const auto length = [&](std::string_view field) {
+            const ast::Field* found = fieldFor(source, field);
+            return found != nullptr && found->value != nullptr ? ast::durationMs(*found->value).value_or(0) : 0;
+        };
+        ms::TransitionSpec fade{};
+        if (const auto kind = ms::transitionKindFromWire(textOf(source, "transition")); kind.has_value()) {
+            fade = {.kind       = *kind,
+                    .durationMs = static_cast<std::uint16_t>(length("fade_duration")),
+                    .easing     = ms::easingFromWire(textOf(source, "easing")).value_or(ms::Easing::Unspecified)};
+        }
+        return ms::ToastSpec{.messageKeys = document.internList(listOf(source, "messages")),
+                             .source      = name("source"),
+                             .durationMs  = static_cast<std::uint32_t>(length("duration")),
+                             .queue       = static_cast<std::uint8_t>(numberOf(source, "queue")),
+                             .fade        = fade};
+    }
     if (resolved.component == "Menu") {
         const std::vector<std::string> items = listOf(source, "items");
         return ms::MenuSpec{.itemKeys    = document.internList(items),
@@ -1117,6 +1134,12 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "requirement", drawer->requirement);
         putName(spec, "source", drawer->source);
         writeTransition(spec, drawer->transition, {});
+    } else if (const auto* toast = std::get_if<ms::ToastSpec>(&payload)) {
+        put(spec, "durationMs", json::Value::unsignedInteger(toast->durationMs));
+        put(spec, "messageKeys", writeNames(toast->messageKeys));
+        put(spec, "queue", json::Value::unsignedInteger(toast->queue));
+        putName(spec, "source", toast->source);
+        writeTransition(spec, toast->fade, {});
     } else if (const auto* menu = std::get_if<ms::MenuSpec>(&payload)) {
         put(spec, "itemKeys", writeNames(menu->itemKeys));
         putName(spec, "requirement", menu->requirement);
@@ -2658,6 +2681,31 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return sink.fail(memberWrong, std::format("{} names an edge outside its closed set", where));
         }
         payload = ms::DrawerSpec{.edge = *side, .source = *source, .requirement = *requirement, .transition = moving->first};
+        return true;
+    }
+    if (kind == "Toast") {
+        static constexpr std::array<std::string_view, 8> toastMembers{
+            "animationRequirement", "durationMs", "messageKeys", "queue", "source", "transitionDurationMs", "transitionEasing", "transitionKind"};
+        if (!expectObject(*spec, where, toastMembers, sink)) {
+            return false;
+        }
+        const auto duration    = readUInt32(*spec, "durationMs", where, sink);
+        const auto messageKeys = readNames(*spec, "messageKeys", where, sink);
+        const auto queue       = readUInt32(*spec, "queue", where, sink);
+        const auto source      = name("source");
+        const auto fade        = readTransition(document, *spec, where, sink);
+        if (!duration || !messageKeys || !queue || !source || !fade) {
+            return false;
+        }
+        // Checked before the narrowing, so an out-of-range queue cannot wrap into a small one.
+        if (*queue > ms::maxNoticeQueue) {
+            return sink.fail(memberWrong, std::format("{} member 'queue' is above {}", where, ms::maxNoticeQueue));
+        }
+        payload = ms::ToastSpec{.messageKeys = document.internList(*messageKeys),
+                                .source      = *source,
+                                .durationMs  = *duration,
+                                .queue       = static_cast<std::uint8_t>(*queue),
+                                .fade        = fade->first};
         return true;
     }
     if (kind == "Menu") {

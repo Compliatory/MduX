@@ -279,9 +279,11 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         if (std::holds_alternative<ms::DateTimeSpec>(node.payload)) {
             return true;
         }
-        // A capture may show a `Drawer` open over this node (#534): which capture does is the host's state.
+        // A capture may show a `Drawer` open over this node (#534), or a `Toast` showing a notice over it (#536):
+        // which capture does is the host's state.
         if (std::ranges::any_of(screen.nodes, [&](const ms::CompiledNode& holder) {
-                return std::holds_alternative<ms::DrawerSpec>(holder.payload) && ms::sharesPixel(holder.bounds, node.bounds);
+                return (std::holds_alternative<ms::DrawerSpec>(holder.payload) || std::holds_alternative<ms::ToastSpec>(holder.payload))
+                       && ms::sharesPixel(holder.bounds, node.bounds);
             })) {
             return true;
         }

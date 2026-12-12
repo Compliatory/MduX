@@ -3936,6 +3936,73 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "a notice selects a fixed word and carries no safety information, so there is no acquisition to be stale or invalid (ADR-074)"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "messages",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "Number",
+          "name": "queue",
+          "required": true
+        },
+        {
+          "domain": "Duration",
+          "name": "duration",
+          "required": true
+        },
+        {
+          "domain": "TransitionName",
+          "name": "transition",
+          "required": false
+        },
+        {
+          "domain": "Duration",
+          "name": "fade_duration",
+          "required": false
+        },
+        {
+          "domain": "EasingName",
+          "name": "easing",
+          "required": false
+        }
+      ],
+      "name": "Toast",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "a notice is its own words, and none is a face with none (ADR-074); not a source check",
+          "states": "its bound value"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -4193,7 +4260,7 @@
       "contract": "local-extension",
       "fixHint": "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this compiler (ADR-043), not part of the shared contract",
       "severity": "error",
-      "summary": "a Dropdown's open list or an open Drawer would cover something that must stay visible"
+      "summary": "a Dropdown's open list, an open Drawer or a Toast would cover something that must stay visible"
     },
     {
       "code": "MDUX-X011",
@@ -4425,6 +4492,20 @@
       "fixHint": "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-072), not part of the shared contract",
       "severity": "error",
       "summary": "a Drawer is not at an edge of an Overlay, something is drawn over it, it is on a frame or a modal layer, or it lies over its product's frame"
+    },
+    {
+      "code": "MDUX-X044",
+      "contract": "local-extension",
+      "fixHint": "remove the annotation and the requirement, or present the information as what it is: safety information belongs to the alarm components, AlarmBanner and AlarmList (ADR-062), which stay on screen until the host clears them. A Toast expires and can be missed. A local extension of this compiler (ADR-074), not part of the shared contract",
+      "severity": "error",
+      "summary": "notice-carries-safety-information: a Toast is annotated @safety_critical or traced to a requirement"
+    },
+    {
+      "code": "MDUX-X045",
+      "contract": "local-extension",
+      "fixHint": "keep one Toast a screen, a child of an Overlay placed by the Overlay's align and valign, and written after what it overlaps; keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-074), not part of the shared contract",
+      "severity": "error",
+      "summary": "a Toast is not the one unpositioned child of an Overlay a screen may hold, is painted over, or is where no notice may be"
     }
   ],
   "fieldDomains": [

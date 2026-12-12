@@ -199,6 +199,10 @@ its term there and its fullest slot to `tests/verify_ui/CostTests.cpp`; read
 binds the page shown, a hidden page takes nothing, one switcher a screen, and nothing safety-critical, measured or
 alarmed may be hidden (`MDUX-X039`). Read [ADR-070](docs/adr/ADR-070-grouping-containers.md) before touching them or
 `mayBeHidden()`.
+`#536` has added `Toast`, a local extension: a closed set of notices over a bounded, caller-owned queue that drops the
+newest and counts it, timed from injected time only. It carries no safety information (`MDUX-X044`), takes no input
+and lies only over static content. Read [ADR-074](docs/adr/ADR-074-transient-notices-restricted-to-non-safety-information.md)
+before touching it.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -253,6 +257,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.schema` (governed) | `include/mdux/medui/Schema.cppm` | header-only |
 | `mdux.medui.motion` (governed) | `include/mdux/medui/Motion.cppm` | header-only |
 | `mdux.medui.cost` (governed) | `include/mdux/medui/Cost.cppm` | header-only |
+| `mdux.medui.notice` (governed) | `include/mdux/medui/Notice.cppm` | header-only |
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |

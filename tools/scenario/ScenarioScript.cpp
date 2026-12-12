@@ -335,6 +335,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (!value.has_value()) {
         return std::nullopt;
     }
+    if (node.kind == "Toast") {
+        return *value >= 0 && *value < node.entries ? value : std::nullopt;
+    }
     if (node.kind == "TimePicker") {
         const bool onGrid = *value >= 0 && *value / 100 < 24 && *value % 100 < 60 && node.step > 0 && *value % 100 % node.step == 0;
         return onGrid ? value : std::nullopt;
@@ -370,7 +373,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 /// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
-           || kind == "Drawer" || kind == "Slider"
+           || kind == "Drawer" || kind == "Toast" || kind == "Slider"
            || kind == "Stepper";
 }
 
@@ -751,6 +754,10 @@ std::optional<Script> parseScript(std::string_view              text,
                 }
                 step.hasBound = true;
                 step.bound    = *value;
+            } else if (node->kind == "Toast") {
+                // A bind posts a notice; one already posted is not taken back (ADR-074).
+                report(diagnostics, scriptPath, lineNo, malformedValue, std::format("the Toast '{}' takes a message index, not `none`", f[1]));
+                return std::nullopt;
             }
             step.kind      = ms::StepKind::Bind;
             step.stateNode = f[1];
@@ -1134,6 +1141,24 @@ std::optional<Script> parseScript(std::string_view              text,
                     const auto n = parseU32(args[1]);
                     if (!n) {
                         report(diagnostics, scriptPath, lineNo, malformedValue, "`expect activations <node> <N>`");
+                        return std::nullopt;
+                    }
+                    step.expect.nodeId = args[0];
+                    step.expect.count  = *n;
+                    break;
+                }
+                case ms::ExpectKind::Dropped: {
+                    if (!arity(2, 2)) {
+                        return std::nullopt;
+                    }
+                    const ScreenNode* const node = findNode(nodes, args[0]);
+                    if (node == nullptr || node->kind != "Toast") {
+                        report(diagnostics, scriptPath, lineNo, unknownTarget, std::format("the screen has no Toast '{}'", args[0]));
+                        return std::nullopt;
+                    }
+                    const auto n = parseU32(args[1]);
+                    if (!n) {
+                        report(diagnostics, scriptPath, lineNo, malformedValue, "`expect dropped <node> <N>`");
                         return std::nullopt;
                     }
                     step.expect.nodeId = args[0];

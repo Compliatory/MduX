@@ -113,8 +113,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 44> components{
-        "Card", "Tabs", "Menu", "Wizard", "Checklist",
+    constexpr std::array<std::string_view, 45> components{
+        "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
@@ -269,6 +269,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 }
             } else if (std::holds_alternative<ms::MenuSpec>(node.payload)) {
                 // An item's word is on a face of the ground's own colour, as a tab not shown is (#534).
+                face(ms::unshownTabToken);
+            } else if (std::holds_alternative<ms::ToastSpec>(node.payload)) {
+                // A notice's word is on a face of the ground's own colour (#536).
                 face(ms::unshownTabToken);
             } else if (std::holds_alternative<ms::DialogSpec>(node.payload)) {
                 // The title and a `MessageBox`'s text are on the ground; the answers are faces of the same ink.

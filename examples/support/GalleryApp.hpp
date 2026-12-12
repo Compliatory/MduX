@@ -1056,6 +1056,19 @@ private:
         note(std::format("{}: nothing to change here", what));
     }
 
+    /// Posts the next of the page's notices, in turn (#536). A queue already full drops it and counts it.
+    void postNotice() {
+        namespace ms = mdux::medui;
+        Page& page   = *pages_[page_];
+        for (const ms::CompiledNode& node : page.screen.nodes) {
+            if (const auto* toast = std::get_if<ms::ToastSpec>(&node.payload)) {
+                const auto message = static_cast<std::int64_t>(notice_++ % toast->messageKeys.size());
+                static_cast<void>(page.host->bind({.nodeId = node.id, .hasValue = true, .value = message}));
+                note(std::format("posted notice {} to {}", message, node.id));
+            }
+        }
+    }
+
     void change(Change how) {
         namespace ms                       = mdux::medui;
         Page&                         page = *pages_[page_];
@@ -1067,6 +1080,20 @@ private:
         }
         if (std::holds_alternative<ms::TextInputSpec>(node->payload)) {
             edit(node->id, how);
+            return;
+        }
+        if (const auto* toast = std::get_if<ms::ToastSpec>(&node->payload)) {
+            // Up posts a notice; a posted one is not taken back, and one outside the list is refused.
+            if (how == Change::Up) {
+                verdict_ = GalleryVerdict::Accepted;
+                postNotice();
+            } else if (how == Change::Refused
+                       && !page.host->bind({.nodeId = node->id, .hasValue = true, .value = static_cast<std::int64_t>(toast->messageKeys.size())})) {
+                verdict_ = GalleryVerdict::NotInSet;
+                note(std::format("refused {}: no such message", node->id));
+            } else {
+                nothing(node->id);
+            }
             return;
         }
         const Kept         before = keep();
@@ -1488,6 +1515,9 @@ private:
     /// Logs what a press resolved to. Nothing is executed.
     void report(const PanelHost::Outcome& outcome) {
         namespace ms = mdux::medui;
+        if (outcome.buttonSource == "gallery.notice") {
+            postNotice();
+        }
         if (outcome.editRefusal) {
             // The field being typed into: the focused one, or the target of the on-screen key pressed.
             refuseEdit(pages_[page_]->host->focused(), *outcome.editRefusal);
@@ -1584,6 +1614,7 @@ private:
     mdux::medui::KeyboardOperator                       layerKeys_{};
     std::string_view                                    keyedLayer_{};
     std::uint64_t                                       lastNow_{0};
+    std::size_t                                         notice_{0};  ///< which of a page's notices is posted next
     std::size_t                                         locale_{0};
     std::size_t                                         theme_{0};
     mdux::medui::LayoutDirection                        direction_{mdux::medui::LayoutDirection::LeftToRight};

@@ -1,0 +1,58 @@
+// A Toast (#536, ADR-074): a closed set of notices over a bounded queue, lying over static text only and
+// clear of the critical control, which nothing here covers.
+Screen ToastPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 800px, 480px;
+
+    @safety_critical(cv_check: [Bounds, ColorHash])
+    CriticalButton {
+        id: halt;
+        width: 400px;
+        height: 64px;
+        label: t("STR-GA-HALT");
+        color: Theme.Colors.PrimaryAction;
+        on_press: TriggerHalt;
+        requirement: "SRS-TO-HALT";
+    }
+
+    Button {
+        id: post;
+        width: 240px;
+        height: 56px;
+        label: t("STR-GA-POST-NOTICE");
+        color: Theme.Colors.Title;
+        source: "view.notice";
+    }
+
+    Overlay {
+        id: body;
+        width: 784px;
+        height: 320px;
+        align: Center;
+        valign: Bottom;
+
+        Column {
+            id: content;
+            width: 784px;
+            height: 320px;
+
+            Label {
+                id: beneath;
+                width: 600px;
+                height: 24px;
+                text: t("STR-GA-FIRST-PAGE");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Toast {
+            id: notices;
+            width: 400px;
+            height: 64px;
+            messages: [t("STR-GA-NOTICE-SAVED"), t("STR-GA-NOTICE-EXPORT"), t("STR-GA-NOTICE-PRINTER")];
+            source: "view.notice";
+            queue: 2;
+            duration: 4000 ms;
+        }
+    }
+}

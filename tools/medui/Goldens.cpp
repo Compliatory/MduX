@@ -257,6 +257,10 @@ private:
      * domain and are not the same claim.
      */
     void validateRequirement(const ast::Node& node, const ast::Annotation& annotation) {
+        // A `Toast` may be neither annotated nor traced (MDUX-X044): asking it for a requirement would contradict that.
+        if (node.component == "Toast") {
+            return;
+        }
         const ast::Field* requirement = fieldFor(node, "requirement");
         if (requirement != nullptr && requirement->value != nullptr && requirement->value->kind == ast::ValueKind::String
             && !isBlank(requirement->value->text)) {
@@ -430,6 +434,9 @@ namespace {
     return std::ranges::find(live, component) != live.end();
 }
 
+/// The components a `Toast` may lie over, as `noticeMayCover()` states them for a compiled screen.
+constexpr std::array<std::string_view, 6> staticContent{"Label", "Paragraph", "Divider", "Image", "Icon", "Card"};
+
 }  // namespace
 
 SafetyResult checkPopups(const LayoutResult& layout, std::string file) {
@@ -450,6 +457,49 @@ SafetyResult checkPopups(const LayoutResult& layout, std::string file) {
                              dropdown.source.position.line,
                              dropdown.source.position.column,
                              std::format("the open drawer '{}' would cover {} '{}', which must stay visible", dropdown.id, covered.component, covered.id)));
+            }
+            continue;
+        }
+        // A `Toast` takes no input and expires (ADR-074): it lies only over static content that no check measures,
+        // nothing is painted over it, and no open list reaches it.
+        if (dropdown.component == "Toast") {
+            for (std::size_t other = 0; other < layout.nodes.size(); ++other) {
+                const ResolvedNode& covered = layout.nodes[other];
+                if (other == index) {
+                    continue;
+                }
+                if (covered.component == "Dropdown") {
+                    const auto popup = popupOf(covered, layout.surfaceHeight);
+                    if (popup.has_value()
+                        && sharePixel(LayoutRect{.x = popup->x, .y = popup->y, .width = popup->width, .height = popup->height}, dropdown.bounds)) {
+                        result.diagnostics.push_back(diagnose(Code::PopupCovers,
+                                                              file,
+                                                              dropdown.source.position.line,
+                                                              dropdown.source.position.column,
+                                                              std::format("the open list of '{}' would cover the notice region of '{}'", covered.id, dropdown.id)));
+                    }
+                }
+                if (!sharePixel(dropdown.bounds, covered.bounds)) {
+                    continue;
+                }
+                const bool still = covered.synthetic
+                                   || std::ranges::find(staticContent, std::string_view{covered.component}) != staticContent.end();
+                if (other > index) {
+                    result.diagnostics.push_back(diagnose(Code::NoticeMisplaced,
+                                                          file,
+                                                          covered.source.position.line,
+                                                          covered.source.position.column,
+                                                          std::format("'{}' is drawn over Toast '{}'", covered.id, dropdown.id)));
+                } else if (!still || (isVerified(covered) && (!covered.synthetic || std::ranges::any_of(covered.source.annotations, isSafetyCritical)))) {
+                    result.diagnostics.push_back(diagnose(Code::PopupCovers,
+                                                          file,
+                                                          dropdown.source.position.line,
+                                                          dropdown.source.position.column,
+                                                          std::format("Toast '{}' would cover {} '{}': a notice covers only static content that is not verified",
+                                                                      dropdown.id,
+                                                                      covered.component,
+                                                                      covered.id)));
+                }
             }
             continue;
         }
@@ -503,6 +553,10 @@ SafetyResult checkAlarmRegions(const LayoutResult& layout, std::string file) {
             const ResolvedNode& cover = layout.nodes[other];
             if (other > index && sharePixel(alarm.bounds, cover.bounds)) {
                 refuse(cover, "the later");
+            }
+            // A notice painted before the region would still share its place with it.
+            if (other < index && cover.component == "Toast" && sharePixel(alarm.bounds, cover.bounds)) {
+                refuse(cover, "the notice region of");
             }
             // An open list is drawn over the whole screen, wherever its Dropdown is in paint order.
             if (other != index && cover.component == "Dropdown") {

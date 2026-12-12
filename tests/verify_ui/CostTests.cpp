@@ -246,13 +246,21 @@ struct Drawn {
     const std::array<ms::PageSlot, 1> open{ms::PageSlot{.nodeId = node.id, .page = 0}};
     const auto pages = bound(ms::PageBinding::create(only, drawer ? std::span<const ms::PageSlot>{open} : std::span<const ms::PageSlot>{}));
 
+    // A notice is drawn only while one is posted (#536): one is, and shown at full opacity.
+    std::array<std::uint32_t, ms::maxNoticeQueue> noticeStorage{};
+    ms::NoticeQueue                               notices;
+    if (const auto* toast = std::get_if<ms::ToastSpec>(&node.payload)) {
+        notices = bound(ms::NoticeQueue::create(only, node.id, std::span{noticeStorage}.first(toast->queue)));
+        Assertions::require(notices.post(state % static_cast<std::uint32_t>(toast->messageKeys.size()), 0).has_value(), "'{}' takes a notice", node.id);
+    }
+
     std::vector<mdux::draw::UiVertex>    vertices(only.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(only.budget.maxIndices);
     std::vector<mdux::draw::DrawCommand> commands(only.budget.maxCommands);
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {}, alarms, parameters, pages);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

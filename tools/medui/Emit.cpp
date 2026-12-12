@@ -409,6 +409,14 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* toast = std::get_if<ms::ToastSpec>(&package.nodes[index].payload)) {
+            out += std::format("/// The notices node '{}' selects among.\n", escape(package.nodes[index].id));
+            out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("noticeMessages", index));
+            for (std::size_t key = 0; key < toast->messageKeys.size(); ++key) {
+                out += std::format("{}{}", key == 0 ? "" : ", ", quoted(toast->messageKeys[key]));
+            }
+            out += "};\n\n";
+        }
         if (const auto* menu = std::get_if<ms::MenuSpec>(&package.nodes[index].payload)) {
             for (const auto& [what, prefix, values] : {std::tuple{"item words", "menuKeys", menu->itemKeys}, std::tuple{"targets", "menuTargets", menu->targets}}) {
                 out += std::format("/// The {} of node '{}'.\n", what, escape(package.nodes[index].id));
@@ -644,6 +652,17 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                                ms::toWire(drawer->transition.kind),
                                drawer->transition.durationMs,
                                ms::toWire(drawer->transition.easing));
+        }
+    } else if (const auto* toast = std::get_if<ms::ToastSpec>(&node.payload)) {
+        out = "mdux::medui::ToastSpec{";
+        appendSpan(out, first, "messageKeys", arrayName("noticeMessages", index));
+        appendName(out, first, "source", toast->source);
+        out += std::format(", .durationMs = {}, .queue = {}", toast->durationMs, unsigned{toast->queue});
+        if (toast->fade.declared()) {
+            out += std::format(", .fade = {{.kind = mdux::medui::TransitionKind::{}, .durationMs = {}, .easing = mdux::medui::Easing::{}}}",
+                               ms::toWire(toast->fade.kind),
+                               toast->fade.durationMs,
+                               ms::toWire(toast->fade.easing));
         }
     } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node.payload)) {
         out = "mdux::medui::MenuSpec{";

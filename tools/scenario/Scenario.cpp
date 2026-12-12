@@ -151,6 +151,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::si
             break;
         case ms::ExpectKind::Activations:
         case ms::ExpectKind::Motion:
+        case ms::ExpectKind::Dropped:
             static_cast<void>(o.set("node", json::Value::string(e.nodeId)));
             static_cast<void>(o.set("count", json::Value::unsignedInteger(e.count)));
             break;
@@ -389,6 +390,11 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             // A menu's parts are its items (#534); its pages are items over the rows it shows at once.
             if (const json::Value* items = spec->find("itemKeys"); items != nullptr && items->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(items->elements().size());
+            }
+            // A notice is bound by its index into the closed list (#536).
+            if (const json::Value* messages = spec->find("messageKeys");
+                read.kind == "Toast" && messages != nullptr && messages->kind() == json::Value::Kind::Array) {
+                read.entries = static_cast<std::uint32_t>(messages->elements().size());
             }
             // A dialog's parts are its answers (#533).
             if (const json::Value* buttons = spec->find("buttons"); buttons != nullptr) {
@@ -886,6 +892,7 @@ std::optional<Script> readScenarioDoc(std::span<const std::byte> scenarioJson, s
                         break;
                     }
                     case ms::ExpectKind::Motion:
+                    case ms::ExpectKind::Dropped:
                     case ms::ExpectKind::Activations: {
                         const auto node  = reqStr("node");
                         const auto count = reqUInt("count");

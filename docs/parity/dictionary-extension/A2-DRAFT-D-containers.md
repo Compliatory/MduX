@@ -200,3 +200,10 @@ non-safety information only; safety information belongs to E1.
 - BINDING: an index outside `messages` is refused; a full queue drops the newest notice and counts
   it, as MEDUI-DEC-008's event batch does.
 - PRESENTATION: shown and expired, under injected time.
+
+### Implementation note (#536)
+
+Delivered as a local extension by
+[ADR-074](../../adr/ADR-074-transient-notices-restricted-to-non-safety-information.md). Additions to the draft:
+`width` and `height`; an optional fade written as `transition`, `fade_duration` and `easing`, since `duration` is the
+display time; the limits of `queue`, `messages` and `duration`; and a placement rule stricter than an open list's.

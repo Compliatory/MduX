@@ -934,6 +934,7 @@ add_executable(medui_spec
     medui/GroupingTests.cpp
     medui/MenuTests.cpp
     medui/DrawerTests.cpp
+    medui/ToastTests.cpp
     medui/WizardTests.cpp
     medui/AlarmTests.cpp
     medui/ParameterTileTests.cpp
@@ -1218,6 +1219,7 @@ add_executable(medui_tools_spec
     medui/GroupingCompileTests.cpp
     medui/MenuCompileTests.cpp
     medui/DrawerCompileTests.cpp
+    medui/ToastCompileTests.cpp
     medui/WizardCompileTests.cpp
     medui/AlarmCompileTests.cpp
     medui/ParameterTileCompileTests.cpp

@@ -820,7 +820,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::DateTimeBinding&  dates      = {},
             const mdux::medui::MotionView&       motion     = {},
             const mdux::medui::AlarmBinding&     alarms     = {},
-            const mdux::medui::ParameterBinding& parameters = {}) noexcept {
+            const mdux::medui::ParameterBinding& parameters = {},
+            const mdux::medui::NoticeQueue&      notices    = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -832,7 +833,7 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
     const auto pages = mdux::medui::PageBinding::create(screen, shown);
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
-                               pages.value_or(mdux::medui::PageBinding{}));
+                               pages.value_or(mdux::medui::PageBinding{}), notices);
 }
 
 }  // namespace
@@ -860,6 +861,9 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                 }
             }
             continue;
+        }
+        if (std::holds_alternative<mdux::medui::ToastSpec>(node.payload)) {
+            continue;  // below: each notice needs its own frame, numbered after the tables'
         }
         // A menu's words (#534): every item, or those of the page this run shows.
         if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr) {
@@ -922,6 +926,23 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                                           .id    = std::format("{}/{}/{}", node.id, kind == mdux::medui::CellKind::Text ? "text" : "state", index),
                                           .value = 0,
                                           .frame = frame});
+            }
+        }
+    }
+    // A `Toast` shows one notice at a time, and none until the host posts one (#536): a frame per notice.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        const auto* toast = std::get_if<mdux::medui::ToastSpec>(&node.payload);
+        if (toast == nullptr) {
+            continue;
+        }
+        for (std::size_t message = 0; message < toast->messageKeys.size(); ++message) {
+            if (const auto word = mv::choiceWord(node, message); word.has_value()) {
+                result.noticeViews.push_back({.nodeId = node.id, .message = static_cast<std::uint32_t>(message)});
+                result.targets.push_back({.node  = *word,
+                                          .owner = node.id,
+                                          .id    = std::format("{}/{}", node.id, message),
+                                          .value = 0,
+                                          .frame = result.views.size() + result.tableViews.size() + result.noticeViews.size()});
             }
         }
     }
@@ -2544,7 +2565,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::MessageSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::KeyboardSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload)
-                                         || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload);
+                                         || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::ToastSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
         report(result.diagnostics,
@@ -2861,7 +2883,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::SelectionBinding* view,
                                          const mdux::medui::ScalarBinding*    gauge,
                                          const mdux::medui::ChartBinding*     plot,
-                                         const mdux::medui::TableBinding*     table) {
+                                         const mdux::medui::TableBinding*     table,
+                                         const mdux::medui::NoticeQueue*      notices = nullptr) {
             drawList->reset();
             return renderShown(arrangement,
                                        *drawList,
@@ -2882,9 +2905,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        table != nullptr ? *table : *paged,
                                        {},
                                        *dated,
-                                       {},
+                                       notices != nullptr ? mdux::medui::MotionView{.reducedMotion = true} : mdux::medui::MotionView{},
                                        *alarmed,
-                                       *parametered);
+                                       *parametered,
+                                       notices != nullptr ? *notices : mdux::medui::NoticeQueue{});
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -2999,6 +3023,27 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
             if (another.error.has_value() || !read.has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a table view failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
+        }
+        // Then one per notice of the screen's `Toast`, posted and shown at full opacity (#536).
+        for (std::size_t index = 0; hasText && index < words.noticeViews.size(); ++index) {
+            std::array<std::uint32_t, mdux::medui::maxNoticeQueue> storage{};
+            const auto&               view  = words.noticeViews[index];
+            const mdux::medui::CompiledNode* const node  = screen.find(view.nodeId);
+            const auto* const                      toast = node == nullptr ? nullptr : std::get_if<mdux::medui::ToastSpec>(&node->payload);
+            auto queue = toast == nullptr ? std::nullopt
+                                          : std::optional{mdux::medui::NoticeQueue::create(frameScreen, view.nodeId, std::span{storage}.first(toast->queue))};
+            if (!queue.has_value() || !queue->has_value() || !(*queue)->post(view.message, 0).has_value()
+                || !drawArrangement(frameScreen, *off, nullptr, nullptr, nullptr, nullptr, &**queue).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused a notice of '" + std::string{view.nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of a notice failed");
                 return result;
             }
             viewPixels.emplace_back(read->begin(), read->end());

@@ -1244,6 +1244,18 @@ struct PlacedGlyph {
                                                .requirement = group->requirement}
         };
     }
+    // A notice's word (#536), on the face the runtime draws it on.
+    if (const auto* toast = std::get_if<mdux::medui::ToastSpec>(&node.payload); toast != nullptr) {
+        if (index >= toast->messageKeys.size()) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::facing(node, mdux::medui::noticeLabel(node.bounds)),
+            .payload  = mdux::medui::ButtonSpec{.labelKey = toast->messageKeys[index], .colorToken = mdux::medui::unshownTabToken, .source = toast->source},
+            .mirrored = node.mirrored
+        };
+    }
     // A card's title (#532), a caption on the card's own ground.
     if (const auto* card = std::get_if<mdux::medui::CardSpec>(&node.payload); card != nullptr) {
         if (index != 0 || card->titleKey.empty()) {

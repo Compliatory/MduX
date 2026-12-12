@@ -2,23 +2,23 @@
   "inputs": [
     {
       "path": "generated/screen/gallery-layout/package.json",
-      "sha256": "76c2d2484fb7be337575b50e712ebda0ac66b215249f761dc7cb386fafb12b5e"
+      "sha256": "42729dee71105719c13fc13c904f1b2e00936a689d2007a2a7f0b3655aa6fe17"
     },
     {
       "path": "generated/screen/gallery-actions/package.json",
-      "sha256": "46f2eeef4ffea53d843dbea59c91488a3a8e0dc86d78d0f059d3d031ca6d4f1d"
+      "sha256": "f3d29960f386563e50e121753123d60ba6bff8b0debb75bcfed421ad315e6ec5"
     },
     {
       "path": "generated/screen/gallery-choice/package.json",
-      "sha256": "4aa287bc042d47b487ff10a831aa472991ac7cd3426439402ed6a7309962568f"
+      "sha256": "1281302db7bc4cd7687bf2efb317ed802d0f85b6f145e29ccdccb3a2f78b4124"
     },
     {
       "path": "generated/screen/gallery-selection/package.json",
-      "sha256": "2c04b1ff36a95330998b95aea98116a21b0667d66656bc6ea2df0429bca17b61"
+      "sha256": "a71f23ed5383de3df5cdc7d382a6dec6ac67653e4e6305eb58163c554112c18d"
     },
     {
       "path": "generated/screen/gallery-range/package.json",
-      "sha256": "5bac98d633b32b74e7483b60adf2b0790afef50d9927f34b87f72cd0be003770"
+      "sha256": "03175c1c930ed23316e00e4cf081024eee999d5f57843dfacb444636e4f72ab8"
     },
     {
       "path": "generated/screen/gallery-entry/package.json",
@@ -26,23 +26,23 @@
     },
     {
       "path": "generated/screen/gallery-date/package.json",
-      "sha256": "6ee9ee9be9ff22e24c9f7ee42c458577407068a84ad3a120b613f72d70f3e1ba"
+      "sha256": "c9c3ba62c812bf3aee4e5ab9729e287696fc3a05497608bf05ed4869781af1d8"
     },
     {
       "path": "generated/screen/gallery-readings/package.json",
-      "sha256": "4d14db663cd67b86986aec16c6994b659a91c3a97997d3fbc7895040feb82965"
+      "sha256": "d7dd6a3507ef5a19ceda6fb41015833ce07fe28470c200731cf872d574e1d554"
     },
     {
       "path": "generated/screen/gallery-indicators/package.json",
-      "sha256": "6d0e39669c555bd363a7c877437ddd3a8a505c2c63b200e0e51fbf3b509c5380"
+      "sha256": "a38675bd3197fcf257353de885056ecd25e8ead05262b49435f9d62e6841c622"
     },
     {
       "path": "generated/screen/gallery-charts/package.json",
-      "sha256": "16da7a6932bb7a8c65722a846308ef718543371585eac638ccbc1392ee22834d"
+      "sha256": "3b7ab18c52ddda0e6f6844b99bb814aca54b125061d8a9aa2e1bb70783085f7b"
     },
     {
       "path": "generated/screen/gallery-tables/package.json",
-      "sha256": "8e3950845027f3b14da8d451a9ea869313f8c74b5bb9ebe6e4a464c3cf977a13"
+      "sha256": "3c5465f143204d92e682381384ded676cf73b4e8a993267912e89ac83bd1a197"
     },
     {
       "path": "generated/screen/gallery-content/package.json",
@@ -50,39 +50,43 @@
     },
     {
       "path": "generated/screen/gallery-marks/package.json",
-      "sha256": "e6a9b977339d3863ded30128f1090c08310bd859578708d5b00ce468e6dd9d06"
+      "sha256": "a019857014f351c6f1d51f3373d6e5ab107d1d1da2a1fb40b68ffce4e8b5047b"
     },
     {
       "path": "generated/screen/gallery-streaming/package.json",
-      "sha256": "3f1398247fc3e622e13938bb3b68f2b33dfccaff6f9999a35da277ef1ba04ec0"
+      "sha256": "257c4f43bc793ce28a22025cd555486efc2885669532cc7f12ea933d2874e043"
     },
     {
       "path": "generated/screen/gallery-menus/package.json",
-      "sha256": "e1e520a8ae1f777c640ab563d3ea64a045825fbf05a027a22d70511371c0dd8e"
+      "sha256": "e4c4ebd1314171c34943a0d5d33c135963e7fae217cb730b08fde5ca9ba75842"
     },
     {
       "path": "generated/screen/gallery-drawers/package.json",
-      "sha256": "992b537bbe79646419976395b05ac53f00a1cec49f30254b9d9c2fa164db1f9b"
+      "sha256": "05527865d1c0352ce982cd6a61d82b71b211529dcc5aa5b32aa480d6f4b0755b"
     },
     {
       "path": "generated/screen/gallery-flows/package.json",
-      "sha256": "403c4bbe33f6e4d99518defe714d9d0ec610d6499aa70299e993ad78d97c74bc"
+      "sha256": "9092499d18a15cce917f8d35c430a36fe000db2c4edaa8c6f776a938bf9e4fa0"
+    },
+    {
+      "path": "generated/screen/gallery-toasts/package.json",
+      "sha256": "cef3a2f9c200bcc86c9c0cd873bbb9c302381029281cbc59bf332ed5daa094d0"
     },
     {
       "path": "generated/screen/gallery-shell/package.json",
-      "sha256": "4ba0d1d92ff2d59422d41f5b42864b4e35bd8f27934e4b706b40e496dd98098b"
+      "sha256": "c9af943f7e644c6817d417cca5575133a0cc457a70579d272ce11ac6fe328c1e"
     },
     {
       "path": "generated/screen/gallery-notice/package.json",
-      "sha256": "3675ac569d39a4ea1d09093d0acb2f44ad4d6ecc615a66efab9ccc462cf033e8"
+      "sha256": "f54dacd6614e634199f267ad80f10e95c064c59cbf493757a1abdb7be62ec583"
     },
     {
       "path": "generated/screen/gallery-dialog/package.json",
-      "sha256": "c41be1fe100c9577245e5f6927db8c9b7c61ee1a467abb3c9347168294a2e74e"
+      "sha256": "494f43e0ca9c0fd2034dbdf17f6ac6dc15cf82ab31a8aca9d3246b0bf67c09db"
     },
     {
       "path": "generated/screen/gallery-message/package.json",
-      "sha256": "2004f6d770b7f190971af09547cfac6a744c81067677c1c01fd957b594343761"
+      "sha256": "58592d44e4802e667d14da77715ae4158d57c0f745742ece3176b53808a6d3e4"
     }
   ],
   "options": {
@@ -112,7 +116,8 @@
       "generated/screen/gallery-streaming/package.json",
       "generated/screen/gallery-menus/package.json",
       "generated/screen/gallery-drawers/package.json",
-      "generated/screen/gallery-flows/package.json"
+      "generated/screen/gallery-flows/package.json",
+      "generated/screen/gallery-toasts/package.json"
     ],
     "start": "gallery-layout",
     "terminal": []
@@ -120,12 +125,12 @@
   "outputs": [
     {
       "path": "product.json",
-      "sha256": "54b3c0241a4ea48ca7654a66f7325d39768f898c6e13c6eaa7638796c8a895be"
+      "sha256": "5949ad7ec6052b07695b0ffd87606755189bced2221be358964bbf13b181aace"
     }
   ],
   "recipe": {
     "path": "recipes/product/gallery.toml",
-    "sha256": "f1693dad1a628753e08c106c1d84f30da9f6f3d7f1e57b5f2cfb28bd0cf127c7"
+    "sha256": "65d7c500259394a7db145f319aec6f528113a17cdcf7506dff4587a7bc012e6a"
   },
   "schemaVersion": 1,
   "tool": "mdux-meduic",

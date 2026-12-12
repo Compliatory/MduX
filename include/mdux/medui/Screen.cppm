@@ -251,6 +251,7 @@ import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.field;
 import mdux.medui.input;
+export import mdux.medui.notice;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.trace;
@@ -2570,7 +2571,8 @@ struct MotionView {
                                                                  const MotionView&       motion     = {},
                                                                  const AlarmBinding&     alarms     = {},
                                                                  const ParameterBinding& parameters = {},
-                                                                 const PageBinding&      pages      = {}) noexcept;
+                                                                 const PageBinding&      pages      = {},
+                                                                 const NoticeQueue&      notices    = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

@@ -205,6 +205,8 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here = sum(paged->tabKeys);
         } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node.payload)) {
             here = menu->rows * widest(menu->itemKeys);
+        } else if (const auto* toast = std::get_if<ms::ToastSpec>(&node.payload)) {
+            here = widest(toast->messageKeys);  // one notice at a time
         } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&node.payload)) {
             here = run(dialog->titleKey) + (dialog->kind == ms::DialogKind::MessageBox ? run(dialog->textKey) : 0U);
             for (std::size_t answer = 0; answer < ms::dialogAnswers(dialog->buttons); ++answer) {
