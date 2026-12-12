@@ -193,6 +193,13 @@ start and end prohibitions, no boundary inside a value and its unit, and truncat
 delivered**: no CJK font, locale or minimum Han cap height exists, `TXT026` still refuses Han, Kana and Hangul, and
 `MDUX-X016` still refuses a script with no recorded figure. Read
 [ADR-089](docs/adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md) before touching it.
+`#556` has given `mdux-textbake` Devanagari clustering, reordering and the D2 feature sequence (`mdux.tools.indic`, generated from
+the pinned `IndicSyllabicCategory.txt` and `IndicPositionalCategory.txt`), Thai mark stacking, and Thai breaks at committed
+offsets only (`mdux.tools.thaibreak`, a recipe `[breaks]` table; a Thai string with no list is refused), all selected only by
+text holding those scripts, so every committed package keeps its bytes. **Tier 4 is not delivered**: no registered font draws
+either script, no locale, native-reader review or cap-height figure exists, `TXT026` still refuses both and `MDUX-X016` still
+refuses a script with no figure; the tests use synthetic fonts. Read
+[ADR-090](docs/adr/ADR-090-devanagari-shaping-thai-mark-stacking-and-baked-thai-break-opportunities.md) before touching any of it.
 `#550` has added role-gated controls: `@roles(...)` on a leaf control, compiled once per role of a closed set so a gated node is
 absent from the other roles' packages and its slot stays empty. The host states the role through `LockBinding::operatingAs()`;
 a role variant takes nothing while none, or another, is stated, and no role is ever assumed. Read

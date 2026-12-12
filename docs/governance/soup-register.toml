@@ -204,6 +204,10 @@ LineBreak e97e4259d0d20fab150b9c7b4b28abfae5cd78ca97e7f4ac6ed20d685d5f4a7c,
 EastAsianWidth 43adc76c0686a42cb370764eb8cfe2b2a45b10b855e5572a2db4a0eecce15d5b,
 emoji-data f1365a5173eee18e1f98b240cdc492e84a25f1ce7e0c9d1094eb29c41a22696a,
 LineBreakTest 910759a611a479f37df4f535d2e64d7589be3c5ac5f7491cf1fb4fa4cdb211e9.
+IndicSyllabicCategory.txt and IndicPositionalCategory.txt, committed beside them, give tools/text/generate_indic.py the
+table of mdux.tools.indic for the Devanagari and Thai blocks (ADR-090); a test and Lint hold the table to them. sha256:
+IndicSyllabicCategory 615f1b92ba7ec76e18c5b5c05d2e1836e4b98bc791eb9e27946c7621fc047ae7,
+IndicPositionalCategory cbb9e2193e26c9b3d595a8f0ff4fd2ad956482309143ceb4ce5469c19f14feba.
 """
 
 [[entries]]

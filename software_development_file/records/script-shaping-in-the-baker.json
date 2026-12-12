@@ -10,7 +10,8 @@
     "docs/adr/ADR-086-kerning-mark-filtering-and-cursive-attachment-in-the-baker.md",
     "docs/adr/ADR-087-cff-and-cff2-outlines-in-the-baker.md",
     "docs/adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md",
-    "docs/adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md"
+    "docs/adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md",
+    "docs/adr/ADR-090-devanagari-shaping-thai-mark-stacking-and-baked-thai-break-opportunities.md"
   ],
   "components": [
     "Label",
@@ -22,6 +23,7 @@
     "#553",
     "#554",
     "#555",
+    "#556",
     "#559"
   ],
   "requirements": [

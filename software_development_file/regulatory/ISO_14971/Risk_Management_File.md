@@ -88,6 +88,11 @@ at them rather than copying them:
   file, no boundary is offered inside a value and its unit, and truncation of such text is refused. The control is
   **proposed and unverified**: no native reader has reviewed it, no East Asian font or locale exists, and a value and its
   unit in a left-to-right string broken by the space rule are not protected (an open point of the ADR).
+- [ADR-090](../../../docs/adr/ADR-090-devanagari-shaping-thai-mark-stacking-and-baked-thai-break-opportunities.md) —
+  `HAZ-SCRIPT-002`, `HAZ-SCRIPT-003` and `HAZ-SCRIPT-008` for Devanagari and Thai: a syllable or feature the baker cannot
+  place is refused, a Thai string breaks only at offsets a person committed, and none is accepted inside a value and its
+  unit. The controls are **proposed and unverified**: no native reader has reviewed the reordering or any break list, no
+  Devanagari or Thai font or locale exists, and the tests use synthetic fonts.
 - [ADR-043](../../../docs/adr/ADR-043-selection-from-a-closed-list.md) decision 10 —
   `HAZ-LIST-001` to `HAZ-LIST-005`: an entry chosen that was not meant, a shown selection that is not
   the device's, an open list hiding what must be seen, a press falling through it or a halt swallowed

@@ -405,6 +405,9 @@ vowel signs and Hebrew points, and admits `ar-SA` as a candidate that the regist
 ([ADR-088](adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md)).
 Since #555 a wrapped string holding an East Asian character is broken by UAX #14 (`mdux.tools.linebreak`), with a value kept
 with its unit; no East Asian script is drawn yet ([ADR-089](adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md)).
+Since #556 the baker also shapes Devanagari (`mdux.tools.indic`) and stacks Thai marks, and breaks Thai only at committed offsets
+(`mdux.tools.thaibreak`, a recipe `[breaks]` table); no Devanagari or Thai font is registered, so `TXT026` still refuses both
+([ADR-090](adr/ADR-090-devanagari-shaping-thai-mark-stacking-and-baked-thai-break-opportunities.md)).
 
 `mdux.medui.screen`'s `StatusBinding` (#259) is the third join, and the smallest: a slot names a node
 and a **position in that node's own `states:` list**. The list is closed in the artifact — every key

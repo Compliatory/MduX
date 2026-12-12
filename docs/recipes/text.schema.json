@@ -153,6 +153,20 @@
           }
         }
       }
+    },
+    "breaks": {
+      "type": "array",
+      "description": "The committed break opportunities of Thai strings, from `[breaks]` (#556, ADR-090). Present only for a recipe that carries the table. A wrapped string holding Thai breaks only at these offsets.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "digest", "offsets"],
+        "properties": {
+          "key": {"type": "string", "minLength": 1, "description": "A `[wrap]` key."},
+          "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the string's normalised text as UTF-8; a list for another text is refused."},
+          "offsets": {"type": "array", "maxItems": 256, "items": {"type": "integer", "minimum": 1, "maximum": 65536}, "description": "Code point offsets where a line may begin, strictly increasing and strictly inside the string."}
+        }
+      }
     }
   },
   "examples": [
