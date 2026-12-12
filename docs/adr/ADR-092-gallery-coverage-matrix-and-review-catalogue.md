@@ -51,7 +51,10 @@ committed evidence without multiplying the bundle, what the catalogue is and whe
    state and theme, not refused by the runtime, and `StateMarkPresent`, `StateMarkContained` and `StateMarkDistinct` `Held` in
    `verification.json` for that locale. **Data quality of a `Table` or `List` is per cell** (ADR-047): there is no node state,
    so those cells rest on the page run having passed, whose table check shows a mark of every non-valid member on cells by
-   index and refuses a cell without one. That is page-level evidence, stated as such; it is the weakest evidence in the
+   index and refuses a cell without one. That check reaches only the cells of the first and the last page, whose member is
+   `(row * columns + column) mod 4`, so the generator derives from the node's compiled `columnKinds`, `rowsPerPage` and
+   `maxRows` which members those cells carry and leaves the others `missing`: a table too small to show a member is not
+   verified for it. That is page-level evidence, stated as such; it is the weakest evidence in the
    matrix and a per-member outcome would be better. Not-applicable states come only from the grammar (`stateCarriers`,
    `dataQuality`) and the inventory's AC-07 reason.
 3. **Appearances are committed per bundle.** `mdux-verify-bake` now also runs the screen in every approved theme and in both

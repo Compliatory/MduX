@@ -193,15 +193,27 @@ class GalleryMatrixTests(unittest.TestCase):
         self.assertNotEqual(checked.returncode, 0)
         self.assertIn("missing", checked.stderr)
 
-    def test_data_quality_per_cell_rests_on_the_page_run_and_a_node_of_the_kind(self):
-        tree = Tree()
+    def test_data_quality_per_cell_rests_on_the_page_run_and_the_members_the_table_exercises(self):
+        tree = Tree(quality=("Stale", "Invalid", "OutOfRange"))
         grammar = json.loads((tree.root / "docs/medui/grammar.json").read_text())
         grammar["components"].append({"name": "Table", "stateCarriers": [{"states": "DataQuality"}], "dataQuality": {"applicability": "cell"}})
         write(tree.root / "docs/medui/grammar.json", grammar)
         write(tree.root / "recipes/screen/gallery-a/A.medui", "Button {\n}\nLabel {\n}\nTable {\n}\n")
-        self.assertEqual(row(tree.build(), "Table", "quality:Stale")["cells"], "M" * 8, "no node of the kind: nothing was drawn")
-        tree.edit("package.json", lambda d: d["nodes"].append({"id": "t", "kind": "Table"}))
-        self.assertEqual(row(tree.build(), "Table", "quality:Stale")["cells"], "V" * 8)
+        members = ("Stale", "Invalid", "OutOfRange")
+        cells = lambda: {m: row(tree.build(), "Table", f"quality:{m}")["cells"] for m in members}
+        self.assertEqual(set(cells().values()), {"M" * 8}, "no node of the kind: nothing was drawn")
+        # One column, two rows on one page: cells 0 and 1 carry Valid and Stale; Invalid and OutOfRange are never drawn.
+        tree.edit("package.json", lambda d: d["nodes"].append(
+            {"id": "t", "kind": "Table", "spec": {"columnKinds": ["Text"], "rowsPerPage": 2, "maxRows": 2}}))
+        self.assertEqual(cells(), {"Stale": "V" * 8, "Invalid": "M" * 8, "OutOfRange": "M" * 8})
+        # Four rows on the first page reach every member.
+        tree.edit("package.json", lambda d: next(n for n in d["nodes"] if n["id"] == "t")["spec"].update(rowsPerPage=4, maxRows=4))
+        self.assertEqual(cells(), {m: "V" * 8 for m in members})
+        # The last page counts too: two columns, one row per page over 3 rows -> pages start at rows 0 and 2.
+        tree.edit("package.json", lambda d: next(n for n in d["nodes"] if n["id"] == "t")["spec"].update(columnKinds=["Text", "Text"], rowsPerPage=1, maxRows=3))
+        # rows 0 (cells 0,1) and 2 (cells 4,5 -> 0,1): only Stale is reached.
+        self.assertEqual(cells(), {"Stale": "V" * 8, "Invalid": "M" * 8, "OutOfRange": "M" * 8})
+        tree.edit("package.json", lambda d: next(n for n in d["nodes"] if n["id"] == "t")["spec"].update(rowsPerPage=4, maxRows=4))
         tree.edit("appearances.json", lambda d: next(r for r in d["runs"] if r["theme"] == "light").update(passed=False))
         self.assertIn("M", row(tree.build(), "Table", "quality:Stale")["cells"])
 

@@ -152,7 +152,24 @@ def state_held(page: dict, node: str, state: str, locale: str) -> bool:
         any(o["check"] == check for o in outcomes) for check in STATE_CHECKS)
 
 
-def cell(page_set: list[dict], cell_quality: dict[str, bool], component: str, state: str, theme: str, direction: str, locale: str) -> str:
+def exercised_qualities(node: dict, order: list[str]) -> set[str]:
+    """The data-quality members the verifier's table check actually exercises on `node`: it marks cell (row, column) with
+    member (row * columns + column) % len(order) on the first page and the last page only (tableMismatch, ADR-047)."""
+    spec = node.get("spec") or {}
+    columns, per_page, rows = len(spec.get("columnKinds", [])), spec.get("rowsPerPage", 0), spec.get("maxRows", 0)
+    if not (columns and per_page and rows):
+        return set()
+    last = (rows - 1) // per_page * per_page
+    seen = set()
+    for first in (0, last):
+        for row in range(first, min(first + per_page, rows)):
+            for column in range(columns):
+                seen.add(order[(row * columns + column) % len(order)])
+    return seen
+
+
+def cell(page_set: list[dict], cell_quality: dict[str, bool], component: str, state: str, theme: str, direction: str, locale: str,
+         quality_order: list[str] | None = None) -> str:
     for page in page_set:
         if component not in page["blocks"]:
             continue
@@ -165,8 +182,11 @@ def cell(page_set: list[dict], cell_quality: dict[str, bool], component: str, st
             continue
         if state.startswith("quality:") and cell_quality.get(component):
             # Data quality is per cell (ADR-047): there is no node state, and the page run's table check shows a mark of
-            # every non-valid member on cells by index and refuses a cell without one (VUI015).
-            if any(n["kind"] == component for n in page["package"]["nodes"]):
+            # every non-valid member on cells by index and refuses a cell without one (VUI015). Only the members the
+            # node's first and last page reach count: a table too small to carry one leaves it missing.
+            member = state.split(":", 1)[1]
+            if any(n["kind"] == component and member in exercised_qualities(n, quality_order or [])
+                   for n in page["package"]["nodes"]):
                 return VERIFIED
             continue
         for node in state_evidence(page, component, state).get(theme, set()):
@@ -232,6 +252,7 @@ def build(root: Path) -> dict:
     if problems:
         raise SystemExit("generate_gallery_matrix: " + "; ".join(problems))
     cell_quality = {c["name"]: c["dataQuality"]["applicability"] == "cell" for c in grammar["components"]}
+    quality_order = enum_members(root, "DataQuality")
     order = [DEFAULT] + vocabulary["interaction"] + vocabulary["quality"]
     components = []
     totals = {VERIFIED: 0, NOT_APPLICABLE: 0, MISSING: 0}
@@ -246,7 +267,7 @@ def build(root: Path) -> dict:
                 totals[NOT_APPLICABLE] += len(axes["themes"]) * len(axes["locales"]) * len(DIRECTIONS)
                 continue
             cells = "".join(
-                cell(pages, cell_quality, name, state, theme, direction, locale)
+                cell(pages, cell_quality, name, state, theme, direction, locale, quality_order)
                 for theme in axes["themes"] for locale in axes["locales"] for direction in DIRECTIONS)
             for flag in (VERIFIED, MISSING):
                 totals[flag] += cells.count(flag)
