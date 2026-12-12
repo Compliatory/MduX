@@ -49,6 +49,7 @@ import std;
 import mdux.core.result;
 import mdux.core.units;
 import mdux.medui.input;
+import mdux.medui.quantity;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.screen;
@@ -113,6 +114,8 @@ enum class ExpectKind : std::uint8_t {
     Engaged,       ///< a slider is engaged with a pinned staged value, or nothing is (ADR-060)
     Answer,        ///< the dialog answer a press gave in this batch, by name, or none (#533)
     Dropped,       ///< a notice queue has dropped a pinned number of notices since the replay began (#536)
+    Commit,        ///< the quantity a batch confirmed, or that it confirmed none (#541)
+    Entry,         ///< where a quantity's entry stands (#541)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -138,6 +141,8 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::Engaged:      return "engaged";
         case ExpectKind::Answer:       return "answer";
         case ExpectKind::Dropped:      return "dropped";
+        case ExpectKind::Commit:       return "commit";
+        case ExpectKind::Entry:        return "entry";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -165,6 +170,8 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "engaged")     return ExpectKind::Engaged;
     if (wire == "answer")      return ExpectKind::Answer;
     if (wire == "dropped")     return ExpectKind::Dropped;
+    if (wire == "commit")      return ExpectKind::Commit;
+    if (wire == "entry")       return ExpectKind::Entry;
     return std::nullopt;
 }
 
@@ -714,6 +721,9 @@ struct ScenarioObservation {
     std::uint32_t                    focusedPart{0};
     std::string_view                 engaged{};     ///< the engaged slider, or empty
     std::int64_t                     staged{0};
+    std::optional<QuantityCommit>    commit{};      ///< the quantity this batch confirmed (#541)
+    std::string_view                 entryNode{};   ///< the quantity being entered, or empty
+    std::string_view                 entryStage{};  ///< `idle`, `entering`, `invalid`, `out-of-range` or `read-back`
 };
 
 /// The outcome of one `Expect` step during a replay.
@@ -1072,6 +1082,13 @@ private:
                 }
                 return false;
             }
+            case ExpectKind::Commit:
+                // `source` is the soft-limit verdict; an empty node asserts that nothing was confirmed.
+                return e.nodeId.empty() ? !obs.commit.has_value()
+                                        : obs.commit.has_value() && obs.commit->nodeId == e.nodeId && obs.commit->value == e.value
+                                              && mdux::medui::toWire(obs.commit->breach) == e.source;
+            case ExpectKind::Entry:
+                return e.nodeId.empty() ? obs.entryNode.empty() : e.source == (obs.entryNode == e.nodeId ? obs.entryStage : std::string_view{"idle"});
             case ExpectKind::Screen:
                 return obs.screen == e.nodeId;
             case ExpectKind::Layer:

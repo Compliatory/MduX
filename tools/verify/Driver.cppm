@@ -209,6 +209,9 @@ struct TextTargets {
     /// The states of the screen's confirmed actions (#540): armed, or a hold or slide at its start, middle and end.
     /// Their frames follow `noticeViews`'.
     std::vector<mdux::medui::ConfirmView> confirmViews;
+    /// The states of an entry in each quantity input (#541), written with ASCII digits and a point: the run writes them
+    /// as its locale does. Their frames follow `confirmViews`'.
+    std::vector<mdux::medui::QuantityView> quantityViews;
 };
 
 /**

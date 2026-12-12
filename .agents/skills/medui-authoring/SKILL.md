@@ -463,6 +463,18 @@ child of an `Overlay`, with nothing painted over it and clear of every node of t
 opens it with a `PageSlot` at page 0; while open, a press elsewhere asks to close it and only a `CriticalButton`
 beneath still resolves. Committed examples: `recipes/screen/drawer-panel/` and `recipes/screen/gallery-drawers/`.
 
+## Quantity entry (local extension, ADR-076)
+
+`QuantityInput` takes `width`, `height`, `source`, `requirement`, `template`, `unit`, `hard_min`, `hard_max`,
+`confirm: ReadBack` and optionally `soft_min`, `soft_max`. The four limits are written with the template's fraction
+digits, non-negative, `hard_min < hard_max` and the soft limits inside (`MDUX-X007`). The template is `#+(.#+)? SYMBOL`
+of at most nine digits and writes the declared unit (`MDUX-X048`). Exactly one `NumericKeypad` targets it,
+`DigitsDecimal` with a fraction and `Digits` without, not inside a page, drawer or dialog (`MDUX-X049`). Every approved text package carries the seven
+`STR-QUANTITY-*` words, all different (`MDUX-X050`). It is not placed on a page, step, drawer or dialog (`MDUX-X039`)
+or on a frame screen or modal layer (`MDUX-X051`). It has no golden colour: use `cv_check: [Bounds]`. The host drives
+a `QuantityEntry` and applies only the `QuantityCommit` it returns. Committed examples: `recipes/screen/quantity-panel/`
+and `recipes/screen/gallery-quantities/`.
+
 ## Confirmed actions (local extension, ADR-075)
 
 `ConfirmAction` is for an action one press must not perform. It takes `width`, `height`, `label`, `color`, `mode`,

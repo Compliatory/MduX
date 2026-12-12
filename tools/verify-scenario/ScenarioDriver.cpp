@@ -34,6 +34,7 @@ import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.confirm;
+import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
 import mdux.medui.viewport;
@@ -280,6 +281,11 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         // A `ConfirmAction` is armed, held or dragged by input that names no part of it (#540): its word and bar on a
         // capture are the gesture's. The static gate checks every one of those states.
         if (std::holds_alternative<ms::ConfirmSpec>(node.payload)) {
+            return true;
+        }
+        // A quantity's entry is typed by input that names no part of it (#541): what it shows on a capture is the
+        // entry's. The static gate checks every state of it.
+        if (std::holds_alternative<ms::QuantitySpec>(node.payload)) {
             return true;
         }
         // A date control (#489) shows only what the scenario bound: its words and digits are the scene's.
@@ -928,7 +934,9 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   [&](const mx::PanelCaptureContext& ctx) {
                       captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)});
                   },
-                  [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states) { return counts(panelRecord(host), states); });
+                  [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states) { return counts(panelRecord(host), states); },
+                  render->textBinding.text() != nullptr && render->textBinding.text()->numberFormat.has_value() ? *render->textBinding.text()->numberFormat
+                                                                                                                : mdux::text::NumberFormat{});
 
     if (leg.structuralFailure) {
         report(result.diagnostics, {}, "VSC008", leg.structuralMessage);

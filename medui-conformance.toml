@@ -129,6 +129,11 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: ConfirmAction A2-DRAFT-E4
 # local-extension: MDUX-X046 A2-DRAFT-E4
 # local-extension: MDUX-X047 A2-DRAFT-E4
+# local-extension: QuantityInput A2-DRAFT-E5
+# local-extension: MDUX-X048 A2-DRAFT-E5
+# local-extension: MDUX-X049 A2-DRAFT-E5
+# local-extension: MDUX-X050 A2-DRAFT-E5
+# local-extension: MDUX-X051 A2-DRAFT-E5
 # local-extension: ParameterTile A2-DRAFT-E2
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7

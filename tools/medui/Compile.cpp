@@ -198,6 +198,15 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
         } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
             // One word at a time: the armed one replaces the idle one.
             here = std::max(run(confirm->labelKey), confirm->confirmLabelKey.empty() ? 0U : run(confirm->confirmLabelKey));
+        } else if (std::holds_alternative<ms::QuantitySpec>(node.payload)) {
+            // One word in the header, and the two answers of a read-back.
+            std::size_t header = 0;
+            for (const ms::QuantityWord which : ms::quantityWords) {
+                if (which != ms::QuantityWord::Cancel && which != ms::QuantityWord::Confirm) {
+                    header = std::max(header, run(ms::quantityWordKey(which)));
+                }
+            }
+            here = header + run(ms::quantityWordKey(ms::QuantityWord::Cancel)) + run(ms::quantityWordKey(ms::QuantityWord::Confirm));
         } else if (const auto* icon = std::get_if<ms::IconButtonSpec>(&node.payload)) {
             here = run(icon->labelKey);
         } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
@@ -1606,7 +1615,8 @@ namespace {
         put(entry, "nodeId", Value::string(reading.nodeId));
         put(entry, "values", Value::array(std::move(values)));
         const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
-        if (node != layout.nodes.end() && (node->component == "NumericDisplay" || node->component == "ParameterTile")) {
+        if (node != layout.nodes.end()
+            && (node->component == "NumericDisplay" || node->component == "ParameterTile" || node->component == "QuantityInput")) {
             const auto field = std::ranges::find(node->source.fields, "template", &ast::Field::name);
             if (field != node->source.fields.end() && field->value != nullptr) {
                 if (const auto rule = std::ranges::find(recipe.numericTemplates, field->value->text, &NumericTemplate::name);
@@ -2192,7 +2202,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // A date or time control (#489) is sampled too: unbound it draws nothing. Its one value is the date it
     // holds as YYYYMMDD, or the time as HHMM.
     const auto dated   = [](const ResolvedNode& node) { return ms::dateTimeKindFromWire(node.component).has_value(); };
-    const auto sampled = [&dated](const ResolvedNode& node) { return node.component == "NumericDisplay" || node.component == "Message" || node.component == "ParameterTile" || dated(node); };
+    const auto sampled = [&dated](const ResolvedNode& node) {
+        return node.component == "NumericDisplay" || node.component == "Message" || node.component == "ParameterTile"
+               || node.component == "QuantityInput" || dated(node);
+    };
     const auto drawable = [](const ResolvedNode& node, std::int64_t value) {
         const auto field = [&node](std::string_view name) -> const ast::Value* {
             const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
@@ -2212,7 +2225,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         return date.has_value() && first.has_value() && last.has_value() && *date >= *first && *date <= *last;
     };
     const bool needsSamples = std::ranges::any_of(layout.nodes, [&dated](const ResolvedNode& node) {
-        return dated(node) || node.component == "Message" || node.component == "ParameterTile" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
+        return dated(node) || node.component == "Message" || node.component == "ParameterTile" || node.component == "QuantityInput" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
                    return field.name == "format" && field.value != nullptr
                           && (field.value->text == "Time12" || field.value->text.starts_with("Date"))
                           && field.value->text != "DateTimeSeconds";
@@ -2220,10 +2233,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     });
     const auto refuseSamples = [&](std::string message) {
         report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::move(message),
-               "[samples] names every NumericDisplay, ParameterTile, Message and date or time control once, and a clock exactly when the screen has a Clock");
+               "[samples] names every NumericDisplay, ParameterTile, QuantityInput, Message and date or time control once, and a clock exactly when the screen has a Clock");
     };
     if (needsSamples && !recipe.samples.has_value()) {
-        refuseSamples("this screen has a Message, a ParameterTile, a locale-resolved clock or a date or time control, and its recipe declares no [samples]");
+        refuseSamples("this screen has a Message, a ParameterTile, a QuantityInput, a locale-resolved clock or a date or time control, and its recipe declares no [samples]");
         return std::nullopt;
     }
     if (recipe.samples.has_value()) {
@@ -2238,8 +2251,9 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         for (const Samples::Reading& reading : samples.readings) {
             const auto node = std::ranges::find(layout.nodes, reading.nodeId, &ResolvedNode::id);
             if (node == layout.nodes.end() || !sampled(*node) || (node->component == "NumericDisplay" && reading.values.size() != 1)
-                || (node->component == "ParameterTile" && reading.values.size() != 3)) {
-                refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay with one value, ParameterTile with a value, low and high, or Message",
+                || (node->component == "ParameterTile" && reading.values.size() != 3)
+                || (node->component == "QuantityInput" && (reading.values.size() != 1 || reading.values.front() < 0))) {
+                refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay or QuantityInput with one value, ParameterTile with a value, low and high, or Message",
                                           reading.nodeId));
                 return std::nullopt;
             }
@@ -2565,7 +2579,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         }
         std::vector<std::string> strict = safetyCriticalNodes(layout);
         for (const ms::CompiledNode& node : package.nodes) {
-            if (ms::isCriticalControl(node.payload)) {
+            // A therapy quantity is read back and answered at the safety-critical minimum (ADR-076).
+            if (ms::isCriticalControl(node.payload) || std::holds_alternative<ms::QuantitySpec>(node.payload)) {
                 strict.emplace_back(node.id);
             }
         }

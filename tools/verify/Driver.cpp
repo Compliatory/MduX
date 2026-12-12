@@ -710,6 +710,58 @@ std::vector<mdux::medui::ConfirmView> confirmStateViews(const mdux::medui::Scree
     return views;
 }
 
+/// Every state a quantity input's entry can show (#541): empty, as long as it can be, refused for each reason, and
+/// read back within its soft limits, below and above them.
+std::vector<mdux::medui::QuantityView> quantityStateViews(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledNode& node) {
+    std::vector<mdux::medui::QuantityView> views;
+    const auto*                            spec = std::get_if<mdux::medui::QuantitySpec>(&node.payload);
+    if (spec == nullptr) {
+        return views;
+    }
+    const auto shape = mdux::medui::quantityShape(spec->pattern, spec->unit);
+    if (!shape.has_value()) {
+        return views;
+    }
+    using Stage   = mdux::medui::QuantityStage;
+    using Refusal = mdux::medui::QuantityRefusal;
+    mdux::medui::QuantityView entering{.screenId = screen.id, .nodeId = node.id, .stage = Stage::Entering};
+    views.push_back(entering);
+    const std::size_t whole = shape->whole;
+    for (std::size_t digit = 0; digit < whole + shape->fraction && entering.length < entering.typed.size(); ++digit) {
+        if (digit == whole) {
+            entering.typed[entering.length++] = U'.';
+        }
+        entering.typed[entering.length++] = U'8';
+    }
+    views.push_back(entering);
+    for (const Refusal refusal : {Refusal::Invalid, Refusal::OutOfRange}) {
+        mdux::medui::QuantityView refused = entering;
+        refused.refusal                   = refusal;
+        views.push_back(refused);
+    }
+    const auto readBack = [&](std::int64_t value) {
+        views.push_back({.screenId = screen.id, .nodeId = node.id, .stage = Stage::ReadBack, .value = value});
+    };
+    readBack(spec->hasSoftMax ? spec->softMax : spec->hardMax);
+    if (spec->hasSoftMin && spec->softMin > spec->hardMin) {
+        readBack(spec->hardMin);
+    }
+    if (spec->hasSoftMax && spec->softMax < spec->hardMax) {
+        readBack(spec->hardMax);
+    }
+    return views;
+}
+
+/// `view` with its typed digits and point written as `words`' locale writes them.
+[[nodiscard]] mdux::medui::QuantityView localised(mdux::medui::QuantityView view, const mdux::medui::TextBinding& words) {
+    const mdux::text::NumberFormat format =
+        words.text() != nullptr && words.text()->numberFormat.has_value() ? *words.text()->numberFormat : mdux::text::NumberFormat{};
+    for (std::size_t index = 0; index < view.length && index < view.typed.size(); ++index) {
+        view.typed[index] = view.typed[index] == U'.' ? format.decimal : format.zeroDigit + (view.typed[index] - U'0');
+    }
+    return view;
+}
+
 std::vector<mdux::medui::SelectionSlot> selectionStateViews(const mdux::medui::CompiledNode& node) {
     std::vector<mdux::medui::SelectionSlot> views;
     const auto*                             spec = std::get_if<mdux::medui::SelectionSpec>(&node.payload);
@@ -840,7 +892,9 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::AlarmBinding&     alarms     = {},
             const mdux::medui::ParameterBinding& parameters = {},
             const mdux::medui::NoticeQueue&      notices    = {},
-            const mdux::medui::ConfirmView&      confirm    = {}) noexcept {
+            const mdux::medui::ConfirmView&      confirm    = {},
+            const mdux::medui::QuantityBinding&  quantities = {},
+            const mdux::medui::QuantityView&     entry      = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -853,7 +907,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
                                pages.value_or(mdux::medui::PageBinding{}), notices,
-                               screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{});
+                               screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{}, quantities,
+                               screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{});
 }
 
 }  // namespace
@@ -887,6 +942,9 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
         }
         if (std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)) {
             continue;  // below: each state needs its own frame, numbered after the notices'
+        }
+        if (std::holds_alternative<mdux::medui::QuantitySpec>(node.payload)) {
+            continue;  // below: each state of an entry needs its own frame, numbered after the confirmed actions'
         }
         // A menu's words (#534): every item, or those of the page this run shows.
         if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr) {
@@ -988,6 +1046,37 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
                      .value = 0,
                      .frame = result.views.size() + result.tableViews.size() + result.noticeViews.size() + result.confirmViews.size()});
             }
+        }
+    }
+    // A `QuantityInput` (#541): the words of every state of its entry.
+    for (const mdux::medui::CompiledNode& node : screen.nodes) {
+        std::size_t state = 0;
+        for (const mdux::medui::QuantityView& view : quantityStateViews(screen, node)) {
+            result.quantityViews.push_back(view);
+            const std::size_t frame = result.views.size() + result.tableViews.size() + result.noticeViews.size() + result.confirmViews.size()
+                                      + result.quantityViews.size();
+            const auto shows = [&](mdux::medui::QuantityWord which) {
+                if (const auto word = mv::choiceWord(node, static_cast<std::size_t>(which)); word.has_value()) {
+                    result.targets.push_back({.node  = *word,
+                                              .owner = node.id,
+                                              .id    = std::format("{}/{}/{}", node.id, state, static_cast<unsigned>(which)),
+                                              .value = 0,
+                                              .frame = frame});
+                }
+            };
+            using mdux::medui::QuantityWord;
+            const auto* spec = std::get_if<mdux::medui::QuantitySpec>(&node.payload);
+            if (view.stage == mdux::medui::QuantityStage::ReadBack) {
+                const mdux::medui::SoftBreach breach = mdux::medui::quantitySoftBreach(*spec, view.value);
+                shows(breach == mdux::medui::SoftBreach::Below   ? QuantityWord::BelowSoft
+                      : breach == mdux::medui::SoftBreach::Above ? QuantityWord::AboveSoft
+                                                                 : QuantityWord::ReadBack);
+                shows(QuantityWord::Cancel);
+                shows(QuantityWord::Confirm);
+            } else if (view.refusal != mdux::medui::QuantityRefusal::None) {
+                shows(view.refusal == mdux::medui::QuantityRefusal::Invalid ? QuantityWord::Invalid : QuantityWord::OutOfRange);
+            }
+            ++state;
         }
     }
     return result;
@@ -1678,6 +1767,8 @@ struct Shown {
     bool lastPage{false};
     /// One confirmed action is worked at a time (#540).
     mdux::medui::ConfirmView confirm{};
+    /// One quantity is entered at a time (#541), over its sample as the value in force.
+    mdux::medui::QuantityView quantity{};
 };
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
@@ -1700,6 +1791,8 @@ struct Shown {
         values.lastPage = *value != 0;
     } else if (const auto held = confirmStateViews(screen, *node); *value < held.size()) {
         values.confirm = held[*value];
+    } else if (const auto entries = quantityStateViews(screen, *node); *value < entries.size()) {
+        values.quantity = entries[*value];
     } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
         values.selections.push_back(views[*value]);
     }
@@ -1740,6 +1833,13 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
             }
             shownPart = mdux::medui::selectionPartArea(*selection, node.bounds, view, option, node.mirrored);
             if (!shownPart.has_value()) {
+                return;
+            }
+        }
+        // A quantity's two answers exist only while a value is read back (#541).
+        if (std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) && onePart && option != 0) {
+            const auto views = quantityStateViews(screen, node);
+            if (!value.has_value() || *value >= views.size() || views[*value].stage != mdux::medui::QuantityStage::ReadBack) {
                 return;
             }
         }
@@ -1785,6 +1885,10 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         }
         // Every state a confirmed action can be marked over (#540).
         for (std::uint32_t view = 0; view < confirmStateViews(screen, node).size(); ++view) {
+            values.emplace_back(view);
+        }
+        // Every state of a quantity's entry (#541).
+        for (std::uint32_t view = 0; view < quantityStateViews(screen, node).size(); ++view) {
             values.emplace_back(view);
         }
         // A table's pager marks, on its first page and on its last.
@@ -1900,11 +2004,14 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto  gauged = mdux::medui::ScalarBinding::create(screen, values.scalars).value_or(mdux::medui::ScalarBinding{});
             const TableData rows  = tableData(screen, {.last = values.lastPage});
             const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
-            const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() ? mdux::medui::TextBinding{} : words;
+            const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() && values.quantity.nodeId.empty()
+                                       ? mdux::medui::TextBinding{}
+                                       : words;
+            const mdux::medui::QuantityView entry = localised(values.quantity, words);
             base->reset();
             const bool unmarkedDrawn =
                 renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
-                            {}, values.confirm)
+                            {}, values.confirm, {}, entry)
                     .has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
@@ -1913,7 +2020,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto states = mdux::medui::StateBinding::create(screen, slot);
             marked->reset();
             const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
-                                           ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm);
+                                           ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -2022,13 +2129,26 @@ struct FrameSamples {
         for (const Reading& reading : readings) {
             const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
             if (node == nullptr || std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload)
-                || std::holds_alternative<mdux::medui::ParameterTileSpec>(node->payload)) {
+                || std::holds_alternative<mdux::medui::ParameterTileSpec>(node->payload)
+                || std::holds_alternative<mdux::medui::QuantitySpec>(node->payload)) {
                 continue;
             }
             if (std::holds_alternative<mdux::medui::MessageSpec>(node->payload)) {
                 out.push_back({.nodeId = reading.nodeId, .values = reading.values});
             } else {
                 out.push_back({.nodeId = reading.nodeId, .rendering = reading.rendering, .value = reading.values.empty() ? 0 : reading.values.front()});
+            }
+        }
+        return out;
+    }
+
+    /// The quantity inputs' values in force (#541).
+    [[nodiscard]] std::vector<mdux::medui::QuantitySlot> quantities(const mdux::medui::ScreenPackage& screen) const {
+        std::vector<mdux::medui::QuantitySlot> out;
+        for (const Reading& reading : readings) {
+            const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
+            if (node != nullptr && std::holds_alternative<mdux::medui::QuantitySpec>(node->payload) && reading.values.size() == 1) {
+                out.push_back({.nodeId = node->id, .value = reading.values.front()});
             }
         }
         return out;
@@ -2597,7 +2717,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     // The readings a sample is bound to, whose field a live value is drawn over (#521).
     std::vector<std::string> layeredNodes;
     for (const mdux::medui::CompiledNode& candidate : screen.nodes) {
-        if (std::holds_alternative<mdux::medui::NumericDisplaySpec>(candidate.payload) && samples.covers(candidate)) {
+        if ((std::holds_alternative<mdux::medui::NumericDisplaySpec>(candidate.payload)
+             || std::holds_alternative<mdux::medui::QuantitySpec>(candidate.payload))
+            && samples.covers(candidate)) {
             layeredNodes.emplace_back(candidate.id);
         }
     }
@@ -2621,6 +2743,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::KeyboardSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ToastSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
@@ -2745,7 +2868,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     }
     // A range's value and a confirmed action's face (#540) are drawn only with a font bound.
     const bool hasRange = std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
-        return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload);
+        return std::holds_alternative<mdux::medui::RangeSpec>(node.payload) || std::holds_alternative<mdux::medui::ConfirmSpec>(node.payload)
+               || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload);
     });
     mdux::medui::TextBinding rangeFont;
     if (hasRange && !locales.empty()) {
@@ -2934,6 +3058,12 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             report(result.diagnostics, packagePath, "VUI008", "the screen's sample parameters cannot be bound: " + std::string{mdux::medui::describe(parametered.error())});
             return result;
         }
+        const std::vector<mdux::medui::QuantitySlot> quantitySlots = hasText ? samples.quantities(screen) : std::vector<mdux::medui::QuantitySlot>{};
+        const auto                                   quantified    = mdux::medui::QuantityBinding::create(screen, quantitySlots);
+        if (!quantified.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's sample quantities cannot be bound: " + std::string{mdux::medui::describe(quantified.error())});
+            return result;
+        }
         const auto drawArrangement = [&](const mdux::medui::ScreenPackage&    arrangement,
                                          const mdux::medui::ChoiceBinding&    chosen,
                                          const mdux::medui::SelectionBinding* view,
@@ -2941,7 +3071,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          const mdux::medui::ChartBinding*     plot,
                                          const mdux::medui::TableBinding*     table,
                                          const mdux::medui::NoticeQueue*      notices = nullptr,
-                                         const mdux::medui::ConfirmView&      confirm = {}) {
+                                         const mdux::medui::ConfirmView&      confirm = {},
+                                         const mdux::medui::QuantityView&     entry   = {}) {
             drawList->reset();
             return renderShown(arrangement,
                                        *drawList,
@@ -2966,7 +3097,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        *alarmed,
                                        *parametered,
                                        notices != nullptr ? *notices : mdux::medui::NoticeQueue{},
-                                       confirm);
+                                       confirm,
+                                       *quantified,
+                                       entry);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3121,6 +3254,21 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             }
             viewPixels.emplace_back(read->begin(), read->end());
         }
+        // Then one per state of each quantity input's entry, its typed characters as this locale writes them (#541).
+        for (std::size_t index = 0; hasText && index < words.quantityViews.size(); ++index) {
+            const mdux::medui::QuantityView entry = localised(words.quantityViews[index], *binding);
+            if (!drawArrangement(frameScreen, *off, nullptr, nullptr, nullptr, nullptr, nullptr, {}, entry).has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "screen runtime refused an entry state of '" + std::string{entry.nodeId} + "'");
+                return result;
+            }
+            Recording another{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+            auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &another);
+            if (another.error.has_value() || !read.has_value()) {
+                report(result.diagnostics, packagePath, "VUI008", "verification render/readback of an entry state failed");
+                return result;
+            }
+            viewPixels.emplace_back(read->begin(), read->end());
+        }
         std::vector<mv::FramebufferView> viewFrames;
         viewFrames.reserve(viewPixels.size());
         for (const auto& held : viewPixels) {
@@ -3182,8 +3330,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 && !std::holds_alternative<mdux::medui::MessageSpec>(screen.nodes[index].payload) && !samples.covers(screen.nodes[index])) {
                 continue;
             }
-            // A tile's text is held by its own obligations below (VUI022).
-            if (std::holds_alternative<mdux::medui::ParameterTileSpec>(screen.nodes[index].payload)) {
+            // A tile's text is held by its own obligations below (VUI022), a quantity's by its state views (#541).
+            if (std::holds_alternative<mdux::medui::ParameterTileSpec>(screen.nodes[index].payload)
+                || std::holds_alternative<mdux::medui::QuantitySpec>(screen.nodes[index].payload)) {
                 continue;
             }
             mdux::medui::ScreenPackage beneath = screen;
@@ -4338,7 +4487,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    {},
                                                    *parametered,
                                                    {},
-                                                   values.confirm);
+                                                   values.confirm,
+                                                   *quantified,
+                                                   localised(values.quantity, hasText ? *binding : mdux::medui::TextBinding{}));
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -4361,7 +4512,14 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         // is told apart from the unarmed face and from every other, changes nothing outside its node and keeps the
         // node's golden. Its words are checked as mandatory text in the same states, above.
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
-            const std::vector<mdux::medui::ConfirmView> states = confirmStateViews(screen, node);
+            std::vector<Shown> states;
+            for (const mdux::medui::ConfirmView& view : confirmStateViews(screen, node)) {
+                states.emplace_back().confirm = view;
+            }
+            // And of every quantity's entry (#541, ADR-076).
+            for (const mdux::medui::QuantityView& view : quantityStateViews(screen, node)) {
+                states.emplace_back().quantity = view;
+            }
             if (states.empty() || !hasText) {
                 continue;
             }
@@ -4369,9 +4527,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 report(result.diagnostics, packagePath, "VUI023", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
             };
             std::vector<std::vector<mdux::core::ColorRgba8>> drawn;
-            for (const mdux::medui::ConfirmView& state : states) {
-                Shown values;
-                values.confirm = state;
+            for (const Shown& values : states) {
                 const auto frameOf = renderStates({}, {}, values);
                 if (!frameOf.has_value()) {
                     return result;
@@ -4392,7 +4548,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     ++(within ? inside : outside);
                 }
                 if (inside == 0) {
-                    failed("an armed, held or dragged control is drawn as the unarmed one");
+                    failed("a state of the control is drawn as the idle one");
                 }
                 if (outside != 0) {
                     failed("a state of the control changed the frame outside its node");
@@ -4510,6 +4666,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     if (!chosen.confirm.nodeId.empty()) {
                         selection.chosen.confirm = chosen.confirm;
                     }
+                    if (!chosen.quantity.nodeId.empty()) {
+                        selection.chosen.quantity = chosen.quantity;
+                    }
                 }
                 frames.push_back(std::move(*rendered));
             }
@@ -4570,6 +4729,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                  return a.nodeId == b.nodeId && a.state == b.state;
                                              })
                        && earlier.chosen.confirm == worst[resource].chosen.confirm
+                       && earlier.chosen.quantity == worst[resource].chosen.quantity
                        && std::ranges::equal(earlier.chosen.choices,
                                              worst[resource].chosen.choices,
                                              [](const mdux::medui::ChoiceSlot& a, const mdux::medui::ChoiceSlot& b) {

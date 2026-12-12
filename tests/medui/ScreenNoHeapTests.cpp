@@ -29,6 +29,7 @@ import mdux.medui.input;
 import mdux.medui.schema;
 import mdux.medui.reading;
 import mdux.medui.confirm;
+import mdux.medui.quantity;
 import mdux.medui.screen;
 import mdux.medui.trace;
 import mdux.text.schema;
@@ -671,6 +672,141 @@ const mdux::spec::Register confirmationsAllocateNothing{
                       }
                       const std::size_t after = allocations();
                       checks.expect(traced == 12, std::format("each mode was confirmed each pass ({})", traced));
+                      checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register quantitiesAllocateNothing{
+    "Entering, reading back, committing and drawing a quantity allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-quantity")
+            .Given("a screen carrying a QuantityInput and its keypad's target", [] {})
+            .When("a value is typed, refused, read back and confirmed, and each state drawn", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                     checks;
+                      static const mdux::font::FontPackage   font = printableFont();
+                      static const std::array<std::byte, 42> records = [] {
+                          std::array<std::byte, 42> built{};
+                          for (std::size_t run = 0; run < 7; ++run) {
+                              built[run * 6] = std::byte{2};
+                          }
+                          return built;
+                      }();
+                      static const mdux::text::TextPackage text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-quantity-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          std::array<std::string_view, 7> keys{};
+                          std::ranges::transform(ms::quantityWords, keys.begin(), [](ms::QuantityWord word) { return ms::quantityWordKey(word); });
+                          std::ranges::sort(keys);
+                          for (std::size_t run = 0; run < keys.size(); ++run) {
+                              built.runs.push_back(mdux::text::TextRun{.id         = std::string{keys[run]},
+                                                                       .byteOffset = static_cast<std::uint32_t>(run * 6),
+                                                                       .byteLength = 6,
+                                                                       .sha256     = mdux::evidence::sha256(std::span{records}.subspan(run * 6, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr ms::QuantitySpec spec{.requirement    = "SRS-1",
+                                                             .source         = "panel.rate",
+                                                             .templateId     = "TPL-RATE",
+                                                             .pattern        = "###.# mL/h",
+                                                             .unitId         = "mL-per-h",
+                                                             .unit           = "mL/h",
+                                                             .confirm        = ms::QuantityConfirm::ReadBack,
+                                                             .fractionDigits = 1,
+                                                             .hasSoftMax     = true,
+                                                             .hardMin        = 1,
+                                                             .hardMax        = 5000,
+                                                             .softMax        = 2500};
+                      static constexpr std::array<std::uint8_t, 1> rows{1};
+                      static constexpr std::array<ms::KeyboardKey, 1> keys{ms::KeyboardKey{.scalar = U'1', .shifted = U'1'}};
+                      static constexpr std::array<ms::KeyboardLocale, 1> locales{ms::KeyboardLocale{.locale = "en-US", .rowLengths = rows, .keys = keys}};
+                      static constexpr std::array<ms::CompiledNode, 2> nodes{
+                          ms::CompiledNode{.id = "rate", .bounds = {0, 0, 360, 160}, .payload = spec},
+                          ms::CompiledNode{.id      = "keys",
+                                           .bounds  = {0, 170, 288, 208},
+                                           .payload = ms::KeyboardSpec{.target = "rate", .kind = ms::KeypadKeys::DigitsDecimal, .locales = locales}}};
+                      static constexpr mdux::draw::DrawBudget quantityBudget{.maxVertices = 4096, .maxIndices = 6144, .maxCommands = 32};
+                      const ms::ScreenPackage quantityScreen{.id                   = "noheap-quantity",
+                                                             .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                             .surfaceWidth         = 360,
+                                                             .surfaceHeight        = 400,
+                                                             .approvedTextPackages = approvals,
+                                                             .nodes                = nodes,
+                                                             .budget               = quantityBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(quantityScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 4096>  vertices{};
+                      static std::array<mdux::draw::Index, 6144>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, quantityBudget);
+                      checks.expect(textBound.has_value() && list.has_value(), "the fixture binds");
+                      if (!textBound.has_value() || !list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      static constexpr std::array<ms::QuantitySlot, 1> slots{ms::QuantitySlot{.nodeId = "rate", .value = 100}};
+                      const auto bound = ms::QuantityBinding::create(quantityScreen, slots);
+                      checks.expect(bound.has_value(), "the value binds");
+                      if (!bound.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::QuantityEntry entry;
+                      std::size_t       committed = 0;
+                      std::size_t       refused   = 0;
+                      const auto        draw      = [&] {
+                          list->reset();
+                          const auto drawn = ms::render(quantityScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {}, {}, {}, {}, *bound, entry.view());
+                          refused += drawn.has_value() ? 0U : 1U;
+                      };
+                      const std::size_t before = allocations();
+                      for (std::uint64_t pass = 0; pass < 4; ++pass) {
+                          const std::uint64_t now = pass * 10'000;
+                          const auto          at  = [&](std::uint64_t later) {
+                              return ms::QuantityContext{.screen = quantityScreen.id, .nowMs = now + later, .locale = "en-US", .values = slots};
+                          };
+                          draw();
+                          entry.type(quantityScreen, "rate", U'9', at(0));
+                          entry.type(quantityScreen, "rate", U'9', at(0));
+                          entry.type(quantityScreen, "rate", U'9', at(0));
+                          entry.requestReadBack(quantityScreen, "rate", at(0));
+                          draw();  // refused: above the hard range
+                          entry.erase(quantityScreen, "rate", at(0));
+                          for (const char32_t scalar : {U'3', U'0', U'0', U'.', U'5'}) {
+                              entry.type(quantityScreen, "rate", scalar, at(0));
+                          }
+                          draw();
+                          entry.requestReadBack(quantityScreen, "rate", at(0));
+                          draw();
+                          entry.keyDown(quantityScreen, "rate", at(500));
+                          committed += entry.keyUp(quantityScreen, "rate", at(520)).has_value() ? 1U : 0U;
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(committed == 4, std::format("a value was committed each pass ({})", committed));
                       checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();

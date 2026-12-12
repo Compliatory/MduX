@@ -4,22 +4,22 @@
     {
       "locale": "en-US",
       "packageId": "gallery-en-us",
-      "packageSha256": "099ca46571687dd2b52dee81f640aa7faa9713f6e6b60ac7b79cfdcbbea88374"
+      "packageSha256": "65d35086e87bf669f57dca13490a38754461de503c4602333c3c5a5f80ef227f"
     },
     {
       "locale": "fr-FR",
       "packageId": "gallery-fr-fr",
-      "packageSha256": "891ddd2db3dc85e7d81ced529092ecf7262ddb3ba8418be853979973d8176b15"
+      "packageSha256": "699d79e404b559eaefba1df83a9577ec43f568ee637aedb09d737a591546cd95"
     },
     {
       "locale": "ru-RU",
       "packageId": "gallery-ru-ru",
-      "packageSha256": "3058b5c4d8047ef0a16bf705a66b12c5abc207dce868f7818a204aa2628866d0"
+      "packageSha256": "8a702f1ec6347678351146f6fe795a26994c36c8a6069a372dd51e6c9b7d8742"
     },
     {
       "locale": "vi-VN",
       "packageId": "gallery-vi-vn",
-      "packageSha256": "09e8a87f0a6c3580cc53da9078898d3fce8f149e28c7be5d4913f9cc1eec9ad6"
+      "packageSha256": "3f647e85a5f9b32925c17ed198a09eb1acdc111be99da79f05f8e66170f2a845"
     }
   ],
   "approvedThemes": [
@@ -476,6 +476,7 @@
           "Theme.Colors.Neutral",
           "Theme.Colors.Neutral",
           "Theme.Colors.Neutral",
+          "Theme.Colors.Neutral",
           "Theme.Colors.Neutral"
         ],
         "requirement": "SRS-GA-REVIEW",
@@ -499,7 +500,8 @@
           "STR-GA-PAGE-DRAWERS",
           "STR-GA-PAGE-FLOWS",
           "STR-GA-PAGE-TOASTS",
-          "STR-GA-PAGE-CONFIRMS"
+          "STR-GA-PAGE-CONFIRMS",
+          "STR-GA-PAGE-QUANTITIES"
         ]
       }
     },

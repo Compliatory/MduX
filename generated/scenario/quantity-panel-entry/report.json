@@ -1,0 +1,55 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/quantity-panel-entry/entry.scenario",
+      "sha256": "e7007d39526654a4aa4bac11f5999bd714b159f8eb744203e7b44b14e71cfb3d"
+    },
+    {
+      "path": "generated/screen/quantity-panel/package.json",
+      "sha256": "8deab8ef8472084d6a017cb17f42605f71a981771c6ecf896ed9b2f4c900f40d"
+    }
+  ],
+  "options": {
+    "id": "quantity-panel-entry",
+    "screen": "quantity-panel",
+    "source": "recipes/scenario/quantity-panel-entry/entry.scenario",
+    "verification": {
+      "captures": [
+        "entering",
+        "read-back",
+        "out-of-range",
+        "over-precise"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "25f4cb62e142cf9c0eb070bd64173c006d1be08ffb3b26deeae249d238fbcb85"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "476b23f7c3438f60a4c7aa669c5b803d441d97662c147e496acd17af20ffb54b"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/quantity-panel-entry.toml",
+    "sha256": "d2088868dc08b2502a2220a0d7664719437f21f2d87ca8f6b2eb8199c90d9d78"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

@@ -8,8 +8,8 @@ font    = "generated/font/dejavu-entry/package.json"
 sidecar = "runs.bin"
 
 [strings]
-keys   = ["STR-GA-C-TEXTINPUT", "STR-GA-C-TEXTAREA", "STR-GA-C-KEYBOARD", "STR-GA-C-NUMERICKEYPAD"]
-values = ["TextInput", "TextArea", "Keyboard", "NumericKeypad"]
+keys   = ["STR-GA-C-TEXTINPUT", "STR-GA-C-TEXTAREA", "STR-GA-C-KEYBOARD", "STR-GA-C-NUMERICKEYPAD", "STR-GA-RATE", "STR-QUANTITY-READBACK", "STR-QUANTITY-BELOW-SOFT", "STR-QUANTITY-ABOVE-SOFT", "STR-QUANTITY-OUT-OF-RANGE", "STR-QUANTITY-INVALID", "STR-QUANTITY-CANCEL", "STR-QUANTITY-CONFIRM", "STR-GA-C-QUANTITYINPUT", "STR-GA-PRESSURE"]
+values = ["TextInput", "TextArea", "Keyboard", "NumericKeypad", "Tốc độ truyền", "Kiểm tra và xác nhận", "Dưới khoảng thường dùng", "Trên khoảng thường dùng", "Ngoài khoảng cho phép", "Giá trị không hợp lệ", "Hủy", "Xác nhận", "QuantityInput", "Áp suất đích"]
 
 [numberFormat]
 decimal   = ","

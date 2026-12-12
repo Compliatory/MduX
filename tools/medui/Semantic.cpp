@@ -70,6 +70,20 @@ constexpr std::array criticalButtonFields{field("id", true, Identifier),
                                           field("color", true, ColorToken),
                                           field("on_press", true, SystemEventName),
                                           field("position", false, Point)};
+// Bounded quantity entry (#541, A2-DRAFT-E5). The limits are written as a range control's bounds are.
+constexpr std::array quantityInputFields{field("id", true, Identifier),
+                                         field("width", true, Size),
+                                         field("height", true, Size),
+                                         field("source", true, String),
+                                         field("requirement", true, String),
+                                         field("template", true, String),
+                                         field("unit", true, UnitRef),
+                                         field("hard_min", true, Quantity),
+                                         field("hard_max", true, Quantity),
+                                         field("confirm", true, QuantityConfirmName),
+                                         field("soft_min", false, Quantity),
+                                         field("soft_max", false, Quantity),
+                                         field("position", false, Point)};
 // A confirmed action (#540, A2-DRAFT-E4). `hold`, `confirm_label` and `timeout` each belong to one mode.
 constexpr std::array confirmFields{field("id", true, Identifier),
                                    field("requirement", true, String),
@@ -608,7 +622,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 63> componentRules{
+constexpr std::array<ComponentRule, 64> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -616,6 +630,7 @@ constexpr std::array<ComponentRule, 63> componentRules{
      {"Overlay", overlayFields},
      {"CriticalButton", criticalButtonFields},
      {"ConfirmAction", confirmFields},
+     {"QuantityInput", quantityInputFields},
      {"Button", buttonFields},
      {"VulkanViewport", viewportFields},
      {"SignalTrace", signalTraceFields},
@@ -776,6 +791,7 @@ constexpr std::int64_t maxWritten = 65535;
         case DialogButtonsName:
         case DrawerEdgeName:
         case ConfirmModeName:
+        case QuantityConfirmName:
         case StrokeToken:
             return value.kind == ast::ValueKind::Identifier;
         case NavigationName:
@@ -827,6 +843,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::drawerEdgeFromWire(text).has_value();
         case ConfirmModeName:
             return mdux::medui::confirmModeFromWire(text).has_value();
+        case QuantityConfirmName:
+            return mdux::medui::quantityConfirmFromWire(text).has_value();
         case RepeatName:
             return text == "None" || text == "Repeat";
         case ScaleShapeName:
@@ -898,6 +916,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Start, End";
         case ConfirmModeName:
             return "TwoStep, HoldToConfirm, SlideToConfirm";
+        case QuantityConfirmName:
+            return "ReadBack";
         case RepeatName:
             return "None, Repeat";
         case ScaleShapeName:
@@ -986,6 +1006,7 @@ constexpr std::int64_t maxWritten = 65535;
         case DialogButtonsName:
         case DrawerEdgeName:
         case ConfirmModeName:
+        case QuantityConfirmName:
         case TransitionName:
         case EasingName:
             return "a named value";
@@ -1054,6 +1075,7 @@ public:
         for (const ast::Node& node : screen.nodes) {
             analyzeNoticePlace(node, {}, notices);
         }
+        analyzeQuantityKeypads(screen.nodes);
         if (std::ranges::any_of(screen.nodes, [](const ast::Node& node) { return holdsCriticalButton(node); })) {
             for (const ast::Node& node : screen.nodes) {
                 analyzeCriticalMotion(node);
@@ -1258,12 +1280,12 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 29> visibleAlways{
+        static constexpr std::array<std::string_view, 30> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
-            "ConfirmAction"};
+            "ConfirmAction",  "QuantityInput"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -1513,7 +1535,7 @@ private:
             }
             return;
         }
-        if ((component == "NumericDisplay" || component == "ParameterTile") && field.name == "template" && field.value->kind == ast::ValueKind::String
+        if ((component == "NumericDisplay" || component == "ParameterTile" || component == "QuantityInput") && field.name == "template" && field.value->kind == ast::ValueKind::String
             && unresolved(inputs_.numericTemplateNames, field.value->text)) {
             report(Code::UnknownResourceId,
                    field.value->position,
@@ -1671,6 +1693,115 @@ private:
             refuse(2, "'step' does not divide the distance from 'min' to 'max'");
         } else if (ast::rangePattern(minimum, maximum, read[0]->fractionDigits, "u").empty()) {
             refuse(1, "the bounds need more than ten digits to write");
+        }
+    }
+
+    /// A `QuantityInput`'s limits (#541, MDUX-X007): one kind and one fraction-digit count, none negative, the hard
+    /// range in order, each soft limit inside it and, with both, `soft_min` not above `soft_max`.
+    void analyzeQuantityLimits(const ast::Node& node) {
+        if (node.component != "QuantityInput") {
+            return;
+        }
+        struct Limit {
+            std::string_view         name;
+            std::optional<ast::Quantity> value{};
+            ast::Position            at{};
+        };
+        std::array<Limit, 4> limits{{{.name = "hard_min"}, {.name = "hard_max"}, {.name = "soft_min"}, {.name = "soft_max"}}};
+        for (Limit& limit : limits) {
+            const ast::Field* found = fieldFor(node, limit.name);
+            if (found != nullptr && found->value != nullptr) {
+                limit.value = ast::quantityOf(*found->value);
+                limit.at    = found->value->position;
+                if (!limit.value.has_value()) {
+                    return;  // said of the field itself
+                }
+            }
+        }
+        const auto& [hardMin, hardMax, softMin, softMax] = limits;
+        if (!hardMin.value.has_value() || !hardMax.value.has_value()) {
+            return;  // MEDUI-E012
+        }
+        for (const Limit& limit : limits) {
+            if (limit.value.has_value() && limit.value->fractionDigits != hardMin.value->fractionDigits) {
+                report(Code::RangeInconsistent, limit.at, std::format("'{}' and 'hard_min' share one number of fraction digits", limit.name));
+                return;
+            }
+        }
+        if (hardMin.value->value < 0) {
+            report(Code::RangeInconsistent, hardMin.at, "'hard_min' is negative; a dose, rate or volume is not (ADR-076)");
+        } else if (hardMin.value->value >= hardMax.value->value) {
+            report(Code::RangeInconsistent, hardMin.at, "'hard_min' is not below 'hard_max'");
+        } else {
+            for (const Limit* soft : {&softMin, &softMax}) {
+                if (soft->value.has_value() && (soft->value->value < hardMin.value->value || soft->value->value > hardMax.value->value)) {
+                    report(Code::RangeInconsistent, soft->at, std::format("'{}' is outside the hard range", soft->name));
+                    return;
+                }
+            }
+            if (softMin.value.has_value() && softMax.value.has_value() && softMin.value->value > softMax.value->value) {
+                report(Code::RangeInconsistent, softMin.at, "'soft_min' is above 'soft_max'");
+            }
+        }
+    }
+
+    /// Each `QuantityInput` is on no dialog (MDUX-X051) and has exactly one keypad, offering the separator exactly
+    /// when its limits have a fraction (MDUX-X049).
+    template <typename Nodes>
+    void analyzeQuantityKeypads(const Nodes& roots) {
+        std::vector<const ast::Node*> inputs;
+        std::vector<const ast::Node*> keypads;
+        std::vector<const ast::Node*> hideable;  // keypads a page, a drawer or a dialog can take off the display
+        const auto collect = [&](const auto& self, const ast::Node& node, bool dialog, bool hidden) -> void {
+            if (node.component == "QuantityInput") {
+                inputs.push_back(&node);
+                if (dialog) {
+                    report(Code::QuantityMisplaced, node.position, "'QuantityInput' is inside a Dialog, whose answer would close over an entry");
+                }
+            } else if (node.component == "NumericKeypad") {
+                keypads.push_back(&node);
+                if (hidden) {
+                    hideable.push_back(&node);
+                }
+            }
+            const bool hides = node.component == "Dialog" || node.component == "Drawer" || mdux::medui::pagedKindFromWire(node.component).has_value();
+            for (const ast::Node& child : node.children) {
+                self(self, child, dialog || node.component == "Dialog", hidden || hides);
+            }
+        };
+        for (const auto& root : roots) {
+            collect(collect, root, false, false);
+        }
+        const auto word = [](const ast::Node& node, std::string_view name) -> std::string_view {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr || found->value == nullptr ? std::string_view{} : std::string_view{found->value->text};
+        };
+        for (const ast::Node* input : inputs) {
+            const std::string_view id    = word(*input, "id");
+            const ast::Field*      least = fieldFor(*input, "hard_min");
+            const auto             limit = least != nullptr && least->value != nullptr ? ast::quantityOf(*least->value) : std::nullopt;
+            std::size_t            aimed = 0;
+            std::string_view       keys;
+            bool                   hidden = false;
+            for (const ast::Node* keypad : keypads) {
+                if (word(*keypad, "target") == id) {
+                    ++aimed;
+                    keys = word(*keypad, "keys");
+                    hidden = hidden || std::ranges::contains(hideable, keypad);
+                }
+            }
+            if (aimed != 1) {
+                report(Code::QuantityKeypadMismatch, input->position, std::format("'{}' needs exactly one NumericKeypad of this screen, and has {}", id, aimed));
+            } else if (hidden) {
+                // The input stays on the display, so its keys must too.
+                report(Code::QuantityKeypadMismatch,
+                       input->position,
+                       std::format("'{}' is typed on a keypad inside a page, drawer or dialog, which can hide it while the input stays", id));
+            } else if (limit.has_value() && keys != (limit->fractionDigits == 0 ? "Digits" : "DigitsDecimal")) {
+                report(Code::QuantityKeypadMismatch,
+                       input->position,
+                       std::format("'{}' is typed on a keypad of '{}', and its limits need '{}'", id, keys, limit->fractionDigits == 0 ? "Digits" : "DigitsDecimal"));
+            }
         }
     }
 
@@ -2266,6 +2397,7 @@ private:
             analyzeStateColors(node);
             analyzeChoiceList(node);
             analyzeConfirm(node);
+            analyzeQuantityLimits(node);
             analyzeDialogAnswers(node);
             analyzeAlarm(node);
             analyzeSelection(node);

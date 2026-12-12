@@ -74,11 +74,11 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "099ca46571687dd2b52dee81f640aa7faa9713f6e6b60ac7b79cfdcbbea88374"
+          "sha256": "65d35086e87bf669f57dca13490a38754461de503c4602333c3c5a5f80ef227f"
         },
         {
           "id": "gallery-entry-en-us",
-          "sha256": "9c0f13d43a4447497a22eba53744b9ade115a3188ece282ca152dfa86b8196ee"
+          "sha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
         },
         {
           "id": "grouping-panel-en-us",
@@ -164,6 +164,7 @@
         "gallery-menus",
         "gallery-message",
         "gallery-notice",
+        "gallery-quantities",
         "gallery-range",
         "gallery-readings",
         "gallery-selection",
@@ -178,6 +179,7 @@
         "pager-panel",
         "paragraph-panel",
         "quality-panel",
+        "quantity-panel",
         "range-panel",
         "scalar-panel",
         "schedule-panel",
@@ -228,6 +230,7 @@
         "ParameterTile",
         "ProgressBar",
         "QrCode",
+        "QuantityInput",
         "RadioGroup",
         "RangeSlider",
         "Scale",
@@ -347,11 +350,11 @@
         },
         {
           "id": "gallery-entry-fr-fr",
-          "sha256": "59ac93d6c4a3e4716c5695a45a463126653835ccb3ec9016da5f78455e254e1e"
+          "sha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "891ddd2db3dc85e7d81ced529092ecf7262ddb3ba8418be853979973d8176b15"
+          "sha256": "699d79e404b559eaefba1df83a9577ec43f568ee637aedb09d737a591546cd95"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -437,6 +440,7 @@
         "gallery-menus",
         "gallery-message",
         "gallery-notice",
+        "gallery-quantities",
         "gallery-range",
         "gallery-readings",
         "gallery-selection",
@@ -451,6 +455,7 @@
         "pager-panel",
         "paragraph-panel",
         "quality-panel",
+        "quantity-panel",
         "range-panel",
         "scalar-panel",
         "schedule-panel",
@@ -501,6 +506,7 @@
         "ParameterTile",
         "ProgressBar",
         "QrCode",
+        "QuantityInput",
         "RadioGroup",
         "RangeSlider",
         "Scale",
@@ -620,11 +626,11 @@
         },
         {
           "id": "gallery-entry-ru-ru",
-          "sha256": "a63efcae897de7e80164372a11be0b4505e1c9ed43c4482e04812eebfeb686b7"
+          "sha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "3058b5c4d8047ef0a16bf705a66b12c5abc207dce868f7818a204aa2628866d0"
+          "sha256": "8a702f1ec6347678351146f6fe795a26994c36c8a6069a372dd51e6c9b7d8742"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -710,6 +716,7 @@
         "gallery-menus",
         "gallery-message",
         "gallery-notice",
+        "gallery-quantities",
         "gallery-range",
         "gallery-readings",
         "gallery-selection",
@@ -724,6 +731,7 @@
         "pager-panel",
         "paragraph-panel",
         "quality-panel",
+        "quantity-panel",
         "range-panel",
         "scalar-panel",
         "schedule-panel",
@@ -774,6 +782,7 @@
         "ParameterTile",
         "ProgressBar",
         "QrCode",
+        "QuantityInput",
         "RadioGroup",
         "RangeSlider",
         "Scale",
@@ -893,11 +902,11 @@
         },
         {
           "id": "gallery-entry-vi-vn",
-          "sha256": "db1647f5f3b3fc6a42a91400e05d729e663e73b4cd30deca826e311c90e98639"
+          "sha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "09e8a87f0a6c3580cc53da9078898d3fce8f149e28c7be5d4913f9cc1eec9ad6"
+          "sha256": "3f647e85a5f9b32925c17ed198a09eb1acdc111be99da79f05f8e66170f2a845"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -983,6 +992,7 @@
         "gallery-menus",
         "gallery-message",
         "gallery-notice",
+        "gallery-quantities",
         "gallery-range",
         "gallery-readings",
         "gallery-selection",
@@ -997,6 +1007,7 @@
         "pager-panel",
         "paragraph-panel",
         "quality-panel",
+        "quantity-panel",
         "range-panel",
         "scalar-panel",
         "schedule-panel",
@@ -1047,6 +1058,7 @@
         "ParameterTile",
         "ProgressBar",
         "QrCode",
+        "QuantityInput",
         "RadioGroup",
         "RangeSlider",
         "Scale",

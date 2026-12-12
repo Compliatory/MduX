@@ -1,0 +1,879 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-entry-en-us",
+      "packageSha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-entry-fr-fr",
+      "packageSha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-entry-ru-ru",
+      "packageSha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-entry-vi-vn",
+      "packageSha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "gallery-quantity-rate",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "gallery-quantity-pressure",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "gallery-quantity-rate",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "gallery-quantity-pressure",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-quantities",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "glyphBound": 13,
+      "id": "quantity-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-QUANTITYINPUT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 368,
+        "x": 8,
+        "y": 240
+      },
+      "glyphBound": 18,
+      "id": "rate-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 368,
+        "x": 904,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-RATE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 160,
+        "width": 368,
+        "x": 8,
+        "y": 272
+      },
+      "glyphBound": 45,
+      "id": "gallery-quantity-rate",
+      "kind": "QuantityInput",
+      "mirroredBounds": {
+        "height": 160,
+        "width": 368,
+        "x": 904,
+        "y": 272
+      },
+      "spec": {
+        "confirm": "ReadBack",
+        "fractionDigits": 1,
+        "hardMax": 5000,
+        "hardMin": 1,
+        "pattern": "###.# mL/h",
+        "requirement": "SRS-GA-QT-RATE",
+        "softMax": 2500,
+        "softMin": 10,
+        "source": "panel.rate",
+        "templateId": "TPL-QP-RATE",
+        "unit": "mL/h",
+        "unitId": "mL-per-h"
+      }
+    },
+    {
+      "bounds": {
+        "height": 208,
+        "width": 288,
+        "x": 8,
+        "y": 440
+      },
+      "id": "gallery-quantity-rate-keys",
+      "kind": "NumericKeypad",
+      "mirroredBounds": {
+        "height": 208,
+        "width": 288,
+        "x": 984,
+        "y": 440
+      },
+      "spec": {
+        "keys": "DigitsDecimal",
+        "locales": [
+          {
+            "locale": "en-US",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 46,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "fr-FR",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "ru-RU",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "vi-VN",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 44,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          }
+        ],
+        "target": "gallery-quantity-rate"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 368,
+        "x": 416,
+        "y": 240
+      },
+      "glyphBound": 16,
+      "id": "pressure-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 368,
+        "x": 496,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-PRESSURE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 160,
+        "width": 368,
+        "x": 416,
+        "y": 272
+      },
+      "glyphBound": 45,
+      "id": "gallery-quantity-pressure",
+      "kind": "QuantityInput",
+      "mirroredBounds": {
+        "height": 160,
+        "width": 368,
+        "x": 496,
+        "y": 272
+      },
+      "spec": {
+        "confirm": "ReadBack",
+        "fractionDigits": 0,
+        "hardMax": 300,
+        "hardMin": 40,
+        "pattern": "### mmHg",
+        "requirement": "SRS-GA-QT-PRESSURE",
+        "softMax": 180,
+        "source": "panel.pressure",
+        "templateId": "TPL-QP-PRESSURE",
+        "unit": "mmHg",
+        "unitId": "mmHg"
+      }
+    },
+    {
+      "bounds": {
+        "height": 208,
+        "width": 288,
+        "x": 416,
+        "y": 440
+      },
+      "id": "gallery-quantity-pressure-keys",
+      "kind": "NumericKeypad",
+      "mirroredBounds": {
+        "height": 208,
+        "width": 288,
+        "x": 576,
+        "y": 440
+      },
+      "spec": {
+        "keys": "Digits",
+        "locales": [
+          {
+            "locale": "en-US",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "fr-FR",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "ru-RU",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "vi-VN",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          }
+        ],
+        "target": "gallery-quantity-pressure"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

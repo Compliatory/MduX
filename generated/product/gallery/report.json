@@ -2,47 +2,47 @@
   "inputs": [
     {
       "path": "generated/screen/gallery-layout/package.json",
-      "sha256": "6816867fccf005e4a80715162699b7e0ba6d5e5e1624eb948785b4f61b4b0d3e"
+      "sha256": "5c779ef263169851dff574723a2901d9820b8bb6045b88ee3badb8ebca430761"
     },
     {
       "path": "generated/screen/gallery-actions/package.json",
-      "sha256": "60f97ab28537aba3504cc9b228ea291c7ddf49ee35cf72e4d2d869abf8efdd25"
+      "sha256": "011a07408611f7c4a80bd3fd79718269740c0f4e78e1020353c5ceec25d141f4"
     },
     {
       "path": "generated/screen/gallery-choice/package.json",
-      "sha256": "d53d64c1d1ae80e76b1236d4e432277b99a0a2f60d7d16e4dfcacedf57202692"
+      "sha256": "eab36c42cdf3975b5c01c6bbd673c4a705444db39699584ff6e521931be6c887"
     },
     {
       "path": "generated/screen/gallery-selection/package.json",
-      "sha256": "a65df7159be574cc96d766a539ac6f5f551612c663570a4ceea7f2cb0395f04d"
+      "sha256": "0be2b5269126d6ae6fcf417e8e6671882022b64b559634ed335bb9fb7e3d8d23"
     },
     {
       "path": "generated/screen/gallery-range/package.json",
-      "sha256": "f91ced4d919dc6d630a8397ca782e790d48da5afcd6d70fa6b3522d04290380d"
+      "sha256": "b859b241b294aeee46f2a1dc26d7a1546b3b2fb92fe4f6ecc0a71a5e0fefe613"
     },
     {
       "path": "generated/screen/gallery-entry/package.json",
-      "sha256": "51e155304ce6bcc1ebcd836d21a864509b787b4f012ccc28f0136b432102b095"
+      "sha256": "4d9abbcc8d736cfc82116fd679dbcaa1a52477f90c08c9b16799be75cc1e1307"
     },
     {
       "path": "generated/screen/gallery-date/package.json",
-      "sha256": "9faf2cabb2f61d7c5afaf982ad84ff523d34929df341a6c4be159e54d9008f91"
+      "sha256": "8cb321f2f8fb33dbdda5d40d1c8575b3c01a60a44d8e17e0fb6321741dff5942"
     },
     {
       "path": "generated/screen/gallery-readings/package.json",
-      "sha256": "96a455452f2d4a59660e19fad28b41f57245e4877f694a6cd6f97e14b864c1fc"
+      "sha256": "1f0fb954070fb82fb1a0908850e0deb05cc39869899326b29a32c2ab585ebf64"
     },
     {
       "path": "generated/screen/gallery-indicators/package.json",
-      "sha256": "c7ce596d3f8d4e50f8b1c782478618b945f1ee0cd629b476065c4ac84501b8fa"
+      "sha256": "e3fb29e74384ea31dc4b9c8cc2bc4bddc9aedd6f56a99f180b41c4451719fcb5"
     },
     {
       "path": "generated/screen/gallery-charts/package.json",
-      "sha256": "f0cf1f6caf935e4de9dcfd0c6dbf40a8b2579c052a6ad984a231d2cf77638b6c"
+      "sha256": "0778e839edb55db51b6da1037d055cd0d9f8f881110439c99720160a522c1441"
     },
     {
       "path": "generated/screen/gallery-tables/package.json",
-      "sha256": "6ef30bf07b976a910670faa90cc0a924314f3acb51d36562050ba274b40a2913"
+      "sha256": "f90e59bfdbe726b4d1b491ef687d0fdcf6e6939d73690c2ea08f10bc9c26bc6c"
     },
     {
       "path": "generated/screen/gallery-content/package.json",
@@ -50,47 +50,51 @@
     },
     {
       "path": "generated/screen/gallery-marks/package.json",
-      "sha256": "3c4d1591de6b71760044a3f602d025beb460118f3e9792757d55348a01efca18"
+      "sha256": "91739845bee720ba5a7c77e5425d46fac163f0be372acddaa14111ee18920d7e"
     },
     {
       "path": "generated/screen/gallery-streaming/package.json",
-      "sha256": "e269eab24a1f84cc1dad9a1d895e4bc90ff79a063255dbc42c4b05832f7d5cee"
+      "sha256": "7fa400bc9eed19db55f970f4ba060738d8d9598e0af1733e249d0d816aea0e5c"
     },
     {
       "path": "generated/screen/gallery-menus/package.json",
-      "sha256": "ecac28c0144c762060ff2ae8f76ccd0cb8261a3dbb4e2c401cddfcafb4f12ac4"
+      "sha256": "73594863462fc4d9b0e8a7166e8ee2ef885d65d5f38eb274519ba6c76b22a2b9"
     },
     {
       "path": "generated/screen/gallery-drawers/package.json",
-      "sha256": "5f3e9f32faca0a70980bcc6d5121eded1449c2c66c2a2cb0cb9fa39a51a72e26"
+      "sha256": "9cc6a65e88f786dd8d1a1d0cc365369db7b253aba3cc2712da92b808da7c3a4a"
     },
     {
       "path": "generated/screen/gallery-flows/package.json",
-      "sha256": "acc161d1712b1da81e150ef1896e9396f3ba67d29a4283268850b040e5dcdd39"
+      "sha256": "d9d273319b2b5e3129cab2d4606c2701ea0cc304cdafc5c97059ce7cd31fed45"
     },
     {
       "path": "generated/screen/gallery-toasts/package.json",
-      "sha256": "3203186c2ea0a06c9c028aec15d59f6bf2444a4175f7e7a9091637cac6ce1f95"
+      "sha256": "3a8dfc8ca093719c8183b49a1197e79620cb5260c6ffcab995204c4e9da6dd92"
     },
     {
       "path": "generated/screen/gallery-confirms/package.json",
-      "sha256": "19c9a9609cac43a1997e4c3cdffddac600452abfcc555844e9e604bbb24c8101"
+      "sha256": "a46a12627f25a3792ca1169650cf1d4d8fb4b4ef766cd93346f36ccf98d536e2"
+    },
+    {
+      "path": "generated/screen/gallery-quantities/package.json",
+      "sha256": "1de51b9cc1c73e06501c6d77186c6fff431e4576b96e59d7d4e9e8cadb6b8e0e"
     },
     {
       "path": "generated/screen/gallery-shell/package.json",
-      "sha256": "979a4952ab5e77a01d08d7714220b455621b34a9a2e2be0e0b5b51630a9e73cc"
+      "sha256": "303d92541149ccc17feac24708ee7feb9bb628cb4b50a26cd6a22cdc05eaab8e"
     },
     {
       "path": "generated/screen/gallery-notice/package.json",
-      "sha256": "f7ca56d0a318dc474f2152ac4eab9103b3225304f1571797cfd2ec5b28198bbe"
+      "sha256": "2b3d624fdd42852b82017e9fc8732757ef7cc8b189c3bff4f1a7d84d978a2d27"
     },
     {
       "path": "generated/screen/gallery-dialog/package.json",
-      "sha256": "7aa02d99a8bba0d0f77be6f4e42d3526b815878c9e745a0107a5b7fafcc39b1c"
+      "sha256": "227f08a87c3cbe37abe1d5ad0ecfe1036df1f87813e1ab5c692fefa0ffb3caa6"
     },
     {
       "path": "generated/screen/gallery-message/package.json",
-      "sha256": "43244a2d8a664bc22e0f83483b2c5b0fc7a718fbe7e9f374ea6aab33d6b3ca70"
+      "sha256": "5f1f326799a1468ba1df7d92cdead9501d984d49dbf69c889a2fcb99e9816ead"
     }
   ],
   "options": {
@@ -122,7 +126,8 @@
       "generated/screen/gallery-drawers/package.json",
       "generated/screen/gallery-flows/package.json",
       "generated/screen/gallery-toasts/package.json",
-      "generated/screen/gallery-confirms/package.json"
+      "generated/screen/gallery-confirms/package.json",
+      "generated/screen/gallery-quantities/package.json"
     ],
     "start": "gallery-layout",
     "terminal": []
@@ -130,12 +135,12 @@
   "outputs": [
     {
       "path": "product.json",
-      "sha256": "64efb7f80ff421762d3c72048d7481c8df07dc11c342e0404f2c3f39c02f6bee"
+      "sha256": "6b7453c6d22a03277de47f527e891ca80e0d367d308c07ee817cf37417cdbeec"
     }
   ],
   "recipe": {
     "path": "recipes/product/gallery.toml",
-    "sha256": "30ac0bd01857b380c82e20d73fe87d8761edb99b8fa7e75e94f35d71a5214aa4"
+    "sha256": "bb306715a1ef0b340a88ea0e626aa3ec9e7d50710435147a114ca2e394ff076f"
   },
   "schemaVersion": 1,
   "tool": "mdux-meduic",

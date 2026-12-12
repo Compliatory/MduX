@@ -1,0 +1,184 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/quantity-panel/QuantityPanel.medui",
+      "sha256": "dca9c160e888f49860ec9c1c2c520deb2a47df6c031f2efffcab756706f5c0cf"
+    },
+    {
+      "path": "generated/font/dejavu-entry/package.json",
+      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+    },
+    {
+      "path": "generated/text/gallery-entry-en-us/package.json",
+      "sha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
+    },
+    {
+      "path": "generated/text/gallery-entry-en-us/runs.bin",
+      "sha256": "6cb18cce460124e6404ca0d86d30db15700bce4b98487e16065d3f5afe1614aa"
+    },
+    {
+      "path": "generated/text/gallery-entry-fr-fr/package.json",
+      "sha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
+    },
+    {
+      "path": "generated/text/gallery-entry-fr-fr/runs.bin",
+      "sha256": "5113866e45c091a045a831a2aa3d0461db98b9a4896433fb7a28557d551aec0a"
+    },
+    {
+      "path": "generated/text/gallery-entry-ru-ru/package.json",
+      "sha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
+    },
+    {
+      "path": "generated/text/gallery-entry-ru-ru/runs.bin",
+      "sha256": "413b92b2620c70c18c61ff5e613e12db05a18934a128c6a1cb7ecf823f26ae78"
+    },
+    {
+      "path": "generated/text/gallery-entry-vi-vn/package.json",
+      "sha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
+    },
+    {
+      "path": "generated/text/gallery-entry-vi-vn/runs.bin",
+      "sha256": "e51e82785b881f16a4edb4298033b080ae830cc617e7f6d85c8fd3717cd279c7"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    },
+    {
+      "path": "generated/unit/ui-units/package.json",
+      "sha256": "7f81b5be4d6016c96c56a4ef2c71b147e199f238c87683fb4e35b5d10c2ebef9"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "rate",
+        "pressure"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-entry/package.json",
+    "id": "quantity-panel",
+    "imagePackages": [],
+    "numericTemplates": [
+      {
+        "name": "TPL-QP-RATE",
+        "rendering": "###.# mL/h",
+        "unit": "mL-per-h"
+      },
+      {
+        "name": "TPL-QP-PRESSURE",
+        "rendering": "### mmHg",
+        "unit": "mmHg"
+      }
+    ],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "samples": {
+      "readings": [
+        {
+          "nodeId": "rate",
+          "rendering": "###.# mL/h",
+          "values": [
+            250
+          ]
+        },
+        {
+          "nodeId": "pressure",
+          "rendering": "### mmHg",
+          "values": [
+            120
+          ]
+        }
+      ]
+    },
+    "source": "recipes/screen/quantity-panel/QuantityPanel.medui",
+    "surfaceHeight": 480,
+    "surfaceWidth": 800,
+    "textPackages": [
+      "generated/text/gallery-entry-en-us/package.json",
+      "generated/text/gallery-entry-fr-fr/package.json",
+      "generated/text/gallery-entry-ru-ru/package.json",
+      "generated/text/gallery-entry-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "unitTable": "generated/unit/ui-units/package.json",
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "d398208f95ea86ba055fefea908f1c5d631e4d9cb2378c0bac4e4a182086bde7"
+    },
+    {
+      "path": "package.json",
+      "sha256": "8deab8ef8472084d6a017cb17f42605f71a981771c6ecf896ed9b2f4c900f40d"
+    },
+    {
+      "path": "states.json",
+      "sha256": "5f6440fdeb1b276bc6dd63088a1b059aa25ddf4dc681fab8eb1ffc1c7479e238"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "5e93ab2717bf78506fde8143abb73fb0d55332d3637bd9a9ff8731b7a0f7057d"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/quantity-panel.toml",
+    "sha256": "73ca19174a7251d8cde5ecb9486370b0c45907dc7852a763d7eb67100546ef8e"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

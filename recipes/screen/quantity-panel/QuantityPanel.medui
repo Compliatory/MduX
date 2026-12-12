@@ -1,0 +1,92 @@
+// Bounded quantity entry (#541, ADR-076): a rate with a decimal and both soft limits, and a whole pressure with one.
+// A value is typed on the keypad, read back with its unit, and reaches `source` only once confirmed.
+//
+// The quantities, units and limits are demonstration figures. They describe no product, drug or patient; clinical
+// limits are a manufacturer's to set.
+Screen QuantityPanel {
+    layout: Vertical { spacing: 0px; padding: 8px; }
+    surface: 800px, 480px;
+
+    Row {
+        id: entries;
+        height: 464px;
+        spacing: 0px;
+
+        Column {
+            id: rate-caption-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: rate-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-GA-RATE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: rate;
+                width: 368px;
+                height: 160px;
+                source: "panel.rate";
+                requirement: "SRS-QP-RATE";
+                template: "TPL-QP-RATE";
+                unit: unit("mL-per-h");
+                hard_min: 0.1;
+                hard_max: 500.0;
+                soft_min: 1.0;
+                soft_max: 250.0;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: rate-keys;
+                width: 288px;
+                height: 208px;
+                keys: DigitsDecimal;
+                target: rate;
+            }
+        }
+
+        Column {
+            id: pressure-caption-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: pressure-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-GA-PRESSURE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: pressure;
+                width: 368px;
+                height: 160px;
+                source: "panel.pressure";
+                requirement: "SRS-QP-PRESSURE";
+                template: "TPL-QP-PRESSURE";
+                unit: unit("mmHg");
+                hard_min: 40;
+                hard_max: 300;
+                soft_max: 180;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: pressure-keys;
+                width: 288px;
+                height: 208px;
+                keys: Digits;
+                target: pressure;
+            }
+        }
+    }
+}

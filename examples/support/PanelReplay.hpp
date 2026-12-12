@@ -26,7 +26,8 @@
 //
 // Include this header **after** `import std;`, `import mdux.core.result;`, `import mdux.core.units;`,
 // `import mdux.draw;`, `import mdux.font.schema;`, `import mdux.medui.field;`, `import mdux.medui.input;`,
-// `import mdux.medui.schema;`, `import mdux.medui.confirm;`, `import mdux.medui.screen;`,
+// `import mdux.medui.schema;`, `import mdux.medui.confirm;`, `import mdux.medui.quantity;`, `import mdux.medui.screen;`,
+// `import mdux.text.schema;`,
 // `import mdux.medui.scenario;` and `#include "MonitorFrame.hpp"` (for
 // `FrameStorage`).
 
@@ -54,7 +55,12 @@ class PanelHost {
 public:
     /// `font` is the face the screen's fields are drawn with: its restricted charset bounds what may be typed.
     /// `locale` is the one the screen's words are bound in, and so the one its keyboards show.
-    PanelHost(const mdux::medui::ScreenPackage& screen, const mdux::font::FontPackage& font, std::string_view locale) : screen_{&screen}, locale_{locale} {
+    /// `format` is how `locale` writes a number: what a quantity entry's separator and digits are.
+    PanelHost(const mdux::medui::ScreenPackage& screen,
+              const mdux::font::FontPackage&    font,
+              std::string_view                  locale,
+              const mdux::text::NumberFormat&   format = {})
+        : screen_{&screen}, locale_{locale}, format_{format} {
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
             controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
@@ -191,6 +197,14 @@ public:
                 return false;
             }
             posted_[postedCount_++] = static_cast<std::uint32_t>(bound.value);
+        } else if (const auto* quantity = std::get_if<ms::QuantitySpec>(&node->payload)) {
+            if (bound.hasValue && !ms::withinHardRange(*quantity, bound.value)) {
+                return false;
+            }
+            std::erase_if(quantities_, [&](const ms::QuantitySlot& slot) { return slot.nodeId == node->id; });
+            if (bound.hasValue) {
+                quantities_.push_back({.nodeId = node->id, .value = bound.value});
+            }
         } else if (std::holds_alternative<ms::DrawerSpec>(node->payload)) {
             if (bound.hasValue && bound.value != 0) {
                 return false;
@@ -209,9 +223,30 @@ public:
 
     /// Another approved locale, for the same controls and values: only the words and the keys change. The
     /// view must outlive the host, as the one given at construction does.
-    void setLocale(std::string_view locale) noexcept {
+    void setLocale(std::string_view locale, const mdux::text::NumberFormat& format = {}) noexcept {
         locale_  = locale;
+        format_  = format;
         shifted_ = {};
+        quantity_.cancel();  // what was typed was typed in the other locale
+    }
+
+    /// The quantity entry in progress: its node, empty for none, and where it stands.
+    [[nodiscard]] std::string_view entryNode() const noexcept {
+        return quantity_.node();
+    }
+    [[nodiscard]] std::string_view entryStage() const noexcept {
+        const mdux::medui::QuantityView view = quantity_.view();
+        switch (view.stage) {
+            case mdux::medui::QuantityStage::Idle:     return "idle";
+            case mdux::medui::QuantityStage::ReadBack: return "read-back";
+            case mdux::medui::QuantityStage::Entering: break;
+        }
+        switch (view.refusal) {
+            case mdux::medui::QuantityRefusal::Invalid:    return "invalid";
+            case mdux::medui::QuantityRefusal::OutOfRange: return "out-of-range";
+            case mdux::medui::QuantityRefusal::None:       break;
+        }
+        return "entering";
     }
 
     /// A `RangeSlider`'s two limits, which one scenario value cannot name. False where the control refuses them.
@@ -237,11 +272,12 @@ public:
         std::vector<std::vector<mdux::medui::TableCell>> cells{};
         std::vector<mdux::medui::DateTimeSlot>           dates{};
         std::vector<mdux::medui::PageSlot>               pages{};
+        std::vector<mdux::medui::QuantitySlot>           quantities{};
         std::vector<std::array<std::optional<bool>, mdux::medui::maxChoiceOptions>> checklists{};
     };
 
     [[nodiscard]] Values values() const {
-        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_};
+        Values held{.choices = choices_, .ranges = ranges_, .selections = selections_, .tables = tables_, .dates = dates_, .pages = pages_, .quantities = quantities_};
         for (const TableRows& rows : tableRows_) {
             held.tableBound.push_back(rows.bound);
             held.cells.push_back(rows.cells);
@@ -258,6 +294,7 @@ public:
         selections_ = held.selections;
         tables_     = held.tables;
         dates_      = held.dates;
+        quantities_ = held.quantities;
         pages_      = held.pages;
         // In place: the choice slots view this storage.
         std::ranges::copy(std::span{held.checklists}.first(std::min(held.checklists.size(), checklists_.size())), checklists_.begin());
@@ -334,6 +371,11 @@ public:
                 const std::uint32_t progress = part == "end" ? ms::confirmProgressFull : ms::confirmProgressFull / 2;
                 area                         = ms::facing(*node, ms::confirmThumb(node->bounds, progress));
             }
+        } else if (std::holds_alternative<ms::QuantitySpec>(node->payload)) {
+            // The value, or one of the two answers of its read-back.
+            if (part.empty() || part == "confirm" || part == "cancel") {
+                area = ms::controlPressArea(*node, part == "cancel" ? 1U : part == "confirm" ? 2U : 0U);
+            }
         } else if (std::holds_alternative<ms::TableSpec>(node->payload)) {
             if (part != "back" && part != "forward") {
                 return std::nullopt;
@@ -406,6 +448,7 @@ public:
         std::string_view                        buttonSource{};
         bool                                    droppedBatch{false};
         std::uint32_t                           refusedEdits{0};
+        std::optional<mdux::medui::QuantityCommit> committed{};  ///< a quantity confirmed after its read-back
     };
 
     /// Drains one accepted batch and applies it, in ADR-018's order.
@@ -438,6 +481,7 @@ public:
             held_.cancel();
             keyboard_.cancel();
             confirm_.cancel();  // the release that was lost must not be assumed
+            quantity_.cancel();
             // Events were lost, perhaps between a letter and its mark.
             for (Field& field : fields_) {
                 field.editor->interrupt();
@@ -459,6 +503,7 @@ public:
                     held_.cancel();
                     keyboard_.cancel();
                     confirm_.cancel();
+                    quantity_.cancel();
                     continue;
                 }
                 at_                           = ms::SurfacePoint{.x = pointer->x, .y = pointer->y};
@@ -470,7 +515,8 @@ public:
                 const std::uint32_t    option = hit ? (*press)->option : 0U;
                 if (pointer->kind == ms::PointerKind::Down) {
                     confirm_.pointerDown(*screen_, hit ? *press : std::nullopt, pointer->x, pointer->y, confirmContext(), nowMs, disabled_);
-                    if (hit && (*press)->confirm.has_value() && disabled(node)) {
+                    quantity_.pointerDown(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_);
+                    if (hit && ((*press)->confirm.has_value() || (*press)->quantity.has_value()) && disabled(node)) {
                         outcome.withheld = node;
                     }
                     keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, {}, views, keyboardView(), pageBinding());
@@ -484,8 +530,10 @@ public:
                 } else if (pointer->kind == ms::PointerKind::Move) {
                     perform(confirm_.pointerMove(*screen_, pointer->x, pointer->y, confirmContext(), nowMs, disabled_), outcome);
                     held_.moved(hit ? *press : std::nullopt);
+                    quantity_.pointerMove(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_);
                 } else if (pointer->kind == ms::PointerKind::Up) {
                     perform(confirm_.pointerUp(*screen_, hit ? *press : std::nullopt, confirmContext(), nowMs, disabled_), outcome);
+                    perform(quantity_.pointerUp(*screen_, hit ? *press : std::nullopt, quantityContext(), disabled_), outcome);
                     keyboard_.pointerReleased();
                     held_.release();
                     if (latch_.release(node, option) && hit) {
@@ -496,7 +544,14 @@ public:
                 if (!transitions_.empty()) {
                     continue;  // nothing is changed while a transition runs (ADR-058), a focused field included
                 }
-                if (ms::FieldEditor* const field = editing(); field != nullptr && disabled(field->nodeId())) {
+                if (const std::string_view entered = focusedQuantity(); !entered.empty()) {
+                    // The host's keyboard types into the focused quantity as its keypad does.
+                    if (disabled(entered)) {
+                        outcome.withheld = entered;
+                    } else {
+                        quantity_.type(*screen_, entered, text->scalar, quantityContext(), disabled_);
+                    }
+                } else if (ms::FieldEditor* const field = editing(); field != nullptr && disabled(field->nodeId())) {
                     outcome.withheld = field->nodeId();
                 } else if (field != nullptr) {
                     if (const auto typed = field->handleText(*text); !typed) {
@@ -536,6 +591,14 @@ public:
                 // Leaving, by either key, abandons a confirmation before it can do anything else.
                 if (key->key == ms::KeyCode::Back || key->key == ms::KeyCode::Cancel) {
                     confirm_.cancel();
+                    if (!quantity_.node().empty()) {
+                        quantity_.cancel();
+                        continue;  // the entry is dropped, the bound value stands and the focus stays
+                    }
+                }
+                if (down && key->key == ms::KeyCode::DeleteBack && !focusedQuantity().empty()) {
+                    quantity_.erase(*screen_, focusedQuantity(), quantityContext(), disabled_);
+                    continue;
                 }
                 if (key->key == ms::KeyCode::Commit) {
                     if (down) {
@@ -543,12 +606,14 @@ public:
                         // The system's repeat of a held key neither restarts a hold nor presses again.
                         if (!key->repeat) {
                             confirm_.keyDown(*screen_, key->modified ? std::string_view{} : keyboard_.armed(), confirmContext(), nowMs, disabled_);
+                            quantity_.keyDown(*screen_, key->modified ? std::string_view{} : keyboard_.armed(), quantityContext(), disabled_);
                         }
                     } else {
                         const auto ranges = ms::RangeBinding::create(*screen_, ranges_);
                         const auto action = keyboard_.enterUp(*screen_, *key, disabled_, views, tableBinding(), motion(), ranges ? *ranges : ms::RangeBinding{}, pageBinding());
                         const bool committed = action && action->has_value() && !key->modified;
                         perform(confirm_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, confirmContext(), nowMs, disabled_), outcome);
+                        perform(quantity_.keyUp(*screen_, committed ? (*action)->nodeId : std::string_view{}, quantityContext(), disabled_), outcome);
                         if (action && action->has_value()) {
                             activate(**action, outcome);
                         }
@@ -602,11 +667,13 @@ public:
                     latch_.cancel();
                     held_.cancel();
                     confirm_.cancel();
+                    quantity_.cancel();
                     keyboard_.blur();
                 }
             }
             // A pointer press takes the keyboard focus to no control, which ends nothing; a move to another does.
             confirm_.focusChanged(keyboard_.focused());
+            quantity_.focusChanged(keyboard_.focused());
         }
         followKeyboardFocus();
         // The pointer may not have moved while a list opened over it, by a key or by the host.
@@ -617,6 +684,7 @@ public:
         if (const auto due = held_.advance(nowMs); due.has_value()) {
             activate(*due, outcome);
         }
+        quantity_.observe(*screen_, quantityContext(), disabled_);
         // After the input, so that a release seen in this frame cancels a hold rather than losing the race.
         if (!partOfBatch_ || quiet) {
             perform(confirm_.advance(*screen_, confirmContext(), nowMs, disabled_), outcome);
@@ -629,6 +697,12 @@ public:
         for (mdux::medui::NamedControl& control : controls_) {
             control.hasValue = false;
             control.value    = 0;
+            for (const mdux::medui::QuantitySlot& slot : quantities_) {
+                if (slot.nodeId == control.nodeId) {
+                    control.hasValue = true;
+                    control.value    = slot.value;
+                }
+            }
             if (const mdux::medui::SelectionSlot* slot = selection(control.nodeId); slot != nullptr) {
                 control.hasValue = slot->selected.has_value();
                 control.value    = slot->selected.value_or(0);
@@ -722,6 +796,7 @@ public:
         held_.cancel();
         keyboard_.cancel();
         confirm_.cancel();
+        quantity_.cancel();
     }
 
     [[nodiscard]] std::string_view latchArmed() const noexcept {
@@ -780,6 +855,10 @@ public:
         if (!inputs) {
             return mdux::core::err(inputs.error());
         }
+        const auto quantities = ms::QuantityBinding::create(*screen_, quantities_);
+        if (!quantities) {
+            return mdux::core::err(quantities.error());
+        }
         const auto recorded =
             ms::render(*screen_,
                        *list,
@@ -805,7 +884,9 @@ public:
                        extras.parameters,
                        pageBinding(),
                        notices_,
-                       confirm_.view());
+                       confirm_.view(),
+                       *quantities,
+                       quantity_.view());
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }
@@ -834,6 +915,7 @@ private:
         }
         held_.cancel();
         confirm_.cancel();  // a page change ends whatever was being confirmed
+        quantity_.cancel();
         keyboard_.revalidate(*screen_, disabled_, selectionBinding(), tableBinding(), pageBinding());
     }
 
@@ -1053,6 +1135,16 @@ private:
             shifted_ = shifted_ == keyboard.id ? std::string_view{} : keyboard.id;
             return;
         }
+        // A keypad whose target is a `QuantityInput` types into its entry.
+        if (const ms::CompiledNode* const target = screen_->find(stroke->target);
+            target != nullptr && std::holds_alternative<ms::QuantitySpec>(target->payload)) {
+            if (disabled(stroke->target)) {
+                outcome.withheld = target->id;
+            } else {
+                quantity_.stroke(*screen_, *stroke, quantityContext(), disabled_);
+            }
+            return;
+        }
         const auto field = std::ranges::find_if(fields_, [&](const Field& held) { return held.editor->nodeId() == stroke->target; });
         if (field == fields_.end() || !field->editor->editing()) {
             return;
@@ -1077,6 +1169,38 @@ private:
         }
     }
 
+    [[nodiscard]] mdux::medui::QuantityContext quantityContext() const noexcept {
+        return {.screen = screen_->id,
+                .layer  = {},
+                .moving = mdux::medui::motionRunning(*screen_, motion()),
+                .nowMs  = nowMs_,
+                .locale = locale_,
+                .format = format_,
+                .values = quantities_};
+    }
+
+    /// The quantity the keyboard focus is on, empty for none.
+    [[nodiscard]] std::string_view focusedQuantity() const noexcept {
+        const mdux::medui::CompiledNode* const node = screen_->find(keyboard_.focused());
+        return node != nullptr && std::holds_alternative<mdux::medui::QuantitySpec>(node->payload) ? node->id : std::string_view{};
+    }
+
+    /// Applies a confirmed quantity: the one place an entry changes the value in force (#541).
+    void perform(std::optional<mdux::medui::QuantityCommit> commit, Outcome& outcome) {
+        if (!commit.has_value()) {
+            return;
+        }
+        std::erase_if(quantities_, [&](const mdux::medui::QuantitySlot& slot) { return slot.nodeId == commit->nodeId; });
+        quantities_.push_back({.nodeId = commit->nodeId, .value = commit->value});
+        for (mdux::medui::NamedControl& control : controls_) {
+            if (control.nodeId == commit->nodeId) {
+                ++control.activations;
+            }
+        }
+        commit->sequence  = ++sequence_;
+        outcome.committed = *commit;
+    }
+
     [[nodiscard]] mdux::medui::ConfirmContext confirmContext() const noexcept {
         return {.screen = screen_->id, .layer = {}, .moving = mdux::medui::motionRunning(*screen_, motion())};
     }
@@ -1099,7 +1223,8 @@ private:
     void activate(const mdux::medui::PressAction& action, Outcome& outcome) {
         namespace ms = mdux::medui;
         // A press on a `ConfirmAction` is the start of its gesture, which `confirm_` follows, and no activation.
-        if (action.confirm.has_value()) {
+        // A press on a `QuantityInput` carries no value either; `quantity_` follows it.
+        if (action.confirm.has_value() || action.quantity.has_value()) {
             return;
         }
         if (disabled(action.nodeId)) {
@@ -1311,6 +1436,9 @@ private:
     bool                                    partOfBatch_{false};
     mdux::medui::HeldRepeat                 held_{};
     mdux::medui::ConfirmGate                confirm_{};
+    mdux::medui::QuantityEntry              quantity_{};
+    std::vector<mdux::medui::QuantitySlot>  quantities_{};
+    mdux::text::NumberFormat                format_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     std::vector<mdux::medui::ActiveTransition> transitions_{};
     std::uint64_t                              nowMs_{0};
@@ -1340,10 +1468,11 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
                                                                    std::string_view                     locale,
                                                                    std::span<mdux::medui::StepOutcome>  outcomeStorage,
                                                                    const PanelCaptureFn&                captureFn,
-                                                                   const PanelObserverFn&               frameObserver = {}) {
+                                                                   const PanelObserverFn&               frameObserver = {},
+                                                                   const mdux::text::NumberFormat&      format        = {}) {
     namespace ms = mdux::medui;
 
-    PanelHost                                      host{screen, font, locale};
+    PanelHost                                      host{screen, font, locale, format};
     std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};
@@ -1381,6 +1510,9 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
         observation.focusedPart  = host.focusedOption();
         observation.engaged      = host.engaged();
         observation.staged       = host.staged();
+        observation.commit       = batch.committed;
+        observation.entryNode    = host.entryNode();
+        observation.entryStage   = host.entryStage();
 
         runner.observe(observation);
         for (const std::string_view name : runner.capturesThisFrame()) {

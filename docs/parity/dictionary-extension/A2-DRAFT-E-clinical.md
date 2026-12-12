@@ -186,6 +186,12 @@ both are present — `soft_min` above `soft_max`. Either soft limit alone is acc
 - INTERACTION: entry, read-back showing value and unit together, confirm and cancel; cancel leaves
   the bound value unchanged.
 
+### Implementation note (#541)
+
+Delivered as a local extension by [ADR-076](../../adr/ADR-076-bounded-quantity-entry.md). Additions to the draft:
+`width` and `height`; non-negative values and `hard_min` strictly below `hard_max`; exactly one `NumericKeypad` per
+input; seven required words; no `color` field; placement limits; and `MDUX-X048` to `MDUX-X051`.
+
 ---
 
 ## A2-DRAFT-E6 — `LimitEditor` (R9)

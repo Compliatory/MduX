@@ -3,8 +3,9 @@
   "pattern": "bounded-quantity-entry",
   "title": "A quantity is entered within hard limits and read back before it is applied",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-076-bounded-quantity-entry.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -16,28 +17,146 @@
   "requirements": [
     {
       "id": "REQ-IP-QTY-01",
-      "title": "A value outside the hard range shall be refused, and a value is applied only after a read-back showing value and unit together.",
+      "title": "A value outside the hard range shall be refused and nothing clamped or rounded; no value shall reach the host.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: binding and interaction cases of A2-DRAFT-E5."
+      "verification_intent": "Entry cases, a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-QTY-02",
+      "title": "A value shall be applied only after a read-back showing value and unit together and a separate confirming action no sooner than the provisional 300 ms.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Entry cases, replayed scenarios, the screen verifier."
+    },
+    {
+      "id": "REQ-IP-QTY-03",
+      "title": "A value outside a soft limit shall be marked in the read-back by words and a mark.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "The screen verifier, a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-QTY-04",
+      "title": "An interrupted entry, or one whose value in force changed, shall be abandoned with the bound value unchanged.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Entry cases, a replayed scenario."
+    },
+    {
+      "id": "REQ-IP-QTY-05",
+      "title": "Limits, unit, template and keypad that do not describe one quantity shall be refused at build time.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile refusals."
+    },
+    {
+      "id": "REQ-IP-QTY-06",
+      "title": "The entry path shall use integer arithmetic only.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "A scan of the module's source."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-IP-QTY-01",
-      "description": "A wrong dose or setting is applied through a typing slip or a unit confusion.",
+      "description": "A wrong dose or setting is applied through a typing slip.",
       "controlled_by": [
-        "REQ-IP-QTY-01"
+        "REQ-IP-QTY-01",
+        "REQ-IP-QTY-02",
+        "REQ-IP-QTY-06"
+      ]
+    },
+    {
+      "id": "HAZ-IP-QTY-02",
+      "description": "A value is applied in the wrong unit through a unit confusion.",
+      "controlled_by": [
+        "REQ-IP-QTY-02",
+        "REQ-IP-QTY-05"
+      ]
+    },
+    {
+      "id": "HAZ-IP-QTY-03",
+      "description": "A soft limit is crossed without notice.",
+      "controlled_by": [
+        "REQ-IP-QTY-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-QTY-04",
+      "description": "A stale or interrupted entry is confirmed later, or a bounced contact confirms it.",
+      "controlled_by": [
+        "REQ-IP-QTY-02",
+        "REQ-IP-QTY-04"
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-QTY-05",
+      "description": "A bouncing keypad key adds a digit; the read-back is the only control. Open: needs device review."
+    },
+    {
+      "id": "HAZ-IP-QTY-06",
+      "description": "The demonstration limits, the 300 ms gap, the 60 s timeout and the wording are unvalidated. Open: clinical and usability review; clinical limits are the manufacturer's."
+    },
+    {
+      "id": "HAZ-IP-QTY-07",
+      "description": "A host applies the committed value without its own check, or stops handing over focus loss and the value in force. Open: a host obligation."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-QTY-01",
       "requirement_id": "REQ-IP-QTY-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/QuantityTests.cpp",
+        "generated/scenario/quantity-panel-entry/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-QTY-02",
+      "requirement_id": "REQ-IP-QTY-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/QuantityTests.cpp",
+        "generated/scenario/quantity-panel-entry/scenario-verification.json",
+        "generated/screen/quantity-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-QTY-03",
+      "requirement_id": "REQ-IP-QTY-03",
+      "method": "test",
+      "evidence_refs": [
+        "generated/screen/quantity-panel/verification.json",
+        "generated/scenario/quantity-panel-limits/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-QTY-04",
+      "requirement_id": "REQ-IP-QTY-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/QuantityTests.cpp",
+        "generated/scenario/quantity-panel-limits/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-QTY-05",
+      "requirement_id": "REQ-IP-QTY-05",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/QuantityCompileTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-QTY-06",
+      "requirement_id": "REQ-IP-QTY-06",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/QuantityTests.cpp"
       ],
       "passed": false
     }

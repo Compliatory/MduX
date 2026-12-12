@@ -4,7 +4,7 @@
     {
       "id": "gallery-entry",
       "role": "screenPackage",
-      "sha256": "51e155304ce6bcc1ebcd836d21a864509b787b4f012ccc28f0136b432102b095"
+      "sha256": "4d9abbcc8d736cfc82116fd679dbcaa1a52477f90c08c9b16799be75cc1e1307"
     },
     {
       "id": "gallery-entry",
@@ -20,7 +20,7 @@
       "id": "gallery-entry-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "9c0f13d43a4447497a22eba53744b9ade115a3188ece282ca152dfa86b8196ee"
+      "sha256": "07d794ddd8c5a85f5ebe50f1931c99af912e4c9d29b69101db6e580bb0d0d0ea"
     },
     {
       "id": "dejavu-entry",
@@ -32,7 +32,7 @@
       "id": "gallery-entry-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "59ac93d6c4a3e4716c5695a45a463126653835ccb3ec9016da5f78455e254e1e"
+      "sha256": "ffe4e396866edbe44821bf918639c7fe0365ed48ff158d91dfe28e907d820fee"
     },
     {
       "id": "dejavu-entry",
@@ -44,7 +44,7 @@
       "id": "gallery-entry-ru-ru",
       "locale": "ru-RU",
       "role": "textPackage",
-      "sha256": "a63efcae897de7e80164372a11be0b4505e1c9ed43c4482e04812eebfeb686b7"
+      "sha256": "21656f3dfcbe4e02218a60ac22d1ba3b248d81e6e3acd805424453e2617161f8"
     },
     {
       "id": "dejavu-entry",
@@ -56,7 +56,7 @@
       "id": "gallery-entry-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "db1647f5f3b3fc6a42a91400e05d729e663e73b4cd30deca826e311c90e98639"
+      "sha256": "fe8ff9b3cc8b9e45c470928faac846fc7f506ebdb6baa2cd2a26776ea48a2b46"
     },
     {
       "id": "dejavu-entry",

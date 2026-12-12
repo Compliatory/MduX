@@ -33,7 +33,7 @@ namespace cli = mdux::tools::cli;
 /// cast in a loop would assume contiguity this enum does not promise. The duplication is the point
 /// - adding an enumerator without adding it here fails `every code is registered`, which is the
 /// nudge that also gets it a table row.
-constexpr std::array<md::Code, 78> allCodes{
+constexpr std::array<md::Code, 82> allCodes{
     md::Code::RecipeUnreadable,
     md::Code::RecipeUnparsed,
     md::Code::RecipeMissingMember,
@@ -108,6 +108,10 @@ constexpr std::array<md::Code, 78> allCodes{
     md::Code::NoticeMisplaced,
     md::Code::ConfirmWordsNotDistinct,
     md::Code::SlideWithoutKeyboardPath,
+    md::Code::QuantityTemplateMismatch,
+    md::Code::QuantityKeypadMismatch,
+    md::Code::QuantityWordsNotDistinct,
+    md::Code::QuantityMisplaced,
 };
 
 [[nodiscard]] bool wellFormedId(std::string_view id) {

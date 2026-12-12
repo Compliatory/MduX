@@ -437,6 +437,10 @@ enum class ScreenError : std::uint8_t {
     WaterfallBandTooSmall,         ///< a bound waterfall's node has fewer pixels than its grid has rows or bins
     ScreenNotApproved,             ///< a signal binding built for one screen was offered to another
     ConfirmViewMismatch,           ///< a confirmation view names no `ConfirmAction` of this screen that can show it
+    UnknownQuantityNode,           ///< a quantity slot names no `QuantityInput` on this screen
+    DuplicateQuantitySlot,         ///< two quantity slots name the same node
+    QuantityOutOfRange,            ///< a bound quantity lies outside the hard range, refused and never clamped
+    QuantityViewMismatch,          ///< an entry view names no `QuantityInput` of this screen, or shows what it cannot
     UnimplementedEvent,            ///< a pressed `CriticalButton` names no member of the closed `SystemEvent` set
     UntracedCriticalControl,       ///< a pressed `CriticalButton` declares no requirement to trace it to
     SlotRetargeted,                ///< a slot names another node or stream than the one its binding was created for
@@ -2512,6 +2516,76 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
 /// pilcrow for a command. 0 for the space bar, which is drawn as a bar.
 [[nodiscard]] char32_t keyLegend(const mdux::medui::KeyboardKey& key, bool shifted) noexcept;
 
+/// The quantity a `QuantityInput` shows while nothing is being entered (#541): the value `source` holds, in the
+/// template's fixed-point units.
+struct QuantitySlot {
+    std::string_view nodeId{};
+    std::int64_t     value{0};
+};
+
+/// The quantities a frame draws, once the join with the screen is proved. `render()` proves them again.
+class QuantityBinding {
+public:
+    constexpr QuantityBinding() noexcept = default;
+
+    /// Refused: an unknown or repeated node, and a value outside the node's hard range. Never clamped.
+    [[nodiscard]] static mdux::core::Result<QuantityBinding, ScreenError> create(const ScreenPackage& screen, std::span<const QuantitySlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const QuantitySlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const QuantitySlot* find(std::string_view nodeId) const noexcept {
+        for (const QuantitySlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const QuantityBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr QuantityBinding(std::string_view screenId, std::span<const QuantitySlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const QuantitySlot> slots_{};
+    std::string_view              screenId_{};
+    mdux::evidence::Digest        targets_{};
+};
+
+/// Where an entry stands (#541). `mdux.medui.quantity` decides it; `render()` draws it.
+enum class QuantityStage : std::uint8_t { Idle, Entering, ReadBack };
+
+/// Why an entry cannot go to read-back as it stands. `Invalid` is a character that cannot be part of the number, a
+/// digit more than the template holds or more fraction digits than it has; `OutOfRange` is a number outside the hard
+/// range. Only deleting or cancelling leaves either.
+enum class QuantityRefusal : std::uint8_t { None, Invalid, OutOfRange };
+
+/// What an entry shows. It is a view and applies nothing. A view naming another screen is not this frame's and is
+/// ignored. `typed` is what the operator typed, in the locale's characters; `value` is meaningful at `ReadBack`.
+struct QuantityView {
+    std::string_view                        screenId{};
+    std::string_view                        nodeId{};
+    QuantityStage                           stage{QuantityStage::Idle};
+    QuantityRefusal                         refusal{QuantityRefusal::None};
+    std::array<char32_t, maxQuantityEntry>  typed{};
+    std::uint8_t                            length{0};
+    std::int64_t                            value{0};
+
+    [[nodiscard]] constexpr bool operator==(const QuantityView&) const noexcept = default;
+};
+
+/// The part of a `QuantityInput` a press resolved to (#541).
+enum class QuantityPart : std::uint8_t { Field, Cancel, Confirm };
+
 /// Where a `ConfirmAction` stands in its gesture (#540). `mdux.medui.confirm` decides it; `render()` draws it.
 enum class ConfirmPhase : std::uint8_t {
     Idle,     ///< no attempt: the unarmed face
@@ -2596,7 +2670,9 @@ struct MotionView {
                                                                  const ParameterBinding& parameters = {},
                                                                  const PageBinding&      pages      = {},
                                                                  const NoticeQueue&      notices    = {},
-                                                                 const ConfirmView&      confirm    = {}) noexcept;
+                                                                 const ConfirmView&      confirm    = {},
+                                                                 const QuantityBinding&  quantities = {},
+                                                                 const QuantityView&     quantityEntry = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2664,6 +2740,9 @@ struct PressAction {
     /// On a `ConfirmAction` (#540), how it is confirmed. Such a press carries **no `event`**: it is only the start
     /// of a gesture, and `mdux.medui.confirm` is the one place that action's event comes from.
     std::optional<ConfirmMode> confirm{};
+    /// On a `QuantityInput` (#541), what was pressed. It applies nothing: `mdux.medui.quantity` is the one place a
+    /// value comes from, after a read-back.
+    std::optional<QuantityPart> quantity{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };

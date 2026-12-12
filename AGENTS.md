@@ -207,6 +207,10 @@ before touching it.
 it carries no event; only `ConfirmGate` (`mdux.medui.confirm`) yields its `ActionTrace`, and every doubt cancels, so
 give the gate the host's input, time and focus loss. Read [ADR-075](docs/adr/ADR-075-confirmed-actions.md) before
 touching it or `isCriticalControl()`.
+`#541` has added `QuantityInput`, a local extension: a dose, rate or volume typed on its keypad in fixed point, read
+back with its unit, then confirmed. Only `QuantityEntry` (`mdux.medui.quantity`) yields a value, nothing is rounded or
+clamped, and every doubt cancels, so give it the host's input, time, focus loss and values in force. Read
+[ADR-076](docs/adr/ADR-076-bounded-quantity-entry.md) before touching it.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -263,6 +267,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.cost` (governed) | `include/mdux/medui/Cost.cppm` | header-only |
 | `mdux.medui.notice` (governed) | `include/mdux/medui/Notice.cppm` | header-only |
 | `mdux.medui.confirm` (governed) | `include/mdux/medui/Confirm.cppm` | header-only |
+| `mdux.medui.quantity` (governed) | `include/mdux/medui/Quantity.cppm` | header-only |
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |

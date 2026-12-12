@@ -729,6 +729,25 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             out  += std::format("{}.timeoutMs = {}", first ? "" : ", ", confirm->timeoutMs);
             first = false;
         }
+    } else if (const auto* quantity = std::get_if<ms::QuantitySpec>(&node.payload)) {
+        out = "mdux::medui::QuantitySpec{";
+        appendName(out, first, "requirement", quantity->requirement);
+        appendName(out, first, "source", quantity->source);
+        appendName(out, first, "templateId", quantity->templateId);
+        appendName(out, first, "pattern", quantity->pattern);
+        appendName(out, first, "unitId", quantity->unitId);
+        appendName(out, first, "unit", quantity->unit);
+        appendMember(out, first, "confirm", "QuantityConfirm", quantity->confirm);
+        out += std::format("{}.fractionDigits = {}, .hasSoftMin = {}, .hasSoftMax = {}, .hardMin = {}, .hardMax = {}, .softMin = {}, .softMax = {}",
+                           first ? "" : ", ",
+                           unsigned{quantity->fractionDigits},
+                           quantity->hasSoftMin,
+                           quantity->hasSoftMax,
+                           quantity->hardMin,
+                           quantity->hardMax,
+                           quantity->softMin,
+                           quantity->softMax);
+        first = false;
     } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload)) {
         out = "mdux::medui::ParameterTileSpec{";
         appendName(out, first, "requirement", tile->requirement);

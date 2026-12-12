@@ -309,6 +309,96 @@
     },
     {
       "dataQuality": {
+        "applicability": "node"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "source",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "template",
+          "required": true
+        },
+        {
+          "domain": "UnitRef",
+          "name": "unit",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "hard_min",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "hard_max",
+          "required": true
+        },
+        {
+          "domain": "QuantityConfirmName",
+          "name": "confirm",
+          "required": true
+        },
+        {
+          "domain": "Quantity",
+          "name": "soft_min",
+          "required": false
+        },
+        {
+          "domain": "Quantity",
+          "name": "soft_max",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "QuantityInput",
+      "stateCarriers": [
+        {
+          "carrier": "keyed-text",
+          "check": "MDUX-X050: no two of its fixed words draw the same text in any approved locale (ADR-076)",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "DataQuality"
+        }
+      ]
+    },
+    {
+      "dataQuality": {
         "applicability": "excluded",
         "reason": "shows no bound value: it is operated, and its states are InteractionState"
       },
@@ -4596,6 +4686,34 @@
       "fixHint": "use TwoStep or HoldToConfirm on a screen operated without a pointer. A local extension of this compiler (ADR-075), not part of the shared contract",
       "severity": "error",
       "summary": "a SlideToConfirm is on a screen that declares focus_order or initial_focus, and a keyboard cannot slide it"
+    },
+    {
+      "code": "MDUX-X048",
+      "contract": "local-extension",
+      "fixHint": "write the template's rendering as '#' slots, a point and the limits' fraction digits, a space and the symbol of the declared unit, with no grouping or sign, give the same unit in [numericTemplates] units, and give the template enough slots for hard_max. A local extension of this compiler (ADR-076), not part of the shared contract",
+      "severity": "error",
+      "summary": "a QuantityInput's template, unit and limits do not describe one quantity"
+    },
+    {
+      "code": "MDUX-X049",
+      "contract": "local-extension",
+      "fixHint": "give it one NumericKeypad whose target is the input, with keys: DigitsDecimal where the limits have a fraction and Digits where they have none, outside any page, drawer or dialog. A local extension of this compiler (ADR-076), not part of the shared contract",
+      "severity": "error",
+      "summary": "a QuantityInput does not have exactly one NumericKeypad, always on display, offering the keys its limits take"
+    },
+    {
+      "code": "MDUX-X050",
+      "contract": "local-extension",
+      "fixHint": "give STR-QUANTITY-READBACK, -BELOW-SOFT, -ABOVE-SOFT, -OUT-OF-RANGE, -INVALID, -CANCEL and -CONFIRM each their own text: a warning must not read like the plain read-back, nor cancel like confirm (ADR-034). A local extension of this compiler (ADR-076), not part of the shared contract",
+      "severity": "error",
+      "summary": "two of the words a QuantityInput shows draw the same text in a bound locale"
+    },
+    {
+      "code": "MDUX-X051",
+      "contract": "local-extension",
+      "fixHint": "put it on a screen of its own: an entry must not survive a navigation or be taken beneath a layer. A local extension of this compiler (ADR-076), not part of the shared contract",
+      "severity": "error",
+      "summary": "a QuantityInput is on a product's frame screen, a modal layer or a Dialog"
     }
   ],
   "fieldDomains": [
@@ -4784,6 +4902,10 @@
       "name": "ConfirmModeName"
     },
     {
+      "form": "a member of namedValues.confirm",
+      "name": "QuantityConfirmName"
+    },
+    {
       "form": "Theme.Stroke.<Token>, a token of themeFamilies.stroke",
       "name": "StrokeToken"
     },
@@ -4809,6 +4931,9 @@
       "Text",
       "Numeric",
       "State"
+    ],
+    "confirm": [
+      "ReadBack"
     ],
     "distribute": [
       "Start",
