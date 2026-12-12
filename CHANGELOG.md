@@ -25,6 +25,12 @@ because the history is unavailable.
 
 ## Unreleased
 
+### A reading keeps its compiled shape (#258)
+
+- A `NumericDisplay` node now carries the `pattern` its template was measured with. A bound rendering written in any
+  other shape is refused as `ReadingRenderingMismatch`, and a wrong unit as `ReadingUnitMismatch` when it is bound.
+  Hosts must pass the compiled rendering exactly; committed screens that hold a `NumericDisplay` are re-baked.
+
 ### Tooling parity gate (#561, first part)
 
 `check_tooling_parity.py` (in `Lint`) refuses a dictionary component without an authoring-skill entry, a committed

@@ -123,6 +123,13 @@ Concretely:
      record, so per-node work stays a constant a device knows before it runs, and the
      no-heap property is verified the three ways #63 established.
 
+   **Amended on 2026-12-10 (#258): the compiled node holds the shape.** A `NumericDisplay` node now carries the
+   `pattern` its `template:` name stood for when the build measured it, as a `ParameterTile` does (ADR-064). The host
+   still states a rendering with each value; a rendering that differs is refused as `ReadingRenderingMismatch` when it is
+   bound and again on each frame, because another shape that fits the box would show the same fixed-point value at
+   another scale. This supersedes the earlier choice to keep the product's rendering table out of the screen package.
+   The pattern is a field of this runtime's package, not of the shared compiled-screen contract.
+
    **Amended by #314 (MedUI `v0.3.0-rc.1`): the diagnostic for a `template:` that names no baked
    entry moves.** #258 caught an unresolved `NumericDisplay` `template:` in the budget stage and
    reported it as `MEDUI-E053`. The shared contract, from MedUI 0.2.0, defines `MEDUI-E035`

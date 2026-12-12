@@ -81,6 +81,7 @@
       },
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
+        "pattern": "###",
         "requirement": "SRS-DQ-VALUES",
         "source": "panel.count",
         "templateId": "COUNT"

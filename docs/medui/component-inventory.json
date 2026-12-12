@@ -1198,7 +1198,7 @@
             "src/medui/Screen.cpp",
             "tests/medui/ReadingTests.cpp"
           ],
-          "note": "at creation: the slot names a NumericDisplay on this screen and its pattern is non-empty and within maxPatternLength. Per frame: the reading, refused as ReadingOverflowsNode when it does not fit. Everything create() checked is checked again on every frame, because the binding views slots the caller still owns: a slot renamed after creation refuses the frame, as SlotRetargeted when the new name is another valid target on the screen"
+          "note": "at creation: the slot names a NumericDisplay on this screen and its rendering is the node's compiled pattern. Per frame: the reading, refused as ReadingOverflowsNode when it does not fit. Everything create() checked is checked again on every frame, because the binding views slots the caller still owns: a slot renamed after creation refuses the frame, as SlotRetargeted when the new name is another valid target on the screen"
         },
         "AC-06": {
           "status": "not-applicable",
@@ -1221,9 +1221,13 @@
           "note": "a committed golden pins bounds and tint, never the value; a scenario capture claims only that the region was painted. Its state marks are rendered, checked and kept as goldens (#455, ADR-031 decision 8)"
         },
         "AC-09": {
-          "status": "partial",
-          "closedBy": "A2",
-          "note": "locale number formats and units are measured per locale (ADR-051) and its direction is declared (never mirrored, ADR-056). The pattern drawn is still not the pattern measured: the compiled node carries templateId and the unit symbol, and the host's ReadingSlot::rendering is checked for unit, length and fit only, so another decimal shape that fits is drawn. Binding it to the compiled pattern is a change to the compiled-screen contract (A2)"
+          "status": "met",
+          "evidence": [
+            "docs/adr/ADR-051-locale-aware-dynamic-values.md",
+            "docs/adr/ADR-056-right-to-left-layout-variant.md",
+            "docs/adr/ADR-010-no-on-device-text-shaping.md",
+            "tests/medui/ReadingTests.cpp"
+          ]
         },
         "AC-10": {
           "status": "partial",

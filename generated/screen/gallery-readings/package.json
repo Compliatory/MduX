@@ -101,6 +101,7 @@
       },
       "spec": {
         "colorToken": "Theme.Colors.ScoreDigits",
+        "pattern": "##.# °C",
         "requirement": "SRS-GA-TEMPERATURE",
         "source": "gallery.temperature",
         "templateId": "TPL-GA-TEMPERATURE",

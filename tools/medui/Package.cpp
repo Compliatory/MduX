@@ -421,20 +421,24 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "NumericDisplay") {
         const std::string_view templateId = name("template");
         std::string_view       symbol;
-        if (const auto rule = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name);
-            rule != numericTemplates.end() && !rule->unit.empty()) {
-            const auto unit = std::ranges::find(units, rule->unit, &mdux::tools::unitbake::Unit::id);
-            if (unit == units.end()) {
-                throw std::logic_error(std::format("'{}' names no unit '{}': template resolution is a required gate", resolved.id, rule->unit));
+        std::string_view       pattern;
+        if (const auto rule = std::ranges::find(numericTemplates, templateId, &NumericTemplateRule::name); rule != numericTemplates.end()) {
+            pattern = document.intern(rule->rendering);
+            if (!rule->unit.empty()) {
+                const auto unit = std::ranges::find(units, rule->unit, &mdux::tools::unitbake::Unit::id);
+                if (unit == units.end()) {
+                    throw std::logic_error(std::format("'{}' names no unit '{}': template resolution is a required gate", resolved.id, rule->unit));
+                }
+                symbol = document.intern(unit->symbol);
             }
-            symbol = document.intern(unit->symbol);
         }
         return ms::NumericDisplaySpec{.requirement = name("requirement"),
                                       .templateId  = templateId,
                                       .source      = name("source"),
                                       .colorToken  = name("color"),
                                       .fontIndex   = fontIndex(),
-                                      .unit        = symbol};
+                                      .unit        = symbol,
+                                      .pattern     = pattern};
     }
     if (resolved.component == "StatusIndicator") {
         return ms::StatusIndicatorSpec{.requirement = name("requirement"),
@@ -1109,6 +1113,7 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "source", numeric->source);
         putName(spec, "templateId", numeric->templateId);
         putName(spec, "unit", numeric->unit);
+        putName(spec, "pattern", numeric->pattern);
         putFontIndex(spec, numeric->fontIndex);
     } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&payload)) {
         // Written even when empty, unlike a name: an empty list is the component declaring no
@@ -2211,7 +2216,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                                                   "repeatDelayMs",        "repeatIntervalMs", "requirement",          "source",
                                                                   "transitionDurationMs", "transitionEasing", "transitionKind"};
     static constexpr std::array<std::string_view, 4> criticalMembers{"colorToken", "labelKey", "onPress", "requirement"};
-    static constexpr std::array<std::string_view, 6> numericMembers{"colorToken", "fontIndex", "requirement", "source", "templateId", "unit"};
+    static constexpr std::array<std::string_view, 7> numericMembers{"colorToken", "fontIndex", "pattern", "requirement", "source", "templateId", "unit"};
     static constexpr std::array<std::string_view, 4> statusMembers{"colorTokens", "requirement", "source", "stateKeys"};
     static constexpr std::array<std::string_view, 8> inputMembers{"charset", "charsetRanges", "colorToken", "maxLength", "requirement", "source", "lines", "masked"};
 
@@ -2547,12 +2552,22 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             }
             unit = *written;
         }
+        // Optional as `unit` is: a node without one accepts no reading, so its absence fails closed.
+        std::string_view pattern;
+        if (spec->find("pattern") != nullptr) {
+            const auto written = name("pattern");
+            if (!written.has_value()) {
+                return false;
+            }
+            pattern = *written;
+        }
         payload = ms::NumericDisplaySpec{.requirement = *requirement,
                                          .templateId  = *templateId,
                                          .source      = *source,
                                          .colorToken  = *colorToken,
                                          .fontIndex   = *fontIndex,
-                                         .unit        = unit};
+                                         .unit        = unit,
+                                         .pattern     = pattern};
         return true;
     }
     if (kind == "StatusIndicator") {

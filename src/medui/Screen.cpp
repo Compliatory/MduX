@@ -593,11 +593,19 @@ ReadingBinding::create(const ScreenPackage& screen, std::span<const ReadingSlot>
         if (slot.rendering.empty() || slot.rendering.size() > maxPatternLength || !slot.values.empty()) {
             return mdux::core::err(ScreenError::MalformedPattern);
         }
-        if (!std::holds_alternative<NumericDisplaySpec>(payload)) {
+        const auto* numeric = std::get_if<NumericDisplaySpec>(&payload);
+        if (numeric == nullptr) {
             // A node that exists and is something else. The same refusal as one that does not
             // exist, because from the caller's side both are "this slot will never be drawn", and
             // the fix in both cases is to correct the id.
             return mdux::core::err(ScreenError::UnknownReadingNode);
+        }
+        // The unit first, so a rendering in the wrong unit is named for what it is; then the whole shape (ADR-064).
+        if (!writesUnit(slot.rendering, numeric->unit)) {
+            return mdux::core::err(ScreenError::ReadingUnitMismatch);
+        }
+        if (slot.rendering != numeric->pattern) {
+            return mdux::core::err(ScreenError::ReadingRenderingMismatch);
         }
     }
 
@@ -1660,6 +1668,8 @@ std::string_view describe(ScreenError error) noexcept {
             return "a reading slot names no NumericDisplay on this screen";
         case ScreenError::DuplicateReading:
             return "two reading slots name the same node";
+        case ScreenError::ReadingRenderingMismatch:
+            return "a reading's rendering is not the one its template was compiled with";
         case ScreenError::ParameterRenderingMismatch:
             return "a parameter's rendering is not the one its template was compiled with";
         case ScreenError::MalformedPattern:
@@ -4272,8 +4282,12 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (const auto* numeric = std::get_if<NumericDisplaySpec>(&node.payload); numeric != nullptr) {
             const ReadingSlot* slot = readings.find(node.id);
             if (slot != nullptr && text.bound()) {
+                // The slot is the host's storage, so a frame proves its shape again.
                 if (!writesUnit(slot->rendering, numeric->unit)) {
                     return refuse(ScreenError::ReadingUnitMismatch);
+                }
+                if (slot->rendering != numeric->pattern) {
+                    return refuse(ScreenError::ReadingRenderingMismatch);
                 }
                 const auto colour = theme.resolve(numeric->colorToken);
                 if (!colour.has_value()) {

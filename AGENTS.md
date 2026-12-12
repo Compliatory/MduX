@@ -83,7 +83,7 @@ draw a `Label`; `#257` has since given a `SignalTrace` its waveform, expanded on
 caller-owned ring buffer into the screen's pre-sized vertex budget; and `#258` has given a
 `NumericDisplay` its digits and a `Clock` its time, which needed an amendment to
 [ADR-010](docs/adr/ADR-010-no-on-device-text-shaping.md) decision 4 - read it before touching
-`mdux.medui.reading`; `#259` has given a `StatusIndicator` its state, drawn from a list the compiler
+`mdux.medui.reading`; Its node holds the compiled pattern, and a reading written in any other shape is refused. `#259` has given a `StatusIndicator` its state, drawn from a list the compiler
 closed, with an index outside that list refused rather than drawn blank; `#260` has given a
 `TextInput` its value and caret on a fixed-pitch grid, which extended ADR-010 decision 4 a second
 time - read that amendment before touching `mdux.medui.field`; and `#261` has given `Button` and

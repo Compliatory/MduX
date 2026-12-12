@@ -813,7 +813,8 @@ constexpr ms::NumericDisplaySpec pressure{.requirement = "REQ-1",
                                           .templateId  = "TPL-PRESSURE-MMHG",
                                           .source      = "PRESSURE",
                                           .colorToken  = "Theme.Colors.ScoreDigits",
-                                          .unit        = "mmHg"};
+                                          .unit        = "mmHg",
+                                          .pattern     = "##.# mmHg"};
 constexpr ms::ClockSpec          wallClock{.format = ms::ClockFormat::TimeSeconds};
 constexpr ms::PanelSpec          backdrop{.colorToken = "Theme.Colors.TopbarBackground"};
 
@@ -842,7 +843,7 @@ constexpr ms::ScreenPackage readingScreen{.id                   = "readings",
 static_assert(readingScreen.validate().has_value(), "the screen under test must be one a device could hold");
 
 /// Two `NumericDisplay` nodes, so a slot can be renamed from one valid target to another.
-constexpr ms::NumericDisplaySpec flow{.requirement = "REQ-2", .templateId = "TPL-PRESSURE-MMHG", .source = "FLOW", .colorToken = "Theme.Colors.ScoreDigits", .unit = "mmHg"};
+constexpr ms::NumericDisplaySpec flow{.requirement = "REQ-2", .templateId = "TPL-PRESSURE-MMHG", .source = "FLOW", .colorToken = "Theme.Colors.ScoreDigits", .unit = "mmHg", .pattern = "##.# mmHg"};
 
 constexpr std::array<ms::CompiledNode, 2> twoReadingNodes{
     ms::CompiledNode{.id = "pressure",  .bounds = {0, 0, 300, 40}, .payload = pressure},
@@ -1006,7 +1007,7 @@ const mdux::spec::Register anUnboundNodeStillReservesItsField{
     }};
 
 struct BindingRefusesWhatItCanCheckState {
-    std::array<std::optional<ms::ScreenError>, 5> errors{};
+    std::array<std::optional<ms::ScreenError>, 6> errors{};
 };
 
 const mdux::spec::Register bindingRefusesWhatItCanCheck{
@@ -1031,8 +1032,8 @@ const mdux::spec::Register bindingRefusesWhatItCanCheck{
                       state.errors[1] = requireUnbound(ms::ReadingBinding::create(readingScreen, wrongKind), "a node of the wrong kind");
 
                       const std::array<ms::ReadingSlot, 2> duplicated{
-                          ms::ReadingSlot{.nodeId = "pressure", .rendering = "##.#", .value = 1},
-                          ms::ReadingSlot{.nodeId = "pressure", .rendering = "###.", .value = 2}
+                          ms::ReadingSlot{.nodeId = "pressure", .rendering = "##.# mmHg", .value = 1},
+                          ms::ReadingSlot{.nodeId = "pressure", .rendering = "##.# mmHg", .value = 2}
                       };
                       state.errors[2] = requireUnbound(ms::ReadingBinding::create(readingScreen, duplicated), "a duplicated node");
 
@@ -1041,6 +1042,12 @@ const mdux::spec::Register bindingRefusesWhatItCanCheck{
                       };
                       state.errors[3] = requireUnbound(ms::ReadingBinding::create(readingScreen, emptyPattern), "an empty pattern");
 
+                      // The same unit at another scale would show 13.7 as 1.37.
+                      const std::array<ms::ReadingSlot, 1> scaled{
+                          ms::ReadingSlot{.nodeId = "pressure", .rendering = "#.## mmHg", .value = 137}
+                      };
+                      state.errors[5] = requireUnbound(ms::ReadingBinding::create(readingScreen, scaled), "a rendering at another scale");
+
                       // A clock whose tint the governed table does not define. Checked at create()
                       // rather than per frame: it is a property of what the caller assembled.
                       state.errors[4] = requireUnbound(ms::ReadingBinding::create(readingScreen, {}, &noon, "Theme.Colors.NotInTheTable"),
@@ -1048,11 +1055,12 @@ const mdux::spec::Register bindingRefusesWhatItCanCheck{
                   })
             .Then("each refusal names its own cause",
                   [](BindingRefusesWhatItCanCheckState& state) {
-                      constexpr std::array<ms::ScreenError, 5> expected{ms::ScreenError::UnknownReadingNode,
+                      constexpr std::array<ms::ScreenError, 6> expected{ms::ScreenError::UnknownReadingNode,
                                                                         ms::ScreenError::UnknownReadingNode,
                                                                         ms::ScreenError::DuplicateReading,
                                                                         ms::ScreenError::MalformedPattern,
-                                                                        ms::ScreenError::UnknownColorToken};
+                                                                        ms::ScreenError::UnknownColorToken,
+                                                                        ms::ScreenError::ReadingRenderingMismatch};
                       mdux::spec::Checks                       checks;
                       for (std::size_t index = 0; index < expected.size(); ++index) {
                           checks.expect(state.errors[index] == expected[index], std::format("refusal {} is {}", index, ms::describe(expected[index])));
@@ -1227,7 +1235,8 @@ const mdux::spec::Register aReadingOverflowingItsNodeIsRefused{
                        constexpr ms::NumericDisplaySpec                 narrowSpec{.requirement = "REQ-1",
                                                                                    .templateId  = "TPL-PRESSURE-MMHG",
                                                                                    .source      = "PRESSURE",
-                                                                                   .colorToken  = "Theme.Colors.ScoreDigits"};
+                                                                                   .colorToken  = "Theme.Colors.ScoreDigits",
+                                                                                   .pattern     = "##########"};
                        static constexpr std::array<ms::CompiledNode, 1> narrowNodes{
                            ms::CompiledNode{.id = "narrow", .bounds = {0, 0, 20, 40}, .payload = narrowSpec}
                        };
