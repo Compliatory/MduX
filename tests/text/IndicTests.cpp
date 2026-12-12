@@ -638,6 +638,11 @@ const mdux::spec::Register flagsSurviveSubstitution{
                       checks.expect(single.shaped.has_value() && single.ids == Ids{gKa, 41}, "a single substitution passes the reph mark on");
                       const auto split = shape(U"\u0930\u094D\u0915", {.extraGsub = {{"cjct", {2, {multiple(gReph, {41, 42})}}}}});
                       checks.expect(!split.shaped.has_value() && split.refusal.reason == indic::Reason::Feature, "a reph split in two is refused");
+                      // A late ligature that takes the reph or the sign as a later component is the font's answer, and keeps their flags.
+                      const auto fusedReph = shape(U"\u0930\u094D\u0915", {.extraGsub = {{"pres", ligatureLookup(gKa, {gReph}, 53)}}});
+                      checks.expect(fusedReph.shaped.has_value() && fusedReph.ids == Ids{53}, "a ligature fusing the reph into the base keeps the reph's flag");
+                      const auto fusedSign = shape(U"\u0924\u094D\u0915\u093F", {.extraGsub = {{"pres", ligatureLookup(gTaHalf, {gI}, 54)}}});
+                      checks.expect(fusedSign.shaped.has_value() && fusedSign.ids == Ids{54, gKa}, "a ligature fusing the sign into the half form keeps the sign's flag");
                       const auto eaten = shape(U"\u0924\u093F", {.extraGsub = {{"cjct", ligatureLookup(gTa, {gI}, 52)}}});
                       checks.expect(!eaten.shaped.has_value() && eaten.refusal.reason == indic::Reason::Feature, "a consumed vowel sign is refused");
                       checks.expect(indic::codeOf(eaten.refusal.reason) == "TXT064", "with the code TXT064");

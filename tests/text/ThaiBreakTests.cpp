@@ -84,6 +84,31 @@ const mdux::spec::Register offsetsAreChecked{
             .Execute();
     }};
 
+const mdux::spec::Register valueUnitAcrossWhitespace{
+    "A Thai value stays with its unit across several spaces, a tab and the Unicode space separators", "evidence-unit", [] {
+        return speclab::Test("thaibreak-value-whitespace")
+            .Given("Thai text with 5 and mg separated in different ways", [] {})
+            .When("an opportunity is committed after the separator", [] {})
+            .Then("it is refused as inside the value, and a boundary before the value or after the unit is accepted",
+                  [] {
+                      mdux::spec::Checks checks;
+                      for (const std::u32string_view between : {std::u32string_view{U"  "}, std::u32string_view{U"\t"}, std::u32string_view{U"\u00A0"},
+                                                                std::u32string_view{U"\u2009"}, std::u32string_view{U"\u202F"}, std::u32string_view{U" \t "}}) {
+                          // "ยา" (medicine), a space, 5, the separators, mg, a space, "ทุก" (every)
+                          const std::u32string text  = std::u32string{U"\u0E22\u0E32 5"} + std::u32string{between} + U"mg \u0E17\u0E38\u0E01";
+                          const std::size_t    unit  = 4 + between.size();
+                          thai::Refusal        refusal;
+                          const Offsets        after{unit};
+                          checks.expect(!thai::validate(text, after, refusal) && refusal.reason == thai::Reason::InsideValue,
+                                        std::format("after {} separators: the unit would begin a line", between.size()));
+                          const Offsets outside{4 + between.size() + 3};
+                          checks.expect(thai::validate(text, outside, refusal), "the word after the unit may begin a line");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register textFormAndDigest{
     "A list is read from its text form, and tied to its string by the SHA-256 of the string's UTF-8", "evidence-unit", [] {
         return speclab::Test("thaibreak-text-form")

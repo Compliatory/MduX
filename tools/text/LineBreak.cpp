@@ -3173,6 +3173,10 @@ std::optional<std::vector<Opportunity>> opportunitiesOf(std::u32string_view text
         }
         return end;
     };
+    // A tab or a Unicode space separator between a value and its unit, which the standard classes as break-after rather than as a space.
+    const auto separator = [](char32_t c) {
+        return c == U'\t' || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x205F || c == 0x3000;
+    };
     for (std::size_t i = 0; i < size;) {
         if (!inWord(i)) {
             ++i;
@@ -3182,9 +3186,14 @@ std::optional<std::vector<Opportunity>> opportunitiesOf(std::u32string_view text
         const bool        value = std::any_of(text.begin() + static_cast<std::ptrdiff_t>(i), text.begin() + static_cast<std::ptrdiff_t>(end),
                                               [](char32_t c) { return (rowOf(c).flags & flagDigit) != 0; });
         std::size_t runEnd = end;
-        if (value && end + 1 < size && raw[end] == Class::SP && inWord(end + 1)) {
-            const std::size_t unitEnd = wordEnd(end + 1);
-            const bool        another = std::any_of(text.begin() + static_cast<std::ptrdiff_t>(end + 1), text.begin() + static_cast<std::ptrdiff_t>(unitEnd),
+        // Any number of spaces may stand between the value and its unit: all of them are inside the run.
+        std::size_t unitStart = end;
+        while (unitStart < size && (raw[unitStart] == Class::SP || separator(text[unitStart]))) {
+            ++unitStart;
+        }
+        if (value && unitStart > end && unitStart < size && inWord(unitStart)) {
+            const std::size_t unitEnd = wordEnd(unitStart);
+            const bool        another = std::any_of(text.begin() + static_cast<std::ptrdiff_t>(unitStart), text.begin() + static_cast<std::ptrdiff_t>(unitEnd),
                                                     [](char32_t c) { return (rowOf(c).flags & flagDigit) != 0; });
             if (!another) {
                 runEnd = unitEnd;

@@ -552,6 +552,7 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
                 std::size_t previous = at;
                 for (const std::size_t component : matched) {
                     glyphs[at].interleaved = glyphs[at].interleaved || glyphs[component].interleaved || component - previous > 1;
+                    glyphs[at].role        = static_cast<std::uint8_t>(glyphs[at].role | glyphs[component].role);  // flags: a consumed glyph's mark is not lost
                     previous               = component;
                 }
                 for (auto it = matched.rbegin(); it != matched.rend(); ++it) {

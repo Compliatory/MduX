@@ -53,6 +53,12 @@ namespace {
     return false;
 }
 
+/// Space, tab and every Unicode space separator: a value and its unit may be written with any number of them between.
+[[nodiscard]] bool isWhitespace(char32_t point) noexcept {
+    return point == U' ' || point == U'\t' || point == 0x00A0 || point == 0x1680 || (point >= 0x2000 && point <= 0x200A) || point == 0x202F ||
+           point == 0x205F || point == 0x3000;
+}
+
 [[nodiscard]] bool isSign(char32_t point) noexcept {
     return point == U'+' || point == U'-' || point == 0x2212;
 }
@@ -144,12 +150,17 @@ std::vector<std::pair<std::size_t, std::size_t>> valueRunsOf(std::u32string_view
         while (end < size && (isDigit(text[end]) || isValueJoiner(text[end]))) {
             ++end;
         }
+        // Any run of whitespace between the number and its unit belongs to the run, not only one space.
         std::size_t token = end;
-        if (token < size && text[token] == U' ' && token + 1 < size && text[token + 1] != U' ') {
+        while (token < size && isWhitespace(text[token])) {
             ++token;
         }
-        while (token < size && text[token] != U' ') {
-            ++token;
+        if (token < size) {
+            while (token < size && !isWhitespace(text[token])) {
+                ++token;
+            }
+        } else {
+            token = end;  // only whitespace follows: nothing is written with the number
         }
         end = std::max(end, token);
         runs.emplace_back(start, end);
@@ -181,7 +192,7 @@ bool validate(std::u32string_view text, std::span<const std::size_t> offsets, Re
         if (at == 0 || at >= text.size()) {
             return fail(Reason::OutOfRange, at, std::format("offset {} is not strictly inside a string of {} characters: a line starts and ends there anyway", at, text.size()));
         }
-        if (text[at] == U' ') {
+        if (isWhitespace(text[at])) {
             return fail(Reason::AtSpace, at, std::format("a line would begin with the space at offset {}: commit the offset after the spaces", at));
         }
         if (!mayBeginLine(text[at])) {

@@ -56,7 +56,7 @@ struct Glyph {
     std::uint32_t order{0};            ///< a contextual lookup's own mark, to follow its input; zero until one needs it
     bool          interleaved{false};  ///< a ligature that skipped a glyph (a mark) between its components, which stays behind it
     joining::Form form{joining::Form::None};  ///< the positional form of the letter it came from; what a produced glyph inherits
-    std::uint8_t  role{0};                    ///< a caller's mark on the glyph (the Indic shaper's reph); every substitution path passes it on
+    std::uint8_t  role{0};                    ///< a caller's flag bits on the glyph (the Indic shaper's reph and pre-base sign); every substitution path passes them on, a ligature taking those of every glyph it consumes
 };
 
 /// Why a sequence could not be substituted.

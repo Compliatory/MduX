@@ -139,6 +139,11 @@ constexpr char32_t ra          = 0x0930;
 constexpr char32_t placeholder = 0x25CC;
 
 constexpr std::uint8_t rephRole = 1;
+constexpr std::uint8_t signRole = 2;  ///< the vowel sign written after its consonant and drawn before it
+
+[[nodiscard]] bool hasRole(const gsub::Glyph& glyph, std::uint8_t role) noexcept {
+    return (glyph.role & role) != 0;
+}
 
 std::nullopt_t refuse(Refusal& out, Reason reason, std::size_t at, std::string message) {
     out = Refusal{reason, at, std::move(message)};
@@ -419,7 +424,7 @@ using Glyphs = std::vector<gsub::Glyph>;
             refuse(refusal, Reason::Feature, syllable.begin, std::format("feature {}: {}", feature, why->what));
             return false;
         }
-        if (std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return glyph.role == rephRole; }) > 1) {
+        if (std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, rephRole); }) > 1) {
             refuse(refusal, Reason::Feature, syllable.begin, std::format("feature {} made two reph glyphs", feature));
             return false;
         }
@@ -458,7 +463,7 @@ using Glyphs = std::vector<gsub::Glyph>;
                 return no(refusal, Reason::Feature, syllable.begin,
                               "rphf changed the syllable other than by joining its Ra and halant into one glyph, which is the only reph formation this shaper recognises");
             }
-            glyphs.front().role = rephRole;
+            glyphs.front().role = static_cast<std::uint8_t>(glyphs.front().role | rephRole);
             reph                = true;
         }
     }
@@ -495,8 +500,8 @@ using Glyphs = std::vector<gsub::Glyph>;
 
     if (base.has_value()) {
         const std::size_t at = *base;
-        const auto        fromBase = [at](const Glyphs& all, std::size_t i) { return all[i].source >= at && all[i].role != rephRole; };
-        const auto        beforeBase = [at](const Glyphs& all, std::size_t i) { return all[i].source < at && all[i].role != rephRole; };
+        const auto        fromBase = [at](const Glyphs& all, std::size_t i) { return all[i].source >= at && !hasRole(all[i], rephRole); };
+        const auto        beforeBase = [at](const Glyphs& all, std::size_t i) { return all[i].source < at && !hasRole(all[i], rephRole); };
         if (!run("blwf", fromBase) || !run("half", beforeBase) || !run("pstf", fromBase) || !run("vatu", fromBase)) {
             return false;
         }
@@ -504,7 +509,7 @@ using Glyphs = std::vector<gsub::Glyph>;
     if (!run("cjct", everywhere) || !unapplied()) {
         return false;
     }
-    if (reph && std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return glyph.role == rephRole; }) != 1) {
+    if (reph && std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, rephRole); }) != 1) {
         return no(refusal, Reason::Feature, syllable.begin, "a lookup consumed the reph glyph into another, which this shaper cannot place");
     }
 
@@ -519,10 +524,11 @@ using Glyphs = std::vector<gsub::Glyph>;
     Glyphs sign;
     Glyphs rephGlyph;
     for (const gsub::Glyph& glyph : glyphs) {
-        if (glyph.role == rephRole) {
+        if (hasRole(glyph, rephRole)) {
             rephGlyph.push_back(glyph);
         } else if (leftSign.has_value() && glyph.source == *leftSign) {
             sign.push_back(glyph);
+            sign.back().role = static_cast<std::uint8_t>(glyph.role | signRole);
         } else {
             rest.push_back(glyph);
         }
@@ -568,6 +574,14 @@ using Glyphs = std::vector<gsub::Glyph>;
         if (!run(feature, everywhere)) {
             return false;
         }
+    }
+    // What was placed must still be there: a late lookup may fuse the reph or the sign into another glyph, which carries its flag, but
+    // may not drop it or split it.
+    if (reph && std::ranges::count_if(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, rephRole); }) != 1) {
+        return no(refusal, Reason::Feature, syllable.begin, "a lookup after the reordering lost or split the reph glyph, which this shaper cannot place");
+    }
+    if (leftSign.has_value() && !std::ranges::any_of(glyphs, [](const gsub::Glyph& glyph) { return hasRole(glyph, signRole); })) {
+        return no(refusal, Reason::Feature, syllable.begin, "a lookup after the reordering dropped the vowel sign drawn before the consonant");
     }
     return unapplied();
 }

@@ -250,6 +250,28 @@ const mdux::spec::Register eastAsianProhibitions{
             .Execute();
     }};
 
+const mdux::spec::Register valueRunsAcrossSeparators{
+    "A value is kept with its unit across several spaces, a tab and the Unicode space separators", "evidence-unit", [] {
+        return speclab::Test("linebreak-value-separators")
+            .Given("East Asian text holding 5 and mg with different separators between them", [] {})
+            .When("boundaries are computed for the baker", [] {})
+            .Then("none is offered between the value and its unit",
+                  [] {
+                      for (const std::u32string_view between : {std::u32string_view{U"   "}, std::u32string_view{U"\t"}, std::u32string_view{U"\u00A0"},
+                                                                std::u32string_view{U"\u202F"}, std::u32string_view{U"\u2009"}, std::u32string_view{U" \u2009 "}}) {
+                          const std::u32string text   = U"\u8840 5" + std::u32string{between} + U"mg \u9AD8";
+                          const auto           result = lb::opportunitiesOf(text);
+                          Assertions::require(result.has_value(), "the text was refused");
+                          const std::size_t valueEnd = 3 + between.size() + 2;  // index after "g"
+                          for (std::size_t boundary = 3; boundary < valueEnd; ++boundary) {
+                              Assertions::require((*result)[boundary] == Opportunity::Prohibited,
+                                                  "a boundary between a value and its unit was offered at {} of {} separators", boundary, between.size());
+                          }
+                      }
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register valueRuns{
     "No boundary is offered inside a value and its unit, and a break next to one is", "evidence-unit", [] {
         return speclab::Test("linebreak-value-runs")
