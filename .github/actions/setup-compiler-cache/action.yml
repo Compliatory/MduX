@@ -62,13 +62,13 @@ runs:
     #   action now owns (#408, option 1).
     - name: Install cppmcache and restore its cache
       id: cppmcache
-      uses: ambroise-leclerc/cppmcache@895a887372d5ad2bc8cf3a9e5c375cc801ef5679 # v0.5.0
+      uses: ambroise-leclerc/cppmcache@52c8e3fb7d9d2048fd4c28a3376a03cfcb08ccca # v0.5.1
       with:
-        version: 0.5.0
+        version: 0.5.1
         sha256sums: |
-          bef6959997d6e7986ac0e5c466e4f8884309de3e8d2a3379afa6f3c92f4efe03  cppmcache-0.5.0-linux-x86_64.tar.gz
-          dfdad39bb7d53639db51b3004a44582f60a968fd966ee630e3883d309be7b531  cppmcache-0.5.0-macos-arm64.tar.gz
-          b9c85b28ecd87df9cf6479adc57cb5baa0766b89a1a92a729945d752f6dda65e  cppmcache-0.5.0-windows-x86_64.zip
+          b54752fe0a5741fbad37decf2de504a5bc22393de0271bc5b2a872e225e13118  cppmcache-0.5.1-linux-x86_64.tar.gz
+          89271f14f8ab858c80e6ca96377918106b50752b4e84573634634d56aac923b1  cppmcache-0.5.1-macos-arm64.tar.gz
+          9b9879cd987b6e24a0ff5e37b5c63cfa6eda11f312ab943422d7f233fb269972  cppmcache-0.5.1-windows-x86_64.zip
         save: develop
         max-size: 1G
         compiler: ${{ inputs.compiler }}

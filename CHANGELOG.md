@@ -25,6 +25,10 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Compiler cache: cppmcache 0.5.1 (#585)
+
+- CI moves to cppmcache 0.5.1, whose setup action installs on a Windows runner that has no `unzip`.
+
 ### CI in tiers (#584, ADR-069)
 
 A pull request to `develop` now runs Linux GCC and Clang only. Windows and macOS run after the push to `develop`; the
