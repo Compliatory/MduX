@@ -26,6 +26,7 @@ import argparse
 import hashlib
 import json
 import struct
+import shutil
 import subprocess
 import sys
 import zlib
@@ -167,6 +168,9 @@ def main(argv: list[str] | None = None) -> int:
         bundle = root / "generated" / "screen" / screen
         provenance_pages[screen] = {name: digest(bundle / name) for name in sorted(p.name for p in bundle.glob("*.json"))}
         appearances[screen] = {}
+        # A page left over from an earlier run would keep showing frames this run deleted (or never rendered, when its
+        # render fails): clear the screen's pages first so a page exists only for an appearance rendered now.
+        shutil.rmtree(output / "pages" / screen, ignore_errors=True)
         (output / "pages" / screen).mkdir(parents=True, exist_ok=True)
         for theme in [""] + axes["themes"]:
             for direction in DIRECTIONS:

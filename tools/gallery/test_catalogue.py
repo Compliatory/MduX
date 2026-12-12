@@ -101,6 +101,16 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(catalogue.main([f"--root={root}", f"--verify={verify}", f"--output={out}", "--commit=x"]), 1)
         self.assertFalse((out / "pages/gallery-a/dark.ltr.html").exists())
 
+    def test_a_failed_regeneration_leaves_no_page_from_an_earlier_run(self):
+        root, verify = tree()
+        out = self.run_into(root, verify, "out")
+        page = out / "pages/gallery-a/dark.ltr.html"
+        self.assertTrue(page.exists())
+        verify.write_text("#!/usr/bin/env python3\nimport sys\nprint('no device')\nsys.exit(3)\n", encoding="utf-8")
+        self.assertEqual(catalogue.main([f"--root={root}", f"--verify={verify}", f"--output={out}", "--commit=x"]), 1)
+        self.assertEqual(sorted((out / "pages/gallery-a").glob("*.html")), [], "a page whose frames were deleted must not remain")
+        self.assertEqual(sorted((out / "frames/gallery-a").rglob("*.png")), [])
+
     def test_a_stored_png_is_recompressed_and_stays_a_valid_png(self):
         import struct, zlib
         rows = b"".join(b"\x00" + b"\x10\x20\x30\xff" * 64 for _ in range(64))
