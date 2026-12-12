@@ -112,6 +112,9 @@ public:
         if (!navigator_.open(product_.start)) {
             return false;
         }
+        events_.clear();
+        appliedDrug_          = 0;
+        appliedConcentration_ = 0;
         seed();
         return true;
     }
@@ -146,6 +149,18 @@ public:
     [[nodiscard]] std::string_view lastAction() const noexcept {
         return lastAction_;
     }
+    /// What the host was asked to do, in order: a confirmed command with its trace, an alarm request, an answer to the drug
+    /// dialog, a committed quantity or limit. The host acts on these; this reference host only records them.
+    [[nodiscard]] const std::vector<std::string>& events() const noexcept {
+        return events_;
+    }
+    /// The drug and concentration in force (positions in their lists): changed only by a confirmed dialog.
+    [[nodiscard]] std::uint32_t drugInForce() const noexcept {
+        return appliedDrug_;
+    }
+    [[nodiscard]] std::uint32_t concentrationInForce() const noexcept {
+        return appliedConcentration_;
+    }
 
     /// Shows the page the product names, as a host's own choice and not an operator's move.
     [[nodiscard]] bool open(std::string_view screenId) {
@@ -173,7 +188,12 @@ public:
             // A control of the frame, of the open layer or one that declares a way: the compiled graph says where it leads.
             if (kind == ms::PointerKind::Down) {
                 latch_.arm((*routed)->press.nodeId, 0);
-            } else if (kind == ms::PointerKind::Up && latch_.release((*routed)->press.nodeId, 0) && (*routed)->press.navigation.declared()) {
+            } else if (kind == ms::PointerKind::Up && latch_.release((*routed)->press.nodeId, 0)
+                       && ((*routed)->press.navigation.declared() || !(*routed)->press.answer.empty())) {
+                // An answer is resolved before the layer closes: only Confirm applies what the drug page holds.
+                if (!(*routed)->press.answer.empty()) {
+                    answerDialog((*routed)->press.answer);
+                }
                 const auto next = navigator_.follow((*routed)->press, (*routed)->frame, nowMs);
                 lastAction_     = next.has_value() ? "navigate" : ms::describe(next.error());
             }
@@ -209,6 +229,11 @@ public:
     /// The centre of a part of one of the frame's controls, such as the lock's handle.
     [[nodiscard]] std::optional<mdux::medui::SurfacePoint> framePart(std::string_view node, std::string_view part) {
         return frame_.host->locate(node, part);
+    }
+
+    /// The centre of a part of a control of the page shown, such as a row of the drug list.
+    [[nodiscard]] std::optional<mdux::medui::SurfacePoint> pagePart(std::string_view node, std::string_view part) {
+        return pages_[std::min(pageIndex(), pageCount - 1)].host->locate(node, part);
     }
 
     /// The centre of a part of the drug dialog (its answers are parts 0 and 1), for a press on it.
@@ -273,7 +298,7 @@ public:
             parameters.push_back({.nodeId = "tile-infused", .rendering = "###.# mL", .value = 453, .low = 0, .high = 5000});
             parameters.push_back({.nodeId = "tile-pressure", .rendering = "### mmHg", .value = 120, .low = 40, .high = 300});
             statuses.push_back({.nodeId = "run-state", .state = 1});
-            statuses.push_back({.nodeId = "drug-in-force", .state = 0});
+            statuses.push_back({.nodeId = "drug-in-force", .state = appliedDrug_});
         } else if (id == "infusion-device") {
             statuses.push_back({.nodeId = "device-battery", .state = 0});
             statuses.push_back({.nodeId = "device-mains", .state = 0});
@@ -411,13 +436,51 @@ private:
         return none;
     }
 
+    /// Takes what an update asked of the host: nothing a confirmed command, an alarm request or a commit asked is dropped.
+    void consume(std::string_view screenId, const PanelHost::Outcome& outcome) {
+        if (outcome.criticalAction) {
+            const mdux::medui::ActionTrace& trace = *outcome.criticalAction;
+            events_.push_back(std::format("{}: action node={} requirement={} event={} sequence={} mode={}",
+                                          screenId,
+                                          trace.nodeId,
+                                          trace.requirement,
+                                          static_cast<unsigned>(trace.event),
+                                          trace.sequence,
+                                          trace.mode ? static_cast<int>(*trace.mode) : -1));
+        }
+        if (outcome.committed) {
+            events_.push_back(std::format("{}: quantity committed", screenId));
+        }
+        if (outcome.limit) {
+            events_.push_back(std::format("{}: limit committed", screenId));
+        }
+    }
+
+    void answerDialog(std::string_view answer) {
+        events_.push_back(std::format("infusion-drug-dialog: answer={}", answer));
+        if (answer != "Confirm") {
+            return;  // Cancel, or anything else, changes nothing
+        }
+        for (const mdux::medui::NamedControl& control : pages_[1].host->observe()) {
+            if (control.hasValue && control.value > 0) {
+                const auto index = static_cast<std::uint32_t>(std::countr_zero(static_cast<std::uint64_t>(control.value)));
+                if (control.nodeId == "drug-list") {
+                    appliedDrug_ = index;
+                } else if (control.nodeId == "concentration") {
+                    appliedConcentration_ = index;
+                }
+            }
+        }
+        events_.push_back(std::format("infusion-drug: applied drug={} concentration={}", appliedDrug_, appliedConcentration_));
+    }
+
     void toFrame(std::optional<mdux::medui::PointerEvent> event) {
         std::array<mdux::medui::InputEvent, mdux::medui::maxInputEvents> storage{};
         mdux::medui::EventQueue                                          queue{storage};
         if (event) {
             static_cast<void>(queue.push(*event));
         }
-        static_cast<void>(frame_.host->update(queue, false, now_));
+        consume("frame", frame_.host->update(queue, false, now_));
         locked_ = frame_.host->isLocked();
     }
 
@@ -427,7 +490,7 @@ private:
         if (event) {
             static_cast<void>(queue.push(*event));
         }
-        static_cast<void>(page.host->update(queue, false, now_));
+        consume(page.screen.id, page.host->update(queue, false, now_));
     }
 
     const InfusionAssets*          assets_;
@@ -439,6 +502,9 @@ private:
     bool                           locked_{true};
     std::uint64_t                  now_{0};
     std::string_view               lastAction_{};
+    std::vector<std::string>       events_{};
+    std::uint32_t                  appliedDrug_{0};
+    std::uint32_t                  appliedConcentration_{0};
     mdux::medui::PressLatch        latch_{};
     Panel                          frame_{};
     Panel                          dialog_{};

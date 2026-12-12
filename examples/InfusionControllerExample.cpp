@@ -208,6 +208,7 @@ int runCheck(const mx::InfusionAssets& assets) {
     expect(layered.record(*app) && !layered.layer->commands().empty(), "the open layer is drawn by its compiled screen");
     nav("nav-home");
     expect(app->screen() == "infusion-drug", "nothing beneath a layer resolves");
+    // Cancel closes the layer and changes nothing: the drug chosen on the page is not yet in force.
     if (const auto cancel = app->dialogPart("1")) {
         now += 1000;
         app->advance(now);
@@ -216,6 +217,62 @@ int runCheck(const mx::InfusionAssets& assets) {
         app->advance(now);
     }
     expect(app->layer().empty(), "an answer closes the dialog");
+    expect(app->drugInForce() == 0 && app->concentrationInForce() == 0, "Cancel changes nothing");
+    expect(!app->events().empty() && app->events().back() == "infusion-drug-dialog: answer=Cancel", "the answer is handed to the host before the layer closes");
+    // Choose the third drug on the page, ask again and confirm: only Confirm puts it in force.
+    if (const auto row = app->pagePart("drug-list", "2")) {
+        now += 1000;
+        app->tap(row->x, row->y, now);
+    }
+    expect(app->drugInForce() == 0, "choosing on the page does not put a drug in force");
+    if (const auto apply = mx::InfusionApp::centre(app->pageScreen(), "apply")) {
+        now += 1000;
+        app->tap(apply->x, apply->y, now);
+    }
+    expect(app->layer() == "infusion-drug-dialog", "apply opens the dialog again");
+    if (const auto confirm = app->dialogPart("0")) {
+        now += 1000;
+        app->advance(now);
+        app->tap(confirm->x, confirm->y, now);
+        now += 1000;
+        app->advance(now);
+    }
+    expect(app->layer().empty(), "Confirm closes the dialog");
+    expect(app->drugInForce() == 2, "Confirm puts the chosen drug in force");
+    expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line == "infusion-drug-dialog: answer=Confirm"; }), "the Confirm answer reached the host");
+
+    // A confirmed start reaches the host with its trace: two steps, and the stop is one press.
+    nav("nav-home");
+    expect(app->screen() == "infusion-home", "home again");
+    if (const auto start = mx::InfusionApp::centre(app->pageScreen(), "start")) {
+        now += 1000;
+        app->tap(start->x, start->y, now);
+        expect(!std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=start"); }), "one press of a start is not a start");
+        now += 400;
+        app->advance(now);
+        app->tap(start->x, start->y, now);
+        app->advance(now + 10);
+    }
+    expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=start requirement=SRS-IC-START"); }),
+           "the confirmed start reaches the host with its trace");
+    if (const auto stop = mx::InfusionApp::centre(app->pageScreen(), "stop")) {
+        now += 1000;
+        app->tap(stop->x, stop->y, now);
+        app->advance(now + 10);
+    }
+    expect(std::ranges::any_of(app->events(), [](const std::string& line) { return line.contains("node=stop"); }), "the stop reaches the host");
+
+    // Alarm requests are the host's to act on: they arrive as events too.
+    nav("nav-alarms");
+    for (const std::string_view node : {"acknowledge", "pause-audio"}) {
+        if (const auto point = mx::InfusionApp::centre(app->pageScreen(), node)) {
+            now += 1000;
+            app->tap(point->x, point->y, now);
+            app->advance(now + 10);
+        }
+        expect(std::ranges::any_of(app->events(), [&](const std::string& line) { return line.contains(std::format("node={}", node)); }),
+               "an alarm request reaches the host");
+    }
 
     if (passed) {
         std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
