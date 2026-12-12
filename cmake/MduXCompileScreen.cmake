@@ -185,9 +185,11 @@ function(mdux_compile_screen)
             # mdux-ui changes the frame this screen is verified against.
             generated/shader/mdux-ui/package.json
             generated/shader/mdux-ui/shaders.spv
-        # Fixed here rather than per call site: all five are unconditional (ADR-012 decision 1,
-        # ADR-014 decision 4, and #455 for states.json, empty on a screen no state can be set on).
+        # Fixed here rather than per call site: all six are unconditional (ADR-012 decision 1,
+        # ADR-014 decision 4, #455 for states.json, empty on a screen no state can be set on, and #560 for
+        # appearances.json, the screen held in every approved theme and both layout directions).
         OUTPUTS
+            appearances.json
             package.json
             goldens.json
             report.json

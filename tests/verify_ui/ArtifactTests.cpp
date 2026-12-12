@@ -302,6 +302,46 @@ const mdux::spec::Register mappedOutcomesAlsoCarryTheirCandidateSharedIdentity{
             .Execute();
     }};
 
+const mdux::spec::Register appearancesRecordWhatEveryAppearanceHeld{
+    "Each appearance run is recorded with its verdict, never as the default run's",
+    "evidence-unit",
+    [] {
+        return speclab::Test("verify-artifact-appearances")
+            .Given("a run that held one outcome and failed another, and one that passed", [] {})
+            .When("they are written as appearances", [] {})
+            .Then("each is recorded per locale with its theme, direction, counts, digest and verdict, and an impossible run is refused",
+                  [] {
+                      mdux::spec::Checks checks;
+
+                      vu::RunResult failing = completedRun();
+                      failing.themeId       = "dark";
+                      vu::RunResult passing = completedRun();
+                      passing.state         = vu::RunState::Passed;
+                      passing.outcomes[0].finding = mv::Finding::Held;
+                      const std::array runs{vu::AppearanceRun{.direction = "ltr", .result = failing}, vu::AppearanceRun{.direction = "rtl", .result = passing}};
+                      const auto       text = vu::writeAppearances(runs, "demo");
+                      if (!text.has_value()) {
+                          checks.expect(false, "the appearances are written");
+                          checks.raise();
+                          return;
+                      }
+                      checks.expect(text->contains("\"direction\": \"rtl\"") && text->contains("\"theme\": \"dark\""), "each run names its theme and direction");
+                      checks.expect(text->contains("\"held\": 1") && text->contains("\"held\": 2") && text->contains("\"obligations\": 2"),
+                                    "the count of held outcomes is the run's own");
+                      checks.expect(text->contains("\"passed\": false") && text->contains("\"passed\": true"), "and so is its verdict");
+                      checks.expect(text->contains("outcomesSha256"), "with a digest of the outcomes it can be compared by");
+                      checks.expect(!text->contains("/home") && !text->contains("generated/"), "and no path or measurement");
+
+                      vu::RunResult absent = completedRun();
+                      absent.state         = vu::RunState::NoRenderDevice;
+                      const std::array impossible{vu::AppearanceRun{.direction = "ltr", .result = absent}};
+                      const auto       refused = vu::writeAppearances(impossible, "demo");
+                      checks.expect(!refused.has_value() && refused.error() == vu::ArtifactError::NotRun, "an appearance that could not be run is not recorded as one");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register theReportGainsTheOutputAndItsOptions{
     "The screen's one report gains the new output and the resolved locale set",
     "evidence-unit",

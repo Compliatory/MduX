@@ -374,6 +374,7 @@
           "id": "alarm-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -408,6 +409,7 @@
           "id": "button-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -444,6 +446,7 @@
           "id": "chart-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -478,6 +481,7 @@
           "id": "choice-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -512,6 +516,7 @@
           "id": "confirm-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -546,6 +551,7 @@
           "id": "container-layout",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -569,6 +575,7 @@
           "id": "drawer-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -603,6 +610,7 @@
           "id": "endoscope-monitor",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -640,6 +648,7 @@
           "id": "entry-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -674,6 +683,7 @@
           "id": "flow-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -708,6 +718,7 @@
           "id": "focus-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -743,6 +754,7 @@
           "id": "gallery-actions",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -778,6 +790,7 @@
           "id": "gallery-charts",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -812,6 +825,7 @@
           "id": "gallery-choice",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -846,6 +860,7 @@
           "id": "gallery-confirms",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -880,6 +895,7 @@
           "id": "gallery-content",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -923,6 +939,7 @@
           "id": "gallery-date",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -957,6 +974,7 @@
           "id": "gallery-dialog",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -991,6 +1009,7 @@
           "id": "gallery-drawers",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1025,6 +1044,7 @@
           "id": "gallery-entry",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1063,6 +1083,7 @@
           "id": "gallery-flows",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1097,6 +1118,7 @@
           "id": "gallery-indicators",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1131,6 +1153,7 @@
           "id": "gallery-layout",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1165,6 +1188,7 @@
           "id": "gallery-limits",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1200,6 +1224,7 @@
           "id": "gallery-marks",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1236,6 +1261,7 @@
           "id": "gallery-menus",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1270,6 +1296,7 @@
           "id": "gallery-message",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1304,6 +1331,7 @@
           "id": "gallery-notice",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1338,6 +1366,7 @@
           "id": "gallery-quantities",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1373,6 +1402,7 @@
           "id": "gallery-range",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1408,6 +1438,7 @@
           "id": "gallery-readings",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1444,6 +1475,7 @@
           "id": "gallery-selection",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1478,6 +1510,7 @@
           "id": "gallery-shell",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1512,6 +1545,7 @@
           "id": "gallery-streaming",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1547,6 +1581,7 @@
           "id": "gallery-tables",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1581,6 +1616,7 @@
           "id": "gallery-toasts",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1615,6 +1651,7 @@
           "id": "grouping-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1649,6 +1686,7 @@
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1674,6 +1712,7 @@
           "id": "keyboard-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1712,6 +1751,7 @@
           "id": "limit-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1747,6 +1787,7 @@
           "id": "locale-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1782,6 +1823,7 @@
           "id": "lock-cleaning-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1816,6 +1858,7 @@
           "id": "lock-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1850,6 +1893,7 @@
           "id": "mark-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1874,6 +1918,7 @@
           "id": "notice-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1904,6 +1949,7 @@
           "id": "pager-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1938,6 +1984,7 @@
           "id": "paragraph-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -1972,6 +2019,7 @@
           "id": "patient-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2006,6 +2054,7 @@
           "id": "quality-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2040,6 +2089,7 @@
           "id": "quantity-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2075,6 +2125,7 @@
           "id": "range-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2110,6 +2161,7 @@
           "id": "region-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2146,6 +2198,7 @@
           "id": "role-panel-clinician",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2180,6 +2233,7 @@
           "id": "role-panel-service",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2214,6 +2268,7 @@
           "id": "scalar-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2248,6 +2303,7 @@
           "id": "schedule-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2282,6 +2338,7 @@
           "id": "selection-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2316,6 +2373,7 @@
           "id": "table-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2350,6 +2408,7 @@
           "id": "tile-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2385,6 +2444,7 @@
           "id": "timer-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2419,6 +2479,7 @@
           "id": "toast-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2453,6 +2514,7 @@
           "id": "trend-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2487,6 +2549,7 @@
           "id": "typography-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -2527,6 +2590,7 @@
           "id": "waveform-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5457,6 +5521,7 @@
           "id": "alarm-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5491,6 +5556,7 @@
           "id": "button-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5527,6 +5593,7 @@
           "id": "chart-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5561,6 +5628,7 @@
           "id": "choice-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5595,6 +5663,7 @@
           "id": "confirm-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5629,6 +5698,7 @@
           "id": "container-layout",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5652,6 +5722,7 @@
           "id": "drawer-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5686,6 +5757,7 @@
           "id": "endoscope-monitor",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5723,6 +5795,7 @@
           "id": "entry-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5757,6 +5830,7 @@
           "id": "flow-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5791,6 +5865,7 @@
           "id": "focus-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5826,6 +5901,7 @@
           "id": "gallery-actions",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5861,6 +5937,7 @@
           "id": "gallery-charts",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5895,6 +5972,7 @@
           "id": "gallery-choice",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5929,6 +6007,7 @@
           "id": "gallery-confirms",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -5963,6 +6042,7 @@
           "id": "gallery-content",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6006,6 +6086,7 @@
           "id": "gallery-date",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6040,6 +6121,7 @@
           "id": "gallery-dialog",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6074,6 +6156,7 @@
           "id": "gallery-drawers",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6108,6 +6191,7 @@
           "id": "gallery-entry",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6146,6 +6230,7 @@
           "id": "gallery-flows",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6180,6 +6265,7 @@
           "id": "gallery-indicators",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6214,6 +6300,7 @@
           "id": "gallery-layout",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6248,6 +6335,7 @@
           "id": "gallery-limits",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6283,6 +6371,7 @@
           "id": "gallery-marks",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6319,6 +6408,7 @@
           "id": "gallery-menus",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6353,6 +6443,7 @@
           "id": "gallery-message",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6387,6 +6478,7 @@
           "id": "gallery-notice",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6421,6 +6513,7 @@
           "id": "gallery-quantities",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6456,6 +6549,7 @@
           "id": "gallery-range",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6491,6 +6585,7 @@
           "id": "gallery-readings",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6527,6 +6622,7 @@
           "id": "gallery-selection",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6561,6 +6657,7 @@
           "id": "gallery-shell",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6595,6 +6692,7 @@
           "id": "gallery-streaming",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6630,6 +6728,7 @@
           "id": "gallery-tables",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6664,6 +6763,7 @@
           "id": "gallery-toasts",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6698,6 +6798,7 @@
           "id": "grouping-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6732,6 +6833,7 @@
           "id": "icon-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6757,6 +6859,7 @@
           "id": "keyboard-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6795,6 +6898,7 @@
           "id": "limit-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6830,6 +6934,7 @@
           "id": "locale-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6865,6 +6970,7 @@
           "id": "lock-cleaning-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6899,6 +7005,7 @@
           "id": "lock-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6933,6 +7040,7 @@
           "id": "mark-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6957,6 +7065,7 @@
           "id": "notice-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -6987,6 +7096,7 @@
           "id": "pager-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7021,6 +7131,7 @@
           "id": "paragraph-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7055,6 +7166,7 @@
           "id": "patient-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7089,6 +7201,7 @@
           "id": "quality-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7123,6 +7236,7 @@
           "id": "quantity-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7158,6 +7272,7 @@
           "id": "range-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7193,6 +7308,7 @@
           "id": "region-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7229,6 +7345,7 @@
           "id": "role-panel-clinician",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7263,6 +7380,7 @@
           "id": "role-panel-service",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7297,6 +7415,7 @@
           "id": "scalar-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7331,6 +7450,7 @@
           "id": "schedule-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7365,6 +7485,7 @@
           "id": "selection-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7399,6 +7520,7 @@
           "id": "table-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7433,6 +7555,7 @@
           "id": "tile-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7468,6 +7591,7 @@
           "id": "timer-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7502,6 +7626,7 @@
           "id": "toast-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7536,6 +7661,7 @@
           "id": "trend-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7570,6 +7696,7 @@
           "id": "typography-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",
@@ -7610,6 +7737,7 @@
           "id": "waveform-panel",
           "kind": "screen",
           "outputs": [
+            "appearances.json",
             "goldens.json",
             "package.json",
             "report.json",

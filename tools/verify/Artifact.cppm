@@ -57,6 +57,10 @@ inline constexpr std::string_view verificationFileName = "verification.json";
 /// The state goldens of the bundle (#455): written by the same front end, for the same reason.
 inline constexpr std::string_view statesFileName = "states.json";
 
+/// The appearance runs of the bundle (#560): the screen verified in every approved theme and in both layout
+/// directions, summarised per locale.
+inline constexpr std::string_view appearancesFileName = "appearances.json";
+
 /// The tool name that appears in diagnostics from the bake front end.
 inline constexpr std::string_view artifactToolName = "mdux-verify-bake";
 
@@ -101,6 +105,27 @@ enum class ArtifactError : std::uint8_t {
  */
 [[nodiscard]] mdux::core::Result<std::string, ArtifactError> writeStates(const RunResult& result, std::string_view screenId);
 
+/// One run of the screen in one appearance: an approved theme (empty for the governed palette) and a layout
+/// direction (`ltr` or `rtl`), with the result `run()` returned for it.
+struct AppearanceRun {
+    std::string direction;
+    RunResult   result;
+};
+
+/**
+ * @brief The canonical `appearances.json` text: what each appearance run held, per locale (#560, ADR-092).
+ *
+ * `verification.json` records the governed palette in the left-to-right arrangement, one outcome at a time. The
+ * same obligations are discharged again in every approved theme and in the right-to-left arrangement, and
+ * writing every outcome again would multiply the committed bundle by the number of appearances. A run is
+ * therefore recorded as how many of its outcomes held and a digest over the sorted `check`, `nodeId`, `state`
+ * and `finding` of all of them, which a reader holding `verification.json` can compare with the digest of that
+ * locale's outcomes there: equal digests mean the same obligations held. `passed` is the run's own verdict: a check
+ * reported as an error adds no outcome (VUI013, VUI015, VUI018), so a run can hold every outcome and still not pass. A run that could not be made fails the
+ * artifact, as `writeVerification()` does, rather than leaving an appearance unrecorded.
+ */
+[[nodiscard]] mdux::core::Result<std::string, ArtifactError> writeAppearances(std::span<const AppearanceRun> runs, std::string_view screenId);
+
 /**
  * @brief The fully resolved verification options, as the screen's `report.json` records them.
  *
@@ -137,7 +162,8 @@ enum class ArtifactError : std::uint8_t {
                                                                          std::string_view             verificationJson,
                                                                          const evidence::json::Value& options,
                                                                          std::string_view             toolVersion,
-                                                                         std::string_view             statesJson = {});
+                                                                         std::string_view             statesJson = {},
+                                                                         std::string_view             appearancesJson = {});
 
 /// One file of a bundle to publish, with the exact bytes it should end up holding.
 struct BundleFile {

@@ -32,6 +32,7 @@
 
 import std;
 import mdux.evidence.json;
+import mdux.medui.schema;
 import mdux.tools.cli;
 import mdux.tools.verify.artifact;
 import mdux.tools.verify.driver;
@@ -43,7 +44,7 @@ namespace vu  = mdux::tools::verify;
 
 [[nodiscard]] std::string usage() {
     return std::format("usage:\n  {} bake <recipe.toml> <output-dir>\n\n"
-                       "Renders the screen bundle in <output-dir>, writes states.json and verification.json beside it and\n"
+                       "Renders the screen bundle in <output-dir>, writes states.json, appearances.json and verification.json beside it and\n"
                        "extends its report.json. The recipe is accepted for symmetry with the compiler and\n"
                        "is not re-read: what is verified is the bundle that was just produced.\n",
                        vu::artifactToolName);
@@ -62,6 +63,33 @@ void fail(std::string_view message) {
     if (!in && !in.eof())
         return std::nullopt;
     return buffer.str();
+}
+
+/// The ids of the themes the bundle's screen approves, in its order. Empty when it approves none.
+[[nodiscard]] std::optional<std::vector<std::string>> approvedThemeIds(const std::filesystem::path& packagePath) {
+    const auto text = readText(packagePath);
+    if (!text.has_value()) {
+        return std::nullopt;
+    }
+    const auto document = mdux::evidence::json::parse(*text);
+    if (!document.has_value()) {
+        return std::nullopt;
+    }
+    std::vector<std::string> ids;
+    if (const auto* themes = document->find("approvedThemes"); themes != nullptr) {
+        for (const auto& theme : themes->elements()) {
+            const auto* id = theme.find("id");
+            if (id == nullptr) {
+                return std::nullopt;
+            }
+            const auto name = id->asString();
+            if (!name.has_value()) {
+                return std::nullopt;
+            }
+            ids.emplace_back(*name);
+        }
+    }
+    return ids;
 }
 
 }  // namespace
@@ -95,6 +123,40 @@ int main(int argc, char** argv) {
         std::print(std::cerr, "{}", rendered);
     }
 
+    // The same obligations in every approved theme and in the right-to-left arrangement (#560, ADR-092): the
+    // governed palette in both directions, then each theme in both. They are recorded in `appearances.json`, so a
+    // bundle whose screen holds in its default appearance and fails in another cannot be committed as covering it.
+    const auto themes = approvedThemeIds(bundle / "package.json");
+    if (!themes.has_value()) {
+        fail("cannot read the approved themes of package.json");
+        return 1;
+    }
+    std::vector<vu::AppearanceRun> appearances;
+    std::vector<std::string>       themeOrder{std::string{}};
+    themeOrder.insert(themeOrder.end(), themes->begin(), themes->end());
+    for (const std::string& theme : themeOrder) {
+        for (const bool rtl : {false, true}) {
+            vu::AppearanceRun appearance{.direction = rtl ? "rtl" : "ltr", .result = {}};
+            appearance.result = vu::run(bundle,
+                                        vu::RunOptions{.artifactRoot        = std::filesystem::path{"generated"},
+                                                       .diffImageDirectory  = {},
+                                                       .frameImageDirectory = {},
+                                                       .themeId             = theme,
+                                                       .direction           = rtl ? mdux::medui::LayoutDirection::RightToLeft
+                                                                           : mdux::medui::LayoutDirection::LeftToRight});
+            const std::string text = cli::render(appearance.result.diagnostics, cli::Format::Text, vu::artifactToolName);
+            if (!text.empty()) {
+                std::print(std::cerr, "{}", text);
+            }
+            appearances.push_back(std::move(appearance));
+        }
+    }
+    auto appearancesJson = vu::writeAppearances(appearances, bundle.filename().generic_string());
+    if (!appearancesJson.has_value()) {
+        fail(std::format("cannot produce {}: {}", vu::appearancesFileName, vu::describe(appearancesJson.error())));
+        return 1;
+    }
+
     auto verification = vu::writeVerification(result, bundle.filename().generic_string());
     if (!verification.has_value()) {
         fail(std::format("cannot produce {}: {}", vu::verificationFileName, vu::describe(verification.error())));
@@ -119,13 +181,14 @@ int main(int argc, char** argv) {
         fail(std::format("cannot resolve verification options: {}", vu::describe(options.error())));
         return 1;
     }
-    auto extended = vu::extendReport(*reportText, *verification, *options, MDUX_TOOL_VERSION, *states);
+    auto extended = vu::extendReport(*reportText, *verification, *options, MDUX_TOOL_VERSION, *states, *appearancesJson);
     if (!extended.has_value()) {
         fail(std::format("cannot extend report.json: {}", vu::describe(extended.error())));
         return 1;
     }
 
     const std::array bundleFiles{
+        vu::BundleFile{.path = bundle / std::filesystem::path{vu::appearancesFileName}, .text = *appearancesJson},
         vu::BundleFile{.path = bundle / std::filesystem::path{vu::statesFileName}, .text = *states},
         vu::BundleFile{.path = bundle / std::filesystem::path{vu::verificationFileName}, .text = *verification},
         vu::BundleFile{                                              .path = reportPath,     .text = *extended}
