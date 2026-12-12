@@ -20,6 +20,7 @@ import mdux.font.schema;
 import mdux.text.schema;
 import mdux.tools.cli;
 import mdux.tools.joining;
+import mdux.tools.normalize;
 import mdux.tools.textbake;
 import mdux.tools.truetype;
 
@@ -384,6 +385,8 @@ const mdux::spec::Register refusals{
                       refused(bakeOne("ar-SA", U"\u0661\u0662"), "TXT026", "Arabic-Indic digits");
                       refused(bakeOne("ar-SA", U"\u064E\u0628"), "TXT031", "a vowel sign with no letter before it");
                       refused(bakeOne("ar-SA", U"\u0628\u0640\u0628"), "TXT026", "a tatweel");
+                      refused(bakeOne("ar-SA", U"\u0628\u0670"), "TXT026", "a dagger alef, which is outside the vowel signs admitted");
+                      refused(bakeOne("ar-SA", U"\u0628\u0653"), "TXT026", "a maddah that composes into no letter");
                       refused(bakeOne("he-IL", U"\u05B8\u05D0"), "TXT031", "a Hebrew point with no letter before it");
                       // DejaVu Sans anchors one point on a letter and no mark on another (no mkmk under hebr): a second is refused, not stacked.
                       refused(bakeOne("he-IL", U"\u05D0\u05B8\u05B8"), "TXT031", "a second Hebrew point on one letter");
@@ -522,6 +525,54 @@ const mdux::spec::Register fallbackArabic{
                       }
                       std::error_code ignored;
                       std::filesystem::remove_all(path, ignored);
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register normalisation{
+    "Hebrew points and Arabic marks are put in canonical order and Arabic hamza forms compose", "evidence-unit", [] {
+        return speclab::Test("joining-normalisation")
+            .Given("marks written in either order and letters written decomposed", [] {})
+            .When("they are normalised to NFC", [] {})
+            .Then("the order is canonical, and a composite replaces its pair",
+                  [] {
+                      namespace nz = mdux::tools::normalize;
+                      mdux::spec::Checks checks;
+                      // Hebrew: dagesh (class 21) sorts after patah (17) whichever way it was written.
+                      checks.expect(nz::nfc(U"בַּ") == nz::nfc(U"בַּ") && nz::nfc(U"בַּ") == U"בַּ",
+                                    "two Hebrew points");
+                      // Arabic: fatha (class 30) before shadda (33).
+                      checks.expect(nz::nfc(U"مَّ") == U"مَّ" && nz::nfc(U"مَّ") == U"مَّ", "two Arabic marks");
+                      checks.expect(nz::combiningClass(U'َ') == 30 && nz::combiningClass(U'ّ') == 33 && nz::combiningClass(U'ַ') == 17,
+                                    "the classes are Unicode's");
+                      checks.expect(nz::nfc(U"أ") == U"أ" && nz::nfc(U"إ") == U"إ" && nz::nfc(U"آ") == U"آ"
+                                        && nz::nfc(U"ؤ") == U"ؤ" && nz::nfc(U"ئ") == U"ئ",
+                                    "alef, waw and yeh with their signs");
+                      checks.expect(nz::nfc(U"שׁ") == U"שׁ", "a Hebrew presentation form decomposes");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register equivalentsBakeAlike{
+    "Canonically equivalent Arabic bakes the same bytes, whichever way it was written", "evidence-unit", [] {
+        return speclab::Test("joining-equivalents")
+            .Given("a name with shadda and fatha in both orders, and an alef with hamza composed and decomposed", [] {})
+            .When("each is baked for ar-SA", [] {})
+            .Then("the glyphs and offsets are identical",
+                  [] {
+                      const auto a = bakeOne("ar-SA", U"مَّ");
+                      const auto b = bakeOne("ar-SA", U"مَّ");
+                      Assertions::require(a.outputs.has_value() && b.outputs.has_value(), "both bake: {} {}", a.code, b.code);
+                      Assertions::require(a.outputs->sidecar == b.outputs->sidecar, "the two orders bake the same bytes");
+                      const auto c = bakeOne("ar-SA", U"أ");
+                      const auto d = bakeOne("ar-SA", U"أ");
+                      Assertions::require(c.outputs.has_value() && d.outputs.has_value(), "both bake: {} {}", c.code, d.code);
+                      Assertions::require(c.outputs->sidecar == d.outputs->sidecar, "composed and decomposed hamza bake the same bytes");
+                      // Two Hebrew points are refused either way round, with the same code.
+                      const auto e = bakeOne("he-IL", U"אָּ");
+                      const auto f = bakeOne("he-IL", U"אָּ");
+                      Assertions::require(!e.outputs.has_value() && !f.outputs.has_value() && e.code == f.code && !e.code.empty(), "stacked points refused alike: {} {}", e.code, f.code);
                   })
             .Execute();
     }};
