@@ -15,6 +15,10 @@ on:
     # reviewer sees one issue's diff instead of the cumulative one. `feat/**` predates the
     # convention and is kept for branches already in flight.
     branches: [ master, develop, '[0-9]+-*', 'feat/**' ]
+  # The complete run of ADR-069, nightly on develop.
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,7 +47,7 @@ jobs:
   windows-build:
     name: Windows (MSVC, Vulkan)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.platforms != 'false' }}
     # Pinned rather than windows-latest (#382): MSVC comes from the image, so an image move is a
     # compiler change and belongs in a diff.
     runs-on: windows-2025-vs2026

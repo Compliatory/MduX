@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### CI in tiers (#584, ADR-069)
+
+A pull request to `develop` now runs Linux GCC and Clang only. Windows and macOS run after the push to `develop`; the
+sanitizers run nightly, on release pull requests, on `master` and on demand, and no longer sanitize the theme variants
+of each screen, and compile at `-O1`. A failed run on `develop` opens an issue. A local configure outside CI fetches the pinned MedUI corpus
+(`MDUX_FETCH_MEDUI_CONFORMANCE`), and `preview.pixel` has 360 s.
+
 ### Draw budget checked against the worst case (#561, ADR-068)
 
 `mdux.medui.cost` states what each node and screen can record at most. `mdux-meduic` refuses a recipe budget below it

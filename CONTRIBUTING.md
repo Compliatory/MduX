@@ -196,6 +196,19 @@ To ensure consistency, we use `.clang-format` and `.clang-tidy` to enforce our c
 
 Please run these tools on your code before submitting a pull request.
 
+## Continuous integration
+
+CI runs in tiers ([ADR-069](docs/adr/ADR-069-ci-tiers.md)):
+
+- **A pull request to `develop` or to a predecessor branch** builds and tests on Linux with GCC and Clang. Windows,
+  macOS and the ASan/UBSan jobs show as skipped, and a skipped job is not evidence that they would pass.
+- **A push to `develop`** adds Windows and macOS.
+- **A release pull request to `master`, a push to `master` and the nightly run** add the sanitizers.
+
+To run the complete set on a branch, dispatch the workflow: `gh workflow run sanitizers.yml --ref <branch>`, and
+likewise `windows-build.yml`, `macos-arm64-build.yml`, `linux-gcc16-build.yml` and `clang-build.yml`. Do it for
+`sanitizers.yml` when a change touches binary parsing or memory ownership. A failed run on `develop` opens an issue.
+
 ## Pull Requests
 
 - **Pull requests into `develop` are squash-merged.** Each one lands on `develop` as a single
@@ -235,7 +248,8 @@ it earlier.
   is not the diff that will land.
 - **Required PR CI must be green, and then the resulting `develop` workflow must be green,**
   before the next dependent PR merges. A green PR check proves the branch builds; only the
-  post-merge `develop` run proves the *integration* does. **Record that run** — its URL or id — in
+  post-merge `develop` run proves the *integration* does.
+  That run covers every toolchain and no sanitizer; the nightly run covers those. **Record that run** — its URL or id — in
   the successor's "Post-merge gate" section, so the gate leaves evidence rather than only an
   intention. A checkbox saying the author understood the rule is not a record that it was followed.
 

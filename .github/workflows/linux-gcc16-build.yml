@@ -15,6 +15,10 @@ on:
     # reviewer sees one issue's diff instead of the cumulative one. `feat/**` predates the
     # convention and is kept for branches already in flight.
     branches: [ master, develop, '[0-9]+-*', 'feat/**' ]
+  # The complete run of ADR-069, nightly on develop.
+  schedule:
+    - cron: '27 1 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read

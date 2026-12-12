@@ -17,9 +17,9 @@ on:
     # this way and what `[0-9]+-*` is.
     branches: [ master, develop, '[0-9]+-*', 'feat/**' ]
   schedule:
-    # Catches a regression that lands through a path with no PR, and keeps the job from rotting
-    # unnoticed between changes that happen to touch it.
-    - cron: '0 5 * * 2'
+    # The complete run of ADR-069, nightly on develop. A pull request to develop and a push to
+    # develop skip this job, so this run is what finds a memory error between releases.
+    - cron: '57 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
   sanitize:
     name: ASan + UBSan (GCC 16)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.sanitizers != 'false' }}
     runs-on: ubuntu-latest
     # Pinned to a patch release, not the floating `gcc:16` tag. That tag moved from 16.1.0 to
     # 16.2.0 on 2026-08-12 and turned develop red on a markdown-only commit (#205): GCC 16.2 could
@@ -145,6 +145,10 @@ jobs:
     # ASan's reports are unreadable without frame pointers and line numbers, and examples off
     # because nothing here runs them.
     #
+    # -O1, not Debug's -O0 (ADR-069): the sanitizers' own documentation recommends it, and one component
+    # gallery screen took 389 s to verify at -O0 and 85 s at -O1. GCC 16 reports a false
+    # -Wmaybe-uninitialized inside <regex> under ASan at -O1, so that one warning is off here.
+    #
     # It also carries --coverage (#386): this is already the one Debug build that runs every test,
     # so it measures line coverage for the price of the instrumentation rather than a build of its
     # own. Through CMAKE_<LANG>_FLAGS, so every translation unit - MduXCore included - is counted.
@@ -158,6 +162,7 @@ jobs:
       run: |
         cmake -S . -B build-asan -G Ninja \
           -DCMAKE_BUILD_TYPE=Debug \
+          "-DCMAKE_CXX_FLAGS_DEBUG=-g -O1 -fno-omit-frame-pointer -Wno-maybe-uninitialized" \
           -DMDUX_BUILD_PREVIEW=ON \
           -DMDUX_BUILD_TESTS=ON \
           -DMDUX_BUILD_EXAMPLES=OFF \
@@ -265,7 +270,9 @@ jobs:
         LOG="$RUNNER_TEMP/asan-pixel.log"
         # The pseudo-locale gates (ADR-067) are left to the normal legs: they judge a layout by running the same
         # baker, compiler and verifier the tests here already sanitize, and took this job from 1h45 past 3h.
-        ctest --test-dir build-asan -L 'pixel|verify' -E '[.]pseudo$|^pseudo_locale' --output-on-failure --no-tests=error 2>&1 | tee "$LOG"
+        # The theme variants of each screen are left to them too (ADR-069): a theme changes colours and no code
+        # path, and three of them per screen were 60 % of the sanitized screen verification.
+        ctest --test-dir build-asan -L 'pixel|verify' -E '[.]pseudo$|^pseudo_locale|[.]theme[.]' --output-on-failure --no-tests=error 2>&1 | tee "$LOG"
         if grep -q "Skipped" "$LOG"; then
           echo "::error::a rendered-truth test was skipped - no Vulkan device, so part of the render path was not sanitized"
           exit 1

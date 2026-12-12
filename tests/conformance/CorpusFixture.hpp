@@ -38,6 +38,9 @@ namespace toml = mdux::tools::toml;
     speclab::core::Assertions::fail(message, where);
 }
 
+/// The pinned MedUI checkout tests/CMakeLists.txt fetched for a local run, empty when it fetched none.
+inline constexpr const char* fetchedConformanceDir{MDUX_FETCHED_MEDUI_CONFORMANCE_DIR};
+
 [[nodiscard]] inline const char* env(const char* name) {
     return std::getenv(name);
 }
@@ -234,6 +237,11 @@ using mdux::tools::schema::jsonEqual;
 /// failure in CI and a visible skip offline - never a quiet pass.
 [[nodiscard]] inline std::optional<std::filesystem::path> corpusRootOrSkip(mdux::spec::Checks& checks) {
     const char* root = env("MEDUI_CONFORMANCE_DIR");
+    // Without it, the checkout tests/CMakeLists.txt fetched at the pinned commit, for a local run that
+    // set neither it nor CI. A CI job names its own checkout and never reaches this.
+    if ((root == nullptr || *root == '\0') && !isSet("CI") && *fetchedConformanceDir != '\0') {
+        return std::filesystem::path{fetchedConformanceDir};
+    }
     if (root == nullptr || *root == '\0') {
         checks.expect(!isSet("CI"),
                       "MEDUI_CONFORMANCE_DIR is set in CI, so the capabilities and profiles claimed "

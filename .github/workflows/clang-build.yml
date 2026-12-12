@@ -31,6 +31,9 @@ on:
     branches: [ master, develop ]
   pull_request:
     branches: [ master, develop, '[0-9]+-*', 'feat/**' ]
+  # The complete run of ADR-069, nightly on develop.
+  schedule:
+    - cron: '37 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -274,7 +277,10 @@ jobs:
     # `mdux-verify-ui` has no 77 status - an absent device exits 3 - and cmake/MduXCompileScreen.cmake
     # therefore sets no SKIP_RETURN_CODE. A device that vanished between the bake and the tests fails
     # this step as itself. Verified with the ICD unset: CTest reports Failed, not Skipped.
+    # Left to Linux GCC on a pull request to develop (ADR-069): the same screens on the same driver,
+    # so a second compiler's verification waits for the push to develop.
     - name: Verify committed screens against their goldens (lavapipe)
+      if: ${{ needs.changes.outputs.platforms != 'false' }}
       shell: bash
       run: ctest --preset ninja-clang -L verify -V --no-tests=error
 

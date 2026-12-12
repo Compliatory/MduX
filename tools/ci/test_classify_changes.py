@@ -97,6 +97,41 @@ class BuildDecisionTests(unittest.TestCase):
                     self.assertEqual(classify_changes.main([]), 0)
                 self.assertEqual(out.getvalue().strip(), expected)
 
+class TierTests(unittest.TestCase):
+    def test_a_development_pull_request_gets_the_pull_request_tier(self) -> None:
+        for base in ("develop", "584-ci-two-tiers", "feat/x"):
+            with self.subTest(base=base):
+                self.assertEqual(classify_changes.tier("pull_request", "refs/pull/1/merge", base), (False, False))
+
+    def test_a_push_to_develop_adds_the_platforms_and_not_the_sanitizers(self) -> None:
+        self.assertEqual(classify_changes.tier("push", "refs/heads/develop", ""), (True, False))
+
+    def test_milestones_and_unknown_events_get_everything(self) -> None:
+        for event, ref, base in (("pull_request", "refs/pull/2/merge", "master"), ("push", "refs/heads/master", ""),
+                                 ("schedule", "refs/heads/develop", ""), ("workflow_dispatch", "refs/heads/x", ""),
+                                 ("merge_group", "refs/heads/q", "")):
+            with self.subTest(event=event, ref=ref):
+                self.assertEqual(classify_changes.tier(event, ref, base), (True, True))
+
+    def run_main(self, args: list[str], stdin: str) -> str:
+        with mock.patch("sys.stdin", io.StringIO(stdin)):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(classify_changes.main(args), 0)
+        return out.getvalue()
+
+    def test_a_release_pull_request_builds_even_when_it_only_edits_prose(self) -> None:
+        output = self.run_main(["--event=pull_request", "--base-ref=master"], "docs/roadmap.md\n")
+        self.assertEqual(output.split(), ["code=true", "platforms=true", "sanitizers=true"])
+
+    def test_a_prose_pull_request_to_develop_still_skips_the_build(self) -> None:
+        output = self.run_main(["--event=pull_request", "--base-ref=develop"], "docs/roadmap.md\n")
+        self.assertEqual(output.split(), ["code=false", "platforms=false", "sanitizers=false"])
+
+    def test_a_push_builds_without_a_file_list(self) -> None:
+        output = self.run_main(["--event=push", "--ref=refs/heads/develop"], "")
+        self.assertEqual(output.split(), ["code=true", "platforms=true", "sanitizers=false"])
+
 
 if __name__ == "__main__":
     unittest.main()

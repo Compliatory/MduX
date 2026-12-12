@@ -574,6 +574,29 @@ CPMAddPackage(
         "ENABLE_CACHE OFF"
 )
 
+# The shared MedUI conformance corpus for a local run (#584). A new diagnostic code used to fail only in
+# CI, because without MEDUI_CONFORMANCE_DIR the corpus scenarios skip. A configure that finds neither
+# that variable nor CI fetches the commit medui-conformance.toml pins, and the suites read it when the
+# variable is not set at run time. CI checks the corpus out itself and fetches nothing here.
+option(MDUX_FETCH_MEDUI_CONFORMANCE "Fetch the pinned MedUI conformance corpus for local test runs" ON)
+set(MDUX_FETCHED_CONFORMANCE_DIR "")
+if(MDUX_FETCH_MEDUI_CONFORMANCE AND NOT DEFINED ENV{MEDUI_CONFORMANCE_DIR} AND NOT DEFINED ENV{CI})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/medui-conformance.toml")
+    file(STRINGS "${PROJECT_SOURCE_DIR}/medui-conformance.toml" _meduiPin REGEX "^commit = \"[0-9a-f]+\"$")
+    string(REGEX MATCH "[0-9a-f][0-9a-f]+" _meduiCommit "${_meduiPin}")
+    string(LENGTH "${_meduiCommit}" _meduiCommitLength)
+    if(NOT _meduiCommitLength EQUAL 40)
+        message(FATAL_ERROR "medui-conformance.toml has no 40-character commit pin")
+    endif()
+    CPMAddPackage(
+        NAME medui_contract
+        GIT_REPOSITORY https://github.com/Compliatory/MedUI.git
+        GIT_TAG ${_meduiCommit}
+        DOWNLOAD_ONLY YES
+    )
+    set(MDUX_FETCHED_CONFORMANCE_DIR "${medui_contract_SOURCE_DIR}")
+endif()
+
 # The bridge's own coverage. Deliberately a separate binary from the converted suites: if the
 # integration breaks, this fails with a name that says so rather than looking like a draw-list bug.
 add_executable(bridge_spec
@@ -1035,6 +1058,8 @@ add_executable(verify_ui_spec
 target_link_libraries(verify_ui_spec PRIVATE MduX::VerifyUiLib speclab::speclab)
 target_include_directories(verify_ui_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(verify_ui_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+target_compile_definitions(verify_ui_spec PRIVATE
+    MDUX_FETCHED_MEDUI_CONFORMANCE_DIR="${MDUX_FETCHED_CONFORMANCE_DIR}")
 set_target_properties(verify_ui_spec PROPERTIES
     CXX_STANDARD 23
     CXX_STANDARD_REQUIRED ON
@@ -1202,6 +1227,8 @@ add_executable(medui_tools_spec
 )
 
 target_link_libraries(medui_tools_spec PRIVATE MduX::MeduiLib speclab::speclab)
+target_compile_definitions(medui_tools_spec PRIVATE
+    MDUX_FETCHED_MEDUI_CONFORMANCE_DIR="${MDUX_FETCHED_CONFORMANCE_DIR}")
 target_include_directories(medui_tools_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # The parser scenarios read tests/medui/fixtures/*.medui, which are real files an author could
 # open rather than string literals - #200's mdux-medui-check will be pointed at the same corpus,
@@ -1281,6 +1308,8 @@ target_include_directories(conformance_spec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # RenderedCheckTests reads its negative fixtures from tests/conformance/fixtures/, committed .json
 # vectors an author can open, the same rationale as the parser fixture corpus.
 target_compile_definitions(conformance_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+target_compile_definitions(conformance_spec PRIVATE
+    MDUX_FETCHED_MEDUI_CONFORMANCE_DIR="${MDUX_FETCHED_CONFORMANCE_DIR}")
 
 set_target_properties(conformance_spec
     PROPERTIES
@@ -1939,7 +1968,8 @@ if(MDUX_BUILD_PREVIEW)
                 $<TARGET_FILE:mdux-preview> ${PROJECT_SOURCE_DIR} ${previewMode})
         set_tests_properties(preview.${previewMode} PROPERTIES LABELS "preview" TIMEOUT 180)
     endforeach()
-    set_tests_properties(preview.pixel PROPERTIES LABELS "preview;pixel")
+    # 95 to 180 s under ASan, so it gets twice the budget of the other preview modes (#584).
+    set_tests_properties(preview.pixel PROPERTIES LABELS "preview;pixel" TIMEOUT 360)
     # Studio documents and change proposals against real git (#327, ADR-025). Compiles, never renders.
     add_test(NAME preview.proposals
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/preview/ProposalTests.py
