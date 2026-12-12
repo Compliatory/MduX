@@ -83,6 +83,9 @@ inline constexpr std::size_t maxScenarioRequirements = 16;
 inline constexpr std::size_t maxScenarioStateNodes = 32;
 /// The most `Bind` steps one batch may hold.
 inline constexpr std::size_t maxScenarioBatchBinds = 16;
+/// The most locales a `locale` step may name by position: `maxApprovedLocales` of `mdux.medui.screen`, restated because this
+/// module does not import it. A test holds the two equal.
+inline constexpr std::uint8_t maxScenarioLocales = 8;
 /// The longest one `Wait` step may let pass, in milliseconds.
 inline constexpr std::uint32_t maxScenarioWaitMs = 600000;
 
@@ -117,6 +120,7 @@ enum class ExpectKind : std::uint8_t {
     Dropped,       ///< a notice queue has dropped a pinned number of notices since the replay began (#536)
     Commit,        ///< the quantity a batch confirmed, or that it confirmed none (#541)
     Entry,         ///< where a quantity's entry stands (#541)
+    Locale,        ///< the locale the host has selected, by tag (#557)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(ExpectKind kind) noexcept {
@@ -144,6 +148,7 @@ enum class ExpectKind : std::uint8_t {
         case ExpectKind::Dropped:      return "dropped";
         case ExpectKind::Commit:       return "commit";
         case ExpectKind::Entry:        return "entry";
+        case ExpectKind::Locale:       return "locale";
         case ExpectKind::Unspecified:  return {};
     }
     return {};
@@ -173,6 +178,7 @@ enum class ExpectKind : std::uint8_t {
     if (wire == "dropped")     return ExpectKind::Dropped;
     if (wire == "commit")      return ExpectKind::Commit;
     if (wire == "entry")       return ExpectKind::Entry;
+    if (wire == "locale")      return ExpectKind::Locale;
     return std::nullopt;
 }
 
@@ -274,6 +280,7 @@ enum class StepKind : std::uint8_t {
     Motion,       ///< the host selects full or reduced motion (#531)
     Turn,         ///< the host asks a pager for a page (#529)
     Rotary,       ///< an encoder is turned (ADR-060)
+    Locale,       ///< the host selects a member of the screen's approved locale set (#557, ADR-091)
 };
 
 [[nodiscard]] constexpr std::string_view toWire(StepKind kind) noexcept {
@@ -292,6 +299,7 @@ enum class StepKind : std::uint8_t {
         case StepKind::Motion:      return "motion";
         case StepKind::Turn:        return "turn";
         case StepKind::Rotary:      return "rotary";
+        case StepKind::Locale:      return "locale";
     }
     return {};
 }
@@ -311,6 +319,7 @@ enum class StepKind : std::uint8_t {
     if (wire == "motion")      return StepKind::Motion;
     if (wire == "turn")        return StepKind::Turn;
     if (wire == "rotary")      return StepKind::Rotary;
+    if (wire == "locale")      return StepKind::Locale;
     return std::nullopt;
 }
 
@@ -335,7 +344,7 @@ struct ScenarioStep {
     std::string_view          capture{};   ///< Capture: the marker name
     /// Interaction / Quality / Bind: the node the step names. Pointer: the node `part` belongs to. Turn: the pager.
     std::string_view          stateNode{};
-    /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position. Motion: 1 for reduced.
+    /// Interaction: an `InteractionState` position. Quality: a `DataQuality` position. Motion: 1 for reduced. Locale: the position.
     std::uint8_t              stateValue{0};
     /// Pointer: which part of `stateNode` is pressed - an option or key number, or `back`, `forward`,
     /// `face`, `decrease`, `increase`, `low`, `high`, or a date control's `day-up` to `minute-down` and
@@ -346,6 +355,8 @@ struct ScenarioStep {
     std::int64_t              bound{0};         ///< Bind: see `ScenarioBind`; a date is YYYYMMDD and a time HHMM (#489). Turn: the page
     std::optional<std::int64_t> boundUpper{};   ///< Bind: a `LimitEditor`'s high limit, `bound` being its low one (#542)
     std::uint32_t             waitMs{0};        ///< Wait
+    /// Locale: the tag of the member selected, and its position in the screen's approved list in `stateValue`.
+    std::string_view          locale{};
 
     // No defaulted operator==: `expect` holds a `std::span` (see `Expectation`).
 };
@@ -547,6 +558,14 @@ struct CompiledScenario {
                     }
                     eventsSinceAdvance = true;
                     break;
+                case StepKind::Locale:
+                    // First in its batch, so that the switch is made before any event of it, and one a batch: a gesture
+                    // begun in the batch before is ended by it, whatever order the host would otherwise have met them in.
+                    if (eventsSinceAdvance || step.locale.empty() || step.stateValue >= maxScenarioLocales) {
+                        return mdux::core::err(ScenarioError::MalformedStep);
+                    }
+                    eventsSinceAdvance = true;
+                    break;
                 case StepKind::Interaction:
                 case StepKind::Quality: {
                     const std::size_t members =
@@ -730,6 +749,7 @@ struct ScenarioObservation {
     std::optional<LimitCommit>       limitCommit{};  ///< the alarm limit this batch confirmed (#542)
     std::string_view                 entryNode{};   ///< the quantity being entered, or empty
     std::string_view                 entryStage{};  ///< `idle`, `entering`, `invalid`, `out-of-range` or `read-back`
+    std::string_view                 locale{};      ///< the tag of the locale the host has selected; empty when it states none (#557)
 };
 
 /// The outcome of one `Expect` step during a replay.
@@ -749,6 +769,7 @@ enum class ReplayFault : std::uint8_t {
     OutcomeStorageFull,  ///< more expectations reached than the caller's `StepOutcome` span holds
     MalformedScenario,   ///< `scenario->validate()` did not pass
     UnresolvedTarget,    ///< a part press named a part the host does not show now
+    LocaleRefused,       ///< a `locale` step named a member the host's set does not hold, or one it cannot show (#557)
 };
 
 [[nodiscard]] constexpr std::string_view describe(ReplayFault fault) noexcept {
@@ -760,6 +781,7 @@ enum class ReplayFault : std::uint8_t {
         case ReplayFault::OutcomeStorageFull: return "the replay produced more outcomes than the caller's storage holds";
         case ReplayFault::MalformedScenario:  return "the scenario does not satisfy mdux.medui.scenario";
         case ReplayFault::UnresolvedTarget:   return "a part press named a part that is not shown";
+        case ReplayFault::LocaleRefused:      return "a locale step named a locale the host could not select";
     }
     return "unknown replay fault";
 }
@@ -838,6 +860,22 @@ public:
         return nowMs_;
     }
 
+    /// The member of the locale set the batch just loaded asks the host to select, if it has a `locale` step (#557). The
+    /// host selects it before it handles any event of the batch, and states `refuseLocale()` if it cannot.
+    [[nodiscard]] constexpr std::optional<std::uint8_t> localeIndex() const noexcept {
+        return localeRequested_ ? std::optional{localeIndex_} : std::nullopt;
+    }
+    [[nodiscard]] constexpr std::string_view localeTag() const noexcept {
+        return localeTag_;
+    }
+    /// The host could not select what the batch asked: the replay fails, and nothing is assumed.
+    constexpr void refuseLocale() noexcept {
+        if (fault_ == ReplayFault::None) {
+            fault_     = ReplayFault::LocaleRefused;
+            faultStep_ = cursor_;
+        }
+    }
+
     /// Whether the scenario has selected reduced motion (#531).
     [[nodiscard]] constexpr bool reducedMotion() const noexcept {
         return reducedMotion_;
@@ -855,8 +893,9 @@ public:
     template <typename Locate>
     [[nodiscard]] constexpr BatchLoad loadNextBatch(EventQueue& queue, Locate&& locate) noexcept {
         BatchLoad load;
-        bindCount_ = 0;
-        turnCount_ = 0;
+        bindCount_       = 0;
+        turnCount_       = 0;
+        localeRequested_ = false;
         while (cursor_ < scenario_->steps.size() && scenario_->steps[cursor_].kind != StepKind::Advance) {
             const ScenarioStep& step = scenario_->steps[cursor_];
             const auto push = [&](const InputEvent& event) {
@@ -899,6 +938,11 @@ public:
                     break;
                 case StepKind::Motion:
                     reducedMotion_ = step.stateValue != 0;
+                    break;
+                case StepKind::Locale:
+                    localeRequested_ = true;
+                    localeIndex_     = step.stateValue;
+                    localeTag_       = step.locale;
                     break;
                 case StepKind::Key:     push(InputEvent{step.key}); break;
                 case StepKind::Text:    push(InputEvent{step.text}); break;
@@ -1101,6 +1145,8 @@ private:
                        && mdux::medui::toWire(obs.commit->breach) == e.source;
             case ExpectKind::Entry:
                 return e.nodeId.empty() ? obs.entryNode.empty() : e.source == (obs.entryNode == e.nodeId ? obs.entryStage : std::string_view{"idle"});
+            case ExpectKind::Locale:
+                return !e.nodeId.empty() && obs.locale == e.nodeId;
             case ExpectKind::Screen:
                 return obs.screen == e.nodeId;
             case ExpectKind::Layer:
@@ -1138,6 +1184,9 @@ private:
     std::size_t                                 turnCount_{0};
     std::uint64_t                               nowMs_{0};
     bool                                        reducedMotion_{false};
+    bool                                        localeRequested_{false};
+    std::uint8_t                                localeIndex_{0};
+    std::string_view                            localeTag_{};
     ReplayFault                                 fault_{ReplayFault::None};
     std::size_t                                 faultStep_{0};
 };

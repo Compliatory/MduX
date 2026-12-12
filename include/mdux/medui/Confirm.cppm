@@ -231,7 +231,7 @@ private:
     /// an armed control past its time.
     void guard(const ConfirmContext& context, std::uint64_t nowMs, Ineligible ineligible) noexcept {
         const bool stale = stage_ != Stage::Idle
-                           && (context.screen != context_.screen || context.layer != context_.layer || context.frame != context_.frame || context.moving || context.lockout == Lockout::Locked || nowMs < lastMs_
+                           && (context.screen != context_.screen || context.layer != context_.layer || context.frame != context_.frame || !context.lockout.sameLocaleAs(context_.lockout) || context.moving || context.lockout == Lockout::Locked || nowMs < lastMs_
                                || std::ranges::contains(ineligible, nodeId_) || (stage_ == Stage::Armed && nowMs - sinceMs_ >= spec_.timeoutMs));
         if (stale) {
             cancel();

@@ -423,6 +423,7 @@ private:
         high_     = slot->high;
         std::ranges::copy(context.locale, locale_.begin());
         localeLength_ = context.locale.size();
+        localeKey_    = context.lockout.locale();
         lastInputMs_  = context.nowMs;
     }
 
@@ -504,7 +505,7 @@ private:
         if (standing()) {
             const LimitSlot* const slot = pairOf(context, nodeId_);
             stale = context.screen != screenId_ || !context.layer.empty() || context.moving || context.lockout == Lockout::Locked || context.nowMs < lastMs_
-                    || context.locale != locale() || std::ranges::contains(ineligible, nodeId_)
+                    || context.locale != locale() || context.lockout.locale() != localeKey_ || std::ranges::contains(ineligible, nodeId_)
                     || context.nowMs - lastInputMs_ >= limitIdleTimeoutMs || slot == nullptr || slot->low != low_ || slot->high != high_;
         }
         if (stale) {
@@ -559,6 +560,7 @@ private:
     std::int64_t              high_{0};
     std::array<char, 35>      locale_{};
     std::size_t               localeLength_{0};
+    LocaleKey                 localeKey_{};  ///< the selection the edit began in (#557)
     std::uint64_t             lastMs_{0};
     Lockout                   lockout_{Lockout::Locked};
     std::uint64_t             lastInputMs_{0};

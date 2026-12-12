@@ -402,6 +402,130 @@ ThemeBinding::create(const ScreenPackage& screen, std::span<const mdux::theme::T
     return binding;
 }
 
+namespace {
+
+/// The digest a locale set is known by: the screen, how many members there are and each member's approved package
+/// digest, in order. Streamed rather than built, so nothing allocates. Domain-separated from every other digest.
+[[nodiscard]] mdux::evidence::Digest localeSetDigest(const ScreenPackage& screen, std::span<const TextBinding> members,
+                                                     std::span<const mdux::evidence::Digest> approved) noexcept {
+    mdux::evidence::Sha256 hasher;
+    constexpr std::string_view domain = "mdux.medui.locale-set.v1";
+    hasher.update(std::as_bytes(std::span{domain}));
+    const auto word = [&hasher](std::uint64_t value) noexcept {
+        std::array<std::byte, 8> bytes{};
+        for (std::size_t index = 0; index < bytes.size(); ++index) {
+            bytes[index] = static_cast<std::byte>((value >> (8U * index)) & 0xFFU);
+        }
+        hasher.update(bytes);
+    };
+    word(screen.id.size());
+    hasher.update(std::as_bytes(std::span{screen.id}));
+    word(members.size());
+    for (std::size_t index = 0; index < members.size(); ++index) {
+        word(members[index].locale().size());
+        hasher.update(std::as_bytes(std::span{members[index].locale()}));
+        hasher.update(std::as_bytes(std::span{approved[index]}));
+    }
+    return hasher.finish();
+}
+
+}  // namespace
+
+mdux::core::Result<LocaleBinding, ScreenError>
+LocaleBinding::from(const ScreenPackage& screen, std::span<const TextBinding> members, std::uint32_t selected) noexcept {
+    // The whole closed set is proved, not only the member being selected: a screen that approved four locales and is
+    // handed three has not been given the set it was reviewed against, and the missing one would be a selection that
+    // works in review and fails in the field (ADR-030 decision 5, for locale).
+    if (screen.approvedTextPackages.size() > maxApprovedLocales || members.size() > maxApprovedLocales) {
+        return mdux::core::err(ScreenError::TooManyLocales);
+    }
+    if (members.empty() || members.size() != screen.approvedTextPackages.size()) {
+        return mdux::core::err(ScreenError::LocaleSetMismatch);
+    }
+    LocaleBinding binding;
+    for (std::size_t index = 0; index < members.size(); ++index) {
+        const TextPackageApproval& approval = screen.approvedTextPackages[index];
+        // A binding of nothing, or one proved for another screen, is not a member of this set; and the approved set
+        // is ordered, so a member at another position is a reordered set.
+        if (!members[index].bound() || !members[index].approvedBy(screen)) {
+            return mdux::core::err(ScreenError::PackageNotApproved);
+        }
+        if (members[index].locale() != approval.locale || members[index].text()->header.id != approval.packageId) {
+            return mdux::core::err(ScreenError::LocaleSetMismatch);
+        }
+        // One atlas serves every member: a switch moves an index and nothing the renderer holds. A member whose font, or
+        // whose role font at any index, is another package would draw glyph numbers from the wrong sheet.
+        for (std::uint8_t font = 0; font < maxScreenFonts; ++font) {
+            const mdux::font::FontPackage* const first = members[0].fontAt(font);
+            const mdux::font::FontPackage* const here  = members[index].fontAt(font);
+            if ((first == nullptr) != (here == nullptr) || (first != nullptr && (first->id != here->id || first->atlas.sha256 != here->atlas.sha256))) {
+                return mdux::core::err(ScreenError::LocaleFontMismatch);
+            }
+        }
+        // `approvedBy()` found this member's (locale, id, digest) among the approvals, and a locale appears once in them.
+        binding.approved_[index] = approval.packageSha256;
+        binding.members_[index]  = members[index];
+    }
+    // Refused, never defaulted: past the end is not "the nearest locale" or "the first". A device that selected a
+    // language it does not have must say so, not show another one.
+    if (selected >= members.size()) {
+        return mdux::core::err(ScreenError::UnknownLocale);
+    }
+    binding.count_    = members.size();
+    binding.selected_ = selected;
+    binding.set_      = localeSetDigest(screen, members, std::span{binding.approved_}.first(members.size()));
+    if (!binding.admits(screen.direction)) {
+        return mdux::core::err(ScreenError::LayoutDirectionMismatch);
+    }
+    return binding;
+}
+
+mdux::core::Result<LocaleBinding, ScreenError>
+LocaleBinding::create(const ScreenPackage& screen, std::span<const LocalePackages> packages, std::uint32_t selected) noexcept {
+    if (screen.approvedTextPackages.size() > maxApprovedLocales || packages.size() > maxApprovedLocales) {
+        return mdux::core::err(ScreenError::TooManyLocales);
+    }
+    if (packages.empty() || packages.size() != screen.approvedTextPackages.size()) {
+        return mdux::core::err(ScreenError::LocaleSetMismatch);
+    }
+    std::array<TextBinding, maxApprovedLocales> proved{};
+    for (std::size_t index = 0; index < packages.size(); ++index) {
+        const LocalePackages& offered = packages[index];
+        if (offered.font == nullptr || offered.text == nullptr) {
+            return mdux::core::err(ScreenError::LocalePackageMissing);
+        }
+        auto made = TextBinding::create(screen, *offered.font, *offered.text, offered.packageJson, offered.runs, offered.roleFonts);
+        if (!made.has_value()) {
+            return mdux::core::err(made.error());
+        }
+        proved[index] = *made;
+    }
+    return from(screen, std::span<const TextBinding>{proved}.first(packages.size()), selected);
+}
+
+mdux::core::Result<LocaleBinding, ScreenError> LocaleBinding::select(const ScreenPackage& screen, std::uint32_t index) const noexcept {
+    if (!bound()) {
+        return mdux::core::err(ScreenError::LocaleSetMismatch);
+    }
+    // A set proved for one screen selects nothing on another: the same approvals on a different screen are no proof.
+    if (!approvedBy(screen)) {
+        return mdux::core::err(ScreenError::PackageNotApproved);
+    }
+    if (index >= count_) {
+        return mdux::core::err(ScreenError::UnknownLocale);
+    }
+    LocaleBinding next = *this;
+    next.selected_     = index;
+    if (!next.admits(screen.direction)) {
+        return mdux::core::err(ScreenError::LayoutDirectionMismatch);
+    }
+    return next;
+}
+
+KeyboardView LocaleBinding::keyboards(std::string_view shifted) const noexcept {
+    return KeyboardView{.locale = locale(), .shifted = shifted};
+}
+
 mdux::core::Result<std::array<float, 4>, ThemeError> ThemeBinding::resolve(std::string_view token) const noexcept {
     if (!isBound_) {
         return resolveColorToken(token);
@@ -1756,6 +1880,11 @@ checkDateSlots(const ScreenPackage& screen, std::span<const DateTimeSlot> slots,
 }  // namespace
 
 mdux::core::Result<DateTimeBinding, ScreenError>
+DateTimeBinding::create(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, const LocaleBinding& selection) noexcept {
+    return create(screen, slots, selection.locale());
+}
+
+mdux::core::Result<DateTimeBinding, ScreenError>
 DateTimeBinding::create(const ScreenPackage& screen, std::span<const DateTimeSlot> slots, std::string_view locale) noexcept {
     if (const auto accepted = checkDateSlots(screen, slots, locale); !accepted.has_value()) {
         return mdux::core::err(accepted.error());
@@ -1765,6 +1894,20 @@ DateTimeBinding::create(const ScreenPackage& screen, std::span<const DateTimeSlo
     binding.locale_   = locale;
     binding.slots_    = slots;
     binding.targets_  = slotTargets(slots, [](const DateTimeSlot& slot) noexcept {
+        return slot.nodeId;
+    });
+    return binding;
+}
+
+mdux::core::Result<DateTimeBinding, ScreenError> DateTimeBinding::revalidated(const ScreenPackage& screen) const noexcept {
+    if (const auto accepted = checkDateSlots(screen, slots_, locale_); !accepted.has_value()) {
+        return mdux::core::err(accepted.error());
+    }
+    DateTimeBinding binding;
+    binding.screenId_ = screen.id;
+    binding.locale_   = locale_;
+    binding.slots_    = slots_;
+    binding.targets_  = slotTargets(slots_, [](const DateTimeSlot& slot) noexcept {
         return slot.nodeId;
     });
     return binding;
@@ -2020,9 +2163,9 @@ bool suppressedByLock(const ScreenPackage& screen, const LockBinding& locks) noe
 
 Lockout lockout(const ScreenPackage& owner, const LockBinding& locks) noexcept {
     if (suppressedByLock(owner, locks)) {
-        return Lockout::Locked;
+        return Lockout{Lockout::Locked, locks.localeKey()};
     }
-    return lockNode(owner) != nullptr ? Lockout::Open : Lockout::NoLock;
+    return Lockout{lockNode(owner) != nullptr ? Lockout::Open : Lockout::NoLock, locks.localeKey()};
 }
 
 bool lockedOut(const ScreenPackage& owner, Lockout state) noexcept {
@@ -2344,6 +2487,18 @@ std::string_view describe(ScreenError error) noexcept {
             return "a patient name or identifier holds a character its field cannot show";
         case ScreenError::PatientDateInvalid:
             return "a date of birth is no date of the calendar";
+        case ScreenError::UnknownLocale:
+            return "a selected locale index is not a member of the screen's approved locale set";
+        case ScreenError::LocaleSetMismatch:
+            return "the locale packages offered are not the screen's approved set, in the order it lists them";
+        case ScreenError::LocalePackageMissing:
+            return "a locale of the approved set was offered no font or text package";
+        case ScreenError::TooManyLocales:
+            return "more locales than the runtime's closed set admits";
+        case ScreenError::LocaleMismatch:
+            return "the input state names another locale than the one the frame is drawn in";
+        case ScreenError::LocaleFontMismatch:
+            return "the members of a locale set are not drawn from one font atlas, so a switch would need another renderer";
         case ScreenError::UnknownChartNode:
             return "a chart slot names no chart on this screen";
         case ScreenError::DuplicateChartSeries:
@@ -5796,7 +5951,7 @@ bool motionRunning(const ScreenPackage& screen, const MotionView& motion) noexce
 
 mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                    mdux::draw::DrawList&   list,
-                                                   const TextBinding&      text,
+                                                   const LocaleBinding&    languages,
                                                    const ImageBinding&     image,
                                                    const SignalBinding&    signals,
                                                    const ReadingBinding&   readings,
@@ -5848,15 +6003,24 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(ScreenError::RoleNotStated);
     }
 
+    // The one selection of the frame (#557): its text package, number format, keyboard layout, date order and
+    // arrangement are this member's and no other.
+    const TextBinding& text = languages.text();
     // A binding retains the identity create() authenticated. Re-checking it against the target
-    // screen closes the cross-screen substitution path without rehashing or allocating.
-    if (!text.approvedBy(screen)) {
+    // screen closes the cross-screen substitution path without rehashing or allocating. It is the whole set
+    // the screen approved, not only the member selected.
+    if (!languages.approvedBy(screen)) {
         return refuse(ScreenError::PackageNotApproved);
     }
     // A right-to-left locale is only legible on the right-to-left arrangement (ADR-056). The converse
     // is admitted: the mirrored arrangement may be drawn with a left-to-right locale to prove layout.
-    if (text.bound() && text.text()->direction == "rtl" && screen.direction != LayoutDirection::RightToLeft) {
+    if (!languages.admits(screen.direction)) {
         return refuse(ScreenError::LayoutDirectionMismatch);
+    }
+    // Input state that was begun in another locale than this frame's is not this frame's (#557, ADR-091). A host that
+    // states no locale to its input calls states nothing and is not refused here; what it states must agree.
+    if (locks.localeKey().stated() && locks.localeKey() != languages.key()) {
+        return refuse(ScreenError::LocaleMismatch);
     }
     if (!image.approvedBy(screen)) {
         return refuse(ScreenError::ImageNotApproved);
@@ -6110,7 +6274,7 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!tablesAgain.has_value()) {
         return refuse(tablesAgain.error());
     }
-    const auto datesAgain = DateTimeBinding::create(screen, dates.slots(), dates.locale());
+    const auto datesAgain = dates.revalidated(screen);
     if (!datesAgain.has_value()) {
         return refuse(datesAgain.error());
     }
@@ -8381,7 +8545,7 @@ actionOf(const CompiledNode& node, std::size_t option, std::optional<std::int64_
     if (!dates.approvedBy(screen)) {
         return mdux::core::err(ScreenError::ScreenNotApproved);
     }
-    const auto again = DateTimeBinding::create(screen, dates.slots(), dates.locale());
+    const auto again = dates.revalidated(screen);
     if (!again.has_value()) {
         return mdux::core::err(again.error());
     }

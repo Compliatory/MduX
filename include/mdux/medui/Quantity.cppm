@@ -391,6 +391,7 @@ private:
         screen_                        = context.screen;
         layer_                         = context.layer;
         locale_                        = context.locale;
+        localeKey_                     = context.lockout.locale();
         format_                        = context.format;
         baseline_                      = valueOf(context, nodeId);
         lastInputMs_                   = context.nowMs;
@@ -431,7 +432,7 @@ private:
     void guard(const QuantityContext& context, Ineligible ineligible) noexcept {
         const bool stale = stage_ != Stage::Idle
                            && (context.screen != screen_ || context.layer != layer_ || context.moving || context.lockout == Lockout::Locked || context.nowMs < lastMs_
-                               || context.locale != locale_ || context.format.decimal != format_.decimal
+                               || context.locale != locale_ || context.lockout.locale() != localeKey_ || context.format.decimal != format_.decimal
                                || context.format.zeroDigit != format_.zeroDigit || std::ranges::contains(ineligible, nodeId_)
                                || context.nowMs - lastInputMs_ >= quantityIdleTimeoutMs || valueOf(context, nodeId_) != baseline_);
         if (stale) {
@@ -480,6 +481,7 @@ private:
     std::string_view                       screen_{};
     std::string_view                       layer_{};
     std::string_view                       locale_{};
+    LocaleKey                              localeKey_{};  ///< the selection the entry began in (#557)
     mdux::text::NumberFormat               format_{};
     std::optional<std::int64_t>            baseline_{};
     std::uint64_t                          lastMs_{0};
