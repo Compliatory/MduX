@@ -100,7 +100,8 @@
       "method": "test",
       "evidence_refs": [
         "tests/medui/RangeTests.cpp",
-        "tests/medui/RangeCompileTests.cpp"
+        "tests/medui/RangeCompileTests.cpp",
+        "generated/scenario/range-panel-interaction"
       ],
       "passed": false
     },

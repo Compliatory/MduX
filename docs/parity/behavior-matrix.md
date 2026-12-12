@@ -282,6 +282,29 @@ snapshot identity, and two I06 vectors K01 contradicts). Each is listed in `know
 `tests/conformance/InteractionVectorTests.cpp` and must keep failing, and the suite rejects a claim while the
 list is not empty. Publishing evidence at the exact commit, which the issue asks before a claim, was not done.
 
+**Update (#561): the BINDING, PRESENTATION and PIXELS profiles are not claimed, and what stops each.** The pinned
+`0872dfa` corpus carries 65, 26 and 11 vectors for them (counted by `profile.id` in `conformance/profiles/`), and a
+claiming consumer must execute every one. MduX still claims none, because for each profile a vector family has no MduX type
+it could be run against, and writing one in the test harness would make the claim a statement about the harness - the
+reason `InteractionVectorTests.cpp` keeps a `knownGaps` list instead of compensating. INTERACTION and KEYBOARD stay
+with #437 and A8 and are untouched (the 21 listed gaps are unchanged). No adapter was written for any of the three:
+
+| Profile (vectors) | Family (vectors) | What stops a claim |
+|---|---|---|
+| BINDING (65) | `mapping` (7), `static` (10) | B01 is a snapshot envelope: entries keyed by screen, node, declared source and snapshot id, a missing entry failing the whole snapshot. MduX binds typed slots by node id with no snapshot id and no declared source, and treats a node with no slot as a normal, drawn state (`ReadingBinding`), so "missing fails" is the opposite of what it does. |
+| BINDING | `numeric` (12) | The vectors give a decimal-integer string, a scale and a prefix and suffix, and observe the resulting `text`. MduX takes an `int64` in the compiled pattern's fixed-point units and records glyph rectangles; the prefix and suffix are baked in the template and no text is produced on the device (ADR-010). Negative zero, leading zeros, fractions and floats cannot be expressed in the type, so an adapter's parser, not MduX, would decide those vectors. |
+| BINDING | `clock` (5) | `recordClock()` checks only the fields its format draws (`Reading.cppm`), so an impossible date or a five-digit year is drawn under `TimeSeconds`, where `clock-invalid-date` and `clock-year-bound` require a refusal. A divergence to settle first, not decided here. |
+| BINDING | `trace` (6) | A sample outside the range is clamped to the rail by design (`Trace.cppm`); `trace-range` requires the bind to fail. MduX has no bind-time range or capacity refusal, and its ring holds `float`s where the contract's samples are integers. |
+| BINDING | `viewport` (17) | B04 binds straight RGBA8 pixels and composes them over an RGB8 background. MduX's `VulkanViewport` is fed a caller-owned grid of `float` samples that the screen colours through a two-colour ramp (`mdux.medui.viewport`, ADR-022); it has no RGBA8 bind and no alpha composition to run the vectors against. |
+| BINDING | `status` (5), `text` (3) | The closest to a runtime check: `StatusBinding` refuses an index outside its list and `FieldEditor` bounds a value by glyph set and length. Neither was run against the vectors, so nothing is claimed either way; `status-color-count` (colours supplied by the binding) has no MduX counterpart, since the tints come from the compiled node. |
+| PRESENTATION (26) | `present` (26) | P01 and P02 are a declaration (theme and font digests, assets, backend, surface, one variant per component and state) and an observation of the selected variant. MduX has no such declaration type: its appearance is the baked screen, font, text and theme packages, and the verifier compares a frame with them. The `presentation-row`, `-column-background`, `-grid-background` and `-overlay-background` vectors observe a container background as a variant, a thing MduX holds only as a synthetic `Panel` the golden stage skips. |
+| PIXELS (11) | `pixels` (11) | P03 compares two capture identities (declaration digest, theme, font, assets, backend, surface, locale, scenario, frame) before comparing bytes. `mdux.verify` compares tints and a raw-image digest under `mdux.local/` identities (ADR-016, ADR-021) and has no declaration digest to put in a capture identity, which the same missing PRESENTATION declaration would supply. |
+
+The three claims therefore wait on design, not on a test: a presentation declaration the verifier can emit and compare
+(one ADR-sized decision, since it decides what a "variant" is for a baked screen), and a stated position on B01's
+missing entry and B03's clamp, which are deliberate runtime behaviour that the profile contradicts. Neither is a decision
+this change takes.
+
 ## Rendered checks and tolerances
 
 | Check | MduX observation | TrustSC observation | Proposed treatment |
