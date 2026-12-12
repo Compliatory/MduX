@@ -237,6 +237,11 @@ using mdux::draw::PrimitiveCost;
         return quads(1) + borders(card->stroke > 0 ? 1 : 0);
     }
     if (const auto* paged = std::get_if<PagedSpec>(&payload)) {
+        if (paged->kind == PagedKind::Wizard) {
+            // The rule; per step the face under its word, its box and the bar; two outlined chevrons (#535).
+            return quads(1) + times(quads(2) + markPrimitives(), std::min(paged->tabKeys.size(), maxTabs))
+                   + times(mdux::draw::borderCost + quads(2), 2);
+        }
         if (paged->kind == PagedKind::Tabs) {
             return quads(1 + std::min(paged->tabKeys.size(), maxTabs));  // the rule, and a face or mark per tab
         }

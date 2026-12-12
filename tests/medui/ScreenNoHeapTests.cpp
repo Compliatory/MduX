@@ -663,6 +663,74 @@ const mdux::spec::Register drawersAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register guidedFlowsAllocateNothing{
+    "Binding, drawing, pressing and stepping a wizard with a checklist allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-guided-flows")
+            .Given("a screen carrying a Wizard over a Checklist", [] {})
+            .When("it is bound, drawn, pressed, traversed and stepped", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                               checks;
+                      static constexpr std::array<std::string_view, 2> steps{"STR-A", "STR-B"};
+                      static constexpr std::array<std::string_view, 1> items{"STR-C"};
+                      static constexpr std::array<ms::CompiledNode, 2> nodes{
+                          ms::CompiledNode{.id      = "flow",
+                                           .bounds  = {0, 0, 320, 240},
+                                           .payload = ms::PagedSpec{.kind = ms::PagedKind::Wizard, .tabKeys = steps, .source = "step", .requirement = "SRS-1"}},
+                          ms::CompiledNode{.id      = "items",
+                                           .bounds  = {0, 56, 240, 56},
+                                           .payload = ms::ChoiceSpec{.kind        = ms::ChoiceKind::Checklist,
+                                                                     .requirement = "SRS-2",
+                                                                     .source      = "items",
+                                                                     .colorToken  = "Theme.Colors.Title",
+                                                                     .keys        = items},
+                                           .page    = {.owner = 1, .child = 0}}};
+                      static constexpr mdux::draw::DrawBudget flowBudget{.maxVertices = 1024, .maxIndices = 1536, .maxCommands = 16};
+                      const ms::ScreenPackage                 flowScreen{.id            = "noheap-flow",
+                                                                         .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                         .surfaceWidth  = 320,
+                                                                         .surfaceHeight = 240,
+                                                                         .nodes         = nodes,
+                                                                         .budget        = flowBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(flowBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(flowBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(flowBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, flowBudget);
+                      checks.expect(list.has_value(), "the list is created");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      static constexpr std::array<bool, 2>                completed{true, false};
+                      static constexpr std::array<std::optional<bool>, 1> ticked{true};
+                      static constexpr std::array<ms::ChoiceSlot, 1>      choiceSlots{ms::ChoiceSlot{.nodeId = "items", .checked = ticked}};
+                      ms::KeyboardOperator                                keyboard;
+                      std::size_t                                         drawn  = 0;
+                      const std::size_t                                   before = allocations();
+                      for (std::uint32_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          const std::array<ms::PageSlot, 1> slots{ms::PageSlot{.nodeId = "flow", .page = pass % 2, .completed = completed}};
+                          const auto                        pages   = ms::PageBinding::create(flowScreen, slots);
+                          const auto                        choices = ms::ChoiceBinding::create(flowScreen, choiceSlots);
+                          if (pages.has_value() && choices.has_value()
+                              && ms::render(flowScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, *choices, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *pages)
+                                     .has_value()) {
+                              ++drawn;
+                              (void)ms::resolvePress(flowScreen, 300, 210, {}, {}, {}, {}, {}, *pages);
+                              keyboard.focusNext(flowScreen, {}, {}, {}, *pages);
+                              (void)ms::wizardStep(std::get<ms::PagedSpec>(flowScreen.nodes[0].payload), slots[0], pass % 2 == 0);
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register alarmsAllocateNothing{
     "Binding and drawing alarms allocates nothing",
     "noheap",

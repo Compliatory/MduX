@@ -482,7 +482,7 @@ private:
             }
             return;
         }
-        if (node.source.component == "Tabs") {
+        if (node.source.component == "Tabs" || node.source.component == "Wizard") {
             checkTabs(node);
             return;
         }
@@ -601,9 +601,10 @@ private:
         }
     }
 
-    /// Each tab's word fits the label rectangle of its cell (#532).
+    /// Each tab's or wizard step's word fits the label rectangle of its cell (#532, #535).
     void checkTabs(const ResolvedNode& node) {
-        const auto field = std::ranges::find(node.source.fields, "tabs", &ast::Field::name);
+        const bool wizard = node.source.component == "Wizard";
+        const auto field  = std::ranges::find(node.source.fields, wizard ? "steps" : "tabs", &ast::Field::name);
         if (field == node.source.fields.end() || field->value == nullptr || field->value->kind != ast::ValueKind::List) {
             return;  // MEDUI-E012 or MEDUI-E033, already reported
         }
@@ -615,7 +616,8 @@ private:
             // Equal cells, so only the count matters to their width.
             const std::array<std::string_view, mdux::medui::maxTabs> keys{};
             const mdux::medui::PagedSpec spec{.kind = mdux::medui::PagedKind::Tabs, .tabKeys = std::span{keys}.first(count)};
-            const mdux::medui::NodeRect  cell = mdux::medui::tabLabel(mdux::medui::tabCell(spec, rectOf(node), tab));
+            const mdux::medui::NodeRect  whole = mdux::medui::tabCell(spec, rectOf(node), tab);
+            const mdux::medui::NodeRect  cell  = wizard ? mdux::medui::stepLabel(whole) : mdux::medui::tabLabel(whole);
             if (const std::shared_ptr<ast::Value>& element = field->value->list[tab]; element != nullptr) {
                 keyed(boxedIn(node, cell), *field, *element);
             }
@@ -845,7 +847,7 @@ private:
     void checkChoice(const ResolvedNode& node, mdux::medui::ChoiceKind kind) {
         const ast::Field* list = nullptr;
         for (const ast::Field& field : node.source.fields) {
-            if (field.name == "label" || field.name == "states" || field.name == "options") {
+            if (field.name == "label" || field.name == "states" || field.name == "options" || field.name == "items") {
                 list = &field;
             }
         }
@@ -894,7 +896,7 @@ private:
             }
         }
         for (std::size_t index = 0; index < values.size(); ++index) {
-            const std::size_t           option = mdux::medui::isExclusive(kind) ? index : 0;
+            const std::size_t           option = mdux::medui::optionCount(spec) > 1 ? index : 0;
             const mdux::medui::NodeRect label  = mdux::medui::choiceLabel(kind, mdux::medui::choiceCell(spec, bounds, option));
             ResolvedNode                boxed  = node;
             boxed.bounds.x                     = label.x;

@@ -1260,6 +1260,21 @@ struct PlacedGlyph {
     // true of the page it renders.
     if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
         const std::size_t tabs = std::min(paged->tabKeys.size(), mdux::medui::maxTabs);
+        // A `Wizard`'s step words (#535), one each: the current step is marked by shape, never by another face.
+        if (paged->kind == mdux::medui::PagedKind::Wizard) {
+            if (index >= tabs) {
+                return std::nullopt;
+            }
+            return mdux::medui::CompiledNode{
+                .id       = node.id,
+                .bounds   = mdux::medui::stepLabel(mdux::medui::facing(node, mdux::medui::tabCell(*paged, node.bounds, index))),
+                .payload  = mdux::medui::ButtonSpec{.labelKey    = paged->tabKeys[index],
+                                                    .colorToken  = mdux::medui::unshownTabToken,
+                                                    .source      = paged->source,
+                                                    .requirement = paged->requirement},
+                .mirrored = node.mirrored
+            };
+        }
         if (index >= 2 * tabs) {
             return std::nullopt;
         }
@@ -1345,7 +1360,7 @@ struct PlacedGlyph {
     if (choice == nullptr || index >= choice->keys.size() || index >= mdux::medui::maxChoiceOptions) {
         return std::nullopt;
     }
-    const std::size_t option = mdux::medui::isExclusive(choice->kind) ? index : 0;
+    const std::size_t option = mdux::medui::optionCount(*choice) > 1 ? index : 0;
     return mdux::medui::CompiledNode{
         .id      = node.id,
         .bounds  = mdux::medui::facing(node, mdux::medui::choiceLabel(choice->kind, mdux::medui::choiceCell(*choice, node.bounds, option))),

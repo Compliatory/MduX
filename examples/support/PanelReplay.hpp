@@ -18,7 +18,9 @@
 // `repeat` is held by `HeldRepeat` over the runner's injected time (#487). A `TextInput` is edited
 // through a `FieldEditor` over the host's own storage (#497): `focus` starts the edit, `text` and the
 // editing keys reach that field alone, and a refused edit is counted. A press on an on-screen key
-// (#488) is applied to the keyboard's own target and nothing else. **No GPU is required.**
+// (#488) is applied to the keyboard's own target and nothing else. A `Checklist` starts with every item unchecked
+// and a press toggles one; a `Wizard`'s step is complete when every `Checklist` on it is ticked, which is this
+// host's rule and not the library's (#535). **No GPU is required.**
 //
 // ## Include order
 //
@@ -60,6 +62,12 @@ public:
             if (std::holds_alternative<mdux::medui::PagedSpec>(node.payload) || std::holds_alternative<mdux::medui::MenuSpec>(node.payload)
                 || std::holds_alternative<mdux::medui::DrawerSpec>(node.payload)) {
                 pagedNodes_.push_back(node.id);
+            }
+            if (const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload);
+                choice != nullptr && choice->kind == mdux::medui::ChoiceKind::Checklist) {
+                Items& items = checklists_.emplace_back();
+                std::ranges::fill(std::span{items}.first(std::min(choice->keys.size(), items.size())), false);
+                choices_.push_back(mdux::medui::ChoiceSlot{.nodeId = node.id, .checked = std::span{items}.first(choice->keys.size())});
             }
             if (const auto* table = std::get_if<mdux::medui::TableSpec>(&node.payload)) {
                 hold(node.id, *table);
@@ -137,6 +145,10 @@ public:
                 ranges_.push_back(ms::RangeSlot{.nodeId = node->id, .value = bound.value});
             }
         } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
+            // One value cannot spell a list, so a `Checklist` is ticked by pressing, never bound here.
+            if (choice->kind == ms::ChoiceKind::Checklist) {
+                return false;
+            }
             std::erase_if(choices_, [&](const ms::ChoiceSlot& slot) { return slot.nodeId == node->id; });
             if (bound.hasValue) {
                 if (bound.value < 0 || static_cast<std::size_t>(bound.value) >= ms::valueCount(*choice)) {
@@ -209,6 +221,7 @@ public:
         std::vector<std::vector<mdux::medui::TableCell>> cells{};
         std::vector<mdux::medui::DateTimeSlot>           dates{};
         std::vector<mdux::medui::PageSlot>               pages{};
+        std::vector<std::array<std::optional<bool>, mdux::medui::maxChoiceOptions>> checklists{};
     };
 
     [[nodiscard]] Values values() const {
@@ -217,6 +230,7 @@ public:
             held.tableBound.push_back(rows.bound);
             held.cells.push_back(rows.cells);
         }
+        held.checklists.assign(checklists_.begin(), checklists_.end());
         return held;
     }
 
@@ -229,6 +243,8 @@ public:
         tables_     = held.tables;
         dates_      = held.dates;
         pages_      = held.pages;
+        // In place: the choice slots view this storage.
+        std::ranges::copy(std::span{held.checklists}.first(std::min(held.checklists.size(), checklists_.size())), checklists_.begin());
         for (std::size_t index = 0; index < tableRows_.size(); ++index) {
             tableRows_[index].bound = held.tableBound[index];
             std::ranges::copy(held.cells[index], tableRows_[index].cells.begin());
@@ -300,8 +316,8 @@ public:
             }
             area = ms::controlPressArea(*node, part == "forward" ? 1U : 0U);
         } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node->payload)) {
-            // A tab by its index; a pager's buttons as `back` and `forward`.
-            if (paged->kind == ms::PagedKind::Pager) {
+            // A tab by its index; a pager's or a wizard's buttons as `back` and `forward`.
+            if (paged->kind != ms::PagedKind::Tabs) {
                 if (part != "back" && part != "forward") {
                     return std::nullopt;
                 }
@@ -758,8 +774,36 @@ private:
     }
 
     [[nodiscard]] mdux::medui::PageBinding pageBinding() const noexcept {
-        const auto made = mdux::medui::PageBinding::create(*screen_, pages_);
-        return made ? *made : mdux::medui::PageBinding{};
+        namespace ms = mdux::medui;
+        shownPages_  = pages_;
+        for (ms::PageSlot& slot : shownPages_) {
+            const ms::CompiledNode* const node  = screen_->find(slot.nodeId);
+            const auto* const             paged = node == nullptr ? nullptr : std::get_if<ms::PagedSpec>(&node->payload);
+            if (paged != nullptr && paged->kind == ms::PagedKind::Wizard) {
+                slot.completed = completedSteps(*node, *paged);
+            }
+        }
+        const auto made = ms::PageBinding::create(*screen_, shownPages_);
+        return made ? *made : ms::PageBinding{};
+    }
+
+    /// This host's rule for a `Wizard` (#535): a step is complete when every `Checklist` on it is ticked, and a step
+    /// with none has nothing to confirm.
+    [[nodiscard]] std::span<const bool> completedSteps(const mdux::medui::CompiledNode& wizard, const mdux::medui::PagedSpec& spec) const noexcept {
+        namespace ms            = mdux::medui;
+        const std::size_t steps = std::min(ms::pageCount(spec), stepsDone_.size());
+        std::ranges::fill(stepsDone_, true);
+        for (const ms::CompiledNode& node : screen_->nodes) {
+            if (node.page.owner == 0 || node.page.owner > screen_->nodes.size() || node.page.child >= steps
+                || screen_->nodes[node.page.owner - 1U].id != wizard.id) {
+                continue;
+            }
+            const auto held = std::ranges::find(choices_, node.id, &ms::ChoiceSlot::nodeId);
+            if (held != choices_.end() && !std::ranges::all_of(held->checked, [](std::optional<bool> item) { return item.value_or(false); })) {
+                stepsDone_[node.page.child] = false;
+            }
+        }
+        return std::span{stepsDone_}.first(steps);
     }
 
     /// Opens or closes a drawer, starting its transition from what it showed. Nothing changes where it already is so.
@@ -987,7 +1031,17 @@ private:
             return;
         }
         if (const auto* paged = std::get_if<ms::PagedSpec>(&node->payload)) {
-            if (paged->kind == ms::PagedKind::Tabs) {
+            if (paged->kind == ms::PagedKind::Wizard) {
+                // One step, from the completion as it stands now; `wizardStep()` refuses the rest.
+                if (const auto slot = std::ranges::find(pages_, node->id, &ms::PageSlot::nodeId); slot != pages_.end()) {
+                    const std::uint32_t from  = slot->page;
+                    const ms::PageSlot  shown{.nodeId = node->id, .page = from, .completed = completedSteps(*node, *paged)};
+                    if (const auto next = ms::wizardStep(*paged, shown, action.command == ms::SelectionCommand::NextPage)) {
+                        showPage(node->id, *next);
+                        startTransition(node->id, paged->transition, from);
+                    }
+                }
+            } else if (paged->kind == ms::PagedKind::Tabs) {
                 showPage(node->id, action.option);
             } else if (const auto slot = std::ranges::find(pages_, node->id, &ms::PageSlot::nodeId); slot != pages_.end()) {
                 // A step past either end is refused by `pagerPage()` and moves nothing.
@@ -1024,6 +1078,18 @@ private:
             return;
         }
         if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
+            if (choice->kind == ms::ChoiceKind::Checklist) {
+                const auto held = std::ranges::find(choices_, node->id, &ms::ChoiceSlot::nodeId);
+                if (held != choices_.end() && action.option < held->checked.size()) {
+                    // The slot views this host's own storage, so the item is changed there.
+                    for (Items& items : checklists_) {
+                        if (items.data() == held->checked.data()) {
+                            items[action.option] = !items[action.option].value_or(false);
+                        }
+                    }
+                }
+                return;
+            }
             // A press on an option selects it; a press on a boolean control asks for the other value, and
             // from no value for "on", which is this host's decision: the library's press carries none.
             const auto          held  = std::ranges::find(choices_, node->id, &ms::ChoiceSlot::nodeId);
@@ -1145,8 +1211,12 @@ private:
     mutable std::vector<mdux::medui::TableSlot> shownTables_{};
     std::vector<mdux::medui::DateTimeSlot>  dates_{};
     std::vector<mdux::medui::PageSlot>      pages_{};
-    std::vector<std::string_view>           pagedNodes_{};  ///< the screen's `Tabs` and `Pager`, whose ids `pages_` views
+    std::vector<std::string_view>           pagedNodes_{};  ///< the screen's `Tabs`, `Pager` or `Wizard`, whose ids `pages_` views
     std::vector<mdux::medui::ChoiceSlot>    choices_{};
+    using Items = std::array<std::optional<bool>, mdux::medui::maxChoiceOptions>;
+    std::deque<Items>                               checklists_{};  ///< a deque: `choices_` views its elements
+    mutable std::vector<mdux::medui::PageSlot>      shownPages_{};  ///< `pages_` with each wizard's completion
+    mutable std::array<bool, mdux::medui::maxTabs>  stepsDone_{};
     std::vector<mdux::medui::RangeSlot>     ranges_{};
     std::vector<mdux::medui::NamedControl>  controls_{};
     std::deque<Field>                       fields_{};  ///< a deque: an editor views its own element's storage

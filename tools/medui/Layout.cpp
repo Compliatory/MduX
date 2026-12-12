@@ -96,7 +96,7 @@ namespace {
 /// extensions (A2-DRAFT-A6).
 [[nodiscard]] bool isContainer(const ast::Node& node) noexcept {
     return node.component == "Row" || node.component == "Column" || node.component == "Grid" || node.component == "Overlay" || node.component == "Dialog"
-           || node.component == "Card" || node.component == "Tabs" || node.component == "Pager" || node.component == "Drawer";
+           || node.component == "Card" || node.component == "Tabs" || node.component == "Pager" || node.component == "Wizard" || node.component == "Drawer";
 }
 
 /// The most containers one node may sit inside; the parser enforces it for parsed sources, and
@@ -478,7 +478,7 @@ private:
         if (node.component == "Card") {
             return placeCard(node, bounds, positioned, depth);
         }
-        if (node.component == "Tabs" || node.component == "Pager") {
+        if (node.component == "Tabs" || node.component == "Pager" || node.component == "Wizard") {
             return placePaged(node, bounds, positioned, depth);
         }
         if (!isContainer(node)) {
@@ -619,19 +619,23 @@ private:
         return placed;
     }
 
-    /// `Tabs` and `Pager` (#532) are a node of their own, the strip, and give every child the whole body in
-    /// turn: each child is one page, solved at build time. A child smaller than the body sits at its top left.
+    /// `Tabs`, `Pager` (#532) and `Wizard` (#535) are a node of their own, the strips, and give every child the whole
+    /// body in turn: each child is one page, solved at build time. A child smaller than the body sits at its top left.
     bool placePaged(const ast::Node& paged, LayoutRect bounds, bool positioned, std::size_t depth) {
         appendLeaf(paged, bounds, positioned);
         const bool         tabs   = paged.component == "Tabs";
+        const bool         wizard = paged.component == "Wizard";
         const std::int64_t strip  = mdux::medui::pagedStripHeight;
+        const std::int64_t strips = wizard ? 2 * strip : strip;
         const std::int64_t pages  = static_cast<std::int64_t>(paged.children.size());
-        const std::int64_t least  = tabs ? pages * mdux::medui::leastTabWidth : 2 * mdux::medui::pagerButtonWidth + mdux::medui::leastTabWidth;
-        const LayoutRect   body{.x = bounds.x, .y = tabs ? bounds.y + strip : bounds.y, .width = bounds.width, .height = bounds.height - strip};
+        const std::int64_t least  = tabs    ? pages * mdux::medui::leastTabWidth
+                                    : wizard ? std::max<std::int64_t>(pages * mdux::medui::leastTabWidth, 2 * mdux::medui::pagerButtonWidth)
+                                             : 2 * mdux::medui::pagerButtonWidth + mdux::medui::leastTabWidth;
+        const LayoutRect   body{.x = bounds.x, .y = tabs || wizard ? bounds.y + strip : bounds.y, .width = bounds.width, .height = bounds.height - strips};
         if (bounds.width < least || body.height <= 0) {
             report(Code::LayoutOverflow,
                    paged.position,
-                   std::format("{} '{}' needs at least {} px of width and more than {} px of height", paged.component, idOf(paged), least, strip));
+                   std::format("{} '{}' needs at least {} px of width and more than {} px of height", paged.component, idOf(paged), least, strips));
             return false;
         }
         holders_.push_back(idOf(paged));

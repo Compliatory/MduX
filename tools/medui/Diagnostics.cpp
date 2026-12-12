@@ -212,7 +212,7 @@ constexpr std::array<CodeInfo, 74> table{
          "MDUX-X005",
          Severity::Error,
          "a list has a length its component does not take",
-         "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a "
+         "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options and a Checklist eight items; a Wizard has one child per step; a "
          "Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Menu has one target per item; a Table has one column_kinds per column, one template "
          "per Numeric column, and only the word lists its cells use, of at most thirty-two keys. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
@@ -220,7 +220,7 @@ constexpr std::array<CodeInfo, 74> table{
          "MDUX-X006",
          Severity::Error,
          "one list names two members an operator cannot tell apart",
-         "give every option and state its own key, and its own words in every approved locale. "
+         "give every option, state, step and item its own key, and its own words in every approved locale. "
          "A local extension of this compiler (ADR-037), not part of the shared contract"},
      {Code::RangeInconsistent,
          "MDUX-X007",
@@ -408,18 +408,18 @@ constexpr std::array<CodeInfo, 74> table{
      {Code::NodeMayNotBeHidden,
          "MDUX-X039",
          Severity::Error,
-         "a node that must stay on screen is inside a tab, a page or a drawer, which can hide it",
-         "move the node outside the Tabs, Pager or Drawer (which also takes no Dropdown): a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract"},
+         "a node that must stay on screen is inside a tab, a page, a step or a drawer, which can hide it",
+         "move the node outside the Tabs, Pager, Wizard or Drawer (which also takes no Dropdown): a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract"},
      {Code::MultiplePagedContainers,
          "MDUX-X040",
          Severity::Error,
-         "a screen has a second Tabs, Pager or Drawer, or one inside another",
-         "keep one Tabs, Pager or Drawer per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract"},
+         "a screen has a second Tabs, Pager, Wizard or Drawer, or one inside another",
+         "keep one Tabs, Pager, Wizard or Drawer per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract"},
      {Code::KeyboardTargetOnAnotherPage,
          "MDUX-X041",
          Severity::Error,
          "a keyboard types into a field that is on a page the keyboard is not on",
-         "put the keyboard and its target field on the same page, or both outside the Tabs or Pager. A local extension of this compiler (ADR-070), not part of the shared contract"},
+         "put the keyboard and its target field on the same page, or both outside the Tabs, Pager or Wizard. A local extension of this compiler (ADR-070), not part of the shared contract"},
      {Code::NavigationTargetNotInGraph,
          "MDUX-X042",
          Severity::Error,

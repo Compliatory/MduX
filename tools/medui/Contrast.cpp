@@ -113,8 +113,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 42> components{
-        "Card", "Tabs", "Menu",
+    constexpr std::array<std::string_view, 44> components{
+        "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
@@ -260,10 +260,13 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* card = std::get_if<ms::CardSpec>(&node.payload); card != nullptr && !card->titleKey.empty()) {
                 // The title is in the ink paired with the card's ground (#532).
                 face(card->colorToken);
-            } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload); paged != nullptr && paged->kind == ms::PagedKind::Tabs) {
-                // Each word is on a face: the ground's own colour, or the ink's for the shown tab.
+            } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload); paged != nullptr && ms::pagedTitled(paged->kind)) {
+                // Each word is on a face: the ground's own colour, or the ink's for the shown tab. A `Wizard`'s
+                // words and marks are all on the ground's (#535).
                 face(ms::unshownTabToken);
-                face(ms::faceBorderToken);
+                if (paged->kind == ms::PagedKind::Tabs) {
+                    face(ms::faceBorderToken);
+                }
             } else if (std::holds_alternative<ms::MenuSpec>(node.payload)) {
                 // An item's word is on a face of the ground's own colour, as a tab not shown is (#534).
                 face(ms::unshownTabToken);

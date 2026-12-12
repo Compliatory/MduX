@@ -28,7 +28,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "72e6c729cc9395c3ca999fcb44dbc8fdff2a6cf6e10b4aaec034a913573c8780"
+          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
         },
         {
           "id": "dejavu-ui",
@@ -74,7 +74,7 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "0432b40ce78bc441d5869dd2796a06b3413bdb3fa9aa534deeca4fda0ff3e812"
+          "sha256": "ec343887b26f9a57225864fe6ba71e0329a6d10539ede2b04d8d4d3e0f24a857"
         },
         {
           "id": "gallery-entry-en-us",
@@ -145,6 +145,7 @@
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
+        "flow-panel",
         "focus-panel",
         "gallery-actions",
         "gallery-charts",
@@ -154,6 +155,7 @@
         "gallery-dialog",
         "gallery-drawers",
         "gallery-entry",
+        "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
         "gallery-marks",
@@ -194,6 +196,7 @@
         "Calendar",
         "Card",
         "Checkbox",
+        "Checklist",
         "Clock",
         "CriticalButton",
         "DatePicker",
@@ -237,7 +240,8 @@
         "TimePicker",
         "ToggleButton",
         "VulkanViewport",
-        "WheelPicker"
+        "WheelPicker",
+        "Wizard"
       ],
       "approvalRecord": null,
       "hazardControls": [
@@ -291,7 +295,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "72e6c729cc9395c3ca999fcb44dbc8fdff2a6cf6e10b4aaec034a913573c8780"
+          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
         },
         {
           "id": "dejavu-ui",
@@ -341,7 +345,7 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "9658ad2ae110c1887b029a194d61bca0878da79f66d9c1100b4f0d6d07083631"
+          "sha256": "fa19860814c3bcb703ca3e09e3eebe9cf3e8722f3ebba8bf7d9b23ed0a450ddc"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -408,6 +412,7 @@
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
+        "flow-panel",
         "focus-panel",
         "gallery-actions",
         "gallery-charts",
@@ -417,6 +422,7 @@
         "gallery-dialog",
         "gallery-drawers",
         "gallery-entry",
+        "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
         "gallery-marks",
@@ -457,6 +463,7 @@
         "Calendar",
         "Card",
         "Checkbox",
+        "Checklist",
         "Clock",
         "CriticalButton",
         "DatePicker",
@@ -500,7 +507,8 @@
         "TimePicker",
         "ToggleButton",
         "VulkanViewport",
-        "WheelPicker"
+        "WheelPicker",
+        "Wizard"
       ],
       "approvalRecord": null,
       "hazardControls": [
@@ -554,7 +562,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "72e6c729cc9395c3ca999fcb44dbc8fdff2a6cf6e10b4aaec034a913573c8780"
+          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
         },
         {
           "id": "dejavu-ui",
@@ -604,7 +612,7 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "cdae4fee8c5ded3fc03858d362180d53e1801fc260b267c2204ffcf2a321208c"
+          "sha256": "40152cc97cf7d19e982e9e6cb4dd4cf4760915be5fbd27fddeeb484c005e9c01"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -671,6 +679,7 @@
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
+        "flow-panel",
         "focus-panel",
         "gallery-actions",
         "gallery-charts",
@@ -680,6 +689,7 @@
         "gallery-dialog",
         "gallery-drawers",
         "gallery-entry",
+        "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
         "gallery-marks",
@@ -720,6 +730,7 @@
         "Calendar",
         "Card",
         "Checkbox",
+        "Checklist",
         "Clock",
         "CriticalButton",
         "DatePicker",
@@ -763,7 +774,8 @@
         "TimePicker",
         "ToggleButton",
         "VulkanViewport",
-        "WheelPicker"
+        "WheelPicker",
+        "Wizard"
       ],
       "approvalRecord": null,
       "hazardControls": [
@@ -817,7 +829,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "72e6c729cc9395c3ca999fcb44dbc8fdff2a6cf6e10b4aaec034a913573c8780"
+          "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
         },
         {
           "id": "dejavu-ui",
@@ -867,7 +879,7 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "b5a40c5b175adb1622bbc5b14bc66cec23fad2a98ee07d1b360ab5b731110b16"
+          "sha256": "53daa7dc7cbb5db888837795c50b547db326596effbb3597c10a2814acaf3794"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -934,6 +946,7 @@
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
+        "flow-panel",
         "focus-panel",
         "gallery-actions",
         "gallery-charts",
@@ -943,6 +956,7 @@
         "gallery-dialog",
         "gallery-drawers",
         "gallery-entry",
+        "gallery-flows",
         "gallery-indicators",
         "gallery-layout",
         "gallery-marks",
@@ -983,6 +997,7 @@
         "Calendar",
         "Card",
         "Checkbox",
+        "Checklist",
         "Clock",
         "CriticalButton",
         "DatePicker",
@@ -1026,7 +1041,8 @@
         "TimePicker",
         "ToggleButton",
         "VulkanViewport",
-        "WheelPicker"
+        "WheelPicker",
+        "Wizard"
       ],
       "approvalRecord": null,
       "hazardControls": [

@@ -1,0 +1,149 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/flow-panel/FlowPanel.medui",
+      "sha256": "a71096f8199ca48fa2ad0e8a4636d9b4ddf85ade8b2c1236cedbdf20157eebdb"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "fdf2a2f33bb0402e18026a3f5b33825c4c7db4f12c07369ba655ffd7bf155367"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "ec343887b26f9a57225864fe6ba71e0329a6d10539ede2b04d8d4d3e0f24a857"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "b707f1492717132dc589176a4fce1624503b8e7eddff8d3b21c90da71daa12e4"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "fa19860814c3bcb703ca3e09e3eebe9cf3e8722f3ebba8bf7d9b23ed0a450ddc"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "f56671964bc28e606e758f7398f35cabb44aae67d137d109e31b0e6a9b1d0436"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "40152cc97cf7d19e982e9e6cb4dd4cf4760915be5fbd27fddeeb484c005e9c01"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "e7caf27b4814ac199e77f2e662ca0061bbbf42f591f1d0572432fc5b9a4762d7"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "53daa7dc7cbb5db888837795c50b547db326596effbb3597c10a2814acaf3794"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "145110e872a7d97ac16d5349ff6b2e48bab060a30305bd2c3becf6c8212e65d0"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "halt"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "flow-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/flow-panel/FlowPanel.medui",
+    "surfaceHeight": 480,
+    "surfaceWidth": 800,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "ecbacbf1c1ee96cbcd623d915c478903607f934e99075f716e4ddb1ab0988b86"
+    },
+    {
+      "path": "package.json",
+      "sha256": "4e92208c39f214b958a40660cfa2132ec129914dd6f51f356771ef9bd7be5d2a"
+    },
+    {
+      "path": "states.json",
+      "sha256": "f93b25d93721e67a462ffb79a0f47f2933f1d9b01500c6457fa2c4a86e14d572"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "18129b3c78842918d09c5e1c5d4949fa7471ff6f4a5ebdede7958055e2dd17d1"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/flow-panel.toml",
+    "sha256": "3e97e58409a939759608c156547fa6fe59165b3a83ca9b9617c8c94137fd1dba"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

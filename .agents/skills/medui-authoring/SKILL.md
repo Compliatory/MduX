@@ -463,6 +463,18 @@ child of an `Overlay`, with nothing painted over it and clear of every node of t
 opens it with a `PageSlot` at page 0; while open, a press elsewhere asks to close it and only a `CriticalButton`
 beneath still resolves. Committed examples: `recipes/screen/drawer-panel/` and `recipes/screen/gallery-drawers/`.
 
+## Guided flows (local extension, ADR-073)
+
+`Wizard` takes `width`, `height`, `steps` (2 to 8 text keys), `source` and `requirement`, optionally `spacing` and a
+transition, and holds one container a step, in step order. Only the current step is shown. The strip at its top shows
+every step, a box for done or not done, and a bar under the current one; the back and forward buttons are at its foot.
+The host binds `{page, completed}`: back is always allowed, forward only when every step up to the current one is
+complete. What `MDUX-X039` refuses on a page it refuses in a step, and a screen has one of `Tabs`, `Pager`, `Wizard`,
+`Drawer` (`MDUX-X040`).
+
+`Checklist` takes `width`, `height`, `items` (1 to 8 text keys), `source`, `requirement` and `color`. One mark an item,
+as a `Checkbox` draws it; the host binds one boolean or nothing per item, and nothing bound is no mark.
+
 ## Dialogs (local extensions, ADR-061)
 
 `Dialog` takes `title` (a text key), `buttons` (a `dialog_buttons` member, the closed set of answers), `source`,

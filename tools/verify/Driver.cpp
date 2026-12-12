@@ -848,12 +848,13 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
             addSelectionTargets(result, node, *selection);
             continue;
         }
-        // One word per tab, as the page being verified draws it (#532).
+        // One word per tab, as the page being verified draws it (#532), or one per wizard step (#535).
         if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
-            const std::size_t tabs = std::min(paged->tabKeys.size(), mdux::medui::maxTabs);
+            const std::size_t tabs   = std::min(paged->tabKeys.size(), mdux::medui::maxTabs);
+            const bool        wizard = paged->kind == mdux::medui::PagedKind::Wizard;
             for (std::size_t tab = 0; tab < tabs; ++tab) {
                 const mdux::medui::PageSlot* slot  = shownPage(node.id);
-                const bool                   shown = slot != nullptr && slot->page == tab;
+                const bool                   shown = !wizard && slot != nullptr && slot->page == tab;
                 if (const auto word = mv::choiceWord(node, shown ? tabs + tab : tab); word.has_value()) {
                     result.targets.push_back({.node = *word, .owner = node.id, .id = std::format("{}/{}", node.id, tab), .value = 0});
                 }
@@ -927,10 +928,21 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
     return result;
 }
 
+/// A `Checklist`'s items all unticked, or all ticked (#535).
+[[nodiscard]] std::span<const std::optional<bool>> checklistItems(const mdux::medui::ChoiceSpec& spec, bool ticked) {
+    static constexpr std::array<std::optional<bool>, mdux::medui::maxChoiceOptions> none{false, false, false, false, false, false, false, false};
+    static constexpr std::array<std::optional<bool>, mdux::medui::maxChoiceOptions> all{true, true, true, true, true, true, true, true};
+    return std::span{ticked ? all : none}.first(std::min(spec.keys.size(), mdux::medui::maxChoiceOptions));
+}
+
 std::vector<mdux::medui::ChoiceSlot> choiceSlots(const mdux::medui::ScreenPackage& screen, std::uint32_t value) {
     std::vector<mdux::medui::ChoiceSlot> slots;
     for (const mdux::medui::CompiledNode& node : screen.nodes) {
         if (const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node.payload); choice != nullptr) {
+            if (choice->kind == mdux::medui::ChoiceKind::Checklist) {
+                slots.push_back({.nodeId = node.id, .checked = checklistItems(*choice, value != 0)});
+                continue;
+            }
             slots.push_back({.nodeId = node.id, .value = choice->kind == mdux::medui::ChoiceKind::Switch ? value : 0U});
         }
     }
@@ -1607,8 +1619,12 @@ struct Shown {
     if (node == nullptr || !value.has_value()) {
         return values;
     }
-    if (std::holds_alternative<mdux::medui::ChoiceSpec>(node->payload)) {
-        values.choices.push_back({.nodeId = node->id, .value = *value});
+    if (const auto* choice = std::get_if<mdux::medui::ChoiceSpec>(&node->payload)) {
+        if (choice->kind == mdux::medui::ChoiceKind::Checklist) {
+            values.choices.push_back({.nodeId = node->id, .checked = checklistItems(*choice, *value != 0)});
+        } else {
+            values.choices.push_back({.nodeId = node->id, .value = *value});
+        }
     } else if (const auto slot = rangeSlot(*node, *value); slot.has_value()) {
         values.ranges.push_back(*slot);
     } else if (const auto scalar = scalarSlot(*node, *value); scalar.has_value()) {
@@ -2318,13 +2334,26 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     // in the first run. A `Drawer` is a switcher of two states, closed then open: open, it is drawn over the screen
     // and what lies under it is left out.
     std::vector<mdux::medui::PageSlot> pageSlots;
-    std::size_t                        switcherPages = 0;  ///< the pages of the `Tabs` or `Pager`, 0 without one
+    std::size_t                        switcherPages = 0;  ///< the pages of the `Tabs`, `Pager` or `Wizard`, 0 without one
     std::string_view                   switcherId;
+    // A `Wizard` (#535) is drawn twice at every step: with the steps before it done, so that its forward button is
+    // refused, and with the current one done too, so that it is offered.
+    bool wizard = false;
+    static constexpr std::array<std::array<bool, mdux::medui::maxTabs>, mdux::medui::maxTabs + 1> doneUpTo = [] {
+        std::array<std::array<bool, mdux::medui::maxTabs>, mdux::medui::maxTabs + 1> done{};
+        for (std::size_t count = 0; count < done.size(); ++count) {
+            for (std::size_t step = 0; step < count; ++step) {
+                done[count][step] = true;
+            }
+        }
+        return done;
+    }();
     std::optional<mdux::medui::NodeRect> drawerArea;
     for (const mdux::medui::CompiledNode& node : compiled.nodes) {
         if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
             switcherPages = mdux::medui::pageCount(*paged);
             switcherId    = node.id;
+            wizard        = paged->kind == mdux::medui::PagedKind::Wizard;
         } else if (std::holds_alternative<mdux::medui::DrawerSpec>(node.payload)) {
             drawerArea = node.bounds;
         }
@@ -2341,7 +2370,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::size_t menuView     = 0;  ///< this view's place in its run
     std::size_t runStart     = 0;
     for (std::size_t page = 0; page < walked; ++page) {
-        std::size_t length = 1;
+        std::size_t length = wizard ? 2U : 1U;
         for (const mdux::medui::CompiledNode& node : compiled.nodes) {
             const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload);
             if (menu != nullptr && mdux::medui::menuPaged(*menu) && stateOf(node) == page) {
@@ -2359,7 +2388,11 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     const bool firstOfAPage = pageIndex < runStart && menuView == 0;
     if (switcherPages != 0) {
         pageSlots.push_back({.nodeId = switcherId, .page = static_cast<std::uint32_t>(switchedPage)});
-        if (firstOfAPage) {
+        if (wizard) {
+            pageSlots.back().completed = std::span{doneUpTo[switchedPage + (menuView != 0 ? 1U : 0U)]}.first(switcherPages);
+        }
+        // The wizard's second view draws other marks and an offered button, so it is checked as its own.
+        if (firstOfAPage || (wizard && menuView == 1)) {
             pageView.switchers.emplace_back(switcherId);
         }
     }
@@ -4352,7 +4385,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                        && std::ranges::equal(earlier.chosen.choices,
                                              worst[resource].chosen.choices,
                                              [](const mdux::medui::ChoiceSlot& a, const mdux::medui::ChoiceSlot& b) {
-                                                 return a.nodeId == b.nodeId && a.value == b.value;
+                                                 return a.nodeId == b.nodeId && a.value == b.value && std::ranges::equal(a.checked, b.checked);
                                              })
                        && std::ranges::equal(earlier.chosen.ranges,
                                              worst[resource].chosen.ranges,

@@ -785,7 +785,11 @@ mdux::core::Result<ChoiceBinding, ScreenError> ChoiceBinding::create(const Scree
         if (choice == nullptr) {
             return mdux::core::err(ScreenError::UnknownChoiceNode);
         }
-        if (slot.value >= valueCount(*choice)) {
+        const bool listed = choice->kind == ChoiceKind::Checklist;
+        if (slot.checked.size() != (listed ? choice->keys.size() : 0U)) {
+            return mdux::core::err(ScreenError::ChecklistLength);
+        }
+        if (slot.value >= (listed ? 1U : valueCount(*choice))) {
             return mdux::core::err(ScreenError::ChoiceOutOfRange);
         }
     }
@@ -896,10 +900,38 @@ mdux::core::Result<std::uint32_t, ScreenError> pagerPage(const PagedSpec& spec, 
     if (page >= pageCount(spec)) {
         return mdux::core::err(ScreenError::PageOutOfRange);
     }
+    // A `Wizard` moves through `wizardStep()`, which knows what is complete.
+    if (spec.kind == PagedKind::Wizard) {
+        return mdux::core::err(ScreenError::StepIncomplete);
+    }
     if (forward ? page + 1 >= pageCount(spec) : page == 0) {
         return mdux::core::err(ScreenError::PagerAtEnd);
     }
     return forward ? page + 1 : page - 1;
+}
+
+mdux::core::Result<std::uint32_t, ScreenError> wizardStep(const PagedSpec& spec, const PageSlot& slot, bool forward) noexcept {
+    if (slot.page >= pageCount(spec)) {
+        return mdux::core::err(ScreenError::PageOutOfRange);
+    }
+    if (spec.kind != PagedKind::Wizard || slot.completed.size() != pageCount(spec)) {
+        return mdux::core::err(ScreenError::StepListLength);
+    }
+    if (!forward) {
+        if (slot.page == 0) {
+            return mdux::core::err(ScreenError::PagerAtEnd);
+        }
+        return slot.page - 1;
+    }
+    if (slot.page + 1 >= pageCount(spec)) {
+        return mdux::core::err(ScreenError::PagerAtEnd);
+    }
+    for (std::uint32_t step = 0; step <= slot.page; ++step) {
+        if (!slot.completed[step]) {
+            return mdux::core::err(ScreenError::StepIncomplete);
+        }
+    }
+    return slot.page + 1;
 }
 
 mdux::core::Result<std::uint32_t, ScreenError> menuPage(const MenuSpec& spec, std::uint32_t page, bool forward) noexcept {
@@ -933,6 +965,10 @@ mdux::core::Result<PageBinding, ScreenError> PageBinding::create(const ScreenPac
         }
         if (slot.page >= (drawer ? 1U : menu != nullptr ? menuPages(*menu) : pageCount(*spec))) {
             return mdux::core::err(ScreenError::PageOutOfRange);
+        }
+        const bool wizard = spec != nullptr && spec->kind == PagedKind::Wizard;
+        if (slot.completed.size() != (wizard ? pageCount(*spec) : 0U)) {
+            return mdux::core::err(ScreenError::StepListLength);
         }
     }
     return PageBinding{screen.id, slots, slotTargets(slots, [](const PageSlot& slot) noexcept {
@@ -1782,6 +1818,12 @@ std::string_view describe(ScreenError error) noexcept {
             return "a page index is outside the node's pages";
         case ScreenError::PagerAtEnd:
             return "there is no page that way";
+        case ScreenError::StepListLength:
+            return "a wizard's completed steps are not one per step, or were bound to another node";
+        case ScreenError::StepIncomplete:
+            return "the current step, or one before it, is not complete";
+        case ScreenError::ChecklistLength:
+            return "a checklist's items are not one per item, or were bound to another control";
         case ScreenError::UnknownMotionNode:
             return "an active transition names no node with a declared transition, or names one twice";
         case ScreenError::UnknownTableNode:
@@ -2157,6 +2199,7 @@ namespace {
     };
 
     switch (kind) {
+        case ChoiceKind::Checklist:  // an item is marked as a `Checkbox` is
         case ChoiceKind::Checkbox: {
             const auto outline = lift(list.addBorder(box, rounded, thin, ink));
             if (!outline.has_value() || !on) {
@@ -3081,7 +3124,78 @@ namespace {
     return lift(list.addSolidRect(toRect(facing(node, pagerThumb(node.bounds, count, *page))), ink));
 }
 
-/// The strip of a `Tabs` or a `Pager` (#532). `slot` is null where the host bound no page: no tab is then
+/// A `Wizard`'s steps and its two buttons (#535). Unbound, every step is drawn bare and neither button offers a
+/// move. Bound, a box is ticked for each completed step and a bar lies under the current one; a button is outlined
+/// only where `wizardStep()` admits the move.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordWizard(mdux::draw::DrawList& list,
+                                                               const CompiledNode&   node,
+                                                               const PagedSpec&      spec,
+                                                               const PageSlot*       slot,
+                                                               const TextBinding&    text,
+                                                               const ThemeBinding&   theme,
+                                                               mdux::core::ColorRgba8 ink,
+                                                               FrameStats&           stats) noexcept {
+    const auto lift = [&stats](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+    const auto token = theme.resolve(unshownTabToken);
+    if (!token.has_value()) {
+        return mdux::core::err(token.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 ground = quantise(*token);
+    const auto                   paired = theme.inkOnFace(ground);
+    if (!paired.has_value()) {
+        return mdux::core::err(paired.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const NodeRect strip = pagedStrip(spec, node.bounds);
+    if (const auto ruled = lift(list.addSolidRect(toRect({.x = strip.x, .y = strip.y + strip.height - 1, .width = strip.width, .height = 1}), ink));
+        !ruled.has_value()) {
+        return ruled;
+    }
+    for (std::size_t step = 0; step < spec.tabKeys.size() && step < maxTabs; ++step) {
+        const NodeRect cell = facing(node, tabCell(spec, node.bounds, step));
+        if (text.bound()) {
+            if (const auto drawn = lift(list.addSolidRect(toRect(stepLabel(cell)), ground)); !drawn.has_value()) {
+                return drawn;
+            }
+            if (const auto drawn = recordWord(list, text, stepLabel(cell), spec.tabKeys[step], *paired, stats, node.mirrored, false); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        if (slot != nullptr && step < slot->completed.size()) {
+            if (const auto marked = recordChoiceMark(list, ChoiceKind::Checkbox, stepMark(cell), slot->completed[step], ink, ground, stats);
+                !marked.has_value()) {
+                return marked;
+            }
+        }
+        if (slot != nullptr && slot->page == step) {
+            if (const auto drawn = lift(list.addSolidRect(toRect(stepBar(cell)), ink)); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        ++stats.steps;
+    }
+    for (const bool forward : {false, true}) {
+        const NodeRect area = facing(node, pagerButton(node.bounds, forward));
+        if (slot != nullptr && wizardStep(spec, *slot, forward).has_value()) {
+            if (const auto drawn = lift(list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, ink)); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        if (const auto drawn =
+                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward != node.mirrored ? Chevron::Right : Chevron::Left, ink, stats);
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    return {};
+}
+
+/// The strip of a `Tabs` or a `Pager` (#532), or a `Wizard`'s (#535). `slot` is null where the host bound no page: no tab is then
 /// marked, and a pager has nowhere to go.
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> recordStrip(mdux::draw::DrawList& list,
                                                               const CompiledNode&   node,
@@ -3103,6 +3217,9 @@ namespace {
         return {};
     };
 
+    if (spec.kind == PagedKind::Wizard) {
+        return recordWizard(list, node, spec, slot, text, theme, ink, stats);
+    }
     if (spec.kind == PagedKind::Tabs) {
         const NodeRect strip = pagedStrip(spec, node.bounds);
         if (const auto ruled = lift(list.addSolidRect(toRect({.x = strip.x, .y = strip.y + strip.height - 2, .width = strip.width, .height = 2}), ink));
@@ -4059,6 +4176,9 @@ std::optional<TransitionSpec> transitionOf(const ScreenPackage& screen, std::str
         if (const auto* drawer = std::get_if<DrawerSpec>(&node.payload); drawer != nullptr && drawer->transition.declared()) {
             return drawer->transition;
         }
+        if (const auto* paged = std::get_if<PagedSpec>(&node.payload); paged != nullptr && paged->transition.declared()) {
+            return paged->transition;
+        }
     }
     return std::nullopt;
 }
@@ -4130,6 +4250,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (!transitionOf(screen, id).has_value()
             || std::ranges::any_of(motion.transitions.first(index), [&](const ActiveTransition& other) { return other.nodeId == id; })) {
             return refuse(ScreenError::UnknownMotionNode);
+        }
+        // Checked whether or not this frame shows it: a change from a step that does not exist is refused.
+        if (const CompiledNode* moved = screen.find(id); moved != nullptr) {
+            const NodePayload payload = moved->payload;
+            if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr && motion.transitions[index].fromFirst >= pageCount(*paged)) {
+                return refuse(ScreenError::PageOutOfRange);
+            }
         }
     }
     // The frame of one node's page change, and the entry it left.
@@ -4383,18 +4510,26 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return openList != nullptr && candidate.id == openList->nodeId;
     };
 
-    // A drawer's nodes fade with its transition (#534): the first half shows the arrangement left, the second the
+    // A drawer's nodes fade with its transition (#534), as a `Wizard`'s steps do with its own (#535): the first half shows the arrangement left, the second the
     // one arrived at, so a closing drawer is still drawn while it fades out. What lies beneath never changes.
     const std::uint8_t baseOpacity = list.opacity();
     const auto         drawerShown = [&](const CompiledNode& node) noexcept -> std::pair<bool, std::uint8_t> {
         const bool open = nodeShown(screen, node, pages);
-        if (!node.page.inDrawer() || node.page.owner > screen.nodes.size()) {
+        if (node.page.owner == 0 || node.page.owner > screen.nodes.size()) {
             return {open, 255};
         }
         const CompiledNode& holder  = screen.nodes[node.page.owner - 1U];
         const NodePayload   holding = holder.payload;
-        const auto*         drawer  = std::get_if<DrawerSpec>(&holding);
-        if (drawer == nullptr) {
+        if (const auto* paged = std::get_if<PagedSpec>(&holding); paged != nullptr && paged->transition.declared()) {
+            const auto [frame, from] = transitionAt(holder.id, paged->transition);
+            if (!frame.running || !from.has_value()) {
+                return {open, 255};
+            }
+            // The first half shows the step left, the second the one now bound.
+            return {frame.outgoing ? node.page.child == *from : open, frame.opacity};
+        }
+        const auto* drawer = std::get_if<DrawerSpec>(&holding);
+        if (drawer == nullptr || !node.page.inDrawer()) {
             return {open, 255};
         }
         const auto [frame, from] = transitionAt(holder.id, drawer->transition);
@@ -5047,6 +5182,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (slot != nullptr && slot->value >= valueCount(*choice)) {
                 return refuse(ScreenError::ChoiceOutOfRange);
             }
+            if (slot != nullptr && slot->checked.size() != (choice->kind == ChoiceKind::Checklist ? choice->keys.size() : 0U)) {
+                return refuse(ScreenError::ChecklistLength);
+            }
             const auto colour = theme.resolve(choice->colorToken);
             if (!colour.has_value()) {
                 return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
@@ -5063,8 +5201,10 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
 
             for (std::size_t option = 0; option < optionCount(*choice) && option < maxChoiceOptions; ++option) {
                 const NodeRect cell = facing(node, choiceCell(*choice, node.bounds, option));
-                if (slot != nullptr) {
-                    const bool on = isExclusive(choice->kind) ? slot->value == option : slot->value == 1;
+                // A `Checklist`'s item with no boolean has no mark, as an unbound control has none.
+                const bool listed = choice->kind == ChoiceKind::Checklist;
+                if (slot != nullptr && (!listed || (option < slot->checked.size() && slot->checked[option].has_value()))) {
+                    const bool on = listed ? *slot->checked[option] : isExclusive(choice->kind) ? slot->value == option : slot->value == 1;
                     if (const auto marked = recordChoiceMark(list, choice->kind, facing(node.mirrored, choiceMark(choice->kind, cell), cell), on, *ink, face, stats, node.mirrored);
                         !marked.has_value()) {
                         return refuse(marked.error());
@@ -5809,6 +5949,14 @@ template <typename Visible>
     if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr && paged->kind == PagedKind::Pager && pages.find(node.id) == nullptr) {
         return false;
     }
+    // A `Wizard`'s button is a stop only where it moves: forward from an incomplete step is refused here as it is
+    // to a pointer (#535).
+    if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr && paged->kind == PagedKind::Wizard) {
+        const PageSlot* slot = pages.find(node.id);
+        if (slot == nullptr || !wizardStep(*paged, *slot, option == 1).has_value()) {
+            return false;
+        }
+    }
     // A row of a menu's page that holds no item is not a stop (#534).
     if (const auto* menu = std::get_if<MenuSpec>(&payload); menu != nullptr && option < menu->rows) {
         const PageSlot* slot = pages.find(node.id);
@@ -6283,9 +6431,14 @@ resolvePress(const ScreenPackage&    screen,
             return std::optional<PressAction>{};
         }
         if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr) {
-            // Only a tab or a pager button is pressed. An unbound pager has nowhere to go from.
-            const bool pager = paged->kind == PagedKind::Pager;
-            for (std::size_t part = 0; part < controlParts(payload) && (!pager || pages.find(node.id) != nullptr); ++part) {
+            // Only a tab or a button is pressed. An unbound pager or wizard has nowhere to go from, and a wizard's
+            // button resolves only where `wizardStep()` admits the move (#535).
+            const bool      pager = paged->kind == PagedKind::Pager;
+            const PageSlot* slot  = pages.find(node.id);
+            for (std::size_t part = 0; part < controlParts(payload) && (!pager || slot != nullptr); ++part) {
+                if (paged->kind == PagedKind::Wizard && (slot == nullptr || !wizardStep(*paged, *slot, part == 1).has_value())) {
+                    continue;
+                }
                 if (covers(facing(node, controlPressArea(payload, node.bounds, part)), x, y)) {
                     return actionOf(node, part, std::nullopt, selections);
                 }

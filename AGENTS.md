@@ -177,6 +177,9 @@ the compiled graph (`MDUX-X042` otherwise), paged and never scrolled. Read
 It has since added `Drawer`, a local extension at the `Start` or `End` edge of an `Overlay`: the host opens it, the
 compiler decides what it may cover, and while open only it and a `CriticalButton` answer. Read
 [ADR-072](docs/adr/ADR-072-drawers-at-a-logical-edge.md) before touching it.
+`#535` has added `Wizard` and `Checklist`, local extensions: the host decides which steps are complete, `wizardStep()`
+is the one rule that moves (forward only past complete steps), and nothing else may move a wizard. Read
+[ADR-073](docs/adr/ADR-073-guided-flows.md) before touching them.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.

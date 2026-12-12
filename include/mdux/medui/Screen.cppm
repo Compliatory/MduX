@@ -465,6 +465,9 @@ enum class ScreenError : std::uint8_t {
     DuplicatePageSlot,            ///< two page slots name the same node
     PageOutOfRange,               ///< a page index outside the node's children
     PagerAtEnd,                   ///< a step past the first or the last page
+    StepListLength,               ///< a `Wizard`'s completion list is not one entry per step, or a list on another node
+    StepIncomplete,               ///< forward from a step not complete, or a `Wizard` paged as a `Pager` is
+    ChecklistLength,              ///< a `Checklist`'s items are not one entry per item, or items on another control
     UnknownMotionNode,            ///< an active transition names no node with a declared transition, or names one twice
     DuplicateTable,               ///< two table slots name the same node
     TableTooManyRows,             ///< more rows than the node's `max_rows`
@@ -1439,6 +1442,9 @@ static_assert(!std::is_aggregate_v<StatusBinding>, "a StatusBinding must only be
 struct ChoiceSlot {
     std::string_view nodeId{};
     std::uint32_t    value{0};
+    /// A `Checklist`'s items (#535), one each and in order; empty for every other control, and `value` is then 0.
+    /// An item with no boolean shows no mark, which is not "unchecked" (ADR-037).
+    std::span<const std::optional<bool>> checked{};
 };
 
 /**
@@ -1836,7 +1842,19 @@ static_assert(!std::is_aggregate_v<TableBinding>, "a TableBinding must only be o
 struct PageSlot {
     std::string_view nodeId{};
     std::uint32_t    page{0};
+    /// A `Wizard`'s completed steps (#535), one per step: the host's decision, which the toolkit enforces and never
+    /// makes. Empty for every other node.
+    std::span<const bool> completed{};
 };
+
+/**
+ * @brief The step a `Wizard` moves to, or why it may not (#535, ADR-073).
+ *
+ * Back is refused only at the first step. Forward is refused at the last, and while any step up to and including
+ * the current one is not complete, so a step the host has since invalidated cannot be passed over. A step at a
+ * time: no input reaches a further one.
+ */
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError> wizardStep(const PagedSpec& spec, const PageSlot& slot, bool forward) noexcept;
 
 /// The page before or after `page`, or `PagerAtEnd`; `PageOutOfRange` for an index the node does not have.
 [[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError> pagerPage(const PagedSpec& spec, std::uint32_t page, bool forward) noexcept;

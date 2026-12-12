@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Wizard and Checklist (#535, ADR-073)
+
+- `Wizard` is a local extension: one container a step, with an indicator of every step, current and done, and back and
+  forward buttons. The host binds the step and which steps are complete; forward is refused while any step up to the
+  current one is not, back is refused only at the first, and no input can name a step.
+- `Checklist` is a local extension: 1 to 8 items drawn as `Checkbox` marks, one bound boolean each; an item with no
+  value shows no mark. A binding of another length is refused.
+- `mdux-verify-ui` checks every step current, with the forward button refused and offered, and each item unchecked and
+  checked; the component gallery gains a page, and `flow-panel-procedure` replays a procedure.
+
 ### Drawer on a logical edge (#534, ADR-072)
 
 - `Drawer` is a local extension: content at the `Start` or `End` edge of an `Overlay`, opened and closed by the host,

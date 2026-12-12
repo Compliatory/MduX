@@ -389,12 +389,14 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
                             .requirement = name("requirement")};
     }
     if (const auto kind = ms::pagedKindFromWire(resolved.component); kind.has_value()) {
-        const bool tabs = *kind == ms::PagedKind::Tabs;
+        const bool titled = ms::pagedTitled(*kind);
         return ms::PagedSpec{.kind        = *kind,
-                             .tabKeys     = tabs ? document.internList(listOf(source, "tabs")) : std::span<const std::string_view>{},
-                             .pages       = static_cast<std::uint8_t>(tabs ? 0 : numberOf(source, "pages")),
+                             .tabKeys     = titled ? document.internList(listOf(source, *kind == ms::PagedKind::Wizard ? "steps" : "tabs"))
+                                                   : std::span<const std::string_view>{},
+                             .pages       = static_cast<std::uint8_t>(titled ? 0 : numberOf(source, "pages")),
                              .source      = name("source"),
-                             .requirement = name("requirement")};
+                             .requirement = name("requirement"),
+                             .transition  = motionOf(document, source).first};
     }
     if (const auto kind = ms::dialogKindFromWire(resolved.component); kind.has_value()) {
         return ms::DialogSpec{.kind        = *kind,
@@ -598,6 +600,8 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         std::vector<std::string> keys;
         if (*kind == ms::ChoiceKind::Switch) {
             keys = listOf(source, "states");
+        } else if (*kind == ms::ChoiceKind::Checklist) {
+            keys = listOf(source, "items");
         } else if (ms::isExclusive(*kind)) {
             keys = listOf(source, "options");
         } else {
@@ -1124,12 +1128,13 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         }
         putName(spec, "requirement", paged->requirement);
         putName(spec, "source", paged->source);
-        if (paged->kind == ms::PagedKind::Tabs) {
+        writeTransition(spec, paged->transition, {});
+        if (ms::pagedTitled(paged->kind)) {
             std::vector<json::Value> keys;
             for (const std::string_view key : paged->tabKeys) {
                 keys.push_back(json::Value::string(std::string{key}));
             }
-            put(spec, "tabKeys", json::Value::array(std::move(keys)));
+            put(spec, paged->kind == ms::PagedKind::Wizard ? "stepKeys" : "tabKeys", json::Value::array(std::move(keys)));
         }
     } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&payload)) {
         putName(spec, "buttons", ms::toWire(dialog->buttons));
@@ -2512,10 +2517,18 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
         return true;
     }
     if (const auto pagedKind = ms::pagedKindFromWire(kind); pagedKind.has_value()) {
-        const bool tabs = *pagedKind == ms::PagedKind::Tabs;
+        const bool titled = ms::pagedTitled(*pagedKind);
+        const bool wizard = *pagedKind == ms::PagedKind::Wizard;
         static constexpr std::array<std::string_view, 3> tabsMembers{"requirement", "source", "tabKeys"};
         static constexpr std::array<std::string_view, 3> pagerMembers{"pages", "requirement", "source"};
-        if (!expectObject(*spec, where, tabs ? tabsMembers : pagerMembers, sink)) {
+        static constexpr std::array<std::string_view, 7> wizardMembers{
+            "animationRequirement", "requirement", "source", "stepKeys", "transitionDurationMs", "transitionEasing", "transitionKind"};
+        if (!expectObject(*spec,
+                          where,
+                          wizard   ? std::span<const std::string_view>{wizardMembers}
+                          : titled ? std::span<const std::string_view>{tabsMembers}
+                                   : std::span<const std::string_view>{pagerMembers},
+                          sink)) {
             return false;
         }
         const auto requirement = name("requirement");
@@ -2524,8 +2537,15 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         ms::PagedSpec paged{.kind = *pagedKind, .source = *source, .requirement = *requirement};
-        if (tabs) {
-            const auto keys = readNames(*spec, "tabKeys", where, sink);
+        if (wizard) {
+            const auto moving = readTransition(document, *spec, where, sink);
+            if (!moving) {
+                return false;
+            }
+            paged.transition = moving->first;
+        }
+        if (titled) {
+            const auto keys = readNames(*spec, wizard ? "stepKeys" : "tabKeys", where, sink);
             if (!keys) {
                 return false;
             }

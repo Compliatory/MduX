@@ -419,8 +419,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                 out += "};\n\n";
             }
         }
-        if (const auto* paged = std::get_if<ms::PagedSpec>(&package.nodes[index].payload); paged != nullptr && paged->kind == ms::PagedKind::Tabs) {
-            out += std::format("/// The tab words of node '{}'.\n", escape(package.nodes[index].id));
+        if (const auto* paged = std::get_if<ms::PagedSpec>(&package.nodes[index].payload); paged != nullptr && ms::pagedTitled(paged->kind)) {
+            out += std::format("/// The tab or step words of node '{}'.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("tabKeys", index));
             for (std::size_t key = 0; key < paged->tabKeys.size(); ++key) {
                 out += std::format("{}{}", key == 0 ? "" : ", ", quoted(paged->tabKeys[key]));
@@ -654,7 +654,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload)) {
         out = "mdux::medui::PagedSpec{";
         appendMember(out, first, "kind", "PagedKind", paged->kind);
-        if (paged->kind == ms::PagedKind::Tabs) {
+        if (ms::pagedTitled(paged->kind)) {
             appendSpan(out, first, "tabKeys", arrayName("tabKeys", index));
         } else {
             out += std::format("{}.pages = {}", first ? "" : ", ", unsigned{paged->pages});
@@ -662,6 +662,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         }
         appendName(out, first, "source", paged->source);
         appendName(out, first, "requirement", paged->requirement);
+        appendTransition(out, first, paged->transition, {});
     } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&node.payload)) {
         out = "mdux::medui::DialogSpec{";
         appendMember(out, first, "kind", "DialogKind", dialog->kind);

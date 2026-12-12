@@ -1074,7 +1074,40 @@ private:
         const std::int64_t delta  = how == Change::Down ? -1 : 1;
         std::string        what{node->id};
 
-        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
+        if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload); choice != nullptr && choice->kind == ms::ChoiceKind::Checklist) {
+            // Up ticks the next item, down unticks the last, unbind leaves every item with no value.
+            std::size_t which = 0;
+            for (const ms::CompiledNode& earlier : page.screen.nodes) {
+                const auto* other = std::get_if<ms::ChoiceSpec>(&earlier.payload);
+                if (earlier.id == node->id) {
+                    break;
+                }
+                which += other != nullptr && other->kind == ms::ChoiceKind::Checklist ? 1U : 0U;
+            }
+            const auto slot = std::ranges::find(held.choices, node->id, &ms::ChoiceSlot::nodeId);
+            if (how == Change::Refused) {
+                if (slot != held.choices.end()) {
+                    slot->value = 1;
+                }
+            } else if (which < held.checklists.size()) {
+                const std::span items = std::span{held.checklists[which]}.first(std::min(choice->keys.size(), ms::maxChoiceOptions));
+                if (how == Change::Unbind) {
+                    std::ranges::fill(items, std::nullopt);
+                } else if (how == Change::Up) {
+                    if (const auto next = std::ranges::find_if(items, [](std::optional<bool> item) { return !item.value_or(false); }); next != items.end()) {
+                        *next = true;
+                    }
+                } else {
+                    for (std::size_t item = items.size(); item > 0; --item) {
+                        if (items[item - 1].value_or(false)) {
+                            items[item - 1] = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            what += how == Change::Unbind ? " unbound" : " items";
+        } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node->payload)) {
             const auto slot = std::ranges::find(held.choices, node->id, &ms::ChoiceSlot::nodeId);
             if (how == Change::Unbind) {
                 std::erase_if(held.choices, [&](const ms::ChoiceSlot& one) {

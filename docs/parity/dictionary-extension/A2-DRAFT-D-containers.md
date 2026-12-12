@@ -165,6 +165,11 @@ and closes on its bound state.
   skipped by input.
 - PRESENTATION: each step current in turn; each item checked and unchecked.
 
+### Implementation note (#535)
+
+Delivered as local extensions by [ADR-073](../../adr/ADR-073-guided-flows.md). Two additions to the draft: `Wizard`
+takes optional `spacing` and a transition, and `Checklist` requires `color` as the B1 controls do.
+
 ---
 
 ## A2-DRAFT-D5 — Transient notices (R8)

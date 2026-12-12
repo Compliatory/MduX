@@ -375,6 +375,10 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             if (const json::Value* keys = spec->find("keys"); keys != nullptr && keys->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(keys->elements().size());
             }
+            // A `Wizard` has a step per title (#535).
+            if (const json::Value* steps = spec->find("stepKeys"); steps != nullptr && steps->kind() == json::Value::Kind::Array) {
+                read.entries = static_cast<std::uint32_t>(steps->elements().size());
+            }
             // A `Tabs` has a tab per title, a `Pager` the pages it declares (#532).
             if (const json::Value* tabs = spec->find("tabKeys"); tabs != nullptr && tabs->kind() == json::Value::Kind::Array) {
                 read.entries = static_cast<std::uint32_t>(tabs->elements().size());

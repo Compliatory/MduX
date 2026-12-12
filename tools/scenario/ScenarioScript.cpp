@@ -268,13 +268,14 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 }
 
 [[nodiscard]] bool isPaged(std::string_view kind) {
-    return kind == "Tabs" || kind == "Pager";
+    return kind == "Tabs" || kind == "Pager" || kind == "Wizard";
 }
 
 /// Whether `part` names a pressable part of `node`.
 [[nodiscard]] bool hasPart(const ScreenNode& node, std::string_view part) {
-    // A table's rows and cells are not pressed (ADR-047); its pager is, as a `Pager`'s two buttons are.
-    if (isTable(node.kind) || node.kind == "Pager") {
+    // A table's rows and cells are not pressed (ADR-047); its pager is, as the two buttons of a `Pager` and a
+    // `Wizard` are. A `Checklist`'s items are pressed by index; one value cannot spell them, so none is bound.
+    if (isTable(node.kind) || node.kind == "Pager" || node.kind == "Wizard") {
         return part == "back" || part == "forward";
     }
     // A menu's items by their index, and its two paging buttons (#534).
@@ -346,7 +347,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (isTable(node.kind)) {
         return *value >= 0 && *value <= static_cast<std::int64_t>(node.entries) ? value : std::nullopt;
     }
-    // A `Tabs` or `Pager` holds the page shown, from zero.
+    // A `Tabs`, `Pager` or `Wizard` holds the page or step shown, from zero.
     if (isPaged(node.kind)) {
         return *value >= 0 && *value < static_cast<std::int64_t>(node.entries) ? value : std::nullopt;
     }

@@ -242,6 +242,8 @@ struct Fixtures {
     std::vector<ms::SignalSlot>    signals;
     std::vector<ms::ViewportSlot>  viewports;
     std::vector<ms::ChoiceSlot>    choices;
+    std::deque<std::vector<std::optional<bool>>>                  checklists;
+    std::deque<std::array<bool, ms::maxTabs>>                     completions;
     std::vector<ms::DateTimeSlot>  dates;
     std::vector<ms::RangeSlot>     ranges;
     std::vector<ms::SelectionSlot> selections;
@@ -366,8 +368,26 @@ struct Fixtures {
                     fail("invalid status index");
                 statuses.push_back({n.id, static_cast<std::uint32_t>(*state)});
             } else if (std::holds_alternative<ms::ChoiceSpec>(n.payload)) {
-                const auto& v     = lookup("choices", n.id);
-                auto        value = v.asUInt();
+                const auto& v = lookup("choices", n.id);
+                // A `Checklist` takes one `true`, `false` or `null` (no value) per item.
+                if (const auto* choice = std::get_if<ms::ChoiceSpec>(&n.payload); choice->kind == ms::ChoiceKind::Checklist) {
+                    if (v.kind() == V::Kind::Null)
+                        continue;
+                    auto& items = checklists.emplace_back();
+                    for (const auto& entry : array(v)) {
+                        if (entry.kind() == V::Kind::Null) {
+                            items.push_back(std::nullopt);
+                            continue;
+                        }
+                        auto ticked = entry.asBool();
+                        if (!ticked)
+                            fail("invalid checklist item");
+                        items.push_back(*ticked);
+                    }
+                    choices.push_back({.nodeId = n.id, .checked = items});
+                    continue;
+                }
+                auto value = v.asUInt();
                 if (!value || *value > std::numeric_limits<std::uint32_t>::max())
                     fail("invalid choice value");
                 choices.push_back({n.id, static_cast<std::uint32_t>(*value)});
@@ -465,13 +485,32 @@ struct Fixtures {
             } else if (std::holds_alternative<ms::PagedSpec>(n.payload) || std::holds_alternative<ms::MenuSpec>(n.payload)
                        || std::holds_alternative<ms::DrawerSpec>(n.payload)) {
                 // The tab or page shown, from zero, or null for none. `PageBinding` refuses one past the children.
+                // A `Wizard` takes `{page, complete}`, one boolean per step.
                 const auto& v = lookup("pages", n.id);
                 if (v.kind() == V::Kind::Null)
                     continue;
-                auto index = v.asUInt();
+                const auto* paged  = std::get_if<ms::PagedSpec>(&n.payload);
+                const bool  wizard = paged != nullptr && paged->kind == ms::PagedKind::Wizard;
+                if (wizard)
+                    keys(v, {"page", "complete"});
+                auto index = (wizard ? member(v, "page") : v).asUInt();
                 if (!index || *index >= ms::maxPages)
                     fail("invalid page index");
-                pages.push_back({.nodeId = n.id, .page = static_cast<std::uint32_t>(*index)});
+                ms::PageSlot slot{.nodeId = n.id, .page = static_cast<std::uint32_t>(*index)};
+                if (wizard) {
+                    const auto listed = array(member(v, "complete"));
+                    if (listed.size() > ms::maxTabs)
+                        fail("too many wizard steps");
+                    auto& done = completions.emplace_back();
+                    for (std::size_t step = 0; step < listed.size(); ++step) {
+                        auto complete = listed[step].asBool();
+                        if (!complete)
+                            fail("invalid step completion");
+                        done[step] = *complete;
+                    }
+                    slot.completed = std::span{done}.first(listed.size());
+                }
+                pages.push_back(slot);
             } else if (std::holds_alternative<ms::SelectionSpec>(n.payload)) {
                 // `selected` is the chosen option indices, or null for no binding at all.
                 const auto& v = lookup("selections", n.id);

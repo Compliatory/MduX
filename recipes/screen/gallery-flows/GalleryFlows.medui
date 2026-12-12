@@ -1,0 +1,95 @@
+// The guided flows (#535, ADR-073): a Wizard whose steps hold a Checklist. The host says which steps are complete;
+// the forward button is offered only from a completed one.
+Screen GalleryFlows {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Row {
+        id: captions;
+        height: 24px;
+        spacing: 8px;
+
+        Label {
+            id: wizard-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-WIZARD");
+            color: Theme.Colors.Title;
+        }
+
+        Label {
+            id: checklist-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-GA-C-CHECKLIST");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Wizard {
+        id: procedure;
+        width: 1264px;
+        height: 480px;
+        steps: [t("STR-GA-STEP-PREPARE"), t("STR-GA-STEP-PRIME"), t("STR-GA-STEP-TEST")];
+        source: "gallery.step";
+        requirement: "SRS-GA-FLOW";
+        transition: Fade;
+        duration: 200 ms;
+        easing: EaseInOut;
+
+        Column {
+            id: prepare;
+            width: 1264px;
+            height: 368px;
+            spacing: 8px;
+
+            Checklist {
+                id: setup;
+                width: 480px;
+                height: 192px;
+                items: [t("STR-GA-CHECK-TUBING"), t("STR-GA-CHECK-AIR"), t("STR-GA-CHECK-ALARM")];
+                source: "gallery.setup";
+                requirement: "SRS-GA-REVIEW";
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: prime;
+            width: 1264px;
+            height: 368px;
+            spacing: 8px;
+
+            Label {
+                id: prime-text;
+                width: 600px;
+                height: 24px;
+                text: t("STR-GA-STEP-PRIME");
+                color: Theme.Colors.Title;
+            }
+        }
+
+        Column {
+            id: test;
+            width: 1264px;
+            height: 368px;
+            spacing: 8px;
+
+            Checklist {
+                id: self-test;
+                width: 480px;
+                height: 64px;
+                items: [t("STR-GA-CHECK-ALARM")];
+                source: "gallery.test";
+                requirement: "SRS-GA-REVIEW";
+                color: Theme.Colors.Title;
+            }
+        }
+    }
+}
