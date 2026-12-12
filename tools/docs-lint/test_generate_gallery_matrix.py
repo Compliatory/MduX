@@ -193,6 +193,36 @@ class GalleryMatrixTests(unittest.TestCase):
         self.assertNotEqual(checked.returncode, 0)
         self.assertIn("missing", checked.stderr)
 
+    def test_data_quality_per_cell_rests_on_the_page_run_and_a_node_of_the_kind(self):
+        tree = Tree()
+        grammar = json.loads((tree.root / "docs/medui/grammar.json").read_text())
+        grammar["components"].append({"name": "Table", "stateCarriers": [{"states": "DataQuality"}], "dataQuality": {"applicability": "cell"}})
+        write(tree.root / "docs/medui/grammar.json", grammar)
+        write(tree.root / "recipes/screen/gallery-a/A.medui", "Button {\n}\nLabel {\n}\nTable {\n}\n")
+        self.assertEqual(row(tree.build(), "Table", "quality:Stale")["cells"], "M" * 8, "no node of the kind: nothing was drawn")
+        tree.edit("package.json", lambda d: d["nodes"].append({"id": "t", "kind": "Table"}))
+        self.assertEqual(row(tree.build(), "Table", "quality:Stale")["cells"], "V" * 8)
+        tree.edit("appearances.json", lambda d: next(r for r in d["runs"] if r["theme"] == "light").update(passed=False))
+        self.assertIn("M", row(tree.build(), "Table", "quality:Stale")["cells"])
+
+    def test_a_page_reviewed_elsewhere_counts_for_its_one_component_only(self):
+        tree = Tree()
+        write(tree.root / "recipes/screen/lock-panel.toml", '[package]\nsource = "recipes/screen/lock-panel/L.medui"\n')
+        write(tree.root / "recipes/screen/lock-panel/L.medui", "Button {\n}\nScreenLock {\n}\n")
+        write(tree.root / "docs/medui/grammar.json", {"components": json.loads((tree.root / "docs/medui/grammar.json").read_text())["components"]
+                                                        + [{"name": "ScreenLock", "stateCarriers": [], "dataQuality": {"applicability": "excluded", "reason": "x"}}]})
+        shutil_bundle = tree.root / "generated/screen"
+        import shutil
+        shutil.copytree(shutil_bundle / "gallery-a", shutil_bundle / "lock-panel")
+        pkg = json.loads((shutil_bundle / "lock-panel/package.json").read_text())
+        pkg["nodes"].append({"id": "lk", "kind": "ScreenLock"})
+        (shutil_bundle / "lock-panel/package.json").write_text(json.dumps(pkg))
+        built = tree.build()
+        lock = next(c for c in built["components"] if c["name"] == "ScreenLock")
+        button = next(c for c in built["components"] if c["name"] == "Button")
+        self.assertEqual(lock["shownOn"], ["lock-panel"])
+        self.assertEqual(button["shownOn"], ["gallery-a"])
+
     def test_the_output_is_deterministic(self):
         tree = Tree()
         self.assertEqual(json.dumps(tree.build(), sort_keys=True), json.dumps(Tree().build(), sort_keys=True))

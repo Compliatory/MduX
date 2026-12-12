@@ -97,9 +97,9 @@ def digest(outcomes: list[dict], scope: str) -> tuple[str, int, int]:
 def page_list(root: Path) -> list[dict]:
     pages = []
     recipes = list(gallery.compiled_pages(root))
-    for recipe in gallery.REVIEWED_ELSEWHERE.values():
-        if (root / recipe).is_file():
-            recipes.append(recipe)
+    # A page a component is reviewed on elsewhere counts for that component alone, never for the others it also draws.
+    only = {recipe: name for name, recipe in gallery.REVIEWED_ELSEWHERE.items() if (root / recipe).is_file()}
+    recipes += list(only)
     for recipe in sorted(set(recipes)):
         identifier = Path(recipe).stem
         bundle = root / "generated" / "screen" / identifier
@@ -108,7 +108,7 @@ def page_list(root: Path) -> list[dict]:
         pages.append({
             "id": identifier,
             "recipe": recipe,
-            "blocks": set(gallery.blocks(root, recipe)),
+            "blocks": {only[recipe]} & set(gallery.blocks(root, recipe)) if recipe in only else set(gallery.blocks(root, recipe)),
             "package": load(bundle / "package.json"),
             "verification": load(bundle / "verification.json"),
             "states": load(bundle / "states.json"),

@@ -85,8 +85,7 @@
    ],
    "name": "AlarmBanner",
    "shownOn": [
-    "gallery-indicators",
-    "lock-panel"
+    "gallery-indicators"
    ],
    "states": [
     {
@@ -427,8 +426,7 @@
     "gallery-actions",
     "gallery-drawers",
     "gallery-notice",
-    "gallery-toasts",
-    "lock-panel"
+    "gallery-toasts"
    ],
    "states": [
     {
@@ -646,8 +644,7 @@
    ],
    "name": "Checkbox",
    "shownOn": [
-    "gallery-choice",
-    "lock-panel"
+    "gallery-choice"
    ],
    "states": [
     {
@@ -1002,8 +999,7 @@
    ],
    "name": "CriticalButton",
    "shownOn": [
-    "gallery-actions",
-    "lock-panel"
+    "gallery-actions"
    ],
    "states": [
     {
