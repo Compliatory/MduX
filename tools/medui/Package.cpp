@@ -195,6 +195,7 @@ constexpr std::string_view schemaRefused = "SCP005";
             case ast::ValueKind::String:
             case ast::ValueKind::TextKey:
             case ast::ValueKind::ImageRef:
+            case ast::ValueKind::ScreenRef:
             case ast::ValueKind::ColorToken:
             case ast::ValueKind::Identifier:
                 names.push_back(element->text);
@@ -372,6 +373,14 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
         return ms::CardSpec{.titleKey   = name("title"),
                             .colorToken = name("background"),
                             .stroke     = static_cast<std::uint8_t>(stroke.empty() ? 0 : ms::resolveStrokeToken(stroke).value_or(0))};
+    }
+    if (resolved.component == "Menu") {
+        const std::vector<std::string> items = listOf(source, "items");
+        return ms::MenuSpec{.itemKeys    = document.internList(items),
+                            .targets     = document.internList(listOf(source, "targets")),
+                            .rows        = static_cast<std::uint8_t>(std::min<std::size_t>(
+                                ms::menuRows(items.size(), static_cast<std::int32_t>(resolved.bounds.height)), ms::maxMenuItems)),
+                            .requirement = name("requirement")};
     }
     if (const auto kind = ms::pagedKindFromWire(resolved.component); kind.has_value()) {
         const bool tabs = *kind == ms::PagedKind::Tabs;
@@ -1093,6 +1102,11 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
         putName(spec, "colorToken", card->colorToken);
         put(spec, "stroke", json::Value::unsignedInteger(card->stroke));
         putName(spec, "titleKey", card->titleKey);
+    } else if (const auto* menu = std::get_if<ms::MenuSpec>(&payload)) {
+        put(spec, "itemKeys", writeNames(menu->itemKeys));
+        putName(spec, "requirement", menu->requirement);
+        put(spec, "rows", json::Value::unsignedInteger(menu->rows));
+        put(spec, "targets", writeNames(menu->targets));
     } else if (const auto* paged = std::get_if<ms::PagedSpec>(&payload)) {
         if (paged->kind == ms::PagedKind::Pager) {
             put(spec, "pages", json::Value::unsignedInteger(paged->pages));
@@ -2593,6 +2607,28 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
                                         .fontIndex    = *fontIndex,
                                         .unit         = *unit,
                                         .pattern      = *pattern};
+        return true;
+    }
+    if (kind == "Menu") {
+        static constexpr std::array<std::string_view, 4> menuMembers{"itemKeys", "requirement", "rows", "targets"};
+        if (!expectObject(*spec, where, menuMembers, sink)) {
+            return false;
+        }
+        const auto itemKeys    = readNames(*spec, "itemKeys", where, sink);
+        const auto requirement = name("requirement");
+        const auto rows        = readUInt32(*spec, "rows", where, sink);
+        const auto targets     = readNames(*spec, "targets", where, sink);
+        if (!itemKeys || !requirement || !rows || !targets) {
+            return false;
+        }
+        // Checked before the narrowing, so an out-of-range count cannot wrap into a small one.
+        if (*rows > ms::maxMenuItems) {
+            return sink.fail(memberWrong, std::format("{} member 'rows' is above {}", where, ms::maxMenuItems));
+        }
+        payload = ms::MenuSpec{.itemKeys    = document.internList(*itemKeys),
+                               .targets     = document.internList(*targets),
+                               .rows        = static_cast<std::uint8_t>(*rows),
+                               .requirement = *requirement};
         return true;
     }
     if (kind == "ButtonGroup") {

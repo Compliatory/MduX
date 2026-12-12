@@ -29,7 +29,7 @@ export namespace mdux::medui {
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || (table != nullptr && tablePaged(*table))
            || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
-           || std::holds_alternative<PagedSpec>(payload);
+           || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -241,6 +241,11 @@ using mdux::draw::PrimitiveCost;
             return quads(1 + std::min(paged->tabKeys.size(), maxTabs));  // the rule, and a face or mark per tab
         }
         return quads(2) + times(mdux::draw::borderCost + quads(2), 2);  // track and thumb, and two outlined chevrons
+    }
+    if (const auto* menu = std::get_if<MenuSpec>(&payload)) {
+        // A face and an outline per row, and the `Pager`'s strip where it pages.
+        const mdux::draw::PrimitiveCost strip = quads(2) + times(mdux::draw::borderCost + quads(2), 2);
+        return times(quads(1) + mdux::draw::borderCost, std::min<std::size_t>(menu->rows, maxMenuItems)) + (menuPaged(*menu) ? strip : mdux::draw::PrimitiveCost{});
     }
     if (const auto* group = std::get_if<ButtonGroupSpec>(&payload)) {
         return quads(std::min<std::size_t>(group->keys.size(), maxButtonGroupKeys));

@@ -171,6 +171,9 @@ ADR-060 adds the swipe and the keyboard confinement under a layer.
 encoder and directions over compiled neighbour tables, a layer confines the focus, and a value adjusted without a pointer
 is staged until a second activation; date controls, on-screen keys and table rows stay pointer-only. Read
 [ADR-060](docs/adr/ADR-060-focus-order-and-non-pointer-activation.md) before adding a focusable kind.
+`#534` has added `Menu`, a local extension: items and `screen(...)` targets, index for index, each target an edge of
+the compiled graph (`MDUX-X042` otherwise), paged and never scrolled. Read
+[ADR-071](docs/adr/ADR-071-menus-over-the-navigation-graph.md) before touching it.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.

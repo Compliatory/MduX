@@ -486,6 +486,10 @@ private:
             checkTabs(node);
             return;
         }
+        if (node.source.component == "Menu") {
+            checkMenu(node);
+            return;
+        }
         if (const auto kind = mdux::medui::dialogKindFromWire(node.source.component); kind.has_value()) {
             checkDialog(node, *kind);
             return;
@@ -614,6 +618,35 @@ private:
             const mdux::medui::NodeRect  cell = mdux::medui::tabLabel(mdux::medui::tabCell(spec, rectOf(node), tab));
             if (const std::shared_ptr<ast::Value>& element = field->value->list[tab]; element != nullptr) {
                 keyed(boxedIn(node, cell), *field, *element);
+            }
+        }
+    }
+
+    /// A `Menu` (#534) holds at least one row, with its paging strip where its items do not all fit
+    /// (`MEDUI-E051`), and every item's word fits the label rectangle of a row.
+    void checkMenu(const ResolvedNode& node) {
+        const auto field = std::ranges::find(node.source.fields, "items", &ast::Field::name);
+        if (field == node.source.fields.end() || field->value == nullptr || field->value->kind != ast::ValueKind::List || field->value->list.empty()
+            || field->value->list.size() > mdux::medui::maxMenuItems) {
+            return;  // MEDUI-E012, MEDUI-E033 or MDUX-X013, already reported
+        }
+        const std::size_t                   count = field->value->list.size();
+        const mdux::medui::NodeRect         bounds = rectOf(node);
+        const std::vector<std::string_view> keys(count);
+        const mdux::medui::MenuSpec         spec{.itemKeys = keys,
+                                                 .targets  = keys,
+                                                 .rows     = static_cast<std::uint8_t>(mdux::medui::menuRows(count, bounds.height))};
+        if (!mdux::medui::menuFits(spec, bounds)) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' cannot hold a row of {} px{}", node.id, mdux::medui::menuRowHeight,
+                               spec.rows < count ? " and its paging buttons and track" : ""));
+            return;
+        }
+        const mdux::medui::NodeRect label = mdux::medui::tabLabel(mdux::medui::menuRow(bounds, 0));
+        for (const std::shared_ptr<ast::Value>& element : field->value->list) {
+            if (element != nullptr) {
+                keyed(boxedIn(node, label), *field, *element);
             }
         }
     }

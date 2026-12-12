@@ -60,6 +60,7 @@ public:
     std::vector<std::pair<std::string, std::string>> digests;  ///< every screen, frame and layer: id, package sha256
     std::vector<std::array<std::string, 5>> edgeNames;  ///< from, nodeId, action, target, requirement
     std::vector<mdux::medui::TransitionSpec> transitions;
+    std::vector<bool>                        traceOptional;
 
     struct PagerRow {
         std::string                   id;

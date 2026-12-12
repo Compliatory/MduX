@@ -59,7 +59,20 @@ namespace mv   = mdux::verify;
 
 /// The page each `Tabs` or `Pager` of the screen being verified shows (#532). A paged screen is verified one page
 /// at a time, on a copy that holds only that page's nodes, so every frame of the run is bound the same way.
-thread_local const mdux::medui::PageSlot* shownPage = nullptr;
+// A pointer and a count rather than a `std::span`: GCC 16 fails to load `std::array` while reading a
+// namespace-scope span in this module unit.
+thread_local const mdux::medui::PageSlot* boundPages     = nullptr;
+thread_local std::size_t                  boundPageCount = 0;
+
+/// The page bound for `nodeId` in this run, or null.
+[[nodiscard]] const mdux::medui::PageSlot* shownPage(std::string_view nodeId) noexcept {
+    for (std::size_t index = 0; index < boundPageCount; ++index) {
+        if (boundPages[index].nodeId == nodeId) {
+            return boundPages + index;
+        }
+    }
+    return nullptr;
+}
 
 [[nodiscard]] std::filesystem::path normalizeScreenDirectory(std::filesystem::path path) {
     path = path.lexically_normal();
@@ -808,8 +821,15 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::MotionView&       motion     = {},
             const mdux::medui::AlarmBinding&     alarms     = {},
             const mdux::medui::ParameterBinding& parameters = {}) noexcept {
-    const bool holds = shownPage != nullptr && screen.find(shownPage->nodeId) != nullptr;
-    const auto pages = mdux::medui::PageBinding::create(screen, {shownPage, holds ? std::size_t{1} : std::size_t{0}});
+    // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
+    // only the nodes it holds.
+    std::vector<mdux::medui::PageSlot> shown;
+    for (const mdux::medui::PageSlot& slot : std::span<const mdux::medui::PageSlot>{boundPages, boundPageCount}) {
+        if (screen.find(slot.nodeId) != nullptr) {
+            shown.push_back(slot);
+        }
+    }
+    const auto pages = mdux::medui::PageBinding::create(screen, shown);
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
                                pages.value_or(mdux::medui::PageBinding{}));
@@ -832,9 +852,23 @@ TextTargets textTargets(const mdux::medui::ScreenPackage& screen) {
         if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
             const std::size_t tabs = std::min(paged->tabKeys.size(), mdux::medui::maxTabs);
             for (std::size_t tab = 0; tab < tabs; ++tab) {
-                const bool shown = shownPage != nullptr && shownPage->nodeId == node.id && shownPage->page == tab;
+                const mdux::medui::PageSlot* slot  = shownPage(node.id);
+                const bool                   shown = slot != nullptr && slot->page == tab;
                 if (const auto word = mv::choiceWord(node, shown ? tabs + tab : tab); word.has_value()) {
                     result.targets.push_back({.node = *word, .owner = node.id, .id = std::format("{}/{}", node.id, tab), .value = 0});
+                }
+            }
+            continue;
+        }
+        // A menu's words (#534): every item, or those of the page this run shows.
+        if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr) {
+            const mdux::medui::PageSlot* slot = shownPage(node.id);
+            for (std::size_t item = 0; item < menu->itemKeys.size(); ++item) {
+                if (slot != nullptr && (menu->rows == 0 || item / menu->rows != slot->page)) {
+                    continue;
+                }
+                if (const auto word = mv::choiceWord(node, item); word.has_value()) {
+                    result.targets.push_back({.node = *word, .owner = node.id, .id = std::format("{}/{}", node.id, item), .value = 0});
                 }
             }
             continue;
@@ -2237,12 +2271,12 @@ struct TableFrames {
 
 namespace {
 
-/// What one view of a paged screen verified, for `run()` to merge. `pages` is 0 for a screen with no `Tabs` or
-/// `Pager`, which has one view.
+/// What one view of a paged screen verified, for `run()` to merge. `pages` is 0 for a screen with no `Tabs`,
+/// `Pager` or paged `Menu`, which has one view.
 struct PageView {
     std::size_t              pages{0};
-    std::string              switcher;  ///< the id of the `Tabs` or `Pager`
-    std::vector<std::string> own;       ///< the ids of the nodes on this page
+    std::vector<std::string> switchers;  ///< the ids of the nodes that have a page of their own at this index
+    std::vector<std::string> own;        ///< the ids of the nodes on this page
 };
 
 /// One verification of the screen, with page `page` of its `Tabs` or `Pager` shown.
@@ -2273,18 +2307,63 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::vector<mdux::medui::CompiledNode> pageNodes;
     std::vector<mdux::medui::CompiledNode> pageMirrored;
     std::vector<std::string>               hidden;
-    mdux::medui::PageSlot                  pageSlot{};
+    // A paged `Menu` (#534) has its own pages: each page of the `Tabs` or `Pager` is a run of views, as long as the
+    // longest menu it shows needs, a menu with fewer staying on its last. A menu outside the switcher is walked once,
+    // in the first run, and is on its first page afterwards.
+    std::vector<mdux::medui::PageSlot> pageSlots;
+    std::size_t                        switcherPages = 0;  ///< the pages of the `Tabs` or `Pager`, 0 without one
+    std::string_view                   switcherId;
     for (const mdux::medui::CompiledNode& node : compiled.nodes) {
         if (const auto* paged = std::get_if<mdux::medui::PagedSpec>(&node.payload); paged != nullptr) {
-            pageView.pages    = mdux::medui::pageCount(*paged);
-            pageView.switcher = std::string{node.id};
-            pageSlot          = {.nodeId = node.id, .page = static_cast<std::uint32_t>(pageIndex)};
+            switcherPages = mdux::medui::pageCount(*paged);
+            switcherId    = node.id;
         }
     }
-    if (pageView.pages != 0) {
-        const auto project = [pageIndex](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
+    std::size_t switchedPage = 0;
+    std::size_t menuView     = 0;  ///< this view's place in its run
+    std::size_t runStart     = 0;
+    for (std::size_t page = 0; page < std::max<std::size_t>(switcherPages, 1U); ++page) {
+        std::size_t length = 1;
+        for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+            const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload);
+            if (menu != nullptr && mdux::medui::menuPaged(*menu) && (node.page.owner == 0 ? page == 0 : node.page.child == page)) {
+                length = std::max<std::size_t>(length, mdux::medui::menuPages(*menu));
+            }
+        }
+        // A view past the last run stays on it; `run()` asks for none.
+        if (pageIndex >= runStart) {
+            switchedPage = page;
+            menuView     = pageIndex - runStart;
+        }
+        runStart += length;
+    }
+    pageView.pages          = runStart > 1 ? runStart : 0;
+    const bool firstOfAPage = pageIndex < runStart && menuView == 0;
+    if (switcherPages != 0) {
+        pageSlots.push_back({.nodeId = switcherId, .page = static_cast<std::uint32_t>(switchedPage)});
+        if (firstOfAPage) {
+            pageView.switchers.emplace_back(switcherId);
+        }
+    }
+    for (const mdux::medui::CompiledNode& node : compiled.nodes) {
+        const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload);
+        if (menu == nullptr || !mdux::medui::menuPaged(*menu)) {
+            continue;
+        }
+        const std::size_t count = mdux::medui::menuPages(*menu);
+        // A menu outside the switcher was walked in the first run; on the later ones it is on its first page.
+        const bool        walkedBefore = node.page.owner == 0 && switchedPage != 0;
+        const std::size_t shownMenu    = walkedBefore ? 0U : std::min(menuView, count - 1U);
+        pageSlots.push_back({.nodeId = node.id, .page = static_cast<std::uint32_t>(shownMenu)});
+        const bool visible = node.page.owner == 0 ? switchedPage == 0 : node.page.child == switchedPage;
+        if (visible && menuView != 0 && menuView < count) {
+            pageView.switchers.emplace_back(node.id);
+        }
+    }
+    if (switcherPages != 0) {
+        const auto project = [switchedPage](std::span<const mdux::medui::CompiledNode> nodes, std::vector<mdux::medui::CompiledNode>& kept) {
             for (const mdux::medui::CompiledNode& node : nodes) {
-                if (node.page.owner == 0 || node.page.child == pageIndex) {
+                if (node.page.owner == 0 || node.page.child == switchedPage) {
                     kept.push_back(node);
                     kept.back().page = {};
                 }
@@ -2292,19 +2371,25 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         };
         for (const mdux::medui::CompiledNode& node : compiled.nodes) {
             if (node.page.owner != 0) {
-                (node.page.child == pageIndex ? pageView.own : hidden).emplace_back(node.id);
+                if (node.page.child != switchedPage) {
+                    hidden.emplace_back(node.id);
+                } else if (firstOfAPage) {
+                    pageView.own.emplace_back(node.id);
+                }
             }
         }
         project(compiled.nodes, pageNodes);
         project(compiled.mirroredNodes, pageMirrored);
         compiled.nodes         = pageNodes;
         compiled.mirroredNodes = pageMirrored;
-        shownPage              = &pageSlot;
     }
-    // Cleared on every way out, since `pageSlot` lives here.
+    boundPages     = pageSlots.data();
+    boundPageCount = pageSlots.size();
+    // Cleared on every way out, since `pageSlots` lives here.
     const struct Unbind {
         ~Unbind() {
-            shownPage = nullptr;
+            boundPages     = nullptr;
+            boundPageCount = 0;
         }
     } unbind;
     const auto arranged = compiled.variant(options.direction);
@@ -4314,7 +4399,7 @@ RunResult run(const std::filesystem::path& requestedScreenDirectory, const RunOp
         // and the switcher as it draws that page, named `<node>@<page>`.
         const auto renamed = [&view, page](std::string& nodeId) {
             const std::string_view owner = std::string_view{nodeId}.substr(0, nodeId.find('/'));
-            if (owner == view.switcher) {
+            if (std::ranges::find(view.switchers, owner) != view.switchers.end()) {
                 nodeId.insert(owner.size(), std::format("@{}", page));
                 return true;
             }

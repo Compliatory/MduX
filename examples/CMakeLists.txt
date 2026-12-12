@@ -275,6 +275,7 @@ add_dependencies(ComponentGalleryExample
     emit-screen-gallery-content
     emit-screen-gallery-marks
     emit-screen-gallery-streaming
+    emit-screen-gallery-menus
 )
 
 target_link_libraries(ComponentGalleryExample PRIVATE MduX::MduX glfw)

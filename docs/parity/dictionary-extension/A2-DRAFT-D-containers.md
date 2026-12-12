@@ -101,6 +101,10 @@ refused. Modality is defined by R7: input outside an open modal layer reaches no
 
 ## A2-DRAFT-D3 — Menus and drawers (R7)
 
+`Menu` is implemented as a local extension by #534; [ADR-071](../../adr/ADR-071-menus-over-the-navigation-graph.md)
+records where it settles what this draft left open: an item whose target is outside the graph is `MDUX-X042`, and
+`requirement` is optional. `Drawer` is not yet implemented.
+
 ### Grammar
 
 | Component | Required fields | Optional fields |

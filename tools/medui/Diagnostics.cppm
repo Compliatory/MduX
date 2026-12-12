@@ -154,6 +154,7 @@ enum class Code : std::uint8_t {
     NodeMayNotBeHidden,      ///< MDUX-X039 (#532)
     MultiplePagedContainers, ///< MDUX-X040 (#532)
     KeyboardTargetOnAnotherPage,  ///< MDUX-X041 (#532)
+    NavigationTargetNotInGraph,   ///< MDUX-X042 (#534)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

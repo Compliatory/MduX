@@ -559,6 +559,58 @@ const mdux::spec::Register pagesAllocateNothing{
             .Execute();
     }};
 
+const mdux::spec::Register menusAllocateNothing{
+    "Paging, drawing and pressing a menu allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-menus")
+            .Given("a screen carrying a paged Menu", [] {})
+            .When("it is bound, drawn, pressed and traversed", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                                checks;
+                      static constexpr std::array<std::string_view, 3> words{"STR-A", "STR-B", "STR-C"};
+                      static constexpr std::array<std::string_view, 3> screens{"a", "b", "c"};
+                      static constexpr std::array<ms::CompiledNode, 1> nodes{ms::CompiledNode{
+                          .id = "menu", .bounds = {0, 0, 320, 168}, .payload = ms::MenuSpec{.itemKeys = words, .targets = screens, .rows = 2}}};
+                      static constexpr mdux::draw::DrawBudget menuBudget{.maxVertices = 512, .maxIndices = 768, .maxCommands = 16};
+                      const ms::ScreenPackage                 menuScreen{.id            = "noheap-menu",
+                                                                         .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                         .surfaceWidth  = 320,
+                                                                         .surfaceHeight = 168,
+                                                                         .nodes         = nodes,
+                                                                         .budget        = menuBudget};
+                      std::vector<mdux::draw::UiVertex>    vertices(menuBudget.maxVertices);
+                      std::vector<mdux::draw::Index>       indices(menuBudget.maxIndices);
+                      std::vector<mdux::draw::DrawCommand> commands(menuBudget.maxCommands);
+                      auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, menuBudget);
+                      checks.expect(list.has_value(), "the list is created");
+                      if (!list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::KeyboardOperator keyboard;
+                      std::size_t          resolved = 0;
+                      const std::size_t    before   = allocations();
+                      for (std::uint32_t pass = 0; pass < 8; ++pass) {
+                          list->reset();
+                          const std::array<ms::PageSlot, 1> slots{ms::PageSlot{.nodeId = "menu", .page = pass % 2}};
+                          const auto                        pages = ms::PageBinding::create(menuScreen, slots);
+                          if (pages.has_value()) {
+                              (void)ms::render(menuScreen, *list, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *pages);
+                              const auto pressed = ms::resolvePress(menuScreen, 160, 28, {}, {}, {}, {}, {}, *pages);
+                              resolved           += pressed.has_value() && pressed->has_value() && (*pressed)->navigation.declared() ? 1U : 0U;
+                              keyboard.focusNext(menuScreen, {}, {}, {}, *pages);
+                          }
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(resolved == 8, std::format("every press resolved ({})", resolved));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register alarmsAllocateNothing{
     "Binding and drawing alarms allocates nothing",
     "noheap",

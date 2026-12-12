@@ -365,6 +365,11 @@ constexpr std::array iconButtonFields{field("id", true, Identifier),
                                   field("transition", false, TransitionName),
                                   field("duration", false, FieldDomain::Duration),
                                   field("easing", false, EasingName)};
+// The menu (#534, A2-DRAFT-D3). It changes the screen and no device state, so `requirement` is optional.
+constexpr std::array menuFields{field("id", true, Identifier),         field("width", true, Size),
+                                field("height", true, Size),           field("items", true, TextKeyList),
+                                field("targets", true, ScreenRefList), field("requirement", false, String),
+                                field("position", false, Point)};
 constexpr std::array buttonGroupFields{field("id", true, Identifier),
                                        field("width", true, Size),
                                        field("height", true, Size),
@@ -560,7 +565,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 57> componentRules{
+constexpr std::array<ComponentRule, 58> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -619,6 +624,7 @@ constexpr std::array<ComponentRule, 57> componentRules{
      {"Card", cardFields},
      {"Tabs", tabsFields},
      {"Pager", pagerFields},
+     {"Menu", menuFields},
      }
 };
 
@@ -666,6 +672,8 @@ constexpr std::int64_t maxWritten = 65535;
             return value.kind == ast::ValueKind::TextKey;
         case TextKeyList:
             return listContains(value, ast::ValueKind::TextKey);
+        case ScreenRefList:
+            return listContains(value, ast::ValueKind::ScreenRef);
         case ColorToken:
             return value.kind == ast::ValueKind::ColorToken;
         case ColorTokenList:
@@ -866,6 +874,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "t(\"KEY\")";
         case TextKeyList:
             return "a non-empty list of t(\"KEY\") values";
+        case ScreenRefList:
+            return "a non-empty list of screen(\"ID\") values";
         case ColorToken:
             return "Theme.Colors.<Token>";
         case ColorTokenList:
@@ -1823,6 +1833,30 @@ private:
     /// The rules of the button families (#487): a `ButtonGroup`'s matrix (MDUX-X005, X006, X007), and
     /// hold-to-repeat - its durations (MDUX-X009, X007) and the controls that may never carry it
     /// (MDUX-X011).
+    /// A `Menu` (#534): one target for every item (MDUX-X005), and no more items than a menu carries
+    /// (MDUX-X013). Whether each target is a screen of the product is the product compile's to say (MDUX-X042).
+    void analyzeMenu(const ast::Node& node) {
+        if (node.component != "Menu") {
+            return;
+        }
+        const ast::Field* items   = fieldFor(node, "items");
+        const ast::Field* targets = fieldFor(node, "targets");
+        if (items == nullptr || items->value == nullptr || items->value->kind != ast::ValueKind::List) {
+            return;  // MEDUI-E012 or MEDUI-E033, already reported
+        }
+        if (items->value->list.size() > mdux::medui::maxMenuItems) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   items->value->position,
+                   std::format("'items' holds {} keys; a Menu takes at most {}", items->value->list.size(), mdux::medui::maxMenuItems));
+        }
+        if (targets != nullptr && targets->value != nullptr && targets->value->kind == ast::ValueKind::List
+            && targets->value->list.size() != items->value->list.size()) {
+            report(Code::ListLengthMismatch,
+                   targets->value->position,
+                   std::format("'targets' names {} screens for {} items", targets->value->list.size(), items->value->list.size()));
+        }
+    }
+
     void analyzeButtonFamilies(const ast::Node& node) {
         analyzeNavigation(node);
         if (node.component == "ButtonGroup") {
@@ -2028,6 +2062,7 @@ private:
             analyzeSelection(node);
             analyzeRangeGrid(node);
             analyzeButtonFamilies(node);
+            analyzeMenu(node);
             analyzeScalar(node);
             analyzeChart(node);
             analyzeTable(node);

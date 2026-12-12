@@ -1841,6 +1841,9 @@ struct PageSlot {
 /// The page before or after `page`, or `PagerAtEnd`; `PageOutOfRange` for an index the node does not have.
 [[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError> pagerPage(const PagedSpec& spec, std::uint32_t page, bool forward) noexcept;
 
+/// The same for a `Menu` (#534), whose page is bound as a pager's is; a menu nobody bound shows its first page.
+[[nodiscard]] mdux::core::Result<std::uint32_t, ScreenError> menuPage(const MenuSpec& spec, std::uint32_t page, bool forward) noexcept;
+
 /**
  * @brief Which page each `Tabs` and `Pager` of a screen shows, once the join is proved.
  *

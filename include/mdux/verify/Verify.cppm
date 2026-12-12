@@ -1274,6 +1274,20 @@ struct PlacedGlyph {
             .mirrored = node.mirrored
         };
     }
+    // A `Menu`'s items (#534), one per index; the page decides which are drawn, and each in the same row.
+    if (const auto* menu = std::get_if<mdux::medui::MenuSpec>(&node.payload); menu != nullptr) {
+        if (index >= menu->itemKeys.size() || menu->rows == 0) {
+            return std::nullopt;
+        }
+        return mdux::medui::CompiledNode{
+            .id       = node.id,
+            .bounds   = mdux::medui::tabLabel(mdux::medui::facing(node, mdux::medui::menuRow(node.bounds, index % menu->rows))),
+            .payload  = mdux::medui::ButtonSpec{.labelKey    = menu->itemKeys[index],
+                                                .colorToken  = mdux::medui::unshownTabToken,
+                                                .requirement = menu->requirement},
+            .mirrored = node.mirrored
+        };
+    }
     // A dialog's title, its answers and a `MessageBox`'s text (#533), in that order.
     if (const auto* dialog = std::get_if<mdux::medui::DialogSpec>(&node.payload); dialog != nullptr) {
         const std::size_t answers = mdux::medui::dialogAnswers(dialog->buttons);

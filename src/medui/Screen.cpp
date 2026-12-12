@@ -902,6 +902,16 @@ mdux::core::Result<std::uint32_t, ScreenError> pagerPage(const PagedSpec& spec, 
     return forward ? page + 1 : page - 1;
 }
 
+mdux::core::Result<std::uint32_t, ScreenError> menuPage(const MenuSpec& spec, std::uint32_t page, bool forward) noexcept {
+    if (page >= menuPages(spec)) {
+        return mdux::core::err(ScreenError::PageOutOfRange);
+    }
+    if (forward ? page + 1 >= menuPages(spec) : page == 0) {
+        return mdux::core::err(ScreenError::PagerAtEnd);
+    }
+    return forward ? page + 1 : page - 1;
+}
+
 mdux::core::Result<PageBinding, ScreenError> PageBinding::create(const ScreenPackage& screen, std::span<const PageSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const PageSlot& slot = slots[index];
@@ -916,10 +926,11 @@ mdux::core::Result<PageBinding, ScreenError> PageBinding::create(const ScreenPac
         }
         const NodePayload payload = node->payload;
         const auto*       spec    = std::get_if<PagedSpec>(&payload);
-        if (spec == nullptr) {
+        const auto*       menu    = std::get_if<MenuSpec>(&payload);
+        if (spec == nullptr && menu == nullptr) {
             return mdux::core::err(ScreenError::UnknownPageNode);
         }
-        if (slot.page >= pageCount(*spec)) {
+        if (slot.page >= (menu != nullptr ? menuPages(*menu) : pageCount(*spec))) {
             return mdux::core::err(ScreenError::PageOutOfRange);
         }
     }
@@ -3010,6 +3021,43 @@ namespace {
     return recordWord(list, text, facing(node, cardTitle(node.bounds)), spec.titleKey, *ink, stats, node.mirrored, false);
 }
 
+/// The two paging buttons and the track of a `Pager` or a `Menu`. With no `page` there is nowhere to go and no
+/// thumb; a button at its end loses its outline.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordPagerStrip(mdux::draw::DrawList&        list,
+                                                                   const CompiledNode&          node,
+                                                                   std::optional<std::uint32_t> page,
+                                                                   std::size_t                  count,
+                                                                   mdux::core::ColorRgba8       ink,
+                                                                   FrameStats&                  stats) noexcept {
+    const auto lift = [&stats](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        if (!recorded.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        ++stats.rects;
+        return {};
+    };
+    for (const bool forward : {false, true}) {
+        const NodeRect area = facing(node, pagerButton(node.bounds, forward));
+        if (page.has_value() && (forward ? *page + 1U < count : *page > 0)) {
+            if (const auto drawn = lift(list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, ink)); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        if (const auto drawn =
+                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward != node.mirrored ? Chevron::Right : Chevron::Left, ink, stats);
+            !drawn.has_value()) {
+            return drawn;
+        }
+    }
+    if (const auto drawn = lift(list.addBorder(toRect(pagerTrack(node.bounds)), 0, 1, ink)); !drawn.has_value()) {
+        return drawn;
+    }
+    if (!page.has_value()) {
+        return {};
+    }
+    return lift(list.addSolidRect(toRect(facing(node, pagerThumb(node.bounds, count, *page))), ink));
+}
+
 /// The strip of a `Tabs` or a `Pager` (#532). `slot` is null where the host bound no page: no tab is then
 /// marked, and a pager has nowhere to go.
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> recordStrip(mdux::draw::DrawList& list,
@@ -3070,26 +3118,61 @@ namespace {
         return {};
     }
 
-    for (const bool forward : {false, true}) {
-        const NodeRect area = facing(node, pagerButton(node.bounds, forward));
-        if (slot != nullptr && pagerPage(spec, slot->page, forward).has_value()) {
-            if (const auto drawn = lift(list.addBorder({area.x + 2, area.y + 2, area.width - 4, area.height - 4}, 4, 2, ink)); !drawn.has_value()) {
-                return drawn;
+    return recordPagerStrip(list,
+                            node,
+                            slot == nullptr ? std::optional<std::uint32_t>{} : std::optional{slot->page},
+                            pageCount(spec),
+                            ink,
+                            stats);
+}
+
+/// A `Menu` (#534): one outlined row per item of the page shown, and the `Pager`'s strip where it pages.
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordMenu(mdux::draw::DrawList& list,
+                                                             const CompiledNode&   node,
+                                                             const MenuSpec&       spec,
+                                                             const PageSlot*       slot,
+                                                             const TextBinding&    text,
+                                                             const ThemeBinding&   theme,
+                                                             FrameStats&           stats) noexcept {
+    const auto colour = theme.resolve(faceBorderToken);
+    if (!colour.has_value()) {
+        return mdux::core::err(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 ink    = quantise(*colour);
+    const auto                   ground = theme.resolve(unshownTabToken);
+    if (!ground.has_value()) {
+        return mdux::core::err(ground.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const mdux::core::ColorRgba8 face   = quantise(*ground);
+    const auto                   paired = theme.inkOnFace(face);
+    if (!paired.has_value()) {
+        return mdux::core::err(paired.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+    }
+    const std::uint32_t page = slot == nullptr ? 0U : slot->page;
+    for (std::size_t row = 0; row < spec.rows && row < maxMenuItems; ++row) {
+        const std::size_t item = static_cast<std::size_t>(page) * spec.rows + row;
+        if (item >= spec.itemKeys.size()) {
+            break;
+        }
+        const NodeRect cell = facing(node, menuRow(node.bounds, row));
+        if (const auto filled = list.addSolidRect(toRect(tabFace(cell)), face); !filled.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        if (const auto drawn = list.addBorder(toRect(tabFace(cell)), 0, 2, ink); !drawn.has_value()) {
+            return mdux::core::err(ScreenError::BudgetExhausted);
+        }
+        stats.rects += 2;
+        if (text.bound()) {
+            if (const auto written = recordWord(list, text, tabLabel(cell), spec.itemKeys[item], *paired, stats, node.mirrored, false); !written.has_value()) {
+                return written;
             }
         }
-        if (const auto drawn =
-                recordChevron(list, area.x + area.width / 2, area.y + area.height / 2, forward != node.mirrored ? Chevron::Right : Chevron::Left, ink, stats);
-            !drawn.has_value()) {
-            return drawn;
-        }
+        ++stats.steps;
     }
-    if (const auto drawn = lift(list.addBorder(toRect(pagerTrack(node.bounds)), 0, 1, ink)); !drawn.has_value()) {
-        return drawn;
-    }
-    if (slot == nullptr) {
+    if (!menuPaged(spec)) {
         return {};
     }
-    return lift(list.addSolidRect(toRect(facing(node, pagerThumb(node.bounds, pageCount(spec), slot->page))), ink));
+    return recordPagerStrip(list, node, std::optional{page}, menuPages(spec), ink, stats);
 }
 
 /// Whether a `TextInput` is drawn this frame. The one decision the drawing path and the state-mark
@@ -3324,7 +3407,7 @@ private:
             visit(iconButton->colorToken);
         } else if (const auto* group = std::get_if<ButtonGroupSpec>(&payload_)) {
             visit(group->colorToken);
-        } else if (std::holds_alternative<DialogSpec>(payload_) || std::holds_alternative<PagedSpec>(payload_)) {
+        } else if (std::holds_alternative<DialogSpec>(payload_) || std::holds_alternative<PagedSpec>(payload_) || std::holds_alternative<MenuSpec>(payload_)) {
             visit(faceBorderToken);
         } else if (const auto* card = std::get_if<CardSpec>(&payload_)) {
             visit(card->colorToken);
@@ -5215,6 +5298,18 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             continue;
         }
 
+        // A `Menu` (#534): its rows and, where it pages, the strip.
+        if (const auto* menu = std::get_if<MenuSpec>(&node.payload); menu != nullptr) {
+            if (const auto drawn = recordMenu(list, node, *menu, pages.find(node.id), text, theme, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
+            continue;
+        }
+
         // A dialog (#533): its title, a `MessageBox`'s text, and one face per answer, each with its word.
         // A `Dialog`'s children are nodes of their own, drawn after it.
         if (const auto* dialog = std::get_if<DialogSpec>(&node.payload); dialog != nullptr) {
@@ -5632,6 +5727,13 @@ template <typename Visible>
     if (const auto* paged = std::get_if<PagedSpec>(&payload); paged != nullptr && paged->kind == PagedKind::Pager && pages.find(node.id) == nullptr) {
         return false;
     }
+    // A row of a menu's page that holds no item is not a stop (#534).
+    if (const auto* menu = std::get_if<MenuSpec>(&payload); menu != nullptr && option < menu->rows) {
+        const PageSlot* slot = pages.find(node.id);
+        if (static_cast<std::size_t>(slot == nullptr ? 0U : slot->page) * menu->rows + option >= menu->itemKeys.size()) {
+            return false;
+        }
+    }
     // While a list is open the keyboard stays in it, or on a critical control, as the pointer does.
     const SelectionSlot* open = shownList(screen, selections, pages);
     if (open != nullptr && open->nodeId != node.id && !std::holds_alternative<CriticalButtonSpec>(payload)) {
@@ -5900,6 +6002,31 @@ selectionPress(const CompiledNode& node, const SelectionSpec& spec, std::int32_t
     return std::optional<PressAction>{};
 }
 
+/// What a part of a `Menu` asks for on the page shown (#534): a row asks for its item's screen, which the
+/// navigator follows only along a compiled edge; a paging button asks for the page `menuPage()` computes.
+/// Nothing for a row with no item.
+[[nodiscard]] std::optional<PressAction> menuAction(const CompiledNode& node, const MenuSpec& spec, std::size_t part, const PageBinding& pages) noexcept {
+    if (part >= spec.rows) {
+        return PressAction{.nodeId      = node.id,
+                           .requirement = spec.requirement,
+                           .source      = {},
+                           .event       = std::nullopt,
+                           .option      = static_cast<std::uint32_t>(part),
+                           .command     = part == spec.rows ? SelectionCommand::PreviousPage : SelectionCommand::NextPage};
+    }
+    const PageSlot*   slot = pages.find(node.id);
+    const std::size_t item = static_cast<std::size_t>(slot == nullptr ? 0U : slot->page) * spec.rows + part;
+    if (item >= spec.itemKeys.size() || item >= spec.targets.size()) {
+        return std::nullopt;
+    }
+    return PressAction{.nodeId      = node.id,
+                       .requirement = spec.requirement,
+                       .source      = {},
+                       .event       = std::nullopt,
+                       .option      = static_cast<std::uint32_t>(item),
+                       .navigation  = {.action = NavigationAction::Show, .target = spec.targets[item]}};
+}
+
 }  // namespace
 
 std::size_t focusStopCount(const CompiledNode& node) noexcept {
@@ -6054,6 +6181,15 @@ resolvePress(const ScreenPackage&    screen,
             for (std::size_t part = 0; part < controlParts(payload) && (!pager || pages.find(node.id) != nullptr); ++part) {
                 if (covers(facing(node, controlPressArea(payload, node.bounds, part)), x, y)) {
                     return actionOf(node, part, std::nullopt, selections);
+                }
+            }
+            return std::optional<PressAction>{};
+        }
+        if (const auto* menu = std::get_if<MenuSpec>(&payload); menu != nullptr) {
+            // Only a row with an item, or a paging button, is pressed.
+            for (std::size_t part = 0; part < controlParts(payload); ++part) {
+                if (covers(facing(node, controlPressArea(payload, node.bounds, part)), x, y)) {
+                    return menuAction(node, *menu, part, pages);
                 }
             }
             return std::optional<PressAction>{};
@@ -6557,6 +6693,13 @@ KeyboardOperator::enterUp(const ScreenPackage&         screen,
     }
     const CompiledNode* const node  = &package.nodes[index];
     const auto* const         range = std::get_if<RangeSpec>(&node->payload);
+    const NodePayload focusedPayload = node->payload;  // copied for the reason `actionOf()` records
+    if (const auto* menu = std::get_if<MenuSpec>(&focusedPayload); menu != nullptr) {
+        if (const auto accepted = stillAccepted(screen, pages); !accepted.has_value()) {
+            return mdux::core::err(accepted.error());
+        }
+        return menuAction(*node, *menu, option_, onBeneath_ ? PageBinding{} : pages);
+    }
     if (range == nullptr || range->kind == RangeKind::Stepper) {
         auto action = actionOf(*node, option_, std::nullopt, selections);
         // A choice or a cancel closes a Dropdown's list, so the row the focus is on is about to go: the face

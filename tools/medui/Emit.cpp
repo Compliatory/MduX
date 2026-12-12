@@ -409,6 +409,16 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
             }
             out += "};\n\n";
         }
+        if (const auto* menu = std::get_if<ms::MenuSpec>(&package.nodes[index].payload)) {
+            for (const auto& [what, prefix, values] : {std::tuple{"item words", "menuKeys", menu->itemKeys}, std::tuple{"targets", "menuTargets", menu->targets}}) {
+                out += std::format("/// The {} of node '{}'.\n", what, escape(package.nodes[index].id));
+                out += std::format("inline constexpr std::string_view {}[] = {{", arrayName(prefix, index));
+                for (std::size_t key = 0; key < values.size(); ++key) {
+                    out += std::format("{}{}", key == 0 ? "" : ", ", quoted(values[key]));
+                }
+                out += "};\n\n";
+            }
+        }
         if (const auto* paged = std::get_if<ms::PagedSpec>(&package.nodes[index].payload); paged != nullptr && paged->kind == ms::PagedKind::Tabs) {
             out += std::format("/// The tab words of node '{}'.\n", escape(package.nodes[index].id));
             out += std::format("inline constexpr std::string_view {}[] = {{", arrayName("tabKeys", index));
@@ -623,6 +633,12 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "colorToken", card->colorToken);
         out += std::format("{}.stroke = {}", first ? "" : ", ", unsigned{card->stroke});
         first = false;
+    } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node.payload)) {
+        out = "mdux::medui::MenuSpec{";
+        appendSpan(out, first, "itemKeys", arrayName("menuKeys", index));
+        appendSpan(out, first, "targets", arrayName("menuTargets", index));
+        out += std::format(", .rows = {}", unsigned{menu->rows});
+        appendName(out, first, "requirement", menu->requirement);
     } else if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload)) {
         out = "mdux::medui::PagedSpec{";
         appendMember(out, first, "kind", "PagedKind", paged->kind);
@@ -1193,6 +1209,9 @@ renderProduct(std::string_view bytes, const std::string& packageDisplay, std::ve
                                 ms::toWire(edge.transition.kind),
                                 unsigned{edge.transition.durationMs},
                                 ms::toWire(edge.transition.easing));
+        }
+        if (edge.traceOptional) {
+            body += ", .traceOptional = true";
         }
         body += "},\n";
     }

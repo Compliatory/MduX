@@ -113,8 +113,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 41> components{
-        "Card", "Tabs",
+    constexpr std::array<std::string_view, 42> components{
+        "Card", "Tabs", "Menu",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
@@ -264,6 +264,9 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
                 // Each word is on a face: the ground's own colour, or the ink's for the shown tab.
                 face(ms::unshownTabToken);
                 face(ms::faceBorderToken);
+            } else if (std::holds_alternative<ms::MenuSpec>(node.payload)) {
+                // An item's word is on a face of the ground's own colour, as a tab not shown is (#534).
+                face(ms::unshownTabToken);
             } else if (std::holds_alternative<ms::DialogSpec>(node.payload)) {
                 // The title and a `MessageBox`'s text are on the ground; the answers are faces of the same ink.
                 overGround(ms::faceBorderToken, false);

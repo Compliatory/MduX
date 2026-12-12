@@ -382,6 +382,10 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
             if (read.kind == "Pager") {
                 read.entries = static_cast<std::uint32_t>(integer("pages"));
             }
+            // A menu's parts are its items (#534); its pages are items over the rows it shows at once.
+            if (const json::Value* items = spec->find("itemKeys"); items != nullptr && items->kind() == json::Value::Kind::Array) {
+                read.entries = static_cast<std::uint32_t>(items->elements().size());
+            }
             // A dialog's parts are its answers (#533).
             if (const json::Value* buttons = spec->find("buttons"); buttons != nullptr) {
                 const auto written = buttons->asString();
@@ -411,6 +415,11 @@ std::optional<std::vector<ScreenNode>> readScreenNodes(const std::filesystem::pa
                 read.minimum = integer("minDate");
                 read.maximum = integer("maxDate");
                 read.step    = integer("stepMinutes");
+            }
+            // A `Menu` (#534) holds the page shown, from zero.
+            if (read.kind == "Menu") {
+                const std::int64_t rows = std::max<std::int64_t>(integer("rows"), 1);
+                read.maximum            = (static_cast<std::int64_t>(read.entries) + rows - 1) / rows - 1;
             }
             // A `Table` or `List` holds a row count, bounded by its `maxRows` (#492).
             if (const std::int64_t rows = integer("maxRows"); rows > 0) {

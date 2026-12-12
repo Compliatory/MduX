@@ -74,7 +74,9 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
     const bool date = std::holds_alternative<ms::DateTimeSpec>(payload);
     // The tabs of a `Tabs` and the two buttons of a `Pager` (#532).
     const bool paged = std::holds_alternative<ms::PagedSpec>(payload);
-    if (choice || range || group || date || paged || (table != nullptr && ms::tablePaged(*table))) {
+    // A menu's rows and its two paging buttons (#534).
+    const bool menu = std::holds_alternative<ms::MenuSpec>(payload);
+    if (choice || range || group || date || paged || menu || (table != nullptr && ms::tablePaged(*table))) {
         for (std::size_t part = 0; part < ms::controlParts(payload); ++part) {
             add(part, ms::controlPressArea(payload, bounds, part));
         }

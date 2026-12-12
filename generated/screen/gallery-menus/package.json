@@ -1,0 +1,352 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "c35041651ff25e7aea48c6c9679f02a58dcf68e730d4724c733d141ffad410df"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "d9a3615364af71d03ee413a25ae62a6de99feb3266b894b77c419b56173ade19"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "eb8a4bc612c0e0b0fb918c59a26156c4b5bf2e4df2059c2eafcb58ef32c72ffc"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "4d01544a161e9cb45de6645b5ee791529608dfd2a8d3a3b4b8284612ca60f1e0"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "menu-pages",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          5,
+          -1
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 1,
+        "towards": [
+          0,
+          2,
+          6,
+          -1
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 2,
+        "towards": [
+          1,
+          3,
+          7,
+          -1
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 3,
+        "towards": [
+          2,
+          4,
+          8,
+          -1
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 4,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 0,
+        "towards": [
+          -1,
+          6,
+          -1,
+          0
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 1,
+        "towards": [
+          5,
+          7,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 2,
+        "towards": [
+          6,
+          8,
+          -1,
+          2
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 3,
+        "towards": [
+          7,
+          4,
+          9,
+          3
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 4,
+        "towards": [
+          7,
+          4,
+          -1,
+          8
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "menu-pages",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          5
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 1,
+        "towards": [
+          0,
+          2,
+          -1,
+          6
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 2,
+        "towards": [
+          1,
+          3,
+          -1,
+          7
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 3,
+        "towards": [
+          2,
+          4,
+          -1,
+          8
+        ]
+      },
+      {
+        "node": "menu-pages",
+        "part": 4,
+        "towards": [
+          3,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 0,
+        "towards": [
+          -1,
+          6,
+          0,
+          -1
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 1,
+        "towards": [
+          5,
+          7,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 2,
+        "towards": [
+          6,
+          8,
+          2,
+          -1
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 3,
+        "towards": [
+          7,
+          4,
+          3,
+          9
+        ]
+      },
+      {
+        "node": "menu-more",
+        "part": 4,
+        "towards": [
+          7,
+          4,
+          8,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-menus",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "glyphBound": 4,
+      "id": "menu-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-MENU"
+      }
+    },
+    {
+      "bounds": {
+        "height": 280,
+        "width": 320,
+        "x": 8,
+        "y": 240
+      },
+      "glyphBound": 55,
+      "id": "menu-pages",
+      "kind": "Menu",
+      "mirroredBounds": {
+        "height": 280,
+        "width": 320,
+        "x": 952,
+        "y": 240
+      },
+      "spec": {
+        "itemKeys": [
+          "STR-GA-PAGE-LAYOUT",
+          "STR-GA-PAGE-ACTIONS",
+          "STR-GA-PAGE-CHOICE",
+          "STR-GA-PAGE-SELECTION",
+          "STR-GA-PAGE-RANGE"
+        ],
+        "rows": 5,
+        "targets": [
+          "gallery-layout",
+          "gallery-actions",
+          "gallery-choice",
+          "gallery-selection",
+          "gallery-range"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 224,
+        "width": 320,
+        "x": 360,
+        "y": 240
+      },
+      "glyphBound": 39,
+      "id": "menu-more",
+      "kind": "Menu",
+      "mirroredBounds": {
+        "height": 224,
+        "width": 320,
+        "x": 600,
+        "y": 240
+      },
+      "spec": {
+        "itemKeys": [
+          "STR-GA-PAGE-ENTRY",
+          "STR-GA-PAGE-DATE",
+          "STR-GA-PAGE-READINGS",
+          "STR-GA-PAGE-INDICATORS",
+          "STR-GA-PAGE-CHARTS",
+          "STR-GA-PAGE-TABLES",
+          "STR-GA-PAGE-CONTENT"
+        ],
+        "rows": 3,
+        "targets": [
+          "gallery-entry",
+          "gallery-date",
+          "gallery-readings",
+          "gallery-indicators",
+          "gallery-charts",
+          "gallery-tables",
+          "gallery-content"
+        ]
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

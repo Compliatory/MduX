@@ -213,3 +213,38 @@ pointer down gallery-shell/page-next
 pointer up gallery-shell/page-next
 advance
 expect screen gallery-tables
+wait 1000
+advance
+
+# On to the menus (#534): each item leads to one screen of the graph, and only along a compiled edge.
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-content
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-marks
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-streaming
+wait 1000
+advance
+pointer down gallery-shell/page-next
+pointer up gallery-shell/page-next
+advance
+expect screen gallery-menus
+wait 1000
+advance
+
+# The third item of the first menu leads to the choice page.
+pointer down gallery-menus/menu-pages 2
+pointer up gallery-menus/menu-pages 2
+advance
+expect screen gallery-choice
+expect navigation none

@@ -53,6 +53,7 @@ import mdux.medui.generated.screen_gallery_charts;
 import mdux.medui.generated.screen_gallery_tables;
 import mdux.medui.generated.screen_gallery_content;
 import mdux.medui.generated.screen_gallery_marks;
+import mdux.medui.generated.screen_gallery_menus;
 import mdux.medui.generated.screen_gallery_streaming;
 import mdux.medui.generated.product_gallery;
 import mdux.medui.generated.screen_gallery_notice;

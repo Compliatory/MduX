@@ -3683,6 +3683,63 @@
           "states": "InteractionState"
         }
       ]
+    },
+    {
+      "contract": "local-extension",
+      "dataQuality": {
+        "applicability": "excluded",
+        "reason": "shows no bound value: it is operated, and its states are InteractionState"
+      },
+      "fields": [
+        {
+          "domain": "Identifier",
+          "name": "id",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "width",
+          "required": true
+        },
+        {
+          "domain": "Size",
+          "name": "height",
+          "required": true
+        },
+        {
+          "domain": "TextKeyList",
+          "name": "items",
+          "required": true
+        },
+        {
+          "domain": "ScreenRefList",
+          "name": "targets",
+          "required": true
+        },
+        {
+          "domain": "String",
+          "name": "requirement",
+          "required": false
+        },
+        {
+          "domain": "Point",
+          "name": "position",
+          "required": false
+        }
+      ],
+      "name": "Menu",
+      "stateCarriers": [
+        {
+          "carrier": "shape",
+          "check": "the governed runtime fills the shown tab's face, and places a pager's thumb at the page (ADR-070); not a source check",
+          "states": "its bound value"
+        },
+        {
+          "carrier": "shape",
+          "check": "the governed runtime draws a distinct mark shape for every non-default member (ADR-031); not a source check",
+          "states": "InteractionState"
+        }
+      ]
     }
   ],
   "diagnostics": [
@@ -3903,7 +3960,7 @@
     {
       "code": "MDUX-X005",
       "contract": "local-extension",
-      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Table has one column_kinds per column, one template per Numeric column, and only the word lists its cells use, of at most thirty-two keys. A local extension of this compiler (ADR-037), not part of the shared contract",
+      "fixHint": "a Switch's states are exactly two keys, off then on; a RadioGroup or SegmentedControl takes at most eight options, a Dropdown, WheelPicker, OptionList or ButtonGroup at most thirty-two; a Menu has one target per item; a Table has one column_kinds per column, one template per Numeric column, and only the word lists its cells use, of at most thirty-two keys. A local extension of this compiler (ADR-037), not part of the shared contract",
       "severity": "error",
       "summary": "a list has a length its component does not take"
     },
@@ -3959,7 +4016,7 @@
     {
       "code": "MDUX-X013",
       "contract": "local-extension",
-      "fixHint": "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page and 6 columns, or raise [budget]. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract",
+      "fixHint": "use fewer zones, or a larger minor_step so the scale has fewer ticks; give a Table or List at most 64 rows, 12 a page and 6 columns, or raise [budget]; give a Menu at most 32 items. A local extension of this compiler (ADR-045, ADR-047), not part of the shared contract",
       "severity": "error",
       "summary": "a count above the limit the implementation declares"
     },
@@ -4158,6 +4215,13 @@
       "fixHint": "put the keyboard and its target field on the same page, or both outside the Tabs or Pager. A local extension of this compiler (ADR-070), not part of the shared contract",
       "severity": "error",
       "summary": "a keyboard types into a field that is on a page the keyboard is not on"
+    },
+    {
+      "code": "MDUX-X042",
+      "contract": "local-extension",
+      "fixHint": "list the screen under the product's `screens` or `layers`, or change the item's target (a Menu on a layer may only name screens). A local extension of this compiler (ADR-071), not part of the shared contract",
+      "severity": "error",
+      "summary": "a Menu item's target is not a screen of the product's navigation graph"
     }
   ],
   "fieldDomains": [
@@ -4340,6 +4404,10 @@
     {
       "form": "Theme.Stroke.<Token>, a token of themeFamilies.stroke",
       "name": "StrokeToken"
+    },
+    {
+      "form": "a non-empty list of screen(\"SCREEN-ID\") values, one per item",
+      "name": "ScreenRefList"
     }
   ],
   "language": "medui",

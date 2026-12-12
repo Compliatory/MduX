@@ -36,7 +36,7 @@ struct GalleryScreen {
     GalleryFace                face;
 };
 
-inline constexpr std::size_t galleryPageCount = 14;
+inline constexpr std::size_t galleryPageCount = 15;
 
 /// The pages, in the order of the shell's `page-name` states.
 [[nodiscard]] inline std::array<GalleryScreen, galleryPageCount> galleryPages() {
@@ -56,7 +56,8 @@ inline constexpr std::size_t galleryPageCount = 14;
          {"tables", gen::screen_gallery_tables::package(), Gallery},
          {"content", gen::screen_gallery_content::package(), Content},
          {"marks", gen::screen_gallery_marks::package(), Gallery},
-         {"streaming", gen::screen_gallery_streaming::package(), Gallery}}
+         {"streaming", gen::screen_gallery_streaming::package(), Gallery},
+         {"menus", gen::screen_gallery_menus::package(), Gallery}}
     };
 }
 
