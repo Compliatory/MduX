@@ -77,7 +77,7 @@ committed evidence without multiplying the bundle, what the catalogue is and whe
    one page per component with its state-by-appearance coverage from the matrix, one page per screen and appearance with
    the frames of every locale, and `provenance.json` with the commit, the digest of every committed bundle file and of the
    matrix. The verifier writes frames with stored deflate blocks (4 MB each; the full set was 4.5 GB), so the generator
-   re-encodes them at the best level with the standard library, which is what makes the set small enough to carry.
+   re-encodes them at the best level with the standard library, which is what makes the set small enough to carry: the whole catalogue (25 pages, five appearances each, four locales) is about 16 MB and took about 7.5 minutes to render under lavapipe on the development machine, a cost the Linux GCC leg now pays.
    No timestamp, no absolute path, sorted names; frames are readbacks of a Vulkan device and may differ in a last bit
    from another's, which is why the byte-compared evidence is `generated/` and the catalogue is not. **It is never an input to
    verification**: nothing reads it. A frame per *state* is not rendered; state evidence is the matrix. CI's existing
