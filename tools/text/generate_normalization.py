@@ -10,10 +10,12 @@ import pathlib
 import sys
 
 UCD = pathlib.Path(__file__).resolve().parent / "unicode/16.0.0"
-# What an accepted string can be made of: Latin (with IPA), Greek, Cyrillic and the combining diacriticals. Every
+# What an accepted string can be made of: Latin (with IPA), Greek, Cyrillic, the combining diacriticals, and Hebrew and
+# Arabic with their marks (ADR-088) and the Hebrew presentation forms, so that points are put in canonical order and
+# an alef with a hamza composes. Every
 # canonical composite built from these is tabled, wherever it lives (alpha + U+0313 is U+1F00, Greek Extended):
 # NFC then composes it, and the baker's repertoire check refuses it, rather than a decomposed pair passing as NFC.
-SCOPE = [(0x0020, 0x052F), (0x1E00, 0x1EFF)]
+SCOPE = [(0x0020, 0x052F), (0x0590, 0x06FF), (0x1E00, 0x1EFF), (0xFB1D, 0xFB4F)]
 BEGIN, END = "// BEGIN GENERATED\n", "// END GENERATED\n"
 
 

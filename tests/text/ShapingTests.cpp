@@ -51,10 +51,28 @@ namespace json = mdux::evidence::json;
     return result;
 }
 
+[[nodiscard]] std::u32string decodeUtf8(std::string_view text);
+
+/// The digit decision a right-to-left locale's recipe states (ADR-052 decision 9); the corpus of such a locale holds no number to format.
+constexpr std::string_view rightToLeftDigits = "\n[numberFormat]\ndecimal = \".\"\ngroup = \",\"\nminus = \"-\"\nzeroDigit = \"0\"\n";
+
 /// The text recipe naming every input of the corpus, which the fixture fonts list under `[shaping]` so that the glyphs
 /// `ccmp` reaches for them are baked (ADR-065).
 [[nodiscard]] std::string corpusRecipe(std::string_view id) {
-    const auto corpus = json::parse(slurp(std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/text-shaping.json"));
+    // A font of a right-to-left locale is shaped for that locale's own corpus: its letters are refused in any other (ADR-088).
+    std::filesystem::path source = std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/text-shaping.json";
+    std::string           locale = "en-US";
+    for (const auto& file : std::filesystem::directory_iterator{std::filesystem::path{MDUX_REPO_ROOT} / "tests/vectors/locales"}) {
+        if (file.path().extension() != ".json") {
+            continue;
+        }
+        const auto own = json::parse(slurp(file.path()));
+        if (own.has_value() && member(*own, "font").asString().value_or("") == id && mdux::text::isRightToLeftLocale(file.path().stem().string())) {
+            source = file.path();
+            locale = file.path().stem().string();
+        }
+    }
+    const auto corpus = json::parse(slurp(source));
     Assertions::require(corpus.has_value(), "the corpus is not JSON");
     std::string keys;
     std::string values;
@@ -62,14 +80,15 @@ namespace json = mdux::evidence::json;
     for (const json::Value& entry : member(*corpus, "cases").elements()) {
         keys += std::format("{}\"K{}\"", index == 0 ? "" : ", ", index);
         values += index++ == 0 ? "\"" : ", \"";
-        for (const char32_t point : points(member(entry, "input"))) {
+        const json::Value& input = member(entry, "input");
+        for (const char32_t point : input.asString().has_value() ? decodeUtf8(*input.asString()) : points(input)) {
             values += std::format("\\u{:04X}", static_cast<std::uint32_t>(point));
         }
         values += "\"";
     }
-    return std::format("[package]\nid = \"corpus\"\natlas = \"{0}\"\nlocale = \"en-US\"\nfont = \"generated/font/{0}/package.json\"\n"
-                       "sidecar = \"runs.bin\"\n\n[strings]\nkeys = [{1}]\nvalues = [{2}]\n",
-                       id, keys, values);
+    return std::format("[package]\nid = \"corpus\"\natlas = \"{0}\"\nlocale = \"{3}\"\nfont = \"generated/font/{0}/package.json\"\n"
+                       "sidecar = \"runs.bin\"\n\n[strings]\nkeys = [{1}]\nvalues = [{2}]\n{4}",
+                       id, keys, values, locale, mdux::text::isRightToLeftLocale(locale) ? rightToLeftDigits : "");
 }
 
 /// A repository holding the DejaVu fonts baked without their `[subset]` table (#453): the corpus positions sequences
@@ -109,7 +128,7 @@ namespace json = mdux::evidence::json;
             const auto                   recipe = bake::parseRecipe(text, recipePath, diagnostics);
             Assertions::require(recipe.has_value(), "the full '{}' recipe parses", id);
             const auto outputs = bake::run(*recipe, recipePath, std::as_bytes(std::span{text.data(), text.size()}), made, diagnostics);
-            Assertions::require(outputs.has_value() && bake::write(*outputs, made / "generated/font" / id, diagnostics), "the full '{}' font bakes", id);
+            Assertions::require(outputs.has_value() && bake::write(*outputs, made / "generated/font" / id, diagnostics), "the full '{}' font bakes: {}", id, diagnostics.empty() ? "" : diagnostics.front().message);
         }
         return made;
     }();
@@ -131,7 +150,7 @@ struct Baked {
     const std::string text = std::format(
         "[package]\nid = \"shaping\"\natlas = \"{3}\"\nlocale = \"{0}\"\n"
         "font = \"generated/font/{3}/package.json\"\nsidecar = \"runs.bin\"\n\n[strings]\nkeys = [\"K\"]\nvalues = [\"{1}\"]\n{2}",
-        locale, escaped, extra, atlas);
+        locale, escaped, extra.empty() && mdux::text::isRightToLeftLocale(locale) ? rightToLeftDigits : extra, atlas);
     std::vector<cli::Diagnostic> diagnostics;
     const auto                   recipe = bake::parseRecipe(text, "shaping.toml", diagnostics);
     Assertions::require(recipe.has_value(), "the fixture recipe does not parse");

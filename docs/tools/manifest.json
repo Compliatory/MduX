@@ -4023,6 +4023,23 @@
           ]
         },
         {
+          "id": "dejavu-rtl",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-rtl.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/text/rtl-fixture-ar-sa.toml"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
           "id": "dejavu-ui",
           "kind": "font",
           "outputs": [
@@ -4900,6 +4917,24 @@
           ]
         },
         {
+          "id": "rtl-fixture-ar-sa",
+          "kind": "text",
+          "outputs": [
+            "package.json",
+            "report.json",
+            "runs.bin"
+          ],
+          "recipe": "recipes/text/rtl-fixture-ar-sa.toml",
+          "sources": [
+            "generated/font/dejavu-rtl/package.json",
+            "generated/font/dejavu-rtl/report.json",
+            "recipes/font/dejavu-ui/DejaVuSans.ttf"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
           "id": "schedule-panel-en-us",
           "kind": "text",
           "outputs": [
@@ -5181,7 +5216,8 @@
         "TXT057",
         "TXT058",
         "TXT059",
-        "TXT060"
+        "TXT060",
+        "TXT061"
       ],
       "entryPoint": "tools/text/TextBakeMain.cpp",
       "grammar": "shared-bake-verify",

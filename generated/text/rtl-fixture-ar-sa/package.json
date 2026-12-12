@@ -1,0 +1,58 @@
+{
+  "atlas": "dejavu-rtl",
+  "direction": "rtl",
+  "id": "rtl-fixture-ar-sa",
+  "kind": "text",
+  "locale": "ar-SA",
+  "normalization": "NFC",
+  "numberFormat": {
+    "decimal": 46,
+    "group": 44,
+    "minus": 45,
+    "zeroDigit": 48
+  },
+  "runs": [
+    {
+      "byteLength": 18,
+      "byteOffset": 0,
+      "id": "STR-JOIN",
+      "sha256": "bf359742864fc6701f34c9bf49fbdf7451007c3f8e71730687accfe22eaa1ac4"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 18,
+      "id": "STR-LAMALEF",
+      "sha256": "df8c3c4289d244867c5c69c7627285ad23ab6fd4cf65f5bbf25cb397a440b8bd"
+    },
+    {
+      "byteLength": 24,
+      "byteOffset": 42,
+      "id": "STR-LAMALEF-HAMZA",
+      "sha256": "04442dd42111e1fd7b264ef857d19ba405e256479855f06a25b1e78d3ffc35c4"
+    },
+    {
+      "byteLength": 120,
+      "byteOffset": 66,
+      "id": "STR-BP",
+      "sha256": "9c7bf4946ca69b651e23ad61e7e63e0202781aa7b25688063e4081676be46495"
+    },
+    {
+      "byteLength": 78,
+      "byteOffset": 186,
+      "id": "STR-PULSE",
+      "sha256": "2ed6f1d189201f440c2a82b99093ac099228bdb922fab6916c5c28975c770979"
+    },
+    {
+      "byteLength": 42,
+      "byteOffset": 264,
+      "id": "STR-VOWELS",
+      "sha256": "5487b92f5284e63b623f45382d4696df20f3dc53e58c8a0b13b6a3e0448daa1f"
+    }
+  ],
+  "schemaVersion": 1,
+  "sidecar": {
+    "byteLength": 306,
+    "path": "runs.bin",
+    "sha256": "916d89e078e4c78cfce326107129218c7daf2f2834397ccbd0012694af7609ff"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-rtl/package.json",
+      "sha256": "5c57374633100546a62f4e60141ed852d03995d43184f92ca08e00c36b013a98"
+    },
+    {
+      "path": "recipes/font/dejavu-ui/DejaVuSans.ttf",
+      "sha256": "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-rtl",
+    "features": [
+      "mark",
+      "mkmk",
+      "curs"
+    ],
+    "font": "generated/font/dejavu-rtl/package.json",
+    "id": "rtl-fixture-ar-sa",
+    "locale": "ar-SA",
+    "numberFormat": [
+      46,
+      44,
+      45,
+      48
+    ],
+    "shaping": {
+      "features": [
+        "ccmp",
+        "locl",
+        "isol",
+        "fina",
+        "medi",
+        "init",
+        "rlig",
+        "calt",
+        "rclt",
+        "liga"
+      ],
+      "joining": "764f420cedfc8b43d9fec251c957a5d55fc45d40f6573f162990ed1dce7e36e0",
+      "language": "dflt"
+    },
+    "sidecar": "runs.bin",
+    "strings": 6
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "04d08052e0be358b71a319429260069b91e5090554fa9b54f0055a6dc27df16b"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "916d89e078e4c78cfce326107129218c7daf2f2834397ccbd0012694af7609ff"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/rtl-fixture-ar-sa.toml",
+    "sha256": "efc59e1b2dcbdd63e7fe7b269406b79be821c71ebbbbbd1a541d0102d1b7a93a"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

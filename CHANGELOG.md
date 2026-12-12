@@ -25,6 +25,18 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Arabic joining, Hebrew points and a candidate right-to-left locale (#554, ADR-088)
+
+- `mdux-textbake` joins Arabic letters from the pinned Unicode 16.0.0 `ArabicShaping.txt` (`mdux.tools.joining`), shapes a
+  right-to-left string in logical order (`isol`, `init`, `medi`, `fina`, `rlig`, `calt`, `rclt`, `liga` for Arabic, `curs`,
+  `mark`, `mkmk`) and then orders it; vowel signs and Hebrew points are placed by the font. A string it cannot draw is
+  refused: `TXT026` (joiner, non-joiner, tatweel, Arabic-Indic digits, a script in the wrong direction), `TXT031` (a mark
+  with no letter or no anchor), new `TXT061` (a cursive attachment it cannot honour). Arabic and Hebrew are not kerned and
+  `rtlm` is not applied.
+- New `dejavu-rtl` font package and `rtl-fixture-ar-sa` text package, `tests/vectors/locales/ar-SA.json`, and pixel goldens
+  under `tests/text/goldens/`. `ar-SA` is admitted as a **candidate** (`ADR-088` in `docs/i18n/locales.toml`); the registry
+  reports it as not approved and lists what is missing. No committed left-to-right package changed.
+
 ### CFF and CFF2 outlines in the font baker (#553, ADR-087)
 
 - `mdux-textbake` reads `CFF ` and `CFF2` outlines (Type 2 charstrings, subroutines, hints, flex, CID-keyed fonts, CFF2

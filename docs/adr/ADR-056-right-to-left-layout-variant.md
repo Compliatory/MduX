@@ -71,7 +71,9 @@ right-to-left locale will need.
 A text package recorded `rtl` is refused (`LayoutDirectionMismatch`) on the left-to-right arrangement. The
 converse is allowed: until a right-to-left locale is approved (F6), the mirrored arrangement is drawn with the
 left-to-right locales to prove layout, and nothing says so on the frame. A host is responsible for selecting the
-arrangement; the library does not select it.
+arrangement; the library does not select it. [ADR-088](ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md)
+decision 10 records the rule for the first candidate locale (`ar-SA`, not approved) and what is not yet implemented: the
+verifier's expectation of the refusal on the other arrangement.
 
 ### 5. One budget
 

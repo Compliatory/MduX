@@ -1,0 +1,49 @@
+# The DejaVu Sans face for the candidate right-to-left locale `ar-SA` (#554, ADR-088).
+#
+# The same unmodified DejaVu Sans file as dejavu-ui, registered in docs/governance/soup-register.toml; no font was added
+# for this locale. It is a package of its own so that the committed left-to-right packages, which `ctest -L evidence`
+# holds byte for byte, are not touched by a script they do not use.
+#
+# Nothing in this recipe approves `ar-SA`: the locale is admitted as a candidate and docs/i18n/locales.json lists what it
+# still lacks. No native reader of Arabic has seen the glyphs this face draws for it, or the joining of its letters.
+#
+# ## Why this charset
+#
+# Printable ASCII for the digits, the Latin of a value and its unit, and the signs between them. The Arabic comma,
+# semicolon and question mark, the 36 letters hamza to ghain and feh to yeh, and the eight vowel signs fathatan to sukun
+# (the repertoire of mdux-textbake for Arabic, ADR-088). The joined forms of a letter are not listed here: no code point of
+# the Presentation Forms blocks is approved, and a form reached through GSUB is baked as a glyph-keyed record for exactly
+# the strings that need it (ADR-065, `[subset]`).
+#
+# Kerning is not baked. DejaVu Sans has `kern` lookups under `arab`, but this baker kerns none of Arabic or Hebrew
+# (ADR-088 decision 5), and the pair table of a package is a function of its code points alone.
+
+[package]
+id = "dejavu-rtl"
+source = "recipes/font/dejavu-ui/DejaVuSans.ttf"
+sidecar = "atlas.bin"
+pixelSize = 16
+
+[atlas]
+pageWidth  = 256
+pageHeight = 128
+maxPages   = 2
+
+[locales]
+ids = ["ar-SA"]
+
+[charset]
+names           = ["basic-latin-printable", "arabic-punctuation-comma", "arabic-punctuation-semicolon", "arabic-punctuation-question", "arabic-hamza-to-ghain", "arabic-feh-to-yeh", "arabic-vowel-signs"]
+firstCodePoints = [32, 1548, 1563, 1567, 1569, 1601, 1611]
+lastCodePoints  = [126, 1548, 1563, 1567, 1594, 1610, 1618]
+
+[kerning]
+source = "none"
+
+[subset]
+texts = [
+    "recipes/text/rtl-fixture-ar-sa.toml",
+]
+names           = ["space", "sign-separators-digits-colon"]
+firstCodePoints = [32, 43]
+lastCodePoints  = [32, 58]

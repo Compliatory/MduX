@@ -179,6 +179,13 @@ font recipe's `[kerning]` table; a re-bake of a font package changes its text pa
 bound declared, a CFF2 font baked at its default instance only, and anything outside the closed operator set refused
 (`TXT058`-`TXT060`); no real CFF face is committed. Read [ADR-087](docs/adr/ADR-087-cff-and-cff2-outlines-in-the-baker.md)
 before touching `mdux.tools.cff`.
+`#554` has given `mdux-textbake` Arabic joining and Hebrew points for a right-to-left locale: forms from the pinned
+`ArabicShaping.txt` (`mdux.tools.joining`), shaped in logical order and then ordered, `liga` for Arabic only, no kerning of
+Arabic or Hebrew, `rtlm` not applied, and what it cannot draw refused (`TXT026`, `TXT031`, `TXT061`). `ar-SA` is admitted
+as a candidate in `docs/i18n/locales.toml` and approved by nobody; its fixtures are not clinical wording and the verifier's
+refusal check on the left-to-right arrangement is not implemented. Read
+[ADR-088](docs/adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md) before touching
+`mdux.tools.joining`, a right-to-left font recipe or the `ar-SA` packages.
 `#550` has added role-gated controls: `@roles(...)` on a leaf control, compiled once per role of a closed set so a gated node is
 absent from the other roles' packages and its slot stays empty. The host states the role through `LockBinding::operatingAs()`;
 a role variant takes nothing while none, or another, is stated, and no role is ever assumed. Read

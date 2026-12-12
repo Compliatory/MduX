@@ -3,18 +3,21 @@
 // Created: 2026-12-10
 //
 // MduX — mdux.tools.gsub
-// Role: Parsing and applying `GSUB` lookup types 1, 2, 4, 5, 6 and 7 for `ccmp` and `locl`.
+// Role: Parsing and applying `GSUB` lookup types 1, 2, 4, 5, 6 and 7 for the closed feature lists of Tier 1 and Tier 2.
 // Zone: host-tool | Alloc: unrestricted | Throws: never
 // Compliance: ADR-028 Script support, shaping in the baker (D3: LookupList order, integers only)
 // Compliance: ADR-065 Glyph substitution and glyph-keyed font packages
+// Compliance: ADR-088 Arabic joining, Hebrew points and the first right-to-left locale
 // LLM: Lookups apply in LookupList order over the whole sequence. Parsing and application are both bounded (entries,
-//      nesting depth, steps, sequence length) because the font is untrusted.
+//      nesting depth, steps, sequence length) because the font is untrusted. The Arabic stages are in apply(): a
+//      positional lookup is tried only at a glyph of its form, and a nested lookup is not gated.
 
 module;
 
 module mdux.tools.gsub;
 
 import std;
+import mdux.tools.joining;
 import mdux.tools.otlayout;
 
 namespace mdux::tools::gsub {
@@ -30,7 +33,7 @@ constexpr std::size_t maxSteps    = std::size_t{1} << 16;
 
 }  // namespace
 
-std::optional<Substitution> Substitution::parse(std::span<const std::byte> font, std::string& error) {
+std::optional<Substitution> Substitution::parse(std::span<const std::byte> font, std::string& error, bool tier2) {
     const auto fail = [&error](std::string message) -> std::optional<Substitution> {
         error = std::move(message);
         return std::nullopt;
@@ -41,6 +44,7 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
         return std::nullopt;
     }
     result.gdef_    = std::move(*definitions);
+    result.tier2_   = tier2;
     const auto bytes = otlayout::table(font, "GSUB");
     if (!bytes.has_value()) {
         return fail("the GSUB table runs past the end of the font");
@@ -68,7 +72,7 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
     // Which lookups each script and language system names, by feature.
     const std::size_t lookupCount  = r.u16(lookups);
     const std::size_t featureCount = r.u16(features);
-    const auto        select       = [&](std::size_t language) {
+    const auto        select       = [&](std::size_t language, std::span<const std::string_view> list) {
         Selection  selection;
         const auto collect = [&](std::uint16_t index, bool required) {
             if (index >= featureCount) {
@@ -76,7 +80,7 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
                 return;
             }
             const std::string tag    = r.tag(features + 2 + 6 * index);
-            const bool        listed = std::ranges::find(tier1Features, std::string_view{tag}) != tier1Features.end();
+            const bool        listed = std::ranges::find(list, std::string_view{tag}) != list.end();
             if (!listed && !required) {
                 return;
             }
@@ -89,6 +93,9 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
                     break;
                 }
                 (listed ? selection.lookups : selection.unlisted).insert(lookup);
+                if (listed) {
+                    selection.byFeature[tag].insert(lookup);
+                }
             }
         };
         if (const std::uint16_t required = r.u16(language + 2); required != 0xFFFF) {
@@ -100,9 +107,12 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
         }
         return selection;
     };
-    constexpr std::array<std::string_view, 3> tags{"latn", "grek", "cyrl"};
+    constexpr std::array<std::string_view, 5> tags{"latn", "grek", "cyrl", "arab", "hebr"};
     const std::uint16_t                       scriptCount = r.u16(scripts);
-    for (std::size_t script = 0; script < tags.size(); ++script) {
+    for (std::size_t script = 0; script < (tier2 ? tags.size() : std::size_t{3}); ++script) {
+        const std::span<const std::string_view> list = script == static_cast<std::size_t>(Script::Arabic)
+                                                           ? std::span<const std::string_view>{arabicFeatures}
+                                                           : std::span<const std::string_view>{tier1Features};
         std::optional<std::size_t> found;
         std::optional<std::size_t> fallback;
         for (std::size_t i = 0; i < scriptCount && !r.overrun; ++i) {
@@ -120,11 +130,11 @@ std::optional<Substitution> Substitution::parse(std::span<const std::byte> font,
         }
         auto& selections = result.selections_[script];
         if (const std::uint16_t at = r.u16(*table); at != 0) {
-            selections[""] = select(*table + at);
+            selections[""] = select(*table + at, list);
         }
         const std::uint16_t languages = r.u16(*table + 2);
         for (std::size_t i = 0; i < languages && spend(0); ++i) {
-            selections[r.tag(*table + 4 + 6 * i)] = select(*table + r.u16(*table + 8 + 6 * i));
+            selections[r.tag(*table + 4 + 6 * i)] = select(*table + r.u16(*table + 8 + 6 * i), list);
         }
     }
 
@@ -500,7 +510,7 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
             for (const std::uint16_t id : found->second) {
                 // A glyph that skipped one between its components keeps that fact through a replacement: any of what
                 // replaces it may be the base a following mark would attach to.
-                produced.push_back({.id = id, .source = source, .substituted = true, .interleaved = glyphs[at].interleaved});
+                produced.push_back({.id = id, .source = source, .substituted = true, .interleaved = glyphs[at].interleaved, .form = glyphs[at].form});
             }
             produced.front().order = glyphs[at].order;  // the first stands where the replaced glyph stood
             const auto where = glyphs.erase(glyphs.begin() + static_cast<std::ptrdiff_t>(at));
@@ -637,6 +647,11 @@ std::optional<Refusal> Substitution::applyAt(std::uint16_t index, std::vector<Gl
 }
 
 std::optional<Refusal> Substitution::apply(Script script, std::string_view language, std::vector<Glyph>& glyphs) const {
+    const bool tier2Script = script == Script::Arabic || script == Script::Hebrew;
+    if (tier2Script && !tier2_) {
+        // A table read without them has no lookups for these scripts, which would read as "nothing to substitute".
+        return Refusal{"the GSUB table was read for Tier 1 only, so its Arabic and Hebrew lookups are unknown"};
+    }
     const auto& selections = selections_[static_cast<std::size_t>(script)];
     auto        found      = selections.find(language);
     if (found == selections.end()) {
@@ -645,31 +660,107 @@ std::optional<Refusal> Substitution::apply(Script script, std::string_view langu
     if (found == selections.end()) {
         return std::nullopt;
     }
-    // Both lists in lookup-list order, so a required lookup this baker does not apply is checked against what the
-    // lookups before it made of the string, which is what it would have seen.
-    std::set<std::uint16_t> order = found->second.lookups;
-    order.insert(found->second.unlisted.begin(), found->second.unlisted.end());
-    std::size_t budget = maxSteps;
-    for (const std::uint16_t index : order) {
-        if (!found->second.lookups.contains(index)) {
-            // Tried as it would be applied, on a copy: its whole context and its flags decide whether it is reached.
-            std::vector<Glyph> probe = glyphs;
-            for (std::size_t at = 0; at < probe.size(); ++at) {
-                std::size_t next    = at + 1;
-                bool        applied = false;
-                if (applyAt(index, probe, at, next, applied, 0, budget).has_value() || applied) {
-                    return Refusal{std::format("reaches GSUB lookup {}, which only a required feature outside {{ccmp, locl}} names", index)};
-                }
-            }
-            continue;
-        }
+    const Selection& selection = found->second;
+    std::size_t      budget    = maxSteps;
+
+    // One lookup over the whole sequence. `permitted` says, for the glyph a step starts at, whether the lookup may apply
+    // there: always, except for a positional feature, which is only for a glyph of its own form.
+    const auto run = [&](std::uint16_t index, const std::map<std::uint16_t, std::uint8_t>* forms) -> std::optional<Refusal> {
         for (std::size_t at = 0; at < glyphs.size();) {
             std::size_t next    = at + 1;
             bool        applied = false;
-            if (auto refusal = applyAt(index, glyphs, at, next, applied, 0, budget); refusal.has_value()) {
-                return refusal;
+            const bool  permitted = forms == nullptr || ((static_cast<unsigned>(forms->at(index)) >> static_cast<unsigned>(glyphs[at].form)) & 1U) != 0;
+            if (permitted) {
+                if (auto refusal = applyAt(index, glyphs, at, next, applied, 0, budget); refusal.has_value()) {
+                    return refusal;
+                }
             }
             at = next;
+        }
+        return std::nullopt;
+    };
+    // A lookup of a required feature outside the list is tried as it would be applied, on a copy: its whole context and
+    // its flags decide whether it is reached, and reaching it is refused.
+    const auto probe = [&](std::uint16_t index) -> std::optional<Refusal> {
+        std::vector<Glyph> copy = glyphs;
+        for (std::size_t at = 0; at < copy.size(); ++at) {
+            std::size_t next    = at + 1;
+            bool        applied = false;
+            if (applyAt(index, copy, at, next, applied, 0, budget).has_value() || applied) {
+                return Refusal{std::format("reaches GSUB lookup {}, which only a required feature outside the list names", index)};
+            }
+        }
+        return std::nullopt;
+    };
+
+    if (script != Script::Arabic) {
+        // Both lists in lookup-list order, so a required lookup this baker does not apply is checked against what the
+        // lookups before it made of the string, which is what it would have seen.
+        std::set<std::uint16_t> order = selection.lookups;
+        order.insert(selection.unlisted.begin(), selection.unlisted.end());
+        for (const std::uint16_t index : order) {
+            if (!selection.lookups.contains(index)) {
+                if (auto refusal = probe(index); refusal.has_value()) {
+                    return refusal;
+                }
+                continue;
+            }
+            if (auto refusal = run(index, nullptr); refusal.has_value()) {
+                return refusal;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // Arabic: the three stages of the specification. A lookup that a positional feature names applies only at a glyph of
+    // that form; one that a feature of its stage names without a form applies anywhere.
+    struct Stage {
+        std::array<std::string_view, 4> features;
+        std::size_t                     count;
+    };
+    constexpr std::array<Stage, 3> stages{{{{"ccmp", "locl", "", ""}, 2}, {{"isol", "init", "medi", "fina"}, 4}, {{"rlig", "calt", "rclt", "liga"}, 4}}};
+    const auto formOf = [](std::string_view feature) -> std::optional<joining::Form> {
+        if (feature == "isol") {
+            return joining::Form::Isolated;
+        }
+        if (feature == "init") {
+            return joining::Form::Initial;
+        }
+        if (feature == "medi") {
+            return joining::Form::Medial;
+        }
+        if (feature == "fina") {
+            return joining::Form::Final;
+        }
+        return std::nullopt;
+    };
+    for (const Stage& stage : stages) {
+        std::map<std::uint16_t, std::uint8_t> forms;  // lookup -> the forms it may apply at, as a bit set
+        for (std::size_t f = 0; f < stage.count; ++f) {
+            const auto named = selection.byFeature.find(stage.features[f]);
+            if (named == selection.byFeature.end()) {
+                continue;
+            }
+            const auto form = formOf(stage.features[f]);
+            for (const std::uint16_t lookup : named->second) {
+                forms[lookup] |= form.has_value() ? static_cast<std::uint8_t>(1U << static_cast<unsigned>(*form)) : std::uint8_t{0xFF};
+            }
+        }
+        std::set<std::uint16_t> order;
+        for (const auto& [lookup, mask] : forms) {
+            order.insert(lookup);
+        }
+        order.insert(selection.unlisted.begin(), selection.unlisted.end());
+        for (const std::uint16_t index : order) {
+            if (!forms.contains(index)) {
+                if (auto refusal = probe(index); refusal.has_value()) {
+                    return refusal;
+                }
+                continue;
+            }
+            if (auto refusal = run(index, &forms); refusal.has_value()) {
+                return refusal;
+            }
         }
     }
     return std::nullopt;

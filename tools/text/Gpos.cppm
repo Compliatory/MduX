@@ -34,8 +34,10 @@ enum class Target : std::uint8_t {
     Mark,  ///< mark-to-mark, the `mkmk` feature
 };
 
-/// The scripts of the v1 repertoire, as `GPOS` tags them.
-enum class Script : std::uint8_t { Latin, Greek, Cyrillic };
+/// The scripts the baker positions marks of, as `GPOS` tags them. The enumerators are those of `gsub::Script`, which a
+/// caller converts by value. Kerning is read for the first three only (ADR-088): `Arabic` and `Hebrew` are kerned by
+/// nobody.
+enum class Script : std::uint8_t { Latin, Greek, Cyrillic, Arabic, Hebrew };
 
 /**
  * @brief Every mark anchor pair a font declares for the three scripts the baker positions.
@@ -45,11 +47,14 @@ enum class Script : std::uint8_t { Latin, Greek, Cyrillic };
 class MarkPositioning {
 public:
     /// As below, reading the font's own `GDEF`.
-    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, std::string& error);
+    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, std::string& error, bool tier2 = false);
 
     /// Reads `font` (a whole sfnt file), classing glyphs by `definitions`, the `GDEF` read once for `GSUB` and `GPOS`.
-    /// On failure returns nullopt and says why in `error`.
-    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error);
+    /// On failure returns nullopt and says why in `error`. `tier2` reads the `arab` and `hebr` scripts too; a lookup shape
+    /// of theirs the baker does not read then fails the parse, which it does not for a Tier 1 bake. Without it, `offset()`
+    /// for either script anchors nothing.
+    [[nodiscard]] static std::optional<MarkPositioning> parse(std::span<const std::byte> font, const otlayout::Gdef& definitions, std::string& error,
+                                                              bool tier2 = false);
 
     /// The offset of `mark` from `attachee`, or nullopt when the font anchors no such pair. A later lookup of the
     /// same feature overrides an earlier one, as OpenType applies them. A lookup honours its flags and, with
@@ -81,7 +86,7 @@ private:
         std::vector<Subtable> subtables;
     };
 
-    std::array<std::array<std::vector<Lookup>, 2>, 3> lookups_;      ///< [script][target], in lookup-index order
+    std::array<std::array<std::vector<Lookup>, 2>, 5> lookups_;      ///< [script][target], in lookup-index order
     otlayout::Gdef                                    definitions_;  ///< classes, attachment classes and mark sets
 };
 

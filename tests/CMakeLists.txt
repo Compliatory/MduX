@@ -801,6 +801,7 @@ add_executable(text_tools_spec
     text/GsubTests.cpp
     text/GposTests.cpp
     text/CffTests.cpp
+    text/JoiningTests.cpp
     text/BidiTests.cpp
     text/ComposeTests.cpp
     text/SubsetTests.cpp

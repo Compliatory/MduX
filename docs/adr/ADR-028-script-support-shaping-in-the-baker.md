@@ -275,6 +275,9 @@ way:
 - **Outlines: the parser reads them (amended by #553).** `tools/text/Truetype.cpp` no longer refuses CFF and CFF2;
   `mdux.tools.cff` reads them under [ADR-087](ADR-087-cff-and-cff2-outlines-in-the-baker.md), and `CffOutlinesRejected`
   is retired. A CFF2 font bakes at its default instance; what the reader does not read is refused with `TXT058` to `TXT060`.
+- **Arabic and Hebrew (amended by #554).** The repertoire gains the ranges of Arabic letters, signs and punctuation and Hebrew
+  letters and points for a right-to-left locale only, together with the Tier 2 features they need, under
+  [ADR-088](ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md); in a left-to-right locale they stay `TXT026`.
 - **Layout tables: the parser skips them.** `GSUB`, `GPOS` and `GDEF` are never read, so no
   substitution, ligature, kerning or mark attachment is applied and every run is identity-shaped.
   That is not a refusal, and it is safe only because the repertoire admits no text that needs those

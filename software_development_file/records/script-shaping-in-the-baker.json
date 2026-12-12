@@ -8,7 +8,8 @@
     "docs/adr/ADR-028-script-support-shaping-in-the-baker.md",
     "docs/adr/ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md",
     "docs/adr/ADR-086-kerning-mark-filtering-and-cursive-attachment-in-the-baker.md",
-    "docs/adr/ADR-087-cff-and-cff2-outlines-in-the-baker.md"
+    "docs/adr/ADR-087-cff-and-cff2-outlines-in-the-baker.md",
+    "docs/adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md"
   ],
   "components": [
     "Label",
@@ -18,6 +19,7 @@
     "#401",
     "#551",
     "#553",
+    "#554",
     "#559"
   ],
   "requirements": [
