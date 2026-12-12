@@ -35,12 +35,18 @@
 
 namespace mdux::examples {
 
-/// The two approved locales of the `endoscope-monitor` screen. The `--locale` flag and the
+/// The approved locales of the `endoscope-monitor` screen. The `--locale` flag and the
 /// scenario verifier both walk this set.
-enum class Locale { EnUs, FrFr };
+enum class Locale : std::uint8_t { EnUs, FrFr, RuRu, ViVn };
 
 [[nodiscard]] inline std::string_view localeTag(Locale locale) noexcept {
-    return locale == Locale::FrFr ? "fr-FR" : "en-US";
+    switch (locale) {
+        case Locale::FrFr: return "fr-FR";
+        case Locale::RuRu: return "ru-RU";
+        case Locale::ViVn: return "vi-VN";
+        case Locale::EnUs: break;
+    }
+    return "en-US";
 }
 
 /// The ground the monitor's frame is composited over: the `Background` of the theme the frame is
@@ -65,7 +71,7 @@ struct FrameStorage {
  * @brief Builds this frame's `DrawList` from the screen and one snapshot of the demonstration state.
  *
  * @param screen       the compiled screen (generated `constexpr`, or one read from `generated/`)
- * @param textBinding  the authenticated text binding for the locale being rendered
+ * @param locales      the screen's approved set, proved once, with the member being rendered selected
  * @param imageBinding the authenticated brand-mark image binding
  * @param storage      caller-owned draw storage sized from `screen.budget`
  * @param state        the settled demonstration state - the ECG ring, the pressure reading, the
@@ -79,7 +85,7 @@ struct FrameStorage {
  * binding or a budget overrun; the caller reports it.
  */
 [[nodiscard]] inline mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordMonitorFrame(const mdux::medui::ScreenPackage& screen,
-                                                                                                           const mdux::medui::TextBinding&   textBinding,
+                                                                                                           const mdux::medui::LocaleBinding& locales,
                                                                                                            const mdux::medui::ImageBinding&  imageBinding,
                                                                                                            FrameStorage&                     storage,
                                                                                                            const DemoState&                  state,
@@ -155,7 +161,7 @@ struct FrameStorage {
         return mdux::core::err(states.error());
     }
 
-    const auto recorded = ms::render(screen, *list, textBinding, imageBinding, signals, readings, status, inputs, viewports, {}, *states);
+    const auto recorded = ms::render(screen, *list, locales, imageBinding, signals, readings, status, inputs, viewports, {}, *states);
     if (!recorded) {
         return mdux::core::err(recorded.error());
     }

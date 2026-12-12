@@ -28,10 +28,12 @@ export module mdux.tools.verify.artifacts;
 
 import std;
 import mdux.tools.input;
+import mdux.core.result;
 import mdux.evidence.digest;
 import mdux.font.schema;
 import mdux.image.schema;
 import mdux.medui.schema;
+import mdux.medui.screen;
 import mdux.shader.schema;
 import mdux.text.schema;
 import mdux.tools.cli;
@@ -133,5 +135,25 @@ loadShader(const std::filesystem::path& artifactRoot, std::vector<mdux::tools::c
                                                    const std::filesystem::path&               artifactRoot,
                                                    std::vector<mdux::tools::cli::Diagnostic>& diagnostics,
                                                    const mdux::tools::InputReader&            reader = {});
+
+/**
+ * @brief Loads every approved locale of `screen`, in the screen's own order (#557, ADR-091).
+ *
+ * `std::nullopt` as soon as one is refused, with that locale's `VUI006` in `diagnostics`.
+ */
+[[nodiscard]] std::optional<std::vector<LocaleAssets>> loadLocales(const mdux::medui::ScreenPackage&    screen,
+                                                                   const std::filesystem::path&         artifactRoot,
+                                                                   std::vector<mdux::tools::cli::Diagnostic>& diagnostics,
+                                                                   const mdux::tools::InputReader&      reader = {});
+
+/**
+ * @brief Every one of `locales` proved together against `screen`, `selected` being the one in force.
+ *
+ * `locales` must be what `loadLocales()` returned: the binding refuses a set in another order, one of another
+ * size and a package the screen did not approve, and holds pointers into `locales`, which must outlive it.
+ */
+[[nodiscard]] mdux::core::Result<mdux::medui::LocaleBinding, mdux::medui::ScreenError> bindLocales(const mdux::medui::ScreenPackage& screen,
+                                                                                                std::span<const LocaleAssets>     locales,
+                                                                                                std::size_t                       selected);
 
 }  // namespace mdux::tools::verify

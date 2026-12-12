@@ -541,7 +541,7 @@ public:
             }
         }
         const std::vector<ms::StateSlot> states = pageStates(page);
-        auto                             list   = page.host->record(pageText_, image_, storage, states, nullptr, extras);
+        auto                             list   = page.host->record(image_, storage, states, nullptr, extras);
         if (list && selectionShown_) {
             // The host's own mark around the component the parameter row acts on; no screen draws it.
             if (const ms::CompiledNode* const node = page.screen.find(selected())) {
@@ -655,7 +655,7 @@ private:
     void populate(Page& page) {
         namespace ms                  = mdux::medui;
         const GalleryFont* const body = assets_->font(GalleryAssets::bodyFont(page.info.face));
-        page.host                     = std::make_unique<PanelHost>(page.screen, body->package, galleryLocales[locale_], formatOf(page.info.face));
+        page.host                     = std::make_unique<PanelHost>(page.screen, body->package);
         for (const ms::CompiledNode& node : page.screen.nodes) {
             if (!std::holds_alternative<ms::LabelSpec>(node.payload) && !std::holds_alternative<ms::PanelSpec>(node.payload)) {
                 page.components.push_back(node.id);
@@ -825,7 +825,12 @@ private:
                 return false;
             }
             page->screen = *arranged;  // in place: the host keeps pointing at it
-            page->host->setLocale(galleryLocales[locale_], formatOf(page->info.face));
+            // Each page is shown in the one selection its own screen approved: no other page's words are borrowed.
+            mdux::medui::LocaleBinding pageLocales;
+            if (!bindText(page->screen, page->info.face, pageLocales)) {
+                return false;
+            }
+            page->host->replaceLocales(pageLocales);
         }
         Page& page = *pages_[page_];
 
@@ -861,14 +866,9 @@ private:
         return true;
     }
 
-    /// How the current locale writes a number in `face`'s text package.
-    [[nodiscard]] mdux::text::NumberFormat formatOf(GalleryFace face) const {
-        return assets_->texts[static_cast<std::size_t>(face)][locale_].package.numberFormat.value_or(mdux::text::NumberFormat{});
-    }
-
     /// The face's text package for the current locale, checked against the screen it was baked for. There is
     /// no fallback to another locale.
-    [[nodiscard]] bool bindText(const mdux::medui::ScreenPackage& screen, GalleryFace face, mdux::medui::TextBinding& into) const {
+    [[nodiscard]] bool bindText(const mdux::medui::ScreenPackage& screen, GalleryFace face, mdux::medui::LocaleBinding& into) const {
         const GalleryFont* const                    body = assets_->font(GalleryAssets::bodyFont(face));
         std::vector<const mdux::font::FontPackage*> roles;
         for (std::size_t index = 1; index < screen.fontSheet.fonts.size(); ++index) {
@@ -879,8 +879,13 @@ private:
             }
             roles.push_back(&role->package);
         }
-        const GalleryText& text = assets_->texts[static_cast<std::size_t>(face)][locale_];
-        const auto         made = mdux::medui::TextBinding::create(screen, body->package, text.package, text.json, text.runs, roles);
+        // Every locale the screen approves, proved together, and the one shown selected from them (ADR-091).
+        std::array<mdux::medui::LocalePackages, galleryLocales.size()> members{};
+        for (std::size_t index = 0; index < members.size(); ++index) {
+            const GalleryText& text = assets_->texts[static_cast<std::size_t>(face)][index];
+            members[index]          = {.font = &body->package, .text = &text.package, .packageJson = text.json, .runs = text.runs, .roleFonts = roles};
+        }
+        const auto made = mdux::medui::LocaleBinding::create(screen, members, static_cast<std::uint32_t>(locale_));
         if (!made) {
             std::cerr << std::format("gallery: the {} text of '{}' was refused: {}\n", galleryLocales[locale_], screen.id, mdux::medui::describe(made.error()));
             return false;
@@ -996,7 +1001,7 @@ private:
     /// A compiled modal layer in the arrangement shown, with what it is recorded with.
     struct ModalPanel {
         mdux::medui::ScreenPackage screen{};
-        mdux::medui::TextBinding   text{};
+        mdux::medui::LocaleBinding text{};
         mdux::medui::ThemeBinding  theme{};
     };
 
@@ -1880,8 +1885,8 @@ private:
     std::size_t                                         theme_{0};
     mdux::medui::LayoutDirection                        direction_{mdux::medui::LayoutDirection::LeftToRight};
     bool                                                bound_{false};
-    mdux::medui::TextBinding                            shellText_{};
-    mdux::medui::TextBinding                            pageText_{};
+    mdux::medui::LocaleBinding                          shellText_{};
+    mdux::medui::LocaleBinding                          pageText_{};
     mdux::medui::ThemeBinding                           shellTheme_{};
     mdux::medui::ThemeBinding                           pageTheme_{};
     mdux::medui::ImageBinding                           image_{};

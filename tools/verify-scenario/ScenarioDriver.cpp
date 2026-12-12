@@ -148,6 +148,10 @@ struct OwnedScenario {
                 case ms::StepKind::Motion:
                     step.stateValue = s.stateValue;
                     break;
+                case ms::StepKind::Locale:
+                    step.locale     = s.stateNode;
+                    step.stateValue = s.stateValue;
+                    break;
                 case ms::StepKind::Turn:
                     step.stateNode = s.stateNode;
                     step.bound     = s.bound;
@@ -473,6 +477,36 @@ notMeaningfulChecks(const ms::CompiledScenario& scenario, const ms::ScreenPackag
     return entries;
 }
 
+/// Whether the scenario selects a locale itself (#557). Such a scenario is one run through every locale it names,
+/// starting in the first the screen approves; any other is run once per approved locale.
+[[nodiscard]] bool switchesLocale(const ms::CompiledScenario& scenario) {
+    return std::ranges::any_of(scenario.steps, [](const ms::ScenarioStep& step) { return step.kind == ms::StepKind::Locale; });
+}
+
+/// The member of the approved set in force at each step: `start` until a `locale` step selects another.
+[[nodiscard]] std::vector<std::size_t> localeInForce(const ms::CompiledScenario& scenario, std::size_t start) {
+    std::vector<std::size_t> inForce;
+    inForce.reserve(scenario.steps.size());
+    std::size_t now = start;
+    for (const ms::ScenarioStep& step : scenario.steps) {
+        if (step.kind == ms::StepKind::Locale) {
+            now = step.stateValue;
+        }
+        inForce.push_back(now);
+    }
+    return inForce;
+}
+
+/// The step a capture marker is written at.
+[[nodiscard]] std::size_t captureStep(const ms::CompiledScenario& scenario, std::string_view capture) {
+    for (std::size_t i = 0; i < scenario.steps.size(); ++i) {
+        if (scenario.steps[i].kind == ms::StepKind::Capture && scenario.steps[i].capture == capture) {
+            return i;
+        }
+    }
+    return scenario.steps.size();
+}
+
 std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       scenario,
                                              std::span<const std::string_view> locales,
                                              const ms::ScreenPackage&          screen,
@@ -482,10 +516,15 @@ std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       s
     const auto              sceneNodes = sceneDrivenNodes(scenario, screen);
     const auto              unseen     = unseenWords(screen, sceneNodes);
 
-    for (const std::string_view locale : locales) {
+    const bool                     switching = switchesLocale(scenario);
+    const std::vector<std::size_t> inForce   = localeInForce(scenario, 0);
+    for (std::size_t localeIndex = 0; localeIndex < locales.size(); ++localeIndex) {
+        const std::string_view locale = locales[localeIndex];
+        // A scenario that switches owes each step only what its own locale holds; any other owes every locale all of it.
+        const auto here = [&](std::size_t step) { return !switching || (step < inForce.size() && inForce[step] == localeIndex); };
         // binding: one per Expect step.
         for (std::size_t i = 0; i < scenario.steps.size(); ++i) {
-            if (scenario.steps[i].kind != ms::StepKind::Expect) {
+            if (scenario.steps[i].kind != ms::StepKind::Expect || !here(i)) {
                 continue;
             }
             obligations.push_back(Obligation{.kind       = ObligationKind::Binding,
@@ -498,6 +537,9 @@ std::vector<Obligation> enumerateObligations(const ms::CompiledScenario&       s
         }
 
         for (const std::string_view capture : scenario.captureNames) {
+            if (!here(captureStep(scenario, capture))) {
+                continue;
+            }
             const std::vector<std::string_view> stated = statedAt(scenario, capture);
             // rendered: every golden/text check the screen gate enumerates, minus the tint check on
             // a scene-driven node. A golden check the plan scopes locale-free - which `enumerate()`
@@ -624,9 +666,9 @@ namespace {
 /// The packages one approved locale's frame is rendered from, with the screen and shader shared
 /// across locales.
 struct LocaleRender {
-    ms::TextBinding  textBinding;
-    ms::ImageBinding imageBinding;
-    rnd::UiRenderer  renderer;
+    ms::LocaleBinding locales;  ///< every approved locale proved together, one selected (#557)
+    ms::ImageBinding  imageBinding;
+    rnd::UiRenderer   renderer;
 };
 
 /// Everything the per-capture callback and the post-replay pass share for one locale leg.
@@ -658,6 +700,8 @@ struct CaptureView {
     std::string_view               name;
     std::span<const ms::StateSlot> stateSlots;
     RecordFn                       record;
+    /// The selection this frame is drawn in: its locale tags the outcomes and fixes the words expected.
+    const ms::LocaleBinding*       active{nullptr};
     /// The duration displays holding a value in this frame, drawn over their own field (#545): two composites
     /// to `colorHash()`, as a reading bound to a sample is (#521).
     std::vector<std::string>       layered{};
@@ -666,6 +710,9 @@ struct CaptureView {
 /// Renders one capture frame and discharges its rendered obligations. A render or evaluation
 /// failure is recorded on the leg and never silently swallowed.
 void captureFrame(LegContext& leg, const CaptureView& ctx) {
+    const ms::LocaleBinding& active = ctx.active != nullptr ? *ctx.active : leg.render->locales;
+    const std::string        scopeTag{active.locale()};
+    const mv::RenderScope    scope = mv::RenderScope::forLocale(scopeTag);
     const std::string marker{ctx.name};
     leg.invoked.insert(marker);
 
@@ -675,7 +722,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         report(leg.result->diagnostics,
                {},
                "VSC008",
-               std::format("capture '{}' ({}): the frame could not be recorded: {}", marker, leg.scopeTag, ms::describe(list.error())));
+               std::format("capture '{}' ({}): the frame could not be recorded: {}", marker, scopeTag, ms::describe(list.error())));
         return;
     }
 
@@ -684,7 +731,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
     if (recording.error.has_value() || !pixels.has_value()) {
         const std::string reason = recording.error.has_value() ? std::string{rnd::describe(*recording.error)} : std::string{rnd::describe(pixels.error())};
         leg.renderFailed.insert(marker);
-        report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): render/readback failed: {}", marker, leg.scopeTag, reason));
+        report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): render/readback failed: {}", marker, scopeTag, reason));
         return;
     }
     ++leg.result->renderCount;
@@ -697,17 +744,17 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         report(leg.result->diagnostics,
                {},
                "VSC008",
-               std::format("capture '{}' ({}): readback cannot form a framebuffer: {}", marker, leg.scopeTag, mv::describe(frame.error())));
+               std::format("capture '{}' ({}): readback cannot form a framebuffer: {}", marker, scopeTag, mv::describe(frame.error())));
         return;
     }
 
     // The screen's own golden and mandatory-text obligations, against this frame.
     const auto unseen    = unseenWords(*leg.screen, leg.sceneNodes);
     auto       evaluated =
-        mdux::tools::verify::evaluateFrame(*leg.screen, leg.goldens, leg.scope, &leg.render->textBinding, leg.atlas, *frame, {}, nullptr, {}, unseen, ctx.layered);
+        mdux::tools::verify::evaluateFrame(*leg.screen, leg.goldens, scope, &active.text(), leg.atlas, *frame, {}, nullptr, {}, unseen, ctx.layered);
     if (evaluated.failure.has_value()) {
         leg.structuralFailure = true;
-        leg.structuralMessage = std::format("capture '{}' ({}): {}", marker, leg.scopeTag, *evaluated.failure);
+        leg.structuralMessage = std::format("capture '{}' ({}): {}", marker, scopeTag, *evaluated.failure);
         return;
     }
     const auto stated = [&](std::string_view nodeId) {
@@ -720,7 +767,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             continue;
         }
         leg.result->outcomes.push_back(Outcome{.kind       = ObligationKind::Rendered,
-                                               .scope      = leg.scopeTag,
+                                               .scope      = scopeTag,
                                                .capture    = marker,
                                                .stepIndex  = 0,
                                                .expectKind = {},
@@ -738,13 +785,13 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         if (compiled == nullptr || stated(node)) {
             continue;
         }
-        leg.result->outcomes.push_back(rendered(marker, leg.scopeTag, mv::regionPainted(*frame, compiled->bounds, mx::monitorGround(), node, leg.scope)));
+        leg.result->outcomes.push_back(rendered(marker, scopeTag, mv::regionPainted(*frame, compiled->bounds, mx::monitorGround(), node, scope)));
     }
 
     // Diagnostic attachments (ADR-021 decision 3): the PNG and the per-backend digest. Neither is
     // committed; a failure to write either is a warning, never a verdict.
     leg.result->captureDigests.push_back(
-        RunResult::CaptureDigest{.capture = marker, .scope = leg.scopeTag, .sha256 = sha256Hex(std::as_bytes(std::span{pixels->data(), pixels->size()}))});
+        RunResult::CaptureDigest{.capture = marker, .scope = scopeTag, .sha256 = sha256Hex(std::as_bytes(std::span{pixels->data(), pixels->size()}))});
 
     if (!leg.options->frameImageDirectory.empty()) {
         std::error_code created;
@@ -752,7 +799,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         if (created) {
             warn(leg.result->diagnostics, leg.options->frameImageDirectory, "VSC009", "cannot create the frame image directory: " + created.message());
         } else {
-            const std::filesystem::path path = leg.options->frameImageDirectory / std::format("{}.{}.{}.frame.png", leg.scenarioId, marker, leg.scopeTag);
+            const std::filesystem::path path = leg.options->frameImageDirectory / std::format("{}.{}.{}.frame.png", leg.scenarioId, marker, scopeTag);
             const auto    encoded            = mdux::tools::verify::encodePng(*pixels, static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
             std::ofstream out{path, std::ios::binary | std::ios::trunc};
             out.write(reinterpret_cast<const char*>(encoded.data()), static_cast<std::streamsize>(encoded.size()));
@@ -783,34 +830,48 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         auto plainList = ctx.record(*leg.storage, without, nullptr);
         if (!plainList) {
             leg.renderFailed.insert(marker);
-            report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): the unmarked frame could not be recorded", marker, leg.scopeTag));
+            report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): the unmarked frame could not be recorded", marker, scopeTag));
             return;
         }
         Recording again{.renderer = &leg.render->renderer, .list = &*plainList, .error = std::nullopt};
         auto      plain = leg.target->renderAndRead(leg.queue, mx::monitorGround(), recordFrame, &again);
         if (again.error.has_value() || !plain.has_value()) {
             leg.renderFailed.insert(marker);
-            report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): the unmarked frame did not render", marker, leg.scopeTag));
+            report(leg.result->diagnostics, {}, "VSC008", std::format("capture '{}' ({}): the unmarked frame did not render", marker, scopeTag));
             return;
         }
         const auto plainFrame = mv::FramebufferView::createPacked(*plain, width, height);
         leg.result->outcomes.push_back(
-            rendered(marker, leg.scopeTag, mv::stateMarkPresent(*plainFrame, *markedFrame, compiled->bounds, slot.nodeId, leg.scope)));
+            rendered(marker, scopeTag, mv::stateMarkPresent(*plainFrame, *markedFrame, compiled->bounds, slot.nodeId, scope)));
         leg.result->outcomes.push_back(
-            rendered(marker, leg.scopeTag, mv::stateMarkContained(*plainFrame, *markedFrame, compiled->bounds, slot.nodeId, leg.scope)));
+            rendered(marker, scopeTag, mv::stateMarkContained(*plainFrame, *markedFrame, compiled->bounds, slot.nodeId, scope)));
     }
 }
 
 /// Builds the per-locale bindings and renderer from already-loaded, already-authenticated assets.
 [[nodiscard]] std::optional<LocaleRender> makeLocaleRender(const ms::ScreenPackage&                 screen,
-                                                           const mdux::tools::verify::LocaleAssets& locale,
+                                                           std::span<const mdux::tools::verify::LocaleAssets> all,
+                                                           std::size_t                              start,
                                                            const mdux::tools::verify::ImageAssets*  image,
                                                            const mdux::tools::verify::ShaderAssets& shader,
                                                            const rnd::VulkanRenderContext&          context,
                                                            std::string&                             error) {
-    auto textBinding = ms::TextBinding::create(screen, locale.font, locale.text, std::as_bytes(std::span{locale.textJson}), locale.runs, locale.rolePointers());
+    // Every approved locale is proved in the screen's order, as a device would, and the leg's own is selected (ADR-091).
+    std::vector<std::vector<const mdux::font::FontPackage*>> roles;
+    std::vector<ms::LocalePackages>                          members;
+    roles.reserve(all.size());
+    for (const mdux::tools::verify::LocaleAssets& assets : all) {
+        roles.push_back(assets.rolePointers());
+        members.push_back({.font        = &assets.font,
+                           .text        = &assets.text,
+                           .packageJson = std::as_bytes(std::span{assets.textJson}),
+                           .runs        = assets.runs,
+                           .roleFonts   = roles.back()});
+    }
+    const mdux::tools::verify::LocaleAssets& locale = all[start];
+    auto textBinding = ms::LocaleBinding::create(screen, members, static_cast<std::uint32_t>(start));
     if (!textBinding) {
-        error = "text binding refused: " + std::string{ms::describe(textBinding.error())};
+        error = "locale binding refused: " + std::string{ms::describe(textBinding.error())};
         return std::nullopt;
     }
     ms::ImageBinding imageBinding{};
@@ -839,7 +900,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         error = "renderer creation failed: " + std::string{rnd::describe(renderer.error())};
         return std::nullopt;
     }
-    return LocaleRender{.textBinding = *textBinding, .imageBinding = std::move(imageBinding), .renderer = std::move(*renderer)};
+    return LocaleRender{.locales = *textBinding, .imageBinding = std::move(imageBinding), .renderer = std::move(*renderer)};
 }
 
 /// Runs one approved locale: builds its render state, replays, records every outcome. Returns false
@@ -851,12 +912,17 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                           std::span<const mv::GoldenEntry>         goldens,
                           std::span<const std::string_view>        sceneNodes,
                           std::string_view                         scenarioId,
-                          const mdux::tools::verify::LocaleAssets& locale,
+                          std::span<const mdux::tools::verify::LocaleAssets> allLocales,
+                          std::size_t                              start,
                           const mdux::tools::verify::ImageAssets*  image,
                           const mdux::tools::verify::ShaderAssets& shader,
                           HeadlessDevice&                          device,
                           rnd::OffscreenTarget&                    target) {
+    const mdux::tools::verify::LocaleAssets& locale = allLocales[start];
     const std::string scopeTag = locale.locale;
+    // The locale in force at each step: the leg's own until the scenario selects another (#557).
+    const std::vector<std::size_t> inForce = localeInForce(scenario, start);
+    const auto tagAt = [&](std::size_t step) { return std::string{allLocales[step < inForce.size() ? inForce[step] : start].locale}; };
 
     const rnd::VulkanRenderContext context{
         .device           = device.device(),
@@ -868,7 +934,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         .viewport         = {screen.surfaceWidth, screen.surfaceHeight}
     };
     std::string localeError;
-    auto        render = makeLocaleRender(screen, locale, image, shader, context, localeError);
+    auto        render = makeLocaleRender(screen, allLocales, start, image, shader, context, localeError);
     if (!render.has_value()) {
         report(result.diagnostics, {}, "VSC007", std::format("locale '{}': {}", scopeTag, localeError));
         result.state = RunState::CouldNotRun;
@@ -918,12 +984,12 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
     };
     const auto monitorRecord = [&](const mx::DemoState& state, const mx::MonitorClock& clock) -> RecordFn {
         return [&, clock](mx::FrameStorage& into, std::span<const ms::StateSlot> states, ms::FrameStats* stats) {
-            return mx::recordMonitorFrame(screen, render->textBinding, render->imageBinding, into, state, clock, states, stats);
+            return mx::recordMonitorFrame(screen, render->locales, render->imageBinding, into, state, clock, states, stats);
         };
     };
     const auto panelRecord = [&](const mx::PanelHost& host) -> RecordFn {
         return [&](mx::FrameStorage& into, std::span<const ms::StateSlot> states, ms::FrameStats* stats) {
-            return host.record(render->textBinding, render->imageBinding, into, states, stats);
+            return host.record(render->imageBinding, into, states, stats);
         };
     };
     const ms::ReplayReport replay =
@@ -934,7 +1000,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   locale.font,
                   outcomeStorage,
                   [&](const mx::ScenarioCaptureContext& ctx) {
-                      captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = monitorRecord(ctx.state, ctx.clock)});
+                      captureFrame(leg, CaptureView{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = monitorRecord(ctx.state, ctx.clock), .active = &render->locales});
                   },
                   [&](const mx::DemoState& state, const mx::MonitorClock& clock, std::span<const ms::StateSlot> states) {
                       return counts(monitorRecord(state, clock), states);
@@ -943,18 +1009,16 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   scenario,
                   screen,
                   locale.font,
-                  render->textBinding.locale(),
+                  render->locales,
                   outcomeStorage,
                   [&](const mx::PanelCaptureContext& ctx) {
-                      CaptureView view{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host)};
+                      CaptureView view{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host), .active = &ctx.host.locales()};
                       for (const ms::DurationSlot& slot : ctx.host.durationSlots()) {
                           view.layered.emplace_back(slot.nodeId);
                       }
                       captureFrame(leg, view);
                   },
                   [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states) { return counts(panelRecord(host), states); },
-                  render->textBinding.text() != nullptr && render->textBinding.text()->numberFormat.has_value() ? *render->textBinding.text()->numberFormat
-                                                                                                                : mdux::text::NumberFormat{},
                   render->imageBinding);
 
     if (leg.structuralFailure) {
@@ -963,7 +1027,8 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
         return false;
     }
     if (replay.fault == ms::ReplayFault::QueueTooSmall || replay.fault == ms::ReplayFault::OutcomeStorageFull
-        || replay.fault == ms::ReplayFault::MalformedScenario || replay.fault == ms::ReplayFault::UnresolvedTarget) {
+        || replay.fault == ms::ReplayFault::MalformedScenario || replay.fault == ms::ReplayFault::UnresolvedTarget
+        || replay.fault == ms::ReplayFault::LocaleRefused) {
         report(result.diagnostics,
                {},
                "VSC005",
@@ -985,7 +1050,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             }
         }
         result.outcomes.push_back(Outcome{.kind       = ObligationKind::Binding,
-                                          .scope      = scopeTag,
+                                          .scope      = tagAt(i),
                                           .capture    = {},
                                           .stepIndex  = i,
                                           .expectKind = std::string{ms::toWire(scenario.steps[i].expect.kind)},
@@ -1003,7 +1068,7 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
     for (const std::string_view capture : scenario.captureNames) {
         const std::string marker{capture};
         result.outcomes.push_back(Outcome{.kind       = ObligationKind::Capture,
-                                          .scope      = scopeTag,
+                                          .scope      = tagAt(captureStep(scenario, capture)),
                                           .capture    = marker,
                                           .stepIndex  = 0,
                                           .expectKind = {},
@@ -1183,7 +1248,9 @@ RunResult run(const std::filesystem::path& scenarioDirectory, const RunOptions& 
         return result;
     }
 
-    for (const auto& locale : locales) {
+    // A scenario that selects locales runs once, from the first the screen approves; any other runs once per locale.
+    const bool                  switching = switchesLocale(scenario);
+    for (std::size_t start = 0; start < (switching ? 1U : locales.size()); ++start) {
         if (!runLeg(result,
                     options,
                     scenario,
@@ -1191,7 +1258,8 @@ RunResult run(const std::filesystem::path& scenarioDirectory, const RunOptions& 
                     goldenViews,
                     sceneNodes,
                     scenario.id,
-                    locale,
+                    locales,
+                    start,
                     image.has_value() ? &*image : nullptr,
                     *shader,
                     device,

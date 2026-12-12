@@ -820,9 +820,10 @@ std::vector<TextTargets::LimitCase> limitStateViews(const mdux::medui::ScreenPac
 }
 
 /// `view` with its typed digits and point written as `words`' locale writes them.
-[[nodiscard]] mdux::medui::QuantityView localised(mdux::medui::QuantityView view, const mdux::medui::TextBinding& words) {
+[[nodiscard]] mdux::medui::QuantityView localised(mdux::medui::QuantityView view, const mdux::medui::LocaleBinding& languages) {
     const mdux::text::NumberFormat format =
-        words.text() != nullptr && words.text()->numberFormat.has_value() ? *words.text()->numberFormat : mdux::text::NumberFormat{};
+        languages.text().text() != nullptr && languages.text().text()->numberFormat.has_value() ? *languages.text().text()->numberFormat
+                                                                                                : mdux::text::NumberFormat{};
     for (std::size_t index = 0; index < view.length && index < view.typed.size(); ++index) {
         view.typed[index] = view.typed[index] == U'.' ? format.decimal : format.zeroDigit + (view.typed[index] - U'0');
     }
@@ -938,7 +939,7 @@ namespace {
 [[nodiscard]] auto
 renderShown(const mdux::medui::ScreenPackage&    screen,
             mdux::draw::DrawList&                list,
-            const mdux::medui::TextBinding&      text       = {},
+            const mdux::medui::LocaleBinding&    text       = {},
             const mdux::medui::ImageBinding&     image      = {},
             const mdux::medui::SignalBinding&    signals    = {},
             const mdux::medui::ReadingBinding&   readings   = {},
@@ -2450,7 +2451,7 @@ struct BudgetStorage {
 std::vector<StateGolden>
 stateGoldens(const mdux::medui::ScreenPackage& screen,
              std::span<const StateTheme>       themes,
-             const mdux::medui::TextBinding&   words,
+             const mdux::medui::LocaleBinding& words,
              const mdux::medui::ImageBinding&  picture) {
     std::vector<StateGolden>     goldens;
     const std::vector<StateCase> cases = stateCases(screen);
@@ -2491,7 +2492,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen,
             const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() && values.quantity.nodeId.empty()
                                 && limitSlots(screen).empty() && values.durations.empty()
                                 && !(held != nullptr && std::holds_alternative<mdux::medui::RegionSelectorSpec>(held->payload) && !values.choices.empty())
-                                       ? mdux::medui::TextBinding{}
+                                       ? mdux::medui::LocaleBinding{}
                                        : words;
             // A mark is a node's, and a locked lock without text is refused (ADR-083): these frames hold it open, where
             // it draws nothing.
@@ -3392,13 +3393,11 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload) || std::holds_alternative<mdux::medui::LimitSpec>(node.payload)
                || std::holds_alternative<mdux::medui::RegionSelectorSpec>(node.payload);
     });
-    mdux::medui::TextBinding rangeFont;
+    mdux::medui::LocaleBinding rangeFont;
     if (hasRange && !locales.empty()) {
-        const LocaleAssets& first = locales.front();
-        auto                made =
-            mdux::medui::TextBinding::create(screen, first.font, first.text, std::as_bytes(std::span{first.textJson}), first.runs, first.rolePointers());
+        auto made = bindLocales(screen, locales, 0);
         if (!made.has_value()) {
-            report(result.diagnostics, packagePath, "VUI007", "cannot authenticate the text binding the range controls draw with");
+            report(result.diagnostics, packagePath, "VUI007", "cannot authenticate the locale binding the range controls draw with: " + std::string{mdux::medui::describe(made.error())});
             return result;
         }
         rangeFont = *made;
@@ -3504,18 +3503,14 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::vector<std::string_view> scopeNames;
     for (std::size_t scopeIndex = 0; scopeIndex < (hasText ? locales.size() : 1U); ++scopeIndex) {
         const mv::RenderScope                    scope = hasText ? mv::RenderScope::forLocale(locales[scopeIndex].locale) : mv::RenderScope::localeFree();
-        std::optional<mdux::medui::TextBinding>  binding;
+        std::optional<mdux::medui::LocaleBinding> binding;
         std::optional<mdux::medui::ImageBinding> imageBinding;
         LocaleAssets*                            locale = hasText ? &locales[scopeIndex] : nullptr;
         if (hasText) {
-            auto made = mdux::medui::TextBinding::create(screen,
-                                                         locale->font,
-                                                         locale->text,
-                                                         std::as_bytes(std::span{locale->textJson}),
-                                                         locale->runs,
-                                                         locale->rolePointers());
+            // Every approved locale proved together, as a device holds them, and this scope's selected (ADR-091).
+            auto made = bindLocales(screen, locales, scopeIndex);
             if (!made.has_value()) {
-                report(result.diagnostics, packagePath, "VUI008", "authenticated text binding became unavailable before render");
+                report(result.diagnostics, packagePath, "VUI008", "authenticated locale binding became unavailable before render: " + std::string{mdux::medui::describe(made.error())});
                 return result;
             }
             binding.emplace(std::move(*made));
@@ -3629,7 +3624,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             drawList->reset();
             return renderShown(arrangement,
                                        *drawList,
-                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                       hasText ? *binding : mdux::medui::LocaleBinding{},
                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                        {},
                                        *sampled,
@@ -4071,7 +4066,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             mdux::medui::ScreenPackage beneath = screen;
             beneath.nodes                      = screen.nodes.first(index);
             drawList->reset();
-            if (!renderShown(beneath, *drawList, hasText ? *binding : mdux::medui::TextBinding{}, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
+            if (!renderShown(beneath, *drawList, hasText ? *binding : mdux::medui::LocaleBinding{}, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, {}, {}, {}, {}, theme)
                      .has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused what lies beneath '" + std::string{screen.nodes[index].id} + "'");
                 return result;
@@ -4245,7 +4240,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         auto evaluated = evaluateFrame(screen,
                                        goldens,
                                        scope,
-                                       hasText ? &*binding : nullptr,
+                                       hasText ? &binding->text() : nullptr,
                                        hasText ? std::span<const std::byte>{locale->atlas} : std::span<const std::byte>{},
                                        *framebuffer,
                                        theme,
@@ -4269,7 +4264,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     continue;
                 }
                 const TextGround textGround  = textGroundFor(screen, node, theme);
-                const auto       expectation = mv::TextExpectation::create(screen, node, *binding, locale->atlas, scope, textGround.color, textGround.composites, theme);
+                const auto       expectation = mv::TextExpectation::create(screen, node, binding->text(), locale->atlas, scope, textGround.color, textGround.composites, theme);
                 if (!expectation.has_value()) {
                     continue;  // evaluateFrame() above would already have failed the run
                 }
@@ -4483,7 +4478,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 token      = duration->colorToken;
                 onOwnField = true;
                 // The digits' own cell: the marks beside them are ink too, and must not stand in for a digit.
-                numbers.emplace_back(mdux::medui::durationLayout(node->bounds, static_cast<std::int32_t>(binding->fontAt(0)->pixelSize)).digits,
+                numbers.emplace_back(mdux::medui::durationLayout(node->bounds, static_cast<std::int32_t>(binding->text().fontAt(0)->pixelSize)).digits,
                                      mdux::medui::rendering(duration->format));
             } else if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node->payload); chart != nullptr) {
                 token = chart->axisColorToken;
@@ -4646,7 +4641,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 drawList->reset();
                 const auto drawn = renderShown(frameScreen,
                                                        *drawList,
-                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       hasText ? *binding : mdux::medui::LocaleBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                                        {}, {}, {}, {}, {}, theme, {}, {}, {}, selections, {}, {}, tables, {}, {}, motion);
                 if (!drawn.has_value()) {
@@ -4805,7 +4800,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 drawList->reset();
                 const auto drawn = renderShown(frameScreen,
                                                        *drawList,
-                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       hasText ? *binding : mdux::medui::LocaleBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                                        {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, alarms);
                 if (!drawn.has_value()) {
@@ -4989,7 +4984,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
         // held and said to be frozen. A waveform draws with its words, so a locale-free scope has none.
         if (hasText) {
             using Frame = std::vector<mdux::core::ColorRgba8>;
-            const auto sweepFrame = [&](const mdux::medui::TextBinding& text, const mdux::medui::SweepBinding& sweeps, std::uint64_t nowMs)
+            const auto sweepFrame = [&](const mdux::medui::LocaleBinding& text, const mdux::medui::SweepBinding& sweeps, std::uint64_t nowMs)
                 -> std::optional<Frame> {
                 drawList->reset();
                 const auto drawn = renderShown(frameScreen,
@@ -5257,7 +5252,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 drawList->reset();
                 const auto drawn = renderShown(frameScreen,
                                                        *drawList,
-                                                       hasText ? *binding : mdux::medui::TextBinding{},
+                                                       hasText ? *binding : mdux::medui::LocaleBinding{},
                                                        imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                                        {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion, {}, parameters);
                 if (!drawn.has_value()) {
@@ -5410,7 +5405,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             drawList->reset();
             const auto drawn = renderShown(frameScreen,
                                                    *drawList,
-                                                   hasText ? *binding : mdux::medui::TextBinding{},
+                                                   hasText ? *binding : mdux::medui::LocaleBinding{},
                                                    imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
                                                    {},
                                                    {},
@@ -5433,7 +5428,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    {},
                                                    values.confirm,
                                                    *quantified,
-                                                   localised(values.quantity, hasText ? *binding : mdux::medui::TextBinding{}),
+                                                   localised(values.quantity, hasText ? *binding : mdux::medui::LocaleBinding{}),
                                                    *limits,
                                                    values.limit.view,
                                                    {},

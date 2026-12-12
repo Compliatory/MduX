@@ -1,0 +1,201 @@
+{
+  "captureNames": [
+    "en-US",
+    "fr-FR",
+    "vi-VN",
+    "ru-RU"
+  ],
+  "id": "locale-panel-switch",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 8,
+    "hour": 15,
+    "minute": 4,
+    "month": 12,
+    "second": 9,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-LP-LIMIT",
+    "SRS-LP-RATE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "locale-panel",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "temperature-limit",
+      "value": 375
+    },
+    {
+      "kind": "bind",
+      "node": "flow-rate",
+      "value": 125
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "en-US"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 125
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "en-US"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Down"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "en-US"
+      },
+      "kind": "expect"
+    },
+    {
+      "index": 1,
+      "kind": "locale",
+      "locale": "fr-FR"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "fr-FR"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "latch",
+        "node": ""
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 125
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "temperature-limit",
+        "value": 375
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "fr-FR"
+    },
+    {
+      "index": 3,
+      "kind": "locale",
+      "locale": "vi-VN"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "vi-VN"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 125
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "vi-VN"
+    },
+    {
+      "index": 2,
+      "kind": "locale",
+      "locale": "ru-RU"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "ru-RU"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 125
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "temperature-limit",
+        "value": 375
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "ru-RU"
+    }
+  ]
+}

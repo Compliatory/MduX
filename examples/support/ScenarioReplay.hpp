@@ -93,6 +93,10 @@ using ScenarioFrameObserver =
     while (!runner.finished()) {
         const ms::ScenarioRunner::BatchLoad load   = runner.loadNextBatch(queue);
         const std::uint32_t                 frames = runner.framesThisAdvance();
+        // The monitor is bound to one locale for the life of the run; a script that selects another is not one it can replay.
+        if (runner.localeIndex().has_value()) {
+            runner.refuseLocale();
+        }
 
         MonitorUpdateOutcome batchOutcome{};
         for (std::uint32_t f = 0; f < frames; ++f) {

@@ -57,14 +57,14 @@ struct PanelExtras {
 class PanelHost {
 public:
     /// `font` is the face the screen's fields are drawn with: its restricted charset bounds what may be typed.
-    /// `locale` is the one the screen's words are bound in, and so the one its keyboards show.
-    /// `format` is how `locale` writes a number: what a quantity entry's separator and digits are.
+    /// `locales` is the one selection (#557, ADR-091): the words, the keys of a keyboard, the number a quantity entry
+    /// types, the order of a date and the arrangement all follow it, and `selectLocale()` is the only way to change it.
+    /// Unbound, the host draws no words and shows no keyboard.
     PanelHost(const mdux::medui::ScreenPackage& screen,
               const mdux::font::FontPackage&    font,
-              std::string_view                  locale,
-              const mdux::text::NumberFormat&   format = {},
-              const mdux::medui::ImageBinding&  images = {})
-        : screen_{&screen}, locale_{locale}, format_{format}, images_{images} {
+              const mdux::medui::LocaleBinding& locales = {},
+              const mdux::medui::ImageBinding&  images  = {})
+        : screen_{&screen}, locales_{locales}, images_{images} {
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
             controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
@@ -280,15 +280,57 @@ public:
         return true;
     }
 
-    /// Another approved locale, for the same controls and values: only the words and the keys change. The
-    /// view must outlive the host, as the one given at construction does.
-    void setLocale(std::string_view locale, const mdux::text::NumberFormat& format = {}) noexcept {
-        locale_  = locale;
-        format_  = format;
+    /// Another member of the approved set, for the same controls and values: only the words, the keys and the number
+    /// format change (#557, ADR-091). Refused, and nothing changes, for an index outside the set or one the arrangement
+    /// cannot show. At a switch every gesture ends and everything opened closes, as the ADR states: a press, a hold, an
+    /// unlock, a confirmation, a quantity or a limit being typed, the keyboard's focus, an arm and a staged value, a
+    /// shifted keyboard, a field being edited (its text is kept, and `TextInputBinding` refuses a scalar the font does
+    /// not hold), an open list and an open drawer. Nothing is reinterpreted in the other locale's number format.
+    [[nodiscard]] bool selectLocale(std::uint32_t index) {
+        namespace ms = mdux::medui;
+        const auto next = locales_.select(*screen_, index);
+        if (!next.has_value()) {
+            return false;
+        }
+        if (next->key() == locales_.key()) {
+            return true;  // the member already selected: nothing was begun in another locale
+        }
+        replaceLocales(*next);
+        return true;
+    }
+    /// The host moves to another arrangement or set (a gallery page changing direction): the new selection is the one
+    /// in force, and every gesture ends exactly as at a switch.
+    void replaceLocales(const mdux::medui::LocaleBinding& locales) {
+        namespace ms = mdux::medui;
+        locales_ = locales;
         shifted_ = {};
-        lockGate_.cancel();  // the gesture's words were in the other locale
-        quantity_.cancel();  // what was typed was typed in the other locale
+        lockGate_.cancel();
+        quantity_.cancel();
         limit_.cancel();
+        confirm_.cancel();
+        held_.cancel();
+        latch_.cancel();
+        keyboard_.blur();
+        partOfBatch_ = false;
+        for (Field& field : fields_) {
+            static_cast<void>(field.editor->focus(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = field.editor->nodeId()}));
+        }
+        current_.reset();
+        for (ms::SelectionSlot& slot : selections_) {
+            slot.open = false;
+        }
+        for (const ms::CompiledNode& node : screen_->nodes) {
+            if (std::holds_alternative<ms::DrawerSpec>(node.payload)) {
+                showDrawer(node.id, false);
+            }
+        }
+    }
+    [[nodiscard]] const mdux::medui::LocaleBinding& locales() const noexcept {
+        return locales_;
+    }
+    /// The tag of the selected locale; empty when unbound.
+    [[nodiscard]] std::string_view locale() const noexcept {
+        return locales_.locale();
     }
 
     /// The quantity entry in progress: its node, empty for none, and where it stands.
@@ -424,7 +466,7 @@ public:
         std::optional<ms::NodeRect> area;
         if (const auto* keyboard = std::get_if<ms::KeyboardSpec>(&node->payload)) {
             // A key is named by its position, or by what it does: layouts differ between locales.
-            const ms::KeyboardLocale* const shown = keyboard->find(locale_);
+            const ms::KeyboardLocale* const shown = keyboard->find(locales_.locale());
             if (shown == nullptr) {
                 return std::nullopt;
             }
@@ -677,7 +719,7 @@ public:
                     }
                     keyboard_.pointerPressed(*screen_, pointer->x, pointer->y, lockBinding(), {}, views, keyboardView(), pageBinding());
                     // A repeating control activates at the press and is never also activated on release.
-                    if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs); now.has_value()) {
+                    if (const auto now = held_.press(hit ? *press : std::nullopt, nowMs, ms::lockout(*screen_, lockBinding())); now.has_value()) {
                         latch_.cancel();
                         activate(*now, outcome);
                     } else {
@@ -1037,11 +1079,11 @@ public:
 
     [[nodiscard]] mdux::medui::LockBinding lockBinding() const noexcept {
         const auto made = mdux::medui::LockBinding::create(*screen_, lockSlots_);
-        return made ? *made : mdux::medui::LockBinding{};
+        return (made ? *made : mdux::medui::LockBinding{}).speaking(locales_.key());
     }
 
     [[nodiscard]] mdux::medui::LockContext lockContext() const noexcept {
-        return {.screen = screen_->id, .locale = locale_, .moving = mdux::medui::motionRunning(*screen_, motion())};
+        return {.screen = screen_->id, .locale = locales_.locale(), .moving = mdux::medui::motionRunning(*screen_, motion())};
     }
 
     [[nodiscard]] std::string_view latchArmed() const noexcept {
@@ -1049,8 +1091,7 @@ public:
     }
 
     /// This frame's `DrawList`, from the values the host holds now.
-    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> record(const mdux::medui::TextBinding&  textBinding,
-                                                                                            const mdux::medui::ImageBinding& imageBinding,
+    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> record(const mdux::medui::ImageBinding& imageBinding,
                                                                                             FrameStorage&                    storage,
                                                                                             std::span<const mdux::medui::StateSlot> stateSlots,
                                                                                             mdux::medui::FrameStats*         stats  = nullptr,
@@ -1088,7 +1129,7 @@ public:
         if (!tables) {
             return mdux::core::err(tables.error());
         }
-        const auto dates = ms::DateTimeBinding::create(*screen_, dates_, locale_);
+        const auto dates = ms::DateTimeBinding::create(*screen_, dates_, locales_);
         if (!dates) {
             return mdux::core::err(dates.error());
         }
@@ -1116,7 +1157,7 @@ public:
         const auto recorded =
             ms::render(*screen_,
                        *list,
-                       textBinding,
+                       locales_,
                        imageBinding,
                        extras.signals,
                        extras.readings,
@@ -1369,7 +1410,7 @@ private:
     }
 
     [[nodiscard]] mdux::medui::DateTimeBinding dateBinding() const noexcept {
-        const auto made = mdux::medui::DateTimeBinding::create(*screen_, dates_, locale_);
+        const auto made = mdux::medui::DateTimeBinding::create(*screen_, dates_, locales_);
         return made ? *made : mdux::medui::DateTimeBinding{};
     }
 
@@ -1378,7 +1419,7 @@ private:
     [[nodiscard]] std::optional<mdux::medui::NodeRect>
     datePart(const mdux::medui::CompiledNode& node, const mdux::medui::DateTimeSpec& spec, std::string_view part) const {
         namespace ms                            = mdux::medui;
-        const ms::DateLocale* const locale      = spec.find(locale_);
+        const ms::DateLocale* const locale      = spec.find(locales_.locale());
         if (locale == nullptr) {
             return std::nullopt;
         }
@@ -1408,8 +1449,14 @@ private:
         return std::nullopt;
     }
 
+    /// How the selected locale writes a number: what a quantity entry's separator and digits are.
+    [[nodiscard]] mdux::text::NumberFormat format() const noexcept {
+        const mdux::text::TextPackage* const text = locales_.text().text();
+        return text != nullptr && text->numberFormat.has_value() ? *text->numberFormat : mdux::text::NumberFormat{};
+    }
+
     [[nodiscard]] mdux::medui::KeyboardView keyboardView() const noexcept {
-        return {.locale = locale_, .shifted = shifted_};
+        return locales_.keyboards(shifted_);
     }
 
     /// Applies one on-screen key to its keyboard's target, and to no other field.
@@ -1464,8 +1511,8 @@ private:
                 .layer   = {},
                 .moving  = mdux::medui::motionRunning(*screen_, motion()),
                 .nowMs   = nowMs_,
-                .locale  = locale_,
-                .format  = format_,
+                .locale  = locales_.locale(),
+                .format  = format(),
                 .values  = quantities_};
     }
 
@@ -1481,7 +1528,7 @@ private:
                 .layer   = {},
                 .moving  = mdux::medui::motionRunning(*screen_, motion()),
                 .nowMs   = nowMs_,
-                .locale  = locale_,
+                .locale  = locales_.locale(),
                 .values  = limits_};
     }
 
@@ -1748,7 +1795,7 @@ private:
     }
 
     const mdux::medui::ScreenPackage*       screen_;
-    std::string_view locale_{};   ///< the bound text locale: which keys a keyboard shows
+    mdux::medui::LocaleBinding locales_{};  ///< the one selection of words, keys, number format, date order and arrangement (#557)
     std::string_view shifted_{};  ///< the keyboard showing its shifted keys, or none
     std::vector<mdux::medui::SelectionSlot> selections_{};
     std::vector<mdux::medui::TableSlot>     tables_{};
@@ -1777,7 +1824,6 @@ private:
     mdux::medui::LimitEntry                 limit_{};
     std::vector<mdux::medui::LimitSlot>     limits_{};
     std::vector<mdux::medui::QuantitySlot>  quantities_{};
-    mdux::text::NumberFormat                format_{};
     mdux::medui::SurfacePoint               at_{};  ///< where the pointer last was
     std::vector<mdux::medui::ActiveTransition> transitions_{};
     std::uint64_t                              nowMs_{0};
@@ -1794,7 +1840,7 @@ private:
 /// What a `capture <name>` marker of a panel replay hands the caller.
 struct PanelCaptureContext {
     std::string_view                        name;
-    const PanelHost&                        host;
+    const PanelHost&                        host;  ///< `host.locales()` is the selection this frame is drawn in
     std::span<const mdux::medui::StateSlot> stateSlots{};
 };
 
@@ -1805,15 +1851,14 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
 [[nodiscard]] inline mdux::medui::ReplayReport replayPanelScenario(const mdux::medui::CompiledScenario& scenario,
                                                                    const mdux::medui::ScreenPackage&    screen,
                                                                    const mdux::font::FontPackage&       font,
-                                                                   std::string_view                     locale,
+                                                                   const mdux::medui::LocaleBinding&    locales,
                                                                    std::span<mdux::medui::StepOutcome>  outcomeStorage,
                                                                    const PanelCaptureFn&                captureFn,
                                                                    const PanelObserverFn&               frameObserver = {},
-                                                                   const mdux::text::NumberFormat&      format        = {},
                                                                    const mdux::medui::ImageBinding&     images        = {}) {
     namespace ms = mdux::medui;
 
-    PanelHost                                      host{screen, font, locale, format, images};
+    PanelHost                                      host{screen, font, locales, images};
     std::array<ms::InputEvent, ms::maxInputEvents> queueStorage{};
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};
@@ -1822,6 +1867,10 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
     while (!runner.finished()) {
         const ms::ScenarioRunner::BatchLoad load =
             runner.loadNextBatch(queue, [&](std::string_view node, std::string_view part) { return host.locate(node, part); });
+        // A `locale` step is the first of its batch: the switch is made, and every gesture ends, before any of its events.
+        if (const auto wanted = runner.localeIndex(); wanted.has_value() && (!host.selectLocale(*wanted) || host.locale() != runner.localeTag())) {
+            runner.refuseLocale();
+        }
         for (const ms::ScenarioBind& bound : runner.binds()) {
             refusedBind = !host.bind(bound) || refusedBind;
         }
@@ -1855,6 +1904,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
         observation.limitCommit  = batch.limit;
         observation.entryNode    = host.entryNode();
         observation.entryStage   = host.entryStage();
+        observation.locale       = host.locale();
 
         runner.observe(observation);
         for (const std::string_view name : runner.capturesThisFrame()) {

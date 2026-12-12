@@ -121,7 +121,7 @@ struct Loaded {
     std::string                                       text{};
     mdux::tools::medui::PackageReadResult             read{};
     ms::ScreenPackage                                 screen{};
-    std::map<std::string, std::unique_ptr<LocaleAssets>, std::less<>> locales{};
+    std::vector<LocaleAssets> locales{};  ///< every approved locale, in the screen's order (#557)
     std::optional<ImageAssets>                        image{};
     ms::ThemeBinding                                  theme{};
 };
@@ -202,12 +202,12 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
         loaded->screen = *arranged;
         // ADR-063: pixels are what is checked here, and no state is bound.
         loaded->screen.requiresStatedQuality = false;
-        for (const auto& approval : loaded->screen.approvedTextPackages) {
-            auto assets = loadLocale(approval, loaded->screen.fontSheet, root, result.diagnostics);
+        {
+            auto assets = loadLocales(loaded->screen, root, result.diagnostics);
             if (!assets) {
                 return result;
             }
-            loaded->locales.emplace(std::string{approval.locale}, std::make_unique<LocaleAssets>(std::move(*assets)));
+            loaded->locales = std::move(*assets);
         }
         if (!loaded->screen.approvedImagePackages.empty()) {
             loaded->image = loadImage(loaded->screen.approvedImagePackages.front(), root, result.diagnostics);
@@ -294,22 +294,22 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
             return false;
         }
         out.list.emplace(std::move(*list));
-        LocaleAssets* assets = nullptr;
+        std::size_t selected = loaded.locales.size();
         if (!screen.approvedTextPackages.empty()) {
-            const auto found = loaded.locales.find(locale);
+            const auto found = std::ranges::find(loaded.locales, locale, &LocaleAssets::locale);
             if (found == loaded.locales.end()) {
                 report(result.diagnostics, path, "VUI019", std::format("screen '{}' approves no text for locale '{}'", screen.id, locale));
                 return false;
             }
-            assets = found->second.get();
+            selected = static_cast<std::size_t>(found - loaded.locales.begin());
         }
-        ms::TextBinding  words{};
-        ms::ImageBinding picture{};
-        if (assets != nullptr) {
-            auto made = ms::TextBinding::create(screen, assets->font, assets->text, std::as_bytes(std::span{assets->textJson}), assets->runs,
-                                                assets->rolePointers());
+        ms::LocaleBinding words{};
+        ms::ImageBinding  picture{};
+        if (selected < loaded.locales.size()) {
+            // The whole approved set, proved together, with the product's locale selected (ADR-091).
+            auto made = bindLocales(screen, loaded.locales, selected);
             if (!made.has_value()) {
-                report(result.diagnostics, path, "VUI008", "authenticated text binding became unavailable before render");
+                report(result.diagnostics, path, "VUI008", std::format("authenticated locale binding became unavailable before render: {}", ms::describe(made.error())));
                 return false;
             }
             words = std::move(*made);
@@ -338,7 +338,8 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
                    std::format("screen runtime refused '{}': {}", screen.id, ms::describe(drawn.error())));
             return false;
         }
-        const auto view = shader->view();
+        const auto view   = shader->view();
+        const LocaleAssets* const assets = selected < loaded.locales.size() ? &loaded.locales[selected] : nullptr;
         auto       renderer =
             assets != nullptr && loaded.image.has_value()
                 ? mdux::render::UiRenderer::createWithAtlases(context, view, budget, assets->atlas, assets->font.atlas.width, assets->atlasRows,

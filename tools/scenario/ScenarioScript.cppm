@@ -191,6 +191,7 @@ struct Script {
                                                 std::string_view              expectedScreen,
                                                 std::span<const ScreenNode>   nodes,
                                                 std::vector<cli::Diagnostic>& diagnostics,
-                                                const ProductNames&           product = {});
+                                                const ProductNames&           product = {},
+                                                std::span<const std::string>  locales = {});
 
 }  // namespace mdux::tools::scenario

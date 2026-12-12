@@ -116,6 +116,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
         case ms::ExpectKind::Dropped:      return "mdux::medui::ExpectKind::Dropped";
         case ms::ExpectKind::Commit:       return "mdux::medui::ExpectKind::Commit";
         case ms::ExpectKind::Entry:        return "mdux::medui::ExpectKind::Entry";
+        case ms::ExpectKind::Locale:       return "mdux::medui::ExpectKind::Locale";
         case ms::ExpectKind::Screen:       return "mdux::medui::ExpectKind::Screen";
         case ms::ExpectKind::Layer:        return "mdux::medui::ExpectKind::Layer";
         case ms::ExpectKind::Navigation:   return "mdux::medui::ExpectKind::Navigation";
@@ -213,6 +214,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 case ms::StepKind::Bind:    return "Bind";
                 case ms::StepKind::Wait:    return "Wait";
                 case ms::StepKind::Motion:  return "Motion";
+                case ms::StepKind::Locale:  return "Locale";
                 case ms::StepKind::Turn:    return "Turn";
                 case ms::StepKind::Rotary:  return "Rotary";
             }
@@ -263,6 +265,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                 break;
             case ms::StepKind::Motion:
                 out += std::format(", .stateValue = {}u", s.stateValue);
+                break;
+            case ms::StepKind::Locale:
+                out += std::format(", .stateValue = {}u, .locale = {}", s.stateValue, quotedLiteral(s.stateNode));
                 break;
             case ms::StepKind::Expect: {
                 const ScriptExpect& e = s.expect;
@@ -326,6 +331,9 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::st
                         break;
                     case ms::ExpectKind::Entry:
                         out += std::format(", .nodeId = {}, .source = {}", quotedLiteral(e.nodeId), quotedLiteral(e.source));
+                        break;
+                    case ms::ExpectKind::Locale:
+                        out += std::format(", .nodeId = {}", quotedLiteral(e.nodeId));
                         break;
                     case ms::ExpectKind::Activations:
                     case ms::ExpectKind::Motion:

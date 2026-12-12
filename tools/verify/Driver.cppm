@@ -458,7 +458,7 @@ struct StateTheme {
 /// number nor thumb. `picture` is the baked image a `RegionSelector` is drawn over, which it needs for any mark (#549). A golden holds the mark's vertices, so which locale it is does not change it.
 [[nodiscard]] std::vector<StateGolden> stateGoldens(const mdux::medui::ScreenPackage& screen,
                                                     std::span<const StateTheme>       themes,
-                                                    const mdux::medui::TextBinding&   words   = {},
+                                                    const mdux::medui::LocaleBinding& words   = {},
                                                     const mdux::medui::ImageBinding&  picture = {});
 
 struct RunResult {

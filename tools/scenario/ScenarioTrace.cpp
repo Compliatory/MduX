@@ -63,6 +63,7 @@ namespace {
         case ms::ExpectKind::Activations:  return std::format("activations {} {}", e.nodeId, e.count);
         case ms::ExpectKind::Dropped:      return std::format("dropped {} {}", e.nodeId, e.count);
         case ms::ExpectKind::Commit:       return e.nodeId.empty() ? std::string{"commit -"} : std::format("commit {} {} {}", e.nodeId, e.value, e.source);
+        case ms::ExpectKind::Locale:       return std::format("locale {}", e.nodeId);
         case ms::ExpectKind::Entry:        return std::format("entry {} {}", e.nodeId.empty() ? "-" : e.nodeId, e.source);
         case ms::ExpectKind::Motion:       return std::format("motion {} {}", e.nodeId, e.count == 0 ? "settled" : e.count == 1 ? "outgoing" : "incoming");
         case ms::ExpectKind::Screen:       return std::format("screen {}", e.nodeId);
@@ -137,6 +138,9 @@ std::string renderTraceText(const ms::CompiledScenario& scenario, const ms::Repl
                 break;
             case ms::StepKind::Motion:
                 out += std::format("    set    motion {}\n", step.stateValue != 0 ? "reduced" : "full");
+                break;
+            case ms::StepKind::Locale:
+                out += std::format("    set    locale {} ({})\n", step.locale, step.stateValue);
                 break;
             case ms::StepKind::Interaction:
                 out += std::format("    set    interaction {} {}\n", step.stateNode, ms::name(static_cast<ms::InteractionState>(step.stateValue)));

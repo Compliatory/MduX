@@ -1,0 +1,14 @@
+# The locale-panel's switching scenario (#557, ADR-091), compiled and verified as the others are.
+# `mdux-verify-scenario` replays it once, from the first approved locale, and owes each step only what the locale in
+# force at that step holds.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/locale-panel-switch/.
+
+[package]
+id     = "locale-panel-switch"
+source = "recipes/scenario/locale-panel-switch/switch.scenario"
+screen = "locale-panel"

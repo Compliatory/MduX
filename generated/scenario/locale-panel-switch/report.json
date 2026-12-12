@@ -1,0 +1,55 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/locale-panel-switch/switch.scenario",
+      "sha256": "65169b504cacc34d600544d48b7dda254fc7cdc0e8038887bb4e0585f5d25107"
+    },
+    {
+      "path": "generated/screen/locale-panel/package.json",
+      "sha256": "47a794a0c09d9a0244558ede6824fe354bae11eaa96522382a7479b62af08b3b"
+    }
+  ],
+  "options": {
+    "id": "locale-panel-switch",
+    "screen": "locale-panel",
+    "source": "recipes/scenario/locale-panel-switch/switch.scenario",
+    "verification": {
+      "captures": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "cdd81a175bc7c0d58284b5eceb3a00d8dae69ee4f38715d7a80eff1756c2fe1c"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "b2df9f7a59bd19ecf01de96a1b5bebd4c34e8e9a9e42711d666c4584d4ad58ca"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/locale-panel-switch.toml",
+    "sha256": "bdab866e298e1b23fea623e34d9592a29245af0c240bfd402757a1f55e4e0b3c"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}
