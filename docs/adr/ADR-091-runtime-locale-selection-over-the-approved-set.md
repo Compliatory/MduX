@@ -80,6 +80,10 @@ what the verifier owes.
    `DateTimeBinding::create(screen, slots, "tag")` is kept for fixtures and render still compares the tag. The monitor
    replay (`replayMonitorScenario()`) selects the member too, ends the latch, the keyboard focus and the patient field's
    editing at a switch, and refuses a locale step only when it is handed no set.
+   **A product script takes no `locale` step** (SCN005, as it takes no screen-only expectation): a product has one locale
+   in force across its screens, layers and frame, and neither the product replay nor the verifier, which does not replay
+   products, can select one. Supporting it would need every package of the product to approve the same ordered set and a
+   product host holding that set; a maintainer may ask for it.
 
 ## Admission (ADR-026)
 Not a component. Runtime type and refusals in `mdux.medui.screen`, six new `ScreenError` values, the scenario step, the

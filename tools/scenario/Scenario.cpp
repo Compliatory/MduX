@@ -1192,7 +1192,7 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
         inputs.push_back(fileRecord(relative, *screenBytes));
         if (const auto document = json::parse(std::string_view{reinterpret_cast<const char*>(screenBytes->data()), screenBytes->size()}); document.has_value()) {
             const json::Value* const approved = document->find("approvedTextPackages");
-            locales.clear();
+            locales.clear();  // a product reads several packages: see below, where a product's set is cleared
             for (const json::Value& row : approved != nullptr ? approved->elements() : std::span<const json::Value>{}) {
                 const json::Value* const tag = row.find("locale");
                 locales.push_back(tag != nullptr && tag->asString().has_value() ? std::string{*tag->asString()} : std::string{});
@@ -1276,6 +1276,10 @@ std::optional<BakeOutputs> run(const Recipe& recipe, std::string_view recipePath
             }
         }
         nodes.insert(nodes.end(), bare.begin(), bare.end());
+        // A product has one locale in force across its screens, layers and frame, and nothing here (nor the product replay,
+        // which holds no text) could select one: `locale` is refused over a product by the parser. The set read last must
+        // not stand in for it, so a product names no locale at all (#557).
+        locales.clear();
     }
 
     const std::string_view scriptText{reinterpret_cast<const char*>(scriptBytes->data()), scriptBytes->size()};
