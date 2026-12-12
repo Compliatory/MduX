@@ -27,6 +27,7 @@ import mdux.draw;
 import mdux.font.schema;
 import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.generated.screen_timer_panel;
+import mdux.medui.generated.screen_gallery_layout;
 import mdux.medui.generated.screen_gallery_readings;
 import mdux.medui.generated.screen_patient_panel;
 import mdux.medui.generated.screen_trend_panel;
@@ -2873,6 +2874,62 @@ const mdux::spec::Register deviceStatusAllocatesNothing{
                 }
                 const std::size_t after = allocations();
 
+                checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
+                checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                checks.raise();
+            })
+            .Execute();
+    }};
+
+const mdux::spec::Register containerBackgroundsAllocateNothing{
+    "Drawing the committed container backgrounds of a Row, a Column, a Grid and an Overlay allocates nothing (#561)", "noheap", [] {
+        return speclab::Test("screen-container-backgrounds-no-allocation")
+            .Given("the committed gallery-layout screen, whose four container backgrounds each compile to a panel, with its fr-FR package", [] {})
+            .When("the screen is drawn over and over", [] {})
+            .Then("frames are drawn, a panel stands for each container and the allocation counter does not move", [] {
+                mdux::spec::Checks checks;
+                const auto         read = [](std::string_view relative) {
+                    std::ifstream in{std::filesystem::path{MDUX_REPO_ROOT} / relative, std::ios::binary};
+                    speclab::core::Assertions::require(static_cast<bool>(in), "{} could not be opened", relative);
+                    std::ostringstream buffer;
+                    buffer << in.rdbuf();
+                    return buffer.str();
+                };
+                const ms::ScreenPackage& layout    = mdux::medui::generated::screen_gallery_layout::screen;
+                const auto               font      = mdux::font::FontPackage::parse(read("generated/font/dejavu-gallery/package.json"));
+                const std::string        canonical = read("generated/text/gallery-fr-fr/package.json");
+                const auto               text      = mdux::text::TextPackage::parse(canonical);
+                const std::string        sidecar   = read("generated/text/gallery-fr-fr/runs.bin");
+                speclab::core::Assertions::require(font.has_value() && text.has_value(), "the committed packages parse");
+                const auto bound = ms::TextBinding::create(layout,
+                                                           *font,
+                                                           *text,
+                                                           std::as_bytes(std::span{canonical.data(), canonical.size()}),
+                                                           std::as_bytes(std::span{sidecar.data(), sidecar.size()}));
+                static std::array<mdux::draw::UiVertex, 32768>   vertices{};
+                static std::array<mdux::draw::Index, 49152>      indices{};
+                static std::array<mdux::draw::DrawCommand, 1024> commands{};
+                auto created = mdux::draw::DrawList::create(vertices, indices, commands, layout.budget);
+                speclab::core::Assertions::require(bound.has_value() && created.has_value(), "the screen binds");
+                mdux::draw::DrawList list = std::move(*created);
+
+                // The compiler resolves a container into a background panel and no node of its own, so the screen holds panels
+                // where the four containers stood and the proof is that drawing them allocates nothing.
+                const auto panels = static_cast<std::size_t>(
+                    std::ranges::count_if(layout.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::PanelSpec>(node.payload); }));
+
+                std::size_t drawn = 0;
+                // Joined before the window: the set is proved once, as a host does, and drawing from it allocates nothing.
+                const auto        locales = mdux::spec::localeOf(layout, *bound);
+                const std::size_t before  = allocations();
+                for (std::uint32_t round = 0; round < 3; ++round) {
+                    list.reset();
+                    const auto frame = ms::render(layout, list, locales);
+                    drawn += frame.has_value() ? 1 : 0;
+                }
+                const std::size_t after = allocations();
+
+                checks.expect(panels >= 4, std::format("a panel stands for each of the four containers, got {}", panels));
                 checks.expect(drawn == 3, std::format("every frame is drawn, got {}", drawn));
                 checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
                 checks.raise();

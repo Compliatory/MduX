@@ -1,0 +1,356 @@
+{
+  "captureNames": [
+    "lock-cleared",
+    "booleans-on",
+    "exclusive-chosen",
+    "host-bound"
+  ],
+  "id": "choice-panel-interaction",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-CP-LOCK",
+    "SRS-CP-LAMP",
+    "SRS-CP-MODE",
+    "SRS-CP-VIEW",
+    "SRS-CP-FREEZE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "choice-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lock"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lamp"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "mode"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "view"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "freeze"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 240,
+        "y": 14
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 240,
+        "y": 14
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lock",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "lock"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 240,
+        "y": 14
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 240,
+        "y": 14
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lock",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "lock-cleared"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 240,
+        "y": 50
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 240,
+        "y": 50
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lamp",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 80,
+        "y": 238
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 80,
+        "y": 238
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "freeze",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "booleans-on"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 240,
+        "y": 50
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 80,
+        "y": 238
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lamp",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "lamp"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "mode",
+        "part": "2",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "mode",
+        "part": "2",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "mode",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "mode",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "mode",
+        "part": "0",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "mode",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "view",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "view",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "view",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "exclusive-chosen"
+    },
+    {
+      "kind": "bind",
+      "node": "lamp",
+      "value": 0
+    },
+    {
+      "kind": "bind",
+      "node": "mode"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "lamp",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "mode"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "host-bound"
+    }
+  ]
+}

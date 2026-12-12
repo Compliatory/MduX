@@ -1,0 +1,13 @@
+# The choice panel's interaction scenario (#561), compiled and verified as the selection panel's is.
+# `mdux-verify-scenario` replays it over a generic host of the screen's controls.
+#
+# To change it, edit the .scenario source and run
+#
+#   cmake --build <build-dir> --target mdux-bake-update
+#
+# then review the diff to generated/scenario/choice-panel-interaction/.
+
+[package]
+id     = "choice-panel-interaction"
+source = "recipes/scenario/choice-panel-interaction/interaction.scenario"
+screen = "choice-panel"

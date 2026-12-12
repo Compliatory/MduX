@@ -1,0 +1,298 @@
+{
+  "captureNames": [
+    "stepper-moved",
+    "stepper-at-maximum",
+    "slider-bound",
+    "host-unbound"
+  ],
+  "id": "range-panel-interaction",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-RP-PRESSURE",
+    "SRS-RP-RATE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "range-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limit"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "flow-rate",
+      "value": 0
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "decrease",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "decrease",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "decrease",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "decrease",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "stepper-moved"
+    },
+    {
+      "kind": "bind",
+      "node": "flow-rate",
+      "value": 999
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 999
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "flow-rate",
+        "part": "increase",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "flow-rate",
+        "value": 999
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "stepper-at-maximum"
+    },
+    {
+      "kind": "bind",
+      "node": "pressure-limit",
+      "value": 12
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limit",
+        "value": 12
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "slider-bound"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 240,
+        "y": 56
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 240,
+        "y": 56
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "pressure-limit"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "pressure-limit"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "pressure-limit"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "host-unbound"
+    }
+  ]
+}

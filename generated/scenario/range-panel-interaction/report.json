@@ -1,0 +1,55 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/range-panel-interaction/interaction.scenario",
+      "sha256": "c309267298c98bdcbc2fd30ea8f5dd18ddbd03d3dc7bc65b9d056310ead4cb98"
+    },
+    {
+      "path": "generated/screen/range-panel/package.json",
+      "sha256": "f222755c40c42ed1dc56f1dc4ad3d6a894ab1b9a2349c5cfefc76641d118a9b0"
+    }
+  ],
+  "options": {
+    "id": "range-panel-interaction",
+    "screen": "range-panel",
+    "source": "recipes/scenario/range-panel-interaction/interaction.scenario",
+    "verification": {
+      "captures": [
+        "stepper-moved",
+        "stepper-at-maximum",
+        "slider-bound",
+        "host-unbound"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "f68baf01e2afa2c69778d50aad04348010c71e2af356d10dd9970bf865b4597f"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "e224e47155a4fbf57efceba99cfcf2a281978f5b7543d62785d80ffc79f7e9d5"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/range-panel-interaction.toml",
+    "sha256": "104ee2d61e3211f78bb6dc5ea9b96e7955a278974cdd377dc23ff132f61b71ad"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}
