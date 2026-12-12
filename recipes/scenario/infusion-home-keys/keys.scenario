@@ -1,0 +1,42 @@
+# Start and stop of the illustrative infusion controller without a pointer (#562, ADR-093, ADR-060, ADR-075): the keyboard
+# reaches the two controls of the home page in the screen's declared focus order, the start takes two Commits as it takes two
+# presses, and the stop is one. Reaching the frame's controls from here is not covered: traversal across the frame and a page is
+# deferred (ADR-060 decision 7; gap G-04 of the sufficiency report). Illustrative only: no clinical intent.
+
+scenario infusion-home-keys
+screen infusion-home
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-START SRS-IC-STOP
+
+advance
+key down FocusNext
+key up FocusNext
+advance
+expect focus start 0
+
+key down Commit
+key up Commit
+advance
+expect activations start 0
+wait 400
+advance
+key down Commit
+key up Commit
+advance
+expect action start NoOp SRS-IC-START TwoStep
+expect activations start 1
+
+key down FocusNext
+key up FocusNext
+advance
+expect focus stop 0
+key down Commit
+key up Commit
+advance
+expect activations stop 1
+
+key down FocusPrev
+key up FocusPrev
+advance
+expect focus start 0

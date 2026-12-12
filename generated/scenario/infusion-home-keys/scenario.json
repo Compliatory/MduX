@@ -1,0 +1,203 @@
+{
+  "captureNames": [],
+  "id": "infusion-home-keys",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-IC-START",
+    "SRS-IC-STOP"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "infusion-home",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "start",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "start"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "NoOp",
+        "kind": "action",
+        "mode": "TwoStep",
+        "node": "start",
+        "requirement": "SRS-IC-START"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "start"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "FocusNext",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "stop",
+        "part": 0
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "Commit",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "stop"
+      },
+      "kind": "expect"
+    },
+    {
+      "key": {
+        "code": "FocusPrev",
+        "transition": "Down"
+      },
+      "kind": "key"
+    },
+    {
+      "key": {
+        "code": "FocusPrev",
+        "transition": "Up"
+      },
+      "kind": "key"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "focus",
+        "node": "start",
+        "part": 0
+      },
+      "kind": "expect"
+    }
+  ]
+}
