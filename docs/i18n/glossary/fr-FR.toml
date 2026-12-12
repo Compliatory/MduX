@@ -7,6 +7,16 @@
 
 [identical]
 ids = [
+    "strings:STR-IC-NAV-BOLUS",
+    "strings:STR-IC-STATE-BOLUS",
+    "strings:STR-IC-DRUG-1",
+    "strings:STR-IC-DRUG-2",
+    "strings:STR-IC-DRUG-3",
+    "strings:STR-IC-DRUG-4",
+    "strings:STR-IC-CONCENTRATION-CAPTION",
+    "strings:STR-IC-CONC-1",
+    "strings:STR-IC-CONC-2",
+    "strings:STR-IC-CONC-3",
     "slots:MSG-GA-INFUSION.fluid.1",
     "slots:MSG-LP-INFUSION.fluid.1",
     "calendar:dayPeriods.0",

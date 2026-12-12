@@ -289,6 +289,7 @@ Built when `MDUX_BUILD_EXAMPLES=ON`.
 | `VulkanSCTriangleExample` | a real Vulkan device rendering from the baked shader package | yes (or lavapipe) |
 | `MedicalScreenMonitorExample` | a compiled screen in a window, driven by pointer and keyboard | yes (or lavapipe) |
 | `ComponentGalleryExample` | every component of the dictionary, with locale, theme and direction switched live | yes (or lavapipe) |
+| `InfusionControllerExample` | an illustrative, fictional infusion controller as nine compiled screens run by a host that draws nothing (`--check` needs no device; `--render=<dir>` uses a headless one) | `--render` only |
 
 `EcgClassifierExample` opens no files at all: its model package is generated `constexpr` data and
 its weights are a separately linked byte array. It links no host-tools parser. Running it prints the

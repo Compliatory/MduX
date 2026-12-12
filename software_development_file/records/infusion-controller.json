@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "pattern": "infusion-controller",
+  "title": "An illustrative infusion controller is a second reference product whose host draws nothing, and its gaps are recorded as findings",
+  "registration": "prospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-093-illustrative-infusion-controller-reference-product.md"
+  ],
+  "components": [],
+  "issues": [
+    "#562"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-INF-01",
+      "title": "Every pixel of the illustrative infusion controller shall come from a compiled screen; the host shall bind values, carry events and record what the screens draw, and shall draw nothing itself.",
+      "source_clause": "IEC 62304:2006 \u00a75.7 Software system testing",
+      "verification_intent": "The example's own check drives the product with no device; the host's source is refused any draw primitive."
+    },
+    {
+      "id": "REQ-IP-INF-02",
+      "title": "Where the dictionary lacks what the product needs, the lack shall be recorded as a finding with the way it was worked around, and shall not be supplied by the host.",
+      "source_clause": "ISO 14971:2019 \u00a77 Risk control",
+      "verification_intent": "Review of the sufficiency report against the screens and the host; no automated check."
+    },
+    {
+      "id": "REQ-IP-INF-03",
+      "title": "The product's locales shall be only those that exist and are admitted, shall be marked unreviewed, and a script tier with no usable locale shall be reported as not delivered with its cause.",
+      "source_clause": "IEC 62366-1:2015 \u00a75.7 Establish user interface evaluation plan",
+      "verification_intent": "The locale registry lint and the sufficiency report's tier table; no approval record exists for these packages."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-INF-01",
+      "description": "A reference product appears complete because its host quietly supplies what the dictionary lacks, so the screens are credited with behaviour that belongs to the host.",
+      "controlled_by": [
+        "REQ-IP-INF-01",
+        "REQ-IP-INF-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-INF-02",
+      "description": "A start or bolus command is presented as if the library carried it, although the closed event set has none and the confirmation yields a no-operation recognised by its requirement id.",
+      "controlled_by": [
+        "REQ-IP-INF-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-INF-03",
+      "description": "A locale or script tier is reported as delivered or approved because packages exist, so a reviewer assumes a native-reader review or a script capability that nobody provided.",
+      "controlled_by": [
+        "REQ-IP-INF-03"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-INF-04",
+      "description": "The product is fictional and not clinically reviewed; keyboard reach of on-screen keys and across the frame is not delivered, and the frame lock is not modelled by the product scenario replay."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-INF-01",
+      "requirement_id": "REQ-IP-INF-01",
+      "method": "test",
+      "evidence_refs": [
+        "examples/InfusionControllerExample.cpp",
+        "tests/examples/check_host_draws_nothing.py",
+        "tests/medui/ScreenNoHeapTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-INF-02",
+      "requirement_id": "REQ-IP-INF-02",
+      "method": "review",
+      "evidence_refs": [
+        "docs/medui/infusion-controller-sufficiency.md"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-INF-02B",
+      "requirement_id": "REQ-IP-INF-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/examples/check_host_draws_nothing.py"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-INF-03",
+      "requirement_id": "REQ-IP-INF-03",
+      "method": "test",
+      "evidence_refs": [
+        "docs/i18n/locales.json",
+        "docs/medui/infusion-controller-sufficiency.md"
+      ],
+      "passed": false
+    }
+  ]
+}

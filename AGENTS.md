@@ -296,6 +296,13 @@ the matrix and `check_component_inventory.py` refuses it without. `tools/gallery
 (commit and digests in `provenance.json`); it is never an input to verification and nothing publishes it. This is review
 evidence, not a usability validation or any certification. Read
 [ADR-092](docs/adr/ADR-092-gallery-coverage-matrix-and-review-catalogue.md) before touching either.
+`#562` has added the illustrative infusion controller, a second reference product: nine `.medui` screens (a frame, seven pages and a
+drug dialog), `recipes/product/infusion-controller.toml`, one face and unit table of its own and four **unreviewed** Tier 1 text packages.
+It is fictional and carries no clinical intent. Its host, `examples/support/InfusionApp.hpp` run by `InfusionControllerExample`, binds
+values and carries events and **draws nothing**: `tests/examples/check_host_draws_nothing.py` refuses a draw primitive in it, so what a
+component lacks is a finding in `docs/medui/infusion-controller-sufficiency.md`, never a host drawing. Tier 2 to 4 script locales are not
+delivered (no approved locale, no font, refusals by `TXT026`/`MDUX-X016`). Read
+[ADR-093](docs/adr/ADR-093-illustrative-infusion-controller-reference-product.md) before touching the product or its host.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -389,7 +396,8 @@ Class C / ISO 14971.
 
 **Windowing-dependency policy**: the `MduX` library target itself has no windowing dependency.
 GLFW is linked only into the examples that open a window (`VulkanSCTriangleExample`,
-`MedicalScreenMonitorExample` and `ComponentGalleryExample`), as *one* way a host application can create a
+`MedicalScreenMonitorExample` and `ComponentGalleryExample`; `InfusionControllerExample` links it only for the shared headless
+Vulkan boot helper and opens no window), as *one* way a host application can create a
 window and Vulkan surface — it is not a library requirement. `MedicalUiExample` deliberately does
 not link it: building a frame needs neither a window nor a device, and that is part of what the
 example demonstrates. `EcgClassifierExample` links neither Vulkan nor GLFW either — it embeds its
@@ -523,7 +531,7 @@ look-alike command line; they are not needed to build by hand, and each uses its
   GCC 15 ICE guard was removed when the floor rose to GCC 16); `EcgClassifierExample` (epic #18 -
   links `MduX::Core`, needs no Vulkan or window, consumes generated `constexpr` model metadata, and
   embeds only its weight blob with `mdux_embed_blob()`); `MedicalScreenMonitorExample`;
-  `ComponentGalleryExample` (the `gallery-*` screens, a review aid)
+  `ComponentGalleryExample` (the `gallery-*` screens, a review aid); `InfusionControllerExample` (the fictional `infusion-*` product, `--check`/`--render`)
 - Spec suites use SpecLab's own facilities: `speclab::Test<State>` for state shared between
   Given/When/Then (state structs at namespace scope, an MSVC 19.44 constraint),
   `Assertions::require(cond, "fmt", args)` for a hard failure, `Assertions::fail` when the message

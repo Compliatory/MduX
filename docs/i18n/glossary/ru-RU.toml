@@ -7,6 +7,13 @@
 
 [identical]
 ids = [
+    "strings:STR-IC-DRUG-1",
+    "strings:STR-IC-DRUG-2",
+    "strings:STR-IC-DRUG-3",
+    "strings:STR-IC-DRUG-4",
+    "strings:STR-IC-CONC-1",
+    "strings:STR-IC-CONC-2",
+    "strings:STR-IC-CONC-3",
     "calendar:patterns.Time12",
     "calendar:dayPeriods.0",
     "calendar:dayPeriods.1",

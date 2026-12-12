@@ -371,6 +371,29 @@
           ]
         },
         {
+          "id": "infusion-controller",
+          "kind": "product",
+          "outputs": [
+            "product.json",
+            "report.json"
+          ],
+          "recipe": "recipes/product/infusion-controller.toml",
+          "sources": [
+            "generated/screen/infusion-alarms/package.json",
+            "generated/screen/infusion-bolus/package.json",
+            "generated/screen/infusion-device/package.json",
+            "generated/screen/infusion-drug-dialog/package.json",
+            "generated/screen/infusion-drug/package.json",
+            "generated/screen/infusion-frame/package.json",
+            "generated/screen/infusion-home/package.json",
+            "generated/screen/infusion-limits/package.json",
+            "generated/screen/infusion-rate/package.json"
+          ],
+          "toolchain": [
+            "mdux-meduic"
+          ]
+        },
+        {
           "id": "alarm-panel",
           "kind": "screen",
           "outputs": [
@@ -1702,6 +1725,327 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/icon-panel/IconPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-alarms",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-alarms.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-alarms/InfusionAlarms.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-bolus",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-bolus.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-bolus/InfusionBolus.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-device",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-device.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-device/InfusionDevice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-drug",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-drug.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-drug/InfusionDrug.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-drug-dialog",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-drug-dialog.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-drug-dialog/InfusionDrugDialog.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-frame",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-frame.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-frame/InfusionFrame.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-home",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-home.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-home/InfusionHome.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-limits",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-limits.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-limits/InfusionLimits.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-rate",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-rate.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-rate/InfusionRate.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -3333,6 +3677,271 @@
           ]
         },
         {
+          "id": "infusion-alarms-requests",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-alarms-requests.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-alarms/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-alarms-requests/requests.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-bolus-confirm",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-bolus-confirm.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-bolus/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-bolus-confirm/bolus.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-drug-selection",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-drug-selection.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-drug/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-drug-selection/selection.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-frame-lock",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-frame-lock.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-frame/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-frame-lock/lock.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-home-keys",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-home-keys.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-home/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-home-keys/keys.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-home-start",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-home-start.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-home/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-home-start/start.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-limits-edit",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-limits-edit.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-limits/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-limits-edit/edit.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-navigation",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-navigation.toml",
+          "sources": [
+            "generated/product/infusion-controller/product.json",
+            "generated/screen/infusion-alarms/package.json",
+            "generated/screen/infusion-bolus/package.json",
+            "generated/screen/infusion-device/package.json",
+            "generated/screen/infusion-drug-dialog/package.json",
+            "generated/screen/infusion-drug/package.json",
+            "generated/screen/infusion-frame/package.json",
+            "generated/screen/infusion-home/package.json",
+            "generated/screen/infusion-limits/package.json",
+            "generated/screen/infusion-rate/package.json",
+            "recipes/scenario/infusion-navigation/navigation.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake"
+          ]
+        },
+        {
+          "id": "infusion-rate-entry",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-rate-entry.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-rate/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-rate-entry/entry.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
           "id": "keyboard-panel-locale",
           "kind": "scenario",
           "outputs": [
@@ -4273,6 +4882,27 @@
             "recipes/text/gallery-fr-fr.toml",
             "recipes/text/gallery-ru-ru.toml",
             "recipes/text/gallery-vi-vn.toml"
+          ],
+          "toolchain": [
+            "mdux-textbake"
+          ]
+        },
+        {
+          "id": "dejavu-infusion",
+          "kind": "font",
+          "outputs": [
+            "atlas.bin",
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/font/dejavu-infusion.toml",
+          "sources": [
+            "recipes/font/dejavu-ui/DejaVuSans.ttf",
+            "recipes/font/noto-sans/NotoSans-Regular.ttf",
+            "recipes/text/infusion-en-us.toml",
+            "recipes/text/infusion-fr-fr.toml",
+            "recipes/text/infusion-ru-ru.toml",
+            "recipes/text/infusion-vi-vn.toml"
           ],
           "toolchain": [
             "mdux-textbake"
@@ -5540,6 +6170,19 @@
     },
     {
       "bakes": [
+        {
+          "id": "infusion-units",
+          "kind": "unit",
+          "outputs": [
+            "package.json",
+            "report.json"
+          ],
+          "recipe": "recipes/unit/infusion-units.toml",
+          "sources": [],
+          "toolchain": [
+            "mdux-unitbake"
+          ]
+        },
         {
           "id": "ui-units",
           "kind": "unit",
@@ -6909,6 +7552,327 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/icon-panel/IconPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-alarms",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-alarms.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-alarms/InfusionAlarms.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-bolus",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-bolus.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-bolus/InfusionBolus.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-device",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-device.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-device/InfusionDevice.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-drug",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-drug.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-drug/InfusionDrug.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-drug-dialog",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-drug-dialog.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-drug-dialog/InfusionDrugDialog.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-frame",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-frame.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/icon/ui-symbols/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/infusion-frame/InfusionFrame.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-home",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-home.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-home/InfusionHome.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-limits",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-limits.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-limits/InfusionLimits.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "infusion-rate",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/infusion-rate.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "generated/unit/infusion-units/package.json",
+            "recipes/screen/infusion-rate/InfusionRate.medui"
           ],
           "toolchain": [
             "mdux-meduic",
@@ -8325,6 +9289,246 @@
             "generated/text/grouping-panel-vi-vn/package.json",
             "generated/text/grouping-panel-vi-vn/runs.bin",
             "recipes/scenario/grouping-panel-tabs/tabs.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-alarms-requests",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-alarms-requests.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-alarms/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-alarms-requests/requests.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-bolus-confirm",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-bolus-confirm.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-bolus/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-bolus-confirm/bolus.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-drug-selection",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-drug-selection.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-drug/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-drug-selection/selection.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-frame-lock",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-frame-lock.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-frame/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-frame-lock/lock.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-home-keys",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-home-keys.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-home/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-home-keys/keys.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-home-start",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-home-start.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-home/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-home-start/start.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-limits-edit",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-limits-edit.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-limits/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-limits-edit/edit.scenario"
+          ],
+          "toolchain": [
+            "mdux-scenariobake",
+            "mdux-verify-scenario-bake"
+          ]
+        },
+        {
+          "id": "infusion-rate-entry",
+          "kind": "scenario",
+          "outputs": [
+            "report.json",
+            "scenario-verification.json",
+            "scenario.json"
+          ],
+          "recipe": "recipes/scenario/infusion-rate-entry.toml",
+          "sources": [
+            "generated/font/dejavu-infusion/atlas.bin",
+            "generated/font/dejavu-infusion/package.json",
+            "generated/screen/infusion-rate/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/infusion-en-us/package.json",
+            "generated/text/infusion-en-us/runs.bin",
+            "generated/text/infusion-fr-fr/package.json",
+            "generated/text/infusion-fr-fr/runs.bin",
+            "generated/text/infusion-ru-ru/package.json",
+            "generated/text/infusion-ru-ru/runs.bin",
+            "generated/text/infusion-vi-vn/package.json",
+            "generated/text/infusion-vi-vn/runs.bin",
+            "recipes/scenario/infusion-rate-entry/entry.scenario"
           ],
           "toolchain": [
             "mdux-scenariobake",
