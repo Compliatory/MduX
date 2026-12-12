@@ -73,8 +73,8 @@ UAX #14 alone does not prevent the first, because it allows a break at a space (
    offered inside a value-unit run. A *word* is a stretch of characters that are not spaces, breaks, or East Asian; a word
    holding a decimal digit is a *value*, and the single space after it and the word that follows, if that word holds no
    digit, are its *unit*. `120 mmHg`, `36.6 °C`, `5 %` and `120/80 mmHg` are each one run; the boundary before the run and
-   after it are offered as the standard says. The limits are stated, not hidden: a unit written with spaces inside it
-   (`5 mL / min`) is protected only through its first word; a unit with no value beside it is not protected; a number
+   after it are offered as the standard says. A unit symbol of East Asian width is part of a word too, so `5 ㎜`, `5㎜` and `98 ％` are one run each: the squared units of U+3380..U+33FF, the Letterlike Symbols of U+2100..U+214F (`℃`), U+FF05 and U+FE6A; the list is a small justified one, not derived from the data, and a symbol outside it is not a unit here. The limits are stated, not hidden: a unit written with spaces inside it
+   (`5 mL / min`) is protected only through its first word; a unit with no value beside it is not protected; a unit written as ideographs or kana (`36 度`, a counter) after a space is not recognised and may be parted from its value, because refusing every number followed by a space and East Asian text would refuse ordinary sentences (`120 と 80`) - the relationship cannot be established by software, so this is an open point for a native reader; a number
    spelled in ideographs is text; and a number written in full-width digits, which UAX #14 classes as ideographs and so breaks
    apart, is **refused** rather than protected, since protecting it would need a decision about full-width forms that
    belongs to the Tier 3 change. A run wider than the line is `TXT030`, as a word is.

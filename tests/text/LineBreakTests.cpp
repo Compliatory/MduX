@@ -272,6 +272,13 @@ const mdux::spec::Register valueRuns{
                       Assertions::require(breaksOf(U"体温 36.6 °C") == Points{1, 3}, "a temperature was split");
                       Assertions::require(breaksOf(U"酸素 98 %") == Points{1, 3}, "a percentage was split");
                       Assertions::require(breaksOf(U"120/80 mmHg と血圧") == Points{12, 13, 14}, "a pressure was split or the text after it glued");
+                      // A unit symbol of East Asian width is kept with its value, across a space or beside it.
+                      Assertions::require(breaksOf(U"体温 36 ℃ 高") == Points{1, 3, 8}, "a value was parted from its degree sign");
+                      Assertions::require(breaksOf(U"長さ 5 ㎜ 以下") == Points{1, 3, 7, 8}, "a value was parted from a squared unit");
+                      Assertions::require(breaksOf(U"酸素 98 ％ 以下") == Points{1, 3, 8, 9}, "a value was parted from a full-width percent sign");
+                      Assertions::require(breaksOf(U"長さ 5㎜ 以下") == Points{1, 3, 6, 7}, "a value was parted from a squared unit written against it");
+                      // Not recognised, and said so in ADR-089: a counter written in ideographs after a space may be parted from its value.
+                      Assertions::require(breaksOf(U"体温 36 度") == Points{1, 3, 6}, "an ideographic counter was protected without being designed");
                       // A word with no digit, and a unit with no value beside it, are not protected.
                       Assertions::require(breaksOf(U"あ mL/min") == Points{2, 5}, "a unit with no value was protected or a slash broke differently");
                   })

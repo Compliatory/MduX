@@ -75,7 +75,8 @@ inline constexpr std::size_t maxTextLength = 65536;
  * holds every canonical decomposition to it), except where two such marks could change places, which is refused.
  *
  * With `Mode::Baker` no boundary inside a value-unit run is offered. A word is a run of characters that are not
- * spaces, breaks or East Asian; a word holding a digit is a value, and the single space and the word after it, when that
+ * spaces, breaks or East Asian (a unit symbol of East Asian width, such as the squared units U+3380..U+33FF or U+FF05, is not
+ * counted as East Asian here); a word holding a digit is a value, and the single space and the word after it, when that
  * word holds no digit, are its unit, so `120 mmHg`, `36.6°C` and `5 %` are each one run. A decimal digit that is East Asian (the
  * full-width digits, which the standard class as ideographs and so breaks apart) is refused (None), because the value it
  * writes could not be kept whole. A unit written with spaces inside it is not

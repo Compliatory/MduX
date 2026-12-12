@@ -3152,8 +3152,14 @@ std::optional<std::vector<Opportunity>> opportunitiesOf(std::u32string_view text
     }
 
     // Value-unit runs (HAZ-SCRIPT-008). A word is a stretch of characters that are not spaces, breaks or East Asian.
+    // A unit symbol of East Asian width (the squared units of U+3380..U+33FF, the Letterlike Symbols, the full-width and
+    // small percent signs) is part of a word, so a value is kept with it as with a Latin unit (ADR-089 decision 5).
+    const auto unitSymbol = [](char32_t c) {
+        return (c >= 0x2100 && c <= 0x214F) || (c >= 0x3380 && c <= 0x33FF) || c == 0xFF05 || c == 0xFE6A;
+    };
     const auto inWord = [&](std::size_t at) {
-        return eff[at] != Class::SP && !isHardBreakClass(eff[at]) && eff[at] != Class::ZW && eff[at] != Class::CB && !wide(at);
+        return eff[at] != Class::SP && !isHardBreakClass(eff[at]) && eff[at] != Class::ZW && eff[at] != Class::CB
+               && (!wide(at) || unitSymbol(point(at)));
     };
     for (std::size_t i = 0; i < size; ++i) {
         if (flagOf(i, flagDigit) && wide(i)) {
