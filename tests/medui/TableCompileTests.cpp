@@ -58,17 +58,17 @@ constexpr std::string_view paging  = "max_rows: 10; rows_per_page: 4;";
     return screenOf(std::format("List {{ id: t; width: 200px; height: 128px; source: \"S\"; {} {} {} color: Theme.Colors.TopbarBackground; }}", item, vocabulary, rows));
 }
 
-[[nodiscard]] std::string recipe(std::uint32_t commands) {
+[[nodiscard]] std::string recipe(std::uint32_t vertices) {
     return std::format(
         "[package]\nid = \"table-probe\"\nsource = \"{}\"\nsurfaceWidth = 480\nsurfaceHeight = 300\n\n"
-        "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = 16384\nmaxIndices = 24576\nmaxCommands = {}\n\n"
+        "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\nmaxVertices = {}\nmaxIndices = 24576\nmaxCommands = 4096\n\n"
         "[contrast]\ntextCentiRatio = 450\nsafetyCriticalCentiRatio = 455\n\n"
         "[numericTemplates]\nnames = [\"COUNT\", \"LONG\"]\nrenderings = [\"###\", \"##########\"]\n\n"
         "[text]\nfontPackage = \"generated/font/dejavu-ui/package.json\"\npackages = [\"generated/text/table-panel-en-us/package.json\", "
         "\"generated/text/table-panel-fr-fr/package.json\", \"generated/text/table-panel-ru-ru/package.json\", "
         "\"generated/text/table-panel-vi-vn/package.json\"]\n",
         probeSource,
-        commands);
+        vertices);
 }
 
 struct Compiled {
@@ -83,9 +83,9 @@ struct Compiled {
     }
 };
 
-[[nodiscard]] Compiled compile(const std::string& source, std::uint32_t commands = 4096) {
+[[nodiscard]] Compiled compile(const std::string& source, std::uint32_t vertices = 16384) {
     Compiled          result;
-    const std::string recipeText = recipe(commands);
+    const std::string recipeText = recipe(vertices);
     const auto        parsed     = md::parseRecipe(recipeText, probeRecipe, result.diagnostics);
     Assertions::require(parsed.has_value(), "the probe recipe parses");
     const mdux::tools::InputReader reader = [&](const std::filesystem::path& path) -> std::optional<std::vector<std::byte>> {
@@ -161,7 +161,7 @@ const mdux::spec::Register budgeted{
     [] {
         return scenario("medui-table-budget", [](mdux::spec::Checks& checks) {
             const Compiled result = compile(table(), 64);
-            checks.expect(!result.outputs.has_value() && result.coded("MDUX-X013"), "the full page is held to the declared budget: " + result.first());
+            checks.expect(!result.outputs.has_value() && result.coded("MDUX-X038"), "the full page is held to the declared budget: " + result.first());
         });
     }};
 

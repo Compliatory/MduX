@@ -345,6 +345,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 6,
       "id": "button-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -365,6 +366,7 @@
         "x": 324,
         "y": 208
       },
+      "glyphBound": 14,
       "id": "critical-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -385,6 +387,7 @@
         "x": 640,
         "y": 208
       },
+      "glyphBound": 10,
       "id": "icon-button-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -405,6 +408,7 @@
         "x": 8,
         "y": 240
       },
+      "glyphBound": 9,
       "id": "plain",
       "kind": "Button",
       "mirroredBounds": {
@@ -426,6 +430,7 @@
         "x": 324,
         "y": 240
       },
+      "glyphBound": 5,
       "id": "halt",
       "kind": "CriticalButton",
       "mirroredBounds": {
@@ -448,6 +453,7 @@
         "x": 640,
         "y": 240
       },
+      "glyphBound": 7,
       "id": "forward",
       "kind": "IconButton",
       "mirroredBounds": {
@@ -614,6 +620,7 @@
         "x": 956,
         "y": 240
       },
+      "glyphBound": 9,
       "id": "confirm",
       "kind": "IconButton",
       "mirroredBounds": {
@@ -822,6 +829,7 @@
         "x": 8,
         "y": 312
       },
+      "glyphBound": 11,
       "id": "group-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -842,6 +850,7 @@
         "x": 8,
         "y": 344
       },
+      "glyphBound": 42,
       "id": "keys",
       "kind": "ButtonGroup",
       "mirroredBounds": {
@@ -872,6 +881,7 @@
         "x": 8,
         "y": 448
       },
+      "glyphBound": 14,
       "id": "held",
       "kind": "Button",
       "mirroredBounds": {
@@ -895,6 +905,7 @@
         "x": 8,
         "y": 520
       },
+      "glyphBound": 7,
       "id": "open-notice",
       "kind": "Button",
       "mirroredBounds": {
@@ -919,6 +930,7 @@
         "x": 324,
         "y": 520
       },
+      "glyphBound": 6,
       "id": "open-dialog",
       "kind": "Button",
       "mirroredBounds": {
@@ -943,6 +955,7 @@
         "x": 640,
         "y": 520
       },
+      "glyphBound": 10,
       "id": "open-message",
       "kind": "Button",
       "mirroredBounds": {

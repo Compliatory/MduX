@@ -199,6 +199,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 6,
       "id": "slider-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -247,6 +248,7 @@
         "x": 8,
         "y": 312
       },
+      "glyphBound": 7,
       "id": "stepper-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -325,6 +327,7 @@
         "x": 8,
         "y": 416
       },
+      "glyphBound": 11,
       "id": "range-caption",
       "kind": "Label",
       "mirroredBounds": {

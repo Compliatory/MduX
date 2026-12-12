@@ -99,6 +99,7 @@
         "x": 640,
         "y": 328
       },
+      "glyphBound": 22,
       "id": "dialog",
       "kind": "Dialog",
       "mirroredBounds": {
@@ -121,6 +122,7 @@
         "x": 648,
         "y": 368
       },
+      "glyphBound": 27,
       "id": "dialog-question",
       "kind": "Label",
       "mirroredBounds": {

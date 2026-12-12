@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Draw budget checked against the worst case (#561, ADR-068)
+
+`mdux.medui.cost` states what each node and screen can record at most. `mdux-meduic` refuses a recipe budget below it
+(`MDUX-X038`, a local extension) instead of the partial count it made before, and an emitted screen asserts the same at
+compile time. Compiled screens gain `glyphBound` and are re-baked; `endoscope-monitor`'s budget grew. A hand-written
+recipe whose budget held only the usual frame is now refused. The header form of an emitted screen needs
+`import mdux.medui.cost;` before it.
+
 ### Alarm figures (#537)
 
 - A `Low` priority mark is now drawn in `Theme.Colors.Alert` instead of `Theme.Colors.PrimaryAction`. Periods and

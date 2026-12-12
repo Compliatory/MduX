@@ -462,6 +462,10 @@
     {
       "entry": "MDUX-X037",
       "proposal": "A2-DRAFT-A9"
+    },
+    {
+      "entry": "MDUX-X038",
+      "proposal": "A2-DRAFT-H2"
     }
   ],
   "components": [
@@ -490,9 +494,11 @@
           "note": "under AC-02's exception for a construct the compiler resolves entirely: no Row node reaches the artifact; it resolves into its children's rectangles and, with a background, one synthetic Panel, each a validated node"
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -572,9 +578,11 @@
           "note": "a construct the compiler resolves entirely: no Column node reaches the artifact; it resolves into its children's rectangles and, with a background, one synthetic Panel"
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -654,9 +662,11 @@
           "note": "a construct the compiler resolves entirely: no Grid node reaches the artifact; it resolves into its children's rectangles and, with a background, one synthetic Panel"
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -736,9 +746,11 @@
           "note": "a construct the compiler resolves entirely: no Overlay node reaches the artifact; it resolves into its children's rectangles and, with a background, one synthetic Panel"
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -815,9 +827,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -901,9 +915,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -983,9 +999,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1081,9 +1099,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1179,9 +1199,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1283,9 +1305,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1387,9 +1411,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1477,9 +1503,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1573,9 +1601,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1671,9 +1701,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1766,9 +1798,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1862,9 +1896,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -1957,9 +1993,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2054,9 +2092,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2149,9 +2189,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2245,9 +2287,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2342,9 +2386,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2441,9 +2487,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2538,9 +2586,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2633,9 +2683,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2730,9 +2782,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2825,9 +2879,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -2920,9 +2976,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3014,9 +3072,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3106,9 +3166,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3194,9 +3256,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3283,9 +3347,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3371,9 +3437,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3459,9 +3527,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3545,9 +3615,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3632,9 +3704,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3725,9 +3799,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3806,9 +3882,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "bounded by maxIconExtent and maxIconRects; the recipe still declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3891,9 +3969,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -3986,9 +4066,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4082,9 +4164,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4176,9 +4260,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4259,9 +4345,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "a cost function bounds what it records; no diagnostic compares a screen with the recipe's budget"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4345,9 +4433,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4442,9 +4532,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4539,9 +4631,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "chartCost() states the worst case and the compiler holds the recipe's budget to the charts' share (MDUX-X013); what other nodes record is not counted"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4639,11 +4733,9 @@
         "AC-03": {
           "status": "met",
           "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/TableTests.cpp",
-            "tests/medui/TableCompileTests.cpp"
-          ],
-          "note": "tableCost() states a full page with every cell marked and the compiler holds the recipe's budget to it (MDUX-X013)"
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4743,11 +4835,9 @@
         "AC-03": {
           "status": "met",
           "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/TableTests.cpp",
-            "tests/medui/TableCompileTests.cpp"
-          ],
-          "note": "tableCost() states a full page with every cell marked and the compiler holds the recipe's budget to it (MDUX-X013)"
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4844,11 +4934,9 @@
         "AC-03": {
           "status": "met",
           "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/MarkTests.cpp",
-            "tests/medui/MarkCompileTests.cpp"
-          ],
-          "note": "markCost() states the paper and every dark run, and the compiler holds the recipe's budget to it (MDUX-X013)"
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -4932,11 +5020,9 @@
         "AC-03": {
           "status": "met",
           "evidence": [
-            "tools/medui/Compile.cpp",
-            "tests/medui/MarkTests.cpp",
-            "tests/medui/MarkCompileTests.cpp"
-          ],
-          "note": "markCost() states the paper and every dark run, and the compiler holds the recipe's budget to it (MDUX-X013)"
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -5035,9 +5121,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -5118,9 +5206,11 @@
           ]
         },
         "AC-03": {
-          "status": "unmet",
-          "closedBy": "H2",
-          "note": "no cost function; the recipe declares the budget and no diagnostic compares a screen with it"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -5227,9 +5317,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "vertices, indices and commands are computed from the rows and longest words and refused above the budget; no draw-time or memory figure"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -5313,9 +5405,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "vertices, indices and commands are computed from the rows and longest words and refused above the budget; no draw-time or memory figure"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",
@@ -5398,9 +5492,11 @@
           ]
         },
         "AC-03": {
-          "status": "partial",
-          "closedBy": "H2",
-          "note": "vertices, indices and commands are computed from the template and longest words and refused above the budget; no draw-time or memory figure"
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
         },
         "AC-04": {
           "status": "met",

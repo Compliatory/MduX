@@ -139,6 +139,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 5,
       "id": "table-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -159,6 +160,7 @@
         "x": 824,
         "y": 208
       },
+      "glyphBound": 4,
       "id": "list-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -179,6 +181,7 @@
         "x": 8,
         "y": 240
       },
+      "glyphBound": 78,
       "id": "records",
       "kind": "Table",
       "mirroredBounds": {
@@ -227,6 +230,7 @@
         "x": 824,
         "y": 240
       },
+      "glyphBound": 36,
       "id": "channels",
       "kind": "List",
       "mirroredBounds": {

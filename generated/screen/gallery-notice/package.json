@@ -79,6 +79,7 @@
         "x": 640,
         "y": 328
       },
+      "glyphBound": 7,
       "id": "notice-title",
       "kind": "Label",
       "mirroredBounds": {
@@ -99,6 +100,7 @@
         "x": 640,
         "y": 368
       },
+      "glyphBound": 9,
       "id": "notice-close",
       "kind": "Button",
       "mirroredBounds": {

@@ -99,6 +99,7 @@
         "x": 640,
         "y": 328
       },
+      "glyphBound": 43,
       "id": "message",
       "kind": "MessageBox",
       "mirroredBounds": {

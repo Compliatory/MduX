@@ -23,6 +23,7 @@ import mdux.image.schema;
 import mdux.medui.compose;
 import mdux.medui.field;
 import mdux.medui.reading;
+import mdux.medui.cost;
 import mdux.medui.schema;
 import mdux.medui.trace;
 import mdux.text.draw;
@@ -1408,33 +1409,6 @@ std::string_view name(DataQuality quality) noexcept {
     }
     return "Unknown";
 }
-
-namespace {
-
-/// A table that has a pager is operated; one that fits its rows on one page is only read.
-[[nodiscard]] bool pagedTable(const NodePayload& payload) noexcept {
-    const auto* table = std::get_if<TableSpec>(&payload);
-    return table != nullptr && tablePaged(*table);
-}
-
-/// Whether a node of this kind has an interaction state to show: the controls an operator acts on.
-[[nodiscard]] bool hasInteraction(const NodePayload& payload) noexcept {
-    return std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
-           || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
-           || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || pagedTable(payload)
-           || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload);
-}
-
-/// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
-[[nodiscard]] bool hasQuality(const NodePayload& payload) noexcept {
-    return std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<ClockSpec>(payload)
-           || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<SignalTraceSpec>(payload)
-           || std::holds_alternative<VulkanViewportSpec>(payload) || std::holds_alternative<ScalarSpec>(payload)
-           || std::holds_alternative<ChartSpec>(payload) || std::holds_alternative<MessageSpec>(payload) || std::holds_alternative<AlarmSpec>(payload)
-           || std::holds_alternative<ParameterTileSpec>(payload);
-}
-
-}  // namespace
 
 namespace {
 
@@ -4009,9 +3983,9 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     // place in the screen's stacking order: a lower node's `Stale` scrim lies beneath a higher node
     // drawn later, never over it. The body below leaves a node by `continue` at a dozen places, so the
     // marks are emitted when the loop reaches the next node (and once more after the last) rather than
-    // from each of those exits. Each mark is a fixed number of primitives, so the cost a screen's
-    // declared budget must carry is known from the node kinds and the states a host can offer, and
-    // `withinScreenBudget()` is the check that it did.
+    // from each of those exits. Each mark is a fixed number of primitives, which
+    // `mdux.medui.cost` counts for every node that admits a state (ADR-068); `withinScreenBudget()` stays the
+    // per-frame check.
     const auto drawStatesOver = [&](const CompiledNode& drawnNode) noexcept -> std::optional<ScreenError> {
         const StateSlot* slot = states.find(drawnNode.id);
         if (slot == nullptr || (slot->interaction == 0 && slot->quality == 0)) {

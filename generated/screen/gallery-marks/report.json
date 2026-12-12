@@ -109,7 +109,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "e9001dd7007e66749e5899df11b27be7162e78dd00efb9222eee1f299b867654"
+      "sha256": "195afe2cc4308835700cc9c556073e43cabe47a2f49b4ea6da2d86946cad80d7"
     },
     {
       "path": "states.json",
@@ -117,7 +117,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "dde6e04d544869987c62fb36ee1597e4d76982fefe9e135d5095911206b6056c"
+      "sha256": "3b860bd4025ad0b051d486deb42dc12ff432130d9af0cbb93fd4e3e95f6ef087"
     }
   ],
   "recipe": {

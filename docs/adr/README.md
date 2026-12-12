@@ -70,6 +70,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-065](ADR-065-glyph-substitution-and-glyph-keyed-font-packages.md) | `ccmp` and `locl` in the baker, and glyph-keyed font records | **Accepted** | 2026-12-10 |
 | [ADR-066](ADR-066-locale-registry-and-admission.md) | A generated locale registry, and admission kept apart from approval | **Accepted** | 2026-12-10 |
 | [ADR-067](ADR-067-translation-exchange-approval-and-pseudo-locale.md) | Translation exchange, approval records, a pseudo-locale gate and a review catalogue | **Accepted** | 2026-12-10 |
+| [ADR-068](ADR-068-declared-worst-case-draw-cost.md) | Declared worst-case draw cost, shared by compiler and runtime | **Proposed** | 2026-12-10 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |
@@ -109,7 +110,7 @@ decision record that lists only benefits documents an advertisement rather than 
 ## Writing a new ADR
 
 1. Copy [`template.md`](template.md).
-2. Take the next free number from the index above — currently **ADR-068**.
+2. Take the next free number from the index above — currently **ADR-069**.
 3. Name the file `ADR-NNN-short-description.md`, lowercase and hyphenated.
 4. Add a row to the index in this file. An ADR that is not indexed does not exist.
 5. If it supersedes an earlier decision, set that ADR's status to `Superseded by ADR-NNN`, link

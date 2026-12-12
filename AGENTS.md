@@ -182,6 +182,10 @@ claimed. Read [ADR-062](docs/adr/ADR-062-alarm-presentation.md) before touching 
 `#538` has added `ParameterTile`, a local extension: one node for a parameter's label, value with its unit, limits
 and alarm state, solved from its rectangle. The host binds all of it, nothing derives the alarm from the value, and an
 alarm is never drawn without its word. Read [ADR-064](docs/adr/ADR-064-parameter-tile.md) before touching it.
+`#561` has given the draw budget one cost function, `mdux.medui.cost`: `mdux-meduic` refuses a recipe budget below a
+screen's worst case (`MDUX-X038`) and the emitted screen asserts the same. A painter that records a new primitive adds
+its term there and its fullest slot to `tests/verify_ui/CostTests.cpp`; read
+[ADR-068](docs/adr/ADR-068-declared-worst-case-draw-cost.md) first.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -235,6 +239,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.draw` (governed) | `include/mdux/draw/Draw.cppm` | `src/draw/Draw.cpp` |
 | `mdux.medui.schema` (governed) | `include/mdux/medui/Schema.cppm` | header-only |
 | `mdux.medui.motion` (governed) | `include/mdux/medui/Motion.cppm` | header-only |
+| `mdux.medui.cost` (governed) | `include/mdux/medui/Cost.cppm` | header-only |
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |

@@ -51,6 +51,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 11,
       "id": "trace-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -91,6 +92,7 @@
         "x": 8,
         "y": 408
       },
+      "glyphBound": 14,
       "id": "viewport-caption",
       "kind": "Label",
       "mirroredBounds": {

@@ -946,6 +946,9 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
     out += "// whatever links it rather than a startup failure on a device.\n";
     out += "static_assert(screen.validate().has_value(), \"this compiled screen does not satisfy mdux.medui.schema\");\n\n";
+    out += "// The draw budget holds every value, page and state at its fullest (ADR-068), asked of the same function the\n";
+    out += "// compiler refused a smaller budget with.\n";
+    out += "static_assert(mdux::medui::budgetHolds(screen), \"this compiled screen's draw budget cannot hold its worst case\");\n\n";
 
     out += "/// The screen, as one value a runtime can take by copy.\n";
     out += "[[nodiscard]] constexpr mdux::medui::ScreenPackage package() noexcept {\n";
@@ -1027,7 +1030,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                              node.bounds.y,
                              node.bounds.width,
                              node.bounds.height);
-        nodes += std::format("     .payload = {},\n     .mirrored = {}}},\n", payload, node.mirrored ? "true" : "false");
+        const std::string glyphs = node.glyphBound == 0 ? std::string{} : std::format(",\n     .glyphBound = {}", node.glyphBound);
+        nodes += std::format("     .payload = {},\n     .mirrored = {}{}}},\n", payload, node.mirrored ? "true" : "false", glyphs);
     }
     return out + nodes + "};\n\n";
 }
@@ -1067,7 +1071,8 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
                            node.bounds.y,
                            node.bounds.width,
                            node.bounds.height);
-        out                         += std::format("     .payload = {}}},\n", renderPayload(node, index));
+        const std::string glyphs     = node.glyphBound == 0 ? std::string{} : std::format(",\n     .glyphBound = {}", node.glyphBound);
+        out                         += std::format("     .payload = {}{}}},\n", renderPayload(node, index), glyphs);
     }
     out += "};\n\n";
 
@@ -1257,12 +1262,12 @@ std::optional<EmitOutputs> renderScreen(const std::filesystem::path& packagePath
     const std::string body = renderBody(package, outputs.stem);
     const std::string head = preamble(package.id, packageDisplay);
 
-    outputs.moduleSource = head + "\nmodule;\n\nexport module " + outputs.moduleName + ";\n\nimport std;\nimport mdux.medui.schema;\n\nexport " + body;
+    outputs.moduleSource = head + "\nmodule;\n\nexport module " + outputs.moduleName + ";\n\nimport std;\nimport mdux.medui.cost;\nimport mdux.medui.schema;\n\nexport " + body;
 
     outputs.headerSource = head
                            + "\n#pragma once\n\n"
-                             "// The header form assumes <span>, <string_view> and mdux.medui.schema are already\n"
-                             "// available to the including translation unit, exactly as the shader emitter's header\n"
+                             "// The header form assumes <span>, <string_view>, mdux.medui.schema and mdux.medui.cost\n"
+                             "// are already available to the including translation unit, exactly as the shader emitter's header\n"
                              "// does. A header cannot import a named module, and including <span> here would\n"
                              "// reintroduce the include-before-import ordering this repository keeps avoiding.\n\n"
                            + body;

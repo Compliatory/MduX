@@ -193,6 +193,7 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X035` | [A2-DRAFT-F13](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F13 #558 |
 | `MDUX-X036` | [A2-DRAFT-F13](dictionary-extension/A2-DRAFT-F-typography.md) | not filed | F13 #558 |
 | `MDUX-X037` | [A2-DRAFT-A9](dictionary-extension/A2-DRAFT-A9-motion.md) | not filed | A9 #531 |
+| `MDUX-X038` | [A2-DRAFT-H2](dictionary-extension/A2-DRAFT-H2-draw-budget.md) | not filed | H2 #561 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

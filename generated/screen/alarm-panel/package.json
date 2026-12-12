@@ -99,6 +99,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 26,
       "id": "banner",
       "kind": "AlarmBanner",
       "mirroredBounds": {
@@ -126,6 +127,7 @@
         "x": 0,
         "y": 48
       },
+      "glyphBound": 104,
       "id": "active",
       "kind": "AlarmList",
       "mirroredBounds": {
@@ -153,6 +155,7 @@
         "x": 0,
         "y": 232
       },
+      "glyphBound": 11,
       "id": "acknowledge",
       "kind": "CriticalButton",
       "mirroredBounds": {
@@ -175,6 +178,7 @@
         "x": 248,
         "y": 232
       },
+      "glyphBound": 11,
       "id": "pause-audio",
       "kind": "CriticalButton",
       "mirroredBounds": {

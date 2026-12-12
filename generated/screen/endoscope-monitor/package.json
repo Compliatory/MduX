@@ -45,8 +45,8 @@
   ],
   "budget": {
     "maxCommands": 64,
-    "maxIndices": 6144,
-    "maxVertices": 4096
+    "maxIndices": 10240,
+    "maxVertices": 6144
   },
   "focus": {
     "initial": "",
@@ -164,6 +164,7 @@
         "x": 240,
         "y": 0
       },
+      "glyphBound": 21,
       "id": "screen-title",
       "kind": "Label",
       "mirroredBounds": {
@@ -184,6 +185,7 @@
         "x": 482,
         "y": 0
       },
+      "glyphBound": 9,
       "id": "freeze",
       "kind": "Button",
       "mirroredBounds": {
@@ -224,6 +226,7 @@
         "x": 712,
         "y": 0
       },
+      "glyphBound": 5,
       "id": "emergency-halt",
       "kind": "CriticalButton",
       "mirroredBounds": {
@@ -246,6 +249,7 @@
         "x": 872,
         "y": 0
       },
+      "glyphBound": 8,
       "id": "classifier-state",
       "kind": "StatusIndicator",
       "mirroredBounds": {

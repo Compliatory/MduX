@@ -51,6 +51,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 88,
       "id": "warning",
       "kind": "Paragraph",
       "mirroredBounds": {
@@ -94,6 +95,7 @@
         "x": 0,
         "y": 70
       },
+      "glyphBound": 111,
       "id": "advice",
       "kind": "Paragraph",
       "mirroredBounds": {

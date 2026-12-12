@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "pattern": "draw-budget",
+  "title": "A screen's draw budget holds its worst case before it reaches a device",
+  "registration": "prospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-068-declared-worst-case-draw-cost.md"
+  ],
+  "components": [],
+  "issues": [
+    "#561"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-BUDGET-01",
+      "title": "The toolkit shall refuse a screen whose declared draw budget cannot hold every value, page and state at its fullest.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Compiler refusal scenarios, and the assertion the emitted screen carries."
+    },
+    {
+      "id": "REQ-IP-BUDGET-02",
+      "title": "The stated worst case shall never be below what a node records, in any approved locale or bound state.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Every node of every committed screen drawn at its fullest and compared."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-BUDGET-001",
+      "description": "A frame is refused when a long word, a full page or a state mark arrives, and the display shows nothing new.",
+      "controlled_by": [
+        "REQ-IP-BUDGET-01"
+      ]
+    },
+    {
+      "id": "HAZ-BUDGET-002",
+      "description": "The estimate is too small, so a screen is accepted that cannot draw its worst case.",
+      "controlled_by": [
+        "REQ-IP-BUDGET-02"
+      ]
+    }
+  ],
+  "open_hazards": [
+    {
+      "id": "HAZ-BUDGET-003",
+      "description": "A host shares one draw list between a screen and its own content, or sizes it below the screen's budget. Open: the host's integration."
+    }
+  ],
+  "verification_cases": [
+    {
+      "id": "VER-IP-BUDGET-01",
+      "requirement_id": "REQ-IP-BUDGET-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/MarkCompileTests.cpp",
+        "tests/medui/TableCompileTests.cpp",
+        "tests/medui/ChartCompileTests.cpp",
+        "tests/medui/EmitTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-BUDGET-02",
+      "requirement_id": "REQ-IP-BUDGET-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/verify_ui/CostTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

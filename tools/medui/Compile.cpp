@@ -23,6 +23,7 @@ import mdux.font.schema;
 import mdux.icon.schema;
 import mdux.tools.unitbake;
 import mdux.image.schema;
+import mdux.medui.cost;
 import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.text.draw;
@@ -125,6 +126,121 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
         report(diagnostics, Code::SourceUnreadable, relative, 0, "the file named by the recipe could not be read");
     }
     return bytes;
+}
+
+/// The most glyph quads the words of a node record in one frame, in whichever approved locale writes them
+/// longest (ADR-068). Counted in records, so a blank glyph is counted though it draws nothing.
+[[nodiscard]] std::uint32_t glyphBound(const ms::CompiledNode& node, std::span<const mdux::text::TextPackage> texts) {
+    std::size_t bound = 0;
+    for (const mdux::text::TextPackage& text : texts) {
+        const auto run = [&text](std::string_view id) {
+            const mdux::text::TextRun* const found = text.find(id);
+            return found == nullptr ? std::size_t{0} : static_cast<std::size_t>(found->byteLength / mdux::text::recordSize);
+        };
+        const auto sum = [&run](std::span<const std::string_view> keys) {
+            std::size_t total = 0;
+            for (const std::string_view key : keys) {
+                total += run(key);
+            }
+            return total;
+        };
+        const auto widest = [&run](std::span<const std::string_view> keys) {
+            std::size_t most = 0;
+            for (const std::string_view key : keys) {
+                most = std::max(most, run(key));
+            }
+            return most;
+        };
+        // The fullest line a message writes: its longest form, each variant slot at its longest word and each
+        // number slot at its pattern.
+        const auto message = [&text, &run](std::string_view id) {
+            std::size_t                          most  = 0;
+            const mdux::text::TextMessage* const found = text.findMessage(id);
+            if (found == nullptr) {
+                return most;
+            }
+            for (const auto& form : found->forms) {
+                std::size_t line = 0;
+                for (const mdux::text::MessageSegment& segment : form) {
+                    if (segment.slot < 0) {
+                        line += run(segment.run);
+                    } else if (const auto& slot = found->slots[static_cast<std::size_t>(segment.slot)]; slot.kind == mdux::text::SlotKind::Variant) {
+                        std::size_t word = 0;
+                        for (const std::string& variant : segment.variantRuns) {
+                            word = std::max(word, run(variant));
+                        }
+                        line += word;
+                    } else {
+                        line += slot.pattern.size();
+                    }
+                }
+                most = std::max(most, line);
+            }
+            return most;
+        };
+        const auto alarmWords = [&run] {
+            std::size_t most = 0;
+            for (const ms::AlarmPriority priority : ms::alarmPriorities) {
+                most = std::max(most, run(ms::alarmWordKey(priority)));
+            }
+            return most;
+        };
+
+        std::size_t here = 0;
+        if (const auto* label = std::get_if<ms::LabelSpec>(&node.payload)) {
+            here = run(label->textKey);
+        } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
+            here = run(paragraph->textKey);
+        } else if (const auto* button = std::get_if<ms::ButtonSpec>(&node.payload)) {
+            here = run(button->labelKey);
+        } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload)) {
+            here = run(critical->labelKey);
+        } else if (const auto* icon = std::get_if<ms::IconButtonSpec>(&node.payload)) {
+            here = run(icon->labelKey);
+        } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
+            here = sum(group->keys);
+        } else if (const auto* dialog = std::get_if<ms::DialogSpec>(&node.payload)) {
+            here = run(dialog->titleKey) + (dialog->kind == ms::DialogKind::MessageBox ? run(dialog->textKey) : 0U);
+            for (std::size_t answer = 0; answer < ms::dialogAnswers(dialog->buttons); ++answer) {
+                here += run(ms::dialogAnswerKey(dialog->buttons, answer));
+            }
+        } else if (const auto* status = std::get_if<ms::StatusIndicatorSpec>(&node.payload)) {
+            here = widest(status->stateKeys);
+        } else if (const auto* choice = std::get_if<ms::ChoiceSpec>(&node.payload)) {
+            // A switch writes the one word of its value; every other choice writes each option's.
+            here = choice->kind == ms::ChoiceKind::Switch ? widest(choice->keys) : sum(choice->keys);
+        } else if (const auto* selection = std::get_if<ms::SelectionSpec>(&node.payload)) {
+            const std::size_t closed = selection->kind == ms::SelectionKind::Dropdown ? 1U : 0U;
+            here                     = (closed + selection->visibleRows) * widest(selection->keys);
+        } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
+            here = sum(chart->categoryKeys);
+        } else if (const auto* table = std::get_if<ms::TableSpec>(&node.payload)) {
+            here = sum(table->columnKeys);
+            for (std::size_t column = 0; column < ms::tableColumns(*table); ++column) {
+                if (table->columnKinds[column] != ms::CellKind::Numeric) {
+                    here += widest(table->columnKinds[column] == ms::CellKind::Text ? table->textKeys : table->stateKeys) * table->rowsPerPage;
+                }
+            }
+        } else if (const auto* alarm = std::get_if<ms::AlarmSpec>(&node.payload)) {
+            here = (alarmWords() + widest(alarm->messageKeys)) * alarm->maxRows;
+        } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload)) {
+            here = run(tile->labelKey) + alarmWords();
+        } else if (const auto* line = std::get_if<ms::MessageSpec>(&node.payload)) {
+            here = message(line->textKey);
+        } else if (const auto* clock = std::get_if<ms::ClockSpec>(&node.payload)) {
+            here = ms::localeResolved(clock->format) ? message(std::format("clock.{}", ms::toWire(clock->format))) : 0U;
+        } else if (const auto* date = std::get_if<ms::DateTimeSpec>(&node.payload)) {
+            if (date->kind == ms::DateTimeKind::Calendar) {
+                here = message("calendar.title") + ms::calendarColumns * message("calendar.weekday");
+            } else {
+                const std::size_t value = std::max(message("calendar.month"), message("calendar.monthShort"));
+                here = (date->format == ms::ClockFormat::TimeSeconds ? 0U : message(std::format("clock.{}", ms::toWire(date->format))))
+                       + ms::pickerColumns(date->kind) * (message("calendar.field") + value);
+            }
+        }
+        bound = std::max(bound, here);
+    }
+    return static_cast<std::uint32_t>(bound);
 }
 
 }  // namespace
@@ -2335,317 +2451,39 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     document.requireStatedQuality(recipe.requiresStatedQuality);
     const ms::ScreenPackage package = document.package();
 
-    // Every chart with every series full must fit the budget the recipe declares (#491): the data
-    // arrives at run time, and the frame that fills a chart must not be the first to find out.
-    std::uint64_t chartVertices = 0;
-    std::uint64_t chartIndices  = 0;
-    std::uint64_t chartCommands = 0;
-    for (const ms::CompiledNode& node : package.nodes) {
-        if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload); chart != nullptr) {
-            const auto cost = ms::chartCost(*chart);
-            chartVertices   += cost.vertices;
-            chartIndices    += cost.indices;
-            chartCommands   += cost.commands;
-            // A category's word is one quad a glyph on top, in the locale that writes it longest.
-            for (const std::string_view key : chart->categoryKeys) {
-                std::size_t glyphs = 0;
-                for (const mdux::text::TextPackage& text : textPackages) {
-                    for (const mdux::text::TextRun& run : text.runs) {
-                        if (run.id == key) {
-                            glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
-                        }
-                    }
-                }
-                chartVertices += glyphs * mdux::draw::quadCost.vertices;
-                chartIndices  += glyphs * mdux::draw::quadCost.indices;
-                chartCommands += glyphs * mdux::draw::quadCost.commands;
-            }
-        }
-    }
-    // A table's fullest page, likewise (#492): the longest word of each list in any approved locale, or
-    // the widest template, one quad a glyph.
-    std::uint64_t tableVertices = 0;
-    std::uint64_t tableIndices  = 0;
-    std::uint64_t tableCommands = 0;
-    for (const ms::CompiledNode& node : package.nodes) {
-        const auto* table = std::get_if<ms::TableSpec>(&node.payload);
-        if (table == nullptr) {
-            continue;
-        }
-        const auto longest = [&textPackages](std::string_view key) {
-            std::size_t glyphs = 0;
-            for (const mdux::text::TextPackage& text : textPackages) {
-                for (const mdux::text::TextRun& run : text.runs) {
-                    if (run.id == key) {
-                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
-                    }
-                }
-            }
-            return glyphs;
-        };
-        std::size_t glyphs = 0;
-        for (const std::string_view key : table->columnKeys) {
-            glyphs += longest(key);
-        }
-        for (std::size_t column = 0; column < ms::tableColumns(*table); ++column) {
-            std::size_t cell = 0;
-            if (table->columnKinds[column] == ms::CellKind::Numeric) {
-                cell = table->templatePatterns[ms::tableNumericIndex(*table, column)].size();
-            } else {
-                for (const std::string_view key : table->columnKinds[column] == ms::CellKind::Text ? table->textKeys : table->stateKeys) {
-                    cell = std::max(cell, longest(key));
-                }
-            }
-            glyphs += cell * table->rowsPerPage;
-        }
-        const auto cost = ms::tableCost(*table);
-        tableVertices += cost.vertices + glyphs * mdux::draw::quadCost.vertices;
-        tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
-        tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
-    }
-    // A date or time control's fullest frame (#489): its face, its outlined buttons and, in the locale that
-    // writes them longest, its words and digits at one quad a glyph.
-    for (const ms::CompiledNode& node : package.nodes) {
-        const auto* date = std::get_if<ms::DateTimeSpec>(&node.payload);
-        if (date == nullptr) {
-            continue;
-        }
-        const bool        calendar = date->kind == ms::DateTimeKind::Calendar;
-        const std::size_t columns  = calendar ? 0 : ms::pickerColumns(date->kind);
-        std::size_t       glyphs   = 0;
-        for (const mdux::text::TextPackage& text : textPackages) {
-            const auto runGlyphs = [&text](std::string_view id) {
-                const mdux::text::TextRun* const run = text.find(id);
-                return run == nullptr ? std::size_t{0} : static_cast<std::size_t>(run->byteLength / mdux::text::recordSize);
-            };
-            // The fullest line a message can write: its longest form, each slot at its longest.
-            const auto longest = [&](std::string_view id) {
-                std::size_t                          most    = 0;
-                const mdux::text::TextMessage* const message = text.findMessage(id);
-                if (message == nullptr) {
-                    return most;
-                }
-                for (const auto& form : message->forms) {
-                    std::size_t line = 0;
-                    for (const mdux::text::MessageSegment& segment : form) {
-                        if (segment.slot < 0) {
-                            line += runGlyphs(segment.run);
-                        } else if (const auto& slot = message->slots[static_cast<std::size_t>(segment.slot)]; slot.kind == mdux::text::SlotKind::Variant) {
-                            std::size_t word = 0;
-                            for (const std::string& variant : segment.variantRuns) {
-                                word = std::max(word, runGlyphs(variant));
-                            }
-                            line += word;
-                        } else {
-                            line += slot.pattern.size();
-                        }
-                    }
-                    most = std::max(most, line);
-                }
-                return most;
-            };
-            std::size_t here = 0;
-            if (calendar) {
-                // At most 31 days of two digits.
-                here = longest("calendar.title") + ms::calendarColumns * longest("calendar.weekday") + std::size_t{62};
-            } else {
-                // The whole value ("00:00:00" for TimeSeconds), then a caption and a value in each column; a
-                // value of digits is at most four.
-                here = date->format == ms::ClockFormat::TimeSeconds ? std::size_t{8}
-                                                                    : longest(std::format("clock.{}", ms::toWire(date->format)));
-                const std::size_t value = std::max({std::size_t{4}, longest("calendar.month"), longest("calendar.monthShort")});
-                here += columns * (longest("calendar.field") + value);
-            }
-            glyphs = std::max(glyphs, here);
-        }
-        const std::uint64_t buttons  = calendar ? 2 : 2 * columns;
-        const std::uint64_t borders  = buttons + (calendar ? 1 : 0);  // a calendar also frames the date held
-        const std::uint64_t quads    = 1 + 2 * buttons + glyphs;      // the face and each chevron's two strokes
-        tableVertices += quads * mdux::draw::quadCost.vertices + borders * mdux::draw::borderCost.vertices;
-        tableIndices += quads * mdux::draw::quadCost.indices + borders * mdux::draw::borderCost.indices;
-        tableCommands += quads * mdux::draw::quadCost.commands + borders * mdux::draw::borderCost.commands;
-    }
-    // A button's face is a rounded rectangle and its border, and its word is one quad a glyph (#524): a fixed cost
-    // per button, so a recipe whose budget cannot hold the faces alone is refused here and not by the first frame.
-    // A floor, never a ceiling: what a screen's other controls draw is not counted, and no command is, because
-    // `DrawList` batches consecutive primitives of one clip into a command and a realizable bound is one. The words
-    // are summed within each locale and the largest sum taken, since one frame shows one locale.
+    // Every node at its fullest must fit the budget the recipe declares (ADR-068): the data and the states
+    // arrive at run time, and the frame that fills a screen must not be the first to find out. The words are
+    // counted here, from the approved text packages; everything else `mdux.medui.cost` reads from the
+    // compiled payload, which is the same function the runtime asks.
     {
-        std::uint64_t faceVertices = 0;
-        std::uint64_t faceIndices  = 0;
-        std::size_t   widest       = 0;
-        bool          any          = false;
+        std::vector<std::uint32_t> bounds;
+        bounds.reserve(package.nodes.size());
         for (const ms::CompiledNode& node : package.nodes) {
-            if (!std::holds_alternative<ms::ButtonSpec>(node.payload) && !std::holds_alternative<ms::CriticalButtonSpec>(node.payload)) {
-                continue;
-            }
-            any                 = true;
-            const auto fitted   = ms::fittedTo(ms::faceLookOf(node.payload), node.bounds);
-            const bool bordered = fitted.stroke > 0;
-            // A radius of zero is drawn as `addSolidRect()` is: a quad, which a one-pixel-wide face fits to.
-            const mdux::draw::PrimitiveCost fill = fitted.radius > 0 ? mdux::draw::roundedRectCost : mdux::draw::quadCost;
-            faceVertices += fill.vertices + (bordered ? mdux::draw::borderCost.vertices : 0);
-            faceIndices += fill.indices + (bordered ? mdux::draw::borderCost.indices : 0);
+            bounds.push_back(glyphBound(node, textPackages));
         }
-        if (any) {
-            for (const auto& locale : locales) {
-                std::size_t glyphs = 0;
-                for (const ms::CompiledNode& node : package.nodes) {
-                    std::string_view labelKey;
-                    if (const auto* button = std::get_if<ms::ButtonSpec>(&node.payload); button != nullptr) {
-                        labelKey = button->labelKey;
-                    } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload); critical != nullptr) {
-                        labelKey = critical->labelKey;
-                    } else {
-                        continue;
-                    }
-                    // Only the glyphs that draw a rectangle (`addGlyphRect()` skips a blank one), and only in the
-                    // screen's body font: a word in another role's font is left out, so this stays a floor.
-                    if (!font.has_value() || ms::fontIndexOf(node.payload) != 0) {
-                        continue;
-                    }
-                    for (const mdux::text::TextRun& run : locale.package.runs) {
-                        if (run.id != labelKey || run.byteOffset > locale.sidecar.size() || run.byteLength > locale.sidecar.size() - run.byteOffset) {
-                            continue;
-                        }
-                        const auto records = std::span<const std::byte>{locale.sidecar}.subspan(static_cast<std::size_t>(run.byteOffset), static_cast<std::size_t>(run.byteLength));
-                        for (std::size_t at = 0; at + mdux::text::draw::recordSize <= records.size(); at += mdux::text::draw::recordSize) {
-                            const auto placed = mdux::text::draw::decodeRecord(records.subspan(at, mdux::text::draw::recordSize));
-                            if (placed.has_value() && placed->packageIndex < font->glyphs.size() && !font->glyphs[placed->packageIndex].isBlank()) {
-                                ++glyphs;
-                            }
-                        }
-                    }
-                }
-                widest = std::max(widest, glyphs);
-            }
-            tableVertices += faceVertices + widest * mdux::draw::quadCost.vertices;
-            tableIndices += faceIndices + widest * mdux::draw::quadCost.indices;
+        for (std::size_t index = 0; index < bounds.size(); ++index) {
+            document.setGlyphBound(index, bounds[index]);
         }
     }
-    // An alarm region's cost is fixed by its rows (#537): each with the longest priority word and message.
-    for (const ms::CompiledNode& node : package.nodes) {
-        const auto* alarm = std::get_if<ms::AlarmSpec>(&node.payload);
-        if (alarm == nullptr) {
-            continue;
-        }
-        const auto longest = [&textPackages](std::string_view key) {
-            std::size_t glyphs = 0;
-            for (const mdux::text::TextPackage& text : textPackages) {
-                for (const mdux::text::TextRun& run : text.runs) {
-                    if (run.id == key) {
-                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
-                    }
-                }
-            }
-            return glyphs;
-        };
-        std::size_t word    = 0;
-        std::size_t message = 0;
-        for (const ms::AlarmPriority priority : ms::alarmPriorities) {
-            word = std::max(word, longest(ms::alarmWordKey(priority)));
-        }
-        for (const std::string_view key : alarm->messageKeys) {
-            message = std::max(message, longest(key));
-        }
-        const std::size_t glyphs = (word + message) * alarm->maxRows;
-        const auto        cost   = ms::alarmCost(*alarm);
-        tableVertices += cost.vertices + glyphs * mdux::draw::quadCost.vertices;
-        tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
-        tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
-    }
-    // A tile's cost is fixed by its template (#538): the longest label and priority word, and three numbers.
-    for (const ms::CompiledNode& node : package.nodes) {
-        const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload);
-        if (tile == nullptr) {
-            continue;
-        }
-        const auto longest = [&textPackages](std::string_view key) {
-            std::size_t glyphs = 0;
-            for (const mdux::text::TextPackage& text : textPackages) {
-                for (const mdux::text::TextRun& run : text.runs) {
-                    if (run.id == key) {
-                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
-                    }
-                }
-            }
-            return glyphs;
-        };
-        std::size_t word = 0;
-        for (const ms::AlarmPriority priority : ms::alarmPriorities) {
-            word = std::max(word, longest(ms::alarmWordKey(priority)));
-        }
-        const auto        rule   = std::ranges::find(recipe.numericTemplates, tile->templateId, &NumericTemplate::name);
-        const std::size_t number = rule == recipe.numericTemplates.end() ? 0 : rule->rendering.size();
-        const std::size_t glyphs = longest(tile->labelKey) + word + 3 * number;
-        const auto        cost   = ms::parameterTileCost();
-        tableVertices += cost.vertices + glyphs * mdux::draw::quadCost.vertices;
-        tableIndices += cost.indices + glyphs * mdux::draw::quadCost.indices;
-        tableCommands += cost.commands + glyphs * mdux::draw::quadCost.commands;
-    }
-    // A mark's cost is fixed by its payload (#493). Beside one, the nodes whose cost the screen also
-    // fixes are counted: fields, symbols, images and static words. A control's or a reading's is not.
-    if (std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return std::holds_alternative<ms::MarkSpec>(node.payload); })) {
-        const auto words = [&textPackages](std::string_view key) {
-            std::size_t glyphs = 0;
-            for (const mdux::text::TextPackage& text : textPackages) {
-                for (const mdux::text::TextRun& run : text.runs) {
-                    if (run.id == key) {
-                        glyphs = std::max(glyphs, static_cast<std::size_t>(run.byteLength / mdux::text::recordSize));
-                    }
-                }
-            }
-            return glyphs;
-        };
-        for (const ms::CompiledNode& node : package.nodes) {
-            std::size_t quads = 0;
-            if (const auto* mark = std::get_if<ms::MarkSpec>(&node.payload)) {
-                quads = mark->modules.size() + 1;
-            } else if (const auto* icon = std::get_if<ms::IconSpec>(&node.payload)) {
-                quads = icon->rects.size();
-            } else if (std::holds_alternative<ms::PanelSpec>(node.payload) || std::holds_alternative<ms::DividerSpec>(node.payload)
-                       || std::holds_alternative<ms::ImageSpec>(node.payload)) {
-                quads = 1;
-            } else if (const auto* label = std::get_if<ms::LabelSpec>(&node.payload)) {
-                quads = words(label->textKey);
-            } else if (const auto* paragraph = std::get_if<ms::ParagraphSpec>(&node.payload)) {
-                quads = words(paragraph->textKey);
-            }
-            tableVertices += quads * mdux::draw::quadCost.vertices;
-            tableIndices += quads * mdux::draw::quadCost.indices;
-            tableCommands += quads * mdux::draw::quadCost.commands;
-        }
-    }
-    if (tableVertices != 0
-        && (chartVertices + tableVertices > recipe.budget.maxVertices || chartIndices + tableIndices > recipe.budget.maxIndices
-            || chartCommands + tableCommands > recipe.budget.maxCommands)) {
+    if (!ms::budgetHolds(package)) {
+        const mdux::draw::PrimitiveCost need = ms::screenCost(package);
+        const ms::CompiledNode&         most = *std::ranges::max_element(package.nodes, {}, [](const ms::CompiledNode& node) {
+            return ms::nodeCost(node).vertices;
+        });
         report(diagnostics,
-               Code::DeclaredBoundExceedsLimit,
+               Code::BudgetBelowWorstCase,
                std::string{recipePath},
                0,
-               std::format("the screen's tables, charts, alarm regions, parameter tiles, date controls, button faces, marks and fixed content need {} vertices, {} indices and {} commands with every page full, beyond the declared budget of {}, {} and {}",
-                           chartVertices + tableVertices,
-                           chartIndices + tableIndices,
-                           chartCommands + tableCommands,
+               std::format("the screen needs {} vertices, {} indices and {} commands with every value, page and state at its fullest, beyond the declared budget of {}, {} and {}; its heaviest node is '{}' with {} vertices",
+                           need.vertices,
+                           need.indices,
+                           need.commands,
                            recipe.budget.maxVertices,
                            recipe.budget.maxIndices,
-                           recipe.budget.maxCommands),
-               "raise [budget] in the recipe, or show fewer rows a page");
-        return std::nullopt;
-    }
-    if (chartVertices > recipe.budget.maxVertices || chartIndices > recipe.budget.maxIndices || chartCommands > recipe.budget.maxCommands) {
-        report(diagnostics,
-               Code::DeclaredBoundExceedsLimit,
-               std::string{recipePath},
-               0,
-               std::format("the screen's charts need {} vertices, {} indices and {} commands with every series full, beyond the declared budget of {}, {} and {}",
-                           chartVertices,
-                           chartIndices,
-                           chartCommands,
-                           recipe.budget.maxVertices,
-                           recipe.budget.maxIndices,
-                           recipe.budget.maxCommands),
-               "raise [budget], or lower max_points, series or the grid");
+                           recipe.budget.maxCommands,
+                           most.id,
+                           ms::nodeCost(most).vertices),
+               "raise [budget] in the recipe, or put less on the screen: fewer rows a page, points, alarm rows or nodes");
         return std::nullopt;
     }
 

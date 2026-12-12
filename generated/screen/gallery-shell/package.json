@@ -399,6 +399,7 @@
         "x": 8,
         "y": 8
       },
+      "glyphBound": 7,
       "id": "page-previous",
       "kind": "Button",
       "mirroredBounds": {
@@ -422,6 +423,7 @@
         "x": 184,
         "y": 8
       },
+      "glyphBound": 7,
       "id": "page-next",
       "kind": "Button",
       "mirroredBounds": {
@@ -445,6 +447,7 @@
         "x": 360,
         "y": 8
       },
+      "glyphBound": 13,
       "id": "page-name",
       "kind": "StatusIndicator",
       "mirroredBounds": {
@@ -497,6 +500,7 @@
         "x": 680,
         "y": 8
       },
+      "glyphBound": 8,
       "id": "language",
       "kind": "Button",
       "mirroredBounds": {
@@ -518,6 +522,7 @@
         "x": 872,
         "y": 8
       },
+      "glyphBound": 9,
       "id": "theme",
       "kind": "Button",
       "mirroredBounds": {
@@ -539,6 +544,7 @@
         "x": 1064,
         "y": 8
       },
+      "glyphBound": 14,
       "id": "direction",
       "kind": "Button",
       "mirroredBounds": {
@@ -560,6 +566,7 @@
         "x": 8,
         "y": 56
       },
+      "glyphBound": 12,
       "id": "component-previous",
       "kind": "Button",
       "mirroredBounds": {
@@ -581,6 +588,7 @@
         "x": 184,
         "y": 56
       },
+      "glyphBound": 12,
       "id": "component-next",
       "kind": "Button",
       "mirroredBounds": {
@@ -602,6 +610,7 @@
         "x": 360,
         "y": 56
       },
+      "glyphBound": 9,
       "id": "value-down",
       "kind": "Button",
       "mirroredBounds": {
@@ -623,6 +632,7 @@
         "x": 480,
         "y": 56
       },
+      "glyphBound": 9,
       "id": "value-up",
       "kind": "Button",
       "mirroredBounds": {
@@ -644,6 +654,7 @@
         "x": 600,
         "y": 56
       },
+      "glyphBound": 14,
       "id": "value-refused",
       "kind": "Button",
       "mirroredBounds": {
@@ -665,6 +676,7 @@
         "x": 776,
         "y": 56
       },
+      "glyphBound": 8,
       "id": "value-unbind",
       "kind": "Button",
       "mirroredBounds": {
@@ -686,6 +698,7 @@
         "x": 904,
         "y": 56
       },
+      "glyphBound": 10,
       "id": "state-next",
       "kind": "Button",
       "mirroredBounds": {
@@ -707,6 +720,7 @@
         "x": 1032,
         "y": 56
       },
+      "glyphBound": 10,
       "id": "quality-next",
       "kind": "Button",
       "mirroredBounds": {
@@ -728,6 +742,7 @@
         "x": 1160,
         "y": 56
       },
+      "glyphBound": 8,
       "id": "reset",
       "kind": "Button",
       "mirroredBounds": {
@@ -749,6 +764,7 @@
         "x": 8,
         "y": 104
       },
+      "glyphBound": 25,
       "id": "verdict",
       "kind": "StatusIndicator",
       "mirroredBounds": {

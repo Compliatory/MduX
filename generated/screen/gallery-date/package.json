@@ -51,6 +51,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 10,
       "id": "picker-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -71,6 +72,7 @@
         "x": 432,
         "y": 208
       },
+      "glyphBound": 10,
       "id": "time-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -91,6 +93,7 @@
         "x": 756,
         "y": 208
       },
+      "glyphBound": 8,
       "id": "calendar-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -111,6 +114,7 @@
         "x": 8,
         "y": 240
       },
+      "glyphBound": 74,
       "id": "appointment",
       "kind": "DatePicker",
       "mirroredBounds": {
@@ -174,6 +178,7 @@
         "x": 432,
         "y": 240
       },
+      "glyphBound": 30,
       "id": "start-time",
       "kind": "TimePicker",
       "mirroredBounds": {
@@ -237,6 +242,7 @@
         "x": 756,
         "y": 240
       },
+      "glyphBound": 42,
       "id": "month",
       "kind": "Calendar",
       "mirroredBounds": {

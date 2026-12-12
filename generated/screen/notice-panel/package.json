@@ -37,6 +37,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 88,
       "id": "notice",
       "kind": "Label",
       "mirroredBounds": {

@@ -40,8 +40,8 @@ surfaceHeight = 720
 # ceiling is the honest form: DrawList fails closed against these numbers at run time, and the schema
 # refuses an empty budget on a screen that has nodes.
 [budget]
-maxVertices = 4096
-maxIndices  = 6144
+maxVertices = 6144
+maxIndices  = 10240
 maxCommands = 64
 
 # What each `template:` a NumericDisplay names actually renders as (#258). The product's table, not

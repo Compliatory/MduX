@@ -253,6 +253,10 @@ public:
     /// vector this grows. Call it again after the last node rather than holding one across a build.
     void addNode(mdux::medui::CompiledNode node);
 
+    /// Records the words `mdux.medui.cost` cannot read from a node's payload (ADR-068), on the node and on its
+    /// mirrored arrangement. Writes into the vector a `package()` already obtained views, so that view stays valid.
+    void setGlyphBound(std::size_t index, std::uint32_t bound);
+
     /// Interns text and returns a stable view of the copy this document now owns.
     ///
     /// Empty text interns to an empty view without storing anything: "absent" is a legal value for

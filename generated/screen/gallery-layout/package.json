@@ -51,6 +51,7 @@
         "x": 8,
         "y": 208
       },
+      "glyphBound": 3,
       "id": "row-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -170,6 +171,7 @@
         "x": 8,
         "y": 322
       },
+      "glyphBound": 6,
       "id": "column-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -190,6 +192,7 @@
         "x": 432,
         "y": 322
       },
+      "glyphBound": 4,
       "id": "grid-caption",
       "kind": "Label",
       "mirroredBounds": {
@@ -210,6 +213,7 @@
         "x": 856,
         "y": 322
       },
+      "glyphBound": 7,
       "id": "overlay-caption",
       "kind": "Label",
       "mirroredBounds": {

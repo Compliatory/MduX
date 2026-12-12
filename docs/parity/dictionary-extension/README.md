@@ -32,6 +32,7 @@ claim.
 | [A2-DRAFT-F11](A2-DRAFT-F11-entry.md) | Text entry across scripts: one form for entered text, and which scripts admit entry | R12 |
 | [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md) | Accessibility: the declared text contrast minimum and its diagnostic (a local extension until filed) | R2 |
 | [A2-DRAFT-E1 … E14](A2-DRAFT-E-clinical.md) | Clinical components and the cross-cutting E3 and E14 rules | R2, R5, R6, R8-R11 |
+| [A2-DRAFT-H2](A2-DRAFT-H2-draw-budget.md) | Tooling: the refusal of a draw budget below a screen's worst case (a local extension until filed) | not scheduled |
 
 Each family record states, in this order: the grammar entries, the field domains it introduces, the
 closed named values it introduces, its diagnostics, and the conformance cases a consumer claiming

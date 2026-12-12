@@ -123,7 +123,7 @@ const mdux::spec::Register everyRecipeKnobIsRequired{
                       checks.expect(diagnostics.empty(), "the complete recipe parses without diagnostics");
                       checks.expect(recipe.id == "textless-screen", std::format("the artifact slug, got '{}'", recipe.id));
                       checks.expect(recipe.surfaceWidth == 400 && recipe.surfaceHeight == 300, "the declared surface");
-                      checks.expect(recipe.budget.maxVertices == 4096 && recipe.budget.maxCommands == 256, "the declared budget");
+                      checks.expect(recipe.budget.maxVertices == 8192 && recipe.budget.maxCommands == 256, "the declared budget");
                       checks.expect(recipe.fontPackage.empty() && recipe.textPackages.empty(), "a text-free screen names no locale inputs");
 
                       // ADR-007's rule, checked rather than described: a knob with a default would
@@ -480,8 +480,8 @@ const mdux::spec::Register aCharsetNameIsResolvedIntoTheCompiledNode{
                                              "textCentiRatio = 450\n"
                                              "safetyCriticalCentiRatio = 455\n"
                                              "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\n"
-                                             "maxVertices = 1024\n"
-                                             "maxIndices  = 1536\n"
+                                             "maxVertices = 8192\n"
+                                             "maxIndices  = 12288\n"
                                              "maxCommands = 16\n"
                                              "\n"
                                              "[dynamicText]\n"
@@ -615,8 +615,8 @@ const mdux::spec::Register aRefusedScreenStillYieldsItsIr{
                                                      "textCentiRatio = 450\n"
                                                      "safetyCriticalCentiRatio = 455\n"
                                                      "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\n"
-                                                     "maxVertices = 1024\n"
-                                                     "maxIndices  = 1536\n"
+                                                     "maxVertices = 8192\n"
+                                                     "maxIndices  = 12288\n"
                                                      "maxCommands = 16\n"
                                                      "\n"
                                                      "[text]\n"
@@ -743,8 +743,8 @@ const mdux::spec::Register aTextInputOnlyScreenCompiles{
                                                      "textCentiRatio = 450\n"
                                                      "safetyCriticalCentiRatio = 455\n"
                                                      "[viewing]\ndistanceMillimetres = 100\n\n[panel]\npixelPitchMicrometres = 2000\n\n[touch]\nprofile = \"standard\"\n\n[budget]\n"
-                                                     "maxVertices = 1024\n"
-                                                     "maxIndices  = 1536\n"
+                                                     "maxVertices = 8192\n"
+                                                     "maxIndices  = 12288\n"
                                                      "maxCommands = 16\n"
                                                      "\n"
                                                      "[text]\n"
@@ -1282,8 +1282,8 @@ const mdux::spec::Register aBudgetTheScreenCannotUseIsRefused{
                       // so an author's extra digit would terminate the tool rather than produce a
                       // report.
                       std::vector<cli::Diagnostic> tooWide;
-                      const auto                   wide = md::parseRecipe(std::string{recipeText}.replace(recipeText.find("maxVertices = 4096"),
-                                                                                        std::string_view{"maxVertices = 4096"}.size(),
+                      const auto                   wide = md::parseRecipe(std::string{recipeText}.replace(recipeText.find("maxVertices = 8192"),
+                                                                                        std::string_view{"maxVertices = 8192"}.size(),
                                                                                         "maxVertices = 70000"),
                                                         "recipe.toml",
                                                         tooWide);

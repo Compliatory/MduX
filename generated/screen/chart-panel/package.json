@@ -51,6 +51,7 @@
         "x": 8,
         "y": 8
       },
+      "glyphBound": 6,
       "id": "title",
       "kind": "Label",
       "mirroredBounds": {
@@ -237,6 +238,7 @@
         "x": 8,
         "y": 198
       },
+      "glyphBound": 3,
       "id": "counts",
       "kind": "BarChart",
       "mirroredBounds": {

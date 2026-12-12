@@ -159,6 +159,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 19,
       "id": "title",
       "kind": "Label",
       "mirroredBounds": {

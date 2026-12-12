@@ -239,6 +239,7 @@
         "x": 0,
         "y": 0
       },
+      "glyphBound": 25,
       "id": "lock",
       "kind": "Checkbox",
       "mirroredBounds": {
@@ -263,6 +264,7 @@
         "x": 0,
         "y": 36
       },
+      "glyphBound": 15,
       "id": "lamp",
       "kind": "Switch",
       "mirroredBounds": {
@@ -288,6 +290,7 @@
         "x": 0,
         "y": 72
       },
+      "glyphBound": 24,
       "id": "mode",
       "kind": "RadioGroup",
       "mirroredBounds": {
@@ -315,6 +318,7 @@
         "x": 0,
         "y": 170
       },
+      "glyphBound": 21,
       "id": "view",
       "kind": "SegmentedControl",
       "mirroredBounds": {
@@ -341,6 +345,7 @@
         "x": 0,
         "y": 218
       },
+      "glyphBound": 9,
       "id": "freeze",
       "kind": "ToggleButton",
       "mirroredBounds": {

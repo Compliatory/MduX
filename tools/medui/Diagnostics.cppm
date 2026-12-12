@@ -150,6 +150,7 @@ enum class Code : std::uint8_t {
     UntranslatedString,      ///< MDUX-X035 (#558)
     GlossaryTermMissing,     ///< MDUX-X036 (#558)
     CriticalActionMoves,     ///< MDUX-X037 (#531)
+    BudgetBelowWorstCase,    ///< MDUX-X038 (#561)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.
