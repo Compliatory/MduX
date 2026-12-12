@@ -314,6 +314,40 @@ int runCheck(const mx::InfusionAssets& assets) {
         const auto ran = app->boundValue(0, "remaining");
         expect(kept && ran && *kept - *ran >= 4'000, "a running countdown keeps running through a presentation change");
     }
+    // A host-initiated page change cancels what was armed on the page left: the first press of a start does not survive it.
+    {
+        const bool wasRunning = app->runStateInForce() == 1;
+        static_cast<void>(app->open("infusion-home"));
+        if (wasRunning) {
+            const auto stop = mx::InfusionApp::centre(app->pageScreen(), "stop");
+            if (stop) {
+                now += 1000;
+                app->tap(stop->x, stop->y, now);
+                app->advance(now + 10);
+            }
+            expect(app->runStateInForce() == 0 || !stop, "the infusion is stopped for the armed-start check");
+        }
+        static_cast<void>(app->open("infusion-home"));
+        if (const auto start = mx::InfusionApp::centre(app->pageScreen(), "start")) {
+            now += 1000;
+            app->tap(start->x, start->y, now);  // armed: the first of two presses
+            static_cast<void>(app->open("infusion-device"));
+            static_cast<void>(app->open("infusion-home"));
+            now += 400;
+            app->advance(now);
+            app->tap(start->x, start->y, now);
+            app->advance(now + 10);
+            expect(app->runStateInForce() == 0, "a press after a host-initiated page change and return does not confirm the old start");
+            // A fresh pair of presses starts it again, so what follows still sees a running countdown.
+            now += 1000;
+            app->tap(start->x, start->y, now);
+            now += 400;
+            app->advance(now);
+            app->tap(start->x, start->y, now);
+            app->advance(now + 10);
+            expect(app->runStateInForce() == 1, "two presses on the page after the change start the infusion");
+        }
+    }
 
     // The frame's banner and the alarms page read one list: an acknowledgement the host receives changes both.
     const auto frameBytes = [&]() {

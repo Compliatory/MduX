@@ -124,7 +124,7 @@ public:
         frame_.host->setLocked(locked_);
         // The page the operator was on is reopened, with the frame; an open modal layer is closed, as is every pending gesture.
         const std::string_view shown = started_ && product_.indexOf(navigator_.screen()) < pageCount ? navigator_.screen() : product_.start;
-        if (!navigator_.open(shown)) {
+        if (!goTo(shown)) {
             return false;
         }
         // Only a real start takes the demonstration values. A change of presentation rebuilds the panels and puts what the host
@@ -211,7 +211,7 @@ public:
 
     /// Shows the page the product names, as a host's own choice and not an operator's move.
     [[nodiscard]] bool open(std::string_view screenId) {
-        return navigator_.open(screenId).has_value();
+        return goTo(screenId);
     }
 
     /// The operator's gesture, as down, move and up events. **One rule routes it: a gesture belongs to the target where it began
@@ -612,6 +612,16 @@ private:
         for (Panel& page : pages_) {
             page.host->tick(now_);
         }
+    }
+
+    /// The one path of a host-initiated page change: every doubt cancels, so nothing armed on the page left (a start's first
+    /// press, a hold, a slide, a pointer owner) survives to be completed on the way back, as with a move by the graph.
+    [[nodiscard]] bool goTo(std::string_view screenId) {
+        if (!navigator_.open(screenId).has_value()) {
+            return false;
+        }
+        releaseGestures();
+        return true;
     }
 
     void releaseGestures() {
