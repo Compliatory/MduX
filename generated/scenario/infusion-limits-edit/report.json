@@ -1,0 +1,56 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-limits-edit/edit.scenario",
+      "sha256": "3b80a08a249cc59a6d868516da1221369cff71de5f6ba0c7fb383d1d084b1a25"
+    },
+    {
+      "path": "generated/screen/infusion-limits/package.json",
+      "sha256": "72f077354f60222bd338cb976929a40c65a583929b67737145f6f8ca1be28b13"
+    }
+  ],
+  "options": {
+    "id": "infusion-limits-edit",
+    "screen": "infusion-limits",
+    "source": "recipes/scenario/infusion-limits-edit/edit.scenario",
+    "verification": {
+      "captures": [
+        "rest",
+        "proposed",
+        "committed",
+        "crossed",
+        "rate-proposed"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "52f054f0cb7e16c5070e0f57ebf901e234192f0a5dae52b4513ed67e0be0a7fd"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "79ca0fa794f467e6330ac9f203310bb05441f700e474b0862bbcc10a64a94c6d"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-limits-edit.toml",
+    "sha256": "370780bace7635658ab5801bcd231cbe68783cf4eb8ef7e73b4f9579a95e740b"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

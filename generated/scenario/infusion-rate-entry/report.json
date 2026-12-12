@@ -1,0 +1,57 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-rate-entry/entry.scenario",
+      "sha256": "f86d8a863155a30f0017c61e13aad99a188803dc0e30f6f6d5394bdc4dc2bd28"
+    },
+    {
+      "path": "generated/screen/infusion-rate/package.json",
+      "sha256": "dbaf3403b03446ba8bd077def49d918c04029c99454f2c4cba4252e785a029e1"
+    }
+  ],
+  "options": {
+    "id": "infusion-rate-entry",
+    "screen": "infusion-rate",
+    "source": "recipes/scenario/infusion-rate-entry/entry.scenario",
+    "verification": {
+      "captures": [
+        "entering",
+        "read-back",
+        "out-of-range",
+        "over-precise",
+        "volume-read-back",
+        "volume-above-soft"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "2d08001aa9ae8e4a81bfb549f877b0841af4dfea0f26aeddab7d01769921d933"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "6ee3eda689b53d5b54b527c1126cdf63121888b44a297a0b925cddc05b6fd4f0"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-rate-entry.toml",
+    "sha256": "dbd570d7c0f303ab56b47f70a20fc0323afdf870a208a1050383db8c4d65c358"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

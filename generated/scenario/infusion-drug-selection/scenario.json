@@ -1,0 +1,308 @@
+{
+  "captureNames": [
+    "unbound",
+    "list-open",
+    "chosen",
+    "host-bound"
+  ],
+  "id": "infusion-drug-selection",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 12,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-IC-DRUG",
+    "SRS-IC-CONCENTRATION",
+    "SRS-IC-DRUG-APPLY"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "infusion-drug",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "drug-list"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "concentration"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "concentration",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "unbound"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "face",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "face",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "concentration",
+        "open": true
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "list-open"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "face",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "face",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "concentration",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "concentration"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "face",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "face",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "concentration",
+        "part": "1",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "concentration",
+        "value": 2
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "first": 0,
+        "kind": "view",
+        "node": "concentration",
+        "open": false
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "drug-list",
+        "part": "2",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "drug-list",
+        "part": "2",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "drug-list",
+        "value": 4
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "drug-list",
+        "part": "0",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "drug-list",
+        "part": "0",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "drug-list",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "chosen"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "drug-list",
+        "part": "1",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "drug-list",
+        "part": "3",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "drug-list",
+        "value": 1
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "bind",
+      "node": "drug-list",
+      "value": 8
+    },
+    {
+      "kind": "bind",
+      "node": "concentration"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "drug-list",
+        "value": 8
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "concentration"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "host-bound"
+    }
+  ]
+}

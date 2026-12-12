@@ -1,0 +1,103 @@
+# The infusion controller's product graph under an operator's presses (#562, ADR-093, ADR-059, ADR-020).
+#
+# The frame's buttons lead to each screen, the apply button on the drug page opens the modal layer, nothing beneath it
+# resolves, and the dialog's answers close it. Illustrative only: no clinical intent.
+
+scenario infusion-navigation
+product infusion-controller
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-NAVIGATE SRS-IC-DRUG-APPLY SRS-IC-DRUG-DIALOG
+
+advance
+expect screen infusion-home
+expect layer -
+
+# Every page is reached from the frame, and each reaches the others the same way.
+pointer down infusion-frame/nav-drug
+pointer up infusion-frame/nav-drug
+advance
+expect screen infusion-drug
+pointer down infusion-frame/nav-rate
+pointer up infusion-frame/nav-rate
+advance
+expect screen infusion-rate
+pointer down infusion-frame/nav-bolus
+pointer up infusion-frame/nav-bolus
+advance
+expect screen infusion-bolus
+pointer down infusion-frame/nav-limits
+pointer up infusion-frame/nav-limits
+advance
+expect screen infusion-limits
+pointer down infusion-frame/nav-alarms
+pointer up infusion-frame/nav-alarms
+advance
+expect screen infusion-alarms
+pointer down infusion-frame/nav-device
+pointer up infusion-frame/nav-device
+advance
+expect screen infusion-device
+pointer down infusion-frame/nav-home
+pointer up infusion-frame/nav-home
+advance
+expect screen infusion-home
+
+# A press on a screen's own, non-navigating control moves nothing.
+pointer down infusion-home/run-state
+pointer up infusion-home/run-state
+advance
+expect navigation none
+expect screen infusion-home
+
+# The drug page opens the dialog over itself.
+pointer down infusion-frame/nav-drug
+pointer up infusion-frame/nav-drug
+advance
+pointer down infusion-drug/apply
+pointer up infusion-drug/apply
+advance
+expect screen infusion-drug
+expect layer infusion-drug-dialog
+wait 1000
+advance
+
+# Beneath the layer, the frame's navigation and the page's own button are refused.
+pointer down infusion-frame/nav-home
+pointer up infusion-frame/nav-home
+advance
+expect navigation beneath-layer
+expect screen infusion-drug
+pointer down infusion-drug/apply
+pointer up infusion-drug/apply
+advance
+expect navigation beneath-layer
+expect layer infusion-drug-dialog
+
+# A press that slides from one answer to the other gives neither.
+pointer down infusion-drug-dialog/dialog 0
+pointer up infusion-drug-dialog/dialog 1
+advance
+expect answer -
+expect layer infusion-drug-dialog
+
+# Each answer resolves to its member and closes the dialog.
+pointer down infusion-drug-dialog/dialog 1
+pointer up infusion-drug-dialog/dialog 1
+advance
+expect answer dialog Cancel
+expect button dialog infusion.drug.answer
+expect layer -
+wait 1000
+advance
+pointer down infusion-drug/apply
+pointer up infusion-drug/apply
+advance
+expect layer infusion-drug-dialog
+wait 1000
+advance
+pointer down infusion-drug-dialog/dialog 0
+pointer up infusion-drug-dialog/dialog 0
+advance
+expect answer dialog Confirm
+expect layer -

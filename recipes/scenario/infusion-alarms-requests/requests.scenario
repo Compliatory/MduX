@@ -1,0 +1,23 @@
+# Acknowledge and audio pause on the infusion controller's alarms page (#562, ADR-093, ADR-062): closed, traced system
+# events the screen reports and the host decides on. Illustrative only: no clinical intent, no conformity to any alarm
+# standard.
+
+scenario infusion-alarms-requests
+screen infusion-alarms
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-ALARM-ACK SRS-IC-ALARM-PAUSE
+
+advance
+
+pointer down acknowledge
+advance
+pointer up acknowledge
+advance
+expect action acknowledge AcknowledgeAlarm SRS-IC-ALARM-ACK
+
+pointer down pause-audio
+advance
+pointer up pause-audio
+advance
+expect action pause-audio PauseAudio SRS-IC-ALARM-PAUSE

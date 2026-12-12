@@ -1,0 +1,76 @@
+# Alarm-limit editing of the illustrative infusion controller (#562, ADR-093, ADR-077): each limit dragged along its own
+# track and reaching the host only once confirmed, a pair that would meet or cross refused and left where it was, and an
+# edit abandoned without a change. Illustrative only: fictional ranges, no clinical intent.
+# `activations` counts the limits a control has had changed since the start; `value` is the pair in force.
+
+scenario infusion-limits-edit
+screen infusion-limits
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-LIMIT-PRESSURE SRS-IC-LIMIT-RATE
+
+bind pressure-limits 80 300
+bind rate-limits 10 250
+advance
+expect value pressure-limits 80 300
+expect value rate-limits 10 250
+expect entry -
+capture rest
+
+# The high pressure limit is dragged to the top of its range, shown as a proposal, and reaches the host only on confirm.
+pointer down pressure-limits high
+pointer move pressure-limits high-end
+pointer up pressure-limits high-end
+advance
+expect entry pressure-limits editing-high
+expect value pressure-limits 80 300
+expect commit -
+capture proposed
+# Too soon after the proposal changed: a bounce confirms nothing.
+pointer down pressure-limits confirm
+pointer up pressure-limits confirm
+advance
+expect commit -
+wait 400
+advance
+pointer down pressure-limits confirm
+pointer up pressure-limits confirm
+advance
+expect commit pressure-limits 600 high
+expect value pressure-limits 80 600
+expect entry -
+expect activations pressure-limits 1
+capture committed
+
+# The low limit dragged to the top of the range meets the high one: refused, and nothing can be confirmed.
+pointer down pressure-limits low
+pointer up pressure-limits low-end
+advance
+expect entry pressure-limits crossed-low
+expect value pressure-limits 80 600
+capture crossed
+wait 400
+advance
+pointer down pressure-limits confirm
+pointer up pressure-limits confirm
+advance
+expect commit -
+expect value pressure-limits 80 600
+pointer down pressure-limits cancel
+pointer up pressure-limits cancel
+advance
+expect entry -
+expect value pressure-limits 80 600
+
+# The rate's low limit dragged to the bottom of its range and cancelled: the pair in force is unchanged.
+pointer down rate-limits low
+pointer up rate-limits low-start
+advance
+expect entry rate-limits editing-low
+capture rate-proposed
+pointer down rate-limits cancel
+pointer up rate-limits cancel
+advance
+expect entry -
+expect value rate-limits 10 250
+expect activations rate-limits 0

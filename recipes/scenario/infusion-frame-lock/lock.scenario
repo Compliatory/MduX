@@ -1,0 +1,98 @@
+# The screen lock on the infusion controller's frame (#562, ADR-093, ADR-083), in Lock mode. While locked nothing
+# activates, the navigation buttons included; a full hold released unlocks; a short hold, a cancelled pointer, a contact
+# that leaves its area and bounce do not. `guard` holds 1 while locked and 0 once open. Nothing is drawn over the alarm
+# banner or the identity. No frame is captured: the scenario language cannot bind an alarm, and an unbound banner paints
+# nothing, which the banner's own pixel check refuses (sufficiency report, gap G-09); `mdux-verify-ui` renders the locked
+# and the open frame. Illustrative only: no clinical intent.
+
+scenario infusion-frame-lock
+screen infusion-frame
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-LOCK SRS-IC-NAVIGATE
+
+advance
+expect value guard 1
+
+# A press on every navigation button while locked.
+pointer down nav-home
+pointer up nav-home
+pointer down nav-drug
+pointer up nav-drug
+pointer down nav-alarms
+pointer up nav-alarms
+pointer down banner
+pointer up banner
+pointer down guard
+pointer up guard
+advance
+expect value guard 1
+expect activations nav-home 0
+expect activations nav-drug 0
+expect activations nav-alarms 0
+expect activations guard 0
+
+# The keyboard reaches nothing either.
+key down FocusNext
+key up FocusNext
+key down Commit
+key up Commit
+advance
+wait 400
+advance
+expect activations nav-home 0
+expect value guard 1
+
+# Released 20 ms before the 2 s hold: nothing, and time passing afterwards completes nothing.
+pointer down guard handle
+advance
+wait 1000
+advance
+wait 980
+advance
+pointer up guard handle
+advance
+wait 5000
+advance
+expect value guard 1
+
+# A cancelled pointer.
+pointer down guard handle
+advance
+wait 2000
+advance
+pointer cancel
+advance
+expect value guard 1
+
+# The contact leaves its area.
+wait 400
+advance
+pointer down guard handle
+advance
+pointer move nav-home
+pointer move guard handle
+advance
+wait 2000
+advance
+pointer up guard handle
+advance
+expect value guard 1
+expect activations nav-home 0
+
+# The hold kept for its whole length and released inside the window opens the screen.
+wait 400
+advance
+pointer down guard handle
+advance
+wait 2000
+advance
+pointer up guard handle
+advance
+expect value guard 0
+
+# Open, a navigation button resolves.
+pointer down nav-drug
+pointer up nav-drug
+advance
+expect activations nav-drug 1

@@ -1,0 +1,55 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/infusion-drug-selection/selection.scenario",
+      "sha256": "e88a82b3d03b5d0cd9ff44c7b17aac70b280180435392b7bbd7af789320e8a41"
+    },
+    {
+      "path": "generated/screen/infusion-drug/package.json",
+      "sha256": "ac5a5e160fd0be50fc628356fd8acb242942473059efeefb3c5ca7afc5191f66"
+    }
+  ],
+  "options": {
+    "id": "infusion-drug-selection",
+    "screen": "infusion-drug",
+    "source": "recipes/scenario/infusion-drug-selection/selection.scenario",
+    "verification": {
+      "captures": [
+        "unbound",
+        "list-open",
+        "chosen",
+        "host-bound"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "1c8ca1bc8fbf21204176ccc2db4809db720216df338fb8fe1f48f2fe3bb47a69"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "01d3da54cd2e4b2c13355a76d3e3caa0141fa30493e7754caf6aa98b06402b52"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/infusion-drug-selection.toml",
+    "sha256": "161bf8f7c91ae992485712af3375c7b9e484fd41072898e7cd0bc71afa06f0aa"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

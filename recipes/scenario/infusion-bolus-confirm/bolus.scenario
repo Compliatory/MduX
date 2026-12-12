@@ -1,0 +1,106 @@
+# Bolus dose entry and delivery of the illustrative infusion controller (#562, ADR-093, ADR-075, ADR-076). A dose is typed,
+# read back and confirmed; the bolus itself is given only by a hold kept for its whole length, and every way of not
+# completing it leaves no trace. The confirmed bolus is a `NoOp` the host recognises by its requirement (gap G-01).
+# Illustrative only: fictional figures, no clinical intent. Values are fixed point: 100 is 100 ug.
+
+scenario infusion-bolus-confirm
+screen infusion-bolus
+version 1
+clock 2026-12-12 08:00:00
+requirement SRS-IC-ENTRY-DOSE SRS-IC-BOLUS
+
+bind dose 100
+advance
+expect value dose 100
+expect entry -
+expect activations give-bolus 0
+capture rest
+
+# A dose of 250: above its soft limit of 200, read back and confirmed.
+pointer down dose-keys 1
+pointer up dose-keys 1
+advance
+pointer down dose-keys 4
+pointer up dose-keys 4
+advance
+pointer down dose-keys 10
+pointer up dose-keys 10
+advance
+pointer down dose-keys commit
+pointer up dose-keys commit
+advance
+expect entry dose read-back
+capture above-soft
+wait 400
+advance
+pointer down dose confirm
+pointer up dose confirm
+advance
+expect commit dose 250 above
+expect value dose 250
+
+# A dose of 501 is above the hard range of 500: refused at entry and never clamped.
+pointer down dose-keys 4
+pointer up dose-keys 4
+advance
+pointer down dose-keys 10
+pointer up dose-keys 10
+advance
+pointer down dose-keys 0
+pointer up dose-keys 0
+advance
+pointer down dose-keys commit
+pointer up dose-keys commit
+advance
+expect entry dose out-of-range
+capture out-of-range
+expect value dose 250
+pointer down dose-keys delete
+pointer up dose-keys delete
+advance
+
+# The hold: 2 s of injected time, half of which is shown.
+pointer down give-bolus
+advance
+capture hold-start
+wait 1000
+advance
+expect activations give-bolus 0
+capture hold-middle
+wait 1000
+advance
+expect action give-bolus NoOp SRS-IC-BOLUS HoldToConfirm
+expect activations give-bolus 1
+capture hold-end
+pointer up give-bolus
+advance
+expect activations give-bolus 1
+
+# Released 20 ms early, and not completed by time passing afterwards.
+pointer down give-bolus
+advance
+wait 1980
+advance
+pointer up give-bolus
+advance
+wait 5000
+advance
+expect activations give-bolus 1
+
+# Focus lost while holding, and a cancelled pointer.
+pointer down give-bolus
+advance
+focus leave give-bolus
+advance
+wait 5000
+advance
+focus enter give-bolus
+advance
+expect activations give-bolus 1
+pointer down give-bolus
+advance
+pointer cancel
+advance
+wait 5000
+advance
+expect activations give-bolus 1
