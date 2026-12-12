@@ -544,6 +544,10 @@ const mdux::spec::Register marksAreAnchored{
                           checks.expect(mark.mark && mark.attachedTo == 0 && mark.x == 50 && mark.y == -100, "blwm: the base's below anchor less the mark's");
                           checks.expect(below.shaped->glyphs[0].xPlacement == 3 && below.shaped->glyphs[0].xAdvance == 5, "dist spaces ka");
                       }
+                      // One lookup with two subtables covering ka adds the first only; a separate lookup adds up with the font's own dist.
+                      const auto twice = shape(U"\u0915", {.extraGpos = {{"dist", {1, {singlePosition({gKa}, 100, 200), singlePosition({gKa}, 1000, 2000)}}}}});
+                      checks.expect(twice.shaped.has_value() && twice.shaped->glyphs[0].xPlacement == 103 && twice.shaped->glyphs[0].xAdvance == 205,
+                                    "dist: the first matching subtable of a lookup applies, separate lookups accumulate");
                       const auto above = shape(U"\u0915\u0902");
                       checks.expect(above.shaped.has_value() && above.shaped->glyphs[1].x == 50 && above.shaped->glyphs[1].y == 700, "abvm");
                       const auto halant = shape(U"\u0930\u094D", {.reph = false});
@@ -825,6 +829,7 @@ const mdux::spec::Register thaiStacking{
                       const auto below = thai(U"\u0E01\u0E38\u0E48");
                       checks.expect(below.shaped.has_value() && below.ids == Ids{tKo, tU, tEk} && below.shaped->glyphs[2].y == 700 && below.shaped->glyphs[1].y == -100,
                                     "a below vowel and a tone mark are on opposite sides, each on the base");
+                      checks.expect(thai(U"\u0E01\u0E34\u0E38").shaped.has_value(), "an above and a below vowel are on opposite sides");
                       const auto typedOtherWay = thai(U"\u0E01\u0E48\u0E38");
                       checks.expect(typedOtherWay.shaped.has_value() && typedOtherWay.ids == below.ids && typedOtherWay.shaped->text == below.shaped->text,
                                     "canonical order: the tone mark typed first shapes as the one typed last");
@@ -856,6 +861,8 @@ const mdux::spec::Register thaiRefusals{
                       refused(U"\u0E01\u0E34\u0E33", indic::Reason::Stacking, "sara am after a vowel above");
                       refused(U"\u0E01\u0E34\u0E49", indic::Reason::MarkUnanchored, "a second mark above with no mkmk anchor between the two");
                       refused(U"\u0E01\u0E34\u0E48", indic::Reason::MarkUnanchored, "no mkmk at all in the font", {.stacking = false});
+                      refused(U"\u0E01\u0E34\u0E38\u0E48", indic::Reason::MarkUnanchored,
+                              "a tone mark over an above vowel with a below vowel between them has no mkmk anchor, so it is not attached to the base");
                       refused(U"\u0E02", indic::Reason::NotDrawable, "a consonant the font draws by no glyph");
                       refused(U"\u0E01", indic::Reason::Feature, "a font that declares no thai script", {.script = "latn"});
                       refused(U"\u0E01", indic::Reason::Feature, "a default-on feature reached", {.extraGsub = {{"calt", {1, {singles({{tKo, tNo}})}}}}});

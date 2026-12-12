@@ -329,6 +329,9 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
             if (r.u16(lookup + 2) != 0) {
                 return fail("a dist lookup carries lookup flags, which this baker does not honour for spacing");
             }
+            // OpenType applies the first subtable of a lookup that covers a glyph, and no other: later subtables of the same
+            // lookup skip a glyph already matched, while separate lookups still add up.
+            std::set<std::uint16_t> matched;
             for (std::size_t sub = 0; sub < count && !r.overrun; ++sub) {
                 std::size_t   at     = lookup + r.u16(lookup + 6 + 2 * sub);
                 std::uint16_t actual = r.u16(lookup);
@@ -362,6 +365,9 @@ std::optional<MarkPositioning> MarkPositioning::parse(std::span<const std::byte>
                     return spacing;
                 };
                 for (std::size_t g = 0; g < covered.size() && !r.overrun; ++g) {
+                    if (!matched.insert(covered[g]).second) {
+                        continue;
+                    }
                     const Spacing spacing = format == 1 ? record(at + 6) : record(at + 8 + 2 * values * g);
                     Spacing&      total   = result.distances_[covered[g]];
                     total.xPlacement += spacing.xPlacement;

@@ -306,6 +306,7 @@ using Glyphs = std::vector<gsub::Glyph>;
     std::vector<PlacedGlyph> placed;
     placed.reserve(glyphs.size());
     std::optional<std::size_t> base;
+    std::array<std::optional<std::size_t>, 3> sideLast;  // the last mark above (1) and below (2) the current base
     for (std::size_t i = 0; i < glyphs.size(); ++i) {
         PlacedGlyph glyph{.id = glyphs[i].id, .source = glyphs[i].source};
         if (const auto spacing = font.positioning->spacing(script, glyph.id); spacing.has_value()) {
@@ -314,6 +315,8 @@ using Glyphs = std::vector<gsub::Glyph>;
         }
         if (!markGlyph(*font.substitution, glyph.id)) {
             base = i;
+            sideLast[1].reset();
+            sideLast[2].reset();
             placed.push_back(glyph);
             continue;
         }
@@ -324,17 +327,28 @@ using Glyphs = std::vector<gsub::Glyph>;
             return false;
         }
         std::optional<gpos::Offset> offset;
-        if (i > 0 && placed[i - 1].mark) {
-            const PlacedGlyph& previous = placed[i - 1];
+        // The mark this one stacks on: the last mark of its own side of the base, whatever stands between them, or else the one before it.
+        const auto         own      = static_cast<std::size_t>(side != nullptr ? side(text[cp]) : 0);
+        std::optional<std::size_t> under;
+        if (own != 0 && sideLast[own].has_value()) {
+            under = sideLast[own];
+        } else if (i > 0 && placed[i - 1].mark) {
+            under = i - 1;
+        }
+        if (under.has_value()) {
+            const PlacedGlyph& previous = placed[*under];
             const std::size_t  pcp      = std::min(previous.source, text.size() - 1);
             const auto         stacked  = font.positioning->offset(script, gpos::Target::Mark, previous.id, glyph.id);
             if (stacked.has_value()) {
                 offset = gpos::Offset{stacked->x + previous.x, stacked->y + previous.y};
-            } else if (side != nullptr && side(text[pcp]) != 0 && side(text[pcp]) == side(text[cp])) {
+            } else if (own != 0 && static_cast<std::size_t>(side(text[pcp])) == own) {
                 refuse(refusal, Reason::MarkUnanchored, glyph.source,
                        std::format("{} and {} stand on the same side of their base and the font has no mkmk anchor between them", hex(text[pcp]), hex(text[cp])));
                 return false;
             }
+        }
+        if (own != 0) {
+            sideLast[own] = i;
         }
         if (!offset.has_value()) {
             offset = font.positioning->offset(script, gpos::Target::Base, glyphs[*base].id, glyph.id);
