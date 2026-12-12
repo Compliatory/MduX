@@ -98,6 +98,15 @@ jobs:
     - name: Check the gallery shows every dictionary component
       run: python3 tools/docs-lint/check_gallery_coverage.py
 
+    # Issue #560 (ADR-092): the coverage matrix is derived from the committed gallery bundles and is not edited by hand. A
+    # matrix that is stale, or any component x state x theme x locale x direction cell with no evidence, fails here, so a new
+    # component, state, theme or approved locale cannot be added without the gallery rendering it. The catalogue
+    # generator's own tests run in the same step.
+    - name: Check the gallery coverage matrix is current and has no missing cell
+      run: |
+        python3 tools/docs-lint/generate_gallery_matrix.py --check
+        python3 -m unittest discover -s tools/gallery -p "test_*.py"
+
     # Issue #561: no dictionary component without its authoring-skill entry, a committed screen, its
     # preview fixture table and an `--explain` entry for every code the compiler spells.
     - name: Check every dictionary component has its tooling

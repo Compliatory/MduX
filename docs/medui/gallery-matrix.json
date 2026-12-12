@@ -1,0 +1,4215 @@
+{
+ "axes": {
+  "directions": [
+   "ltr",
+   "rtl"
+  ],
+  "locales": [
+   "en-US",
+   "fr-FR",
+   "ru-RU",
+   "vi-VN"
+  ],
+  "themes": [
+   "dark",
+   "high-contrast",
+   "light"
+  ]
+ },
+ "cellKey": {
+  "M": "missing",
+  "V": "verified"
+ },
+ "cellOrder": "theme-major, then locale, then direction; one character per cell",
+ "claim": "Review evidence of internal consistency between each compiled gallery screen and its headless render, in every approved theme, locale and layout direction. It is not a usability validation, a clinical review, a native-reader approval, a certification or a statement that any component is ready for production.",
+ "components": [
+  {
+   "name": "ActivityIndicator",
+   "shownOn": [
+    "gallery-indicators"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "AlarmBanner",
+   "shownOn": [
+    "gallery-indicators",
+    "lock-panel"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "AlarmList",
+   "shownOn": [
+    "gallery-indicators"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "ArcGauge",
+   "shownOn": [
+    "gallery-indicators"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Bar",
+   "shownOn": [
+    "gallery-indicators"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "BarChart",
+   "shownOn": [
+    "gallery-charts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Barcode",
+   "shownOn": [
+    "gallery-marks"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "InkContainment",
+     "reason": "the mark paints inside the node beside the run, so the ink extent is no longer the run's"
+    },
+    {
+     "check": "LocalizedTextPresence",
+     "reason": "the mark composites over the pixels the baked coverage predicts"
+    }
+   ],
+   "name": "Button",
+   "shownOn": [
+    "gallery-actions",
+    "gallery-drawers",
+    "gallery-notice",
+    "gallery-toasts",
+    "lock-panel"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "ButtonGroup",
+   "shownOn": [
+    "gallery-actions"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Calendar",
+   "shownOn": [
+    "gallery-date"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Card",
+   "shownOn": [
+    "gallery-content"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "Checkbox",
+   "shownOn": [
+    "gallery-choice",
+    "lock-panel"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Checklist",
+   "shownOn": [
+    "gallery-flows"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Clock",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Column",
+   "shownOn": [
+    "gallery-date",
+    "gallery-dialog",
+    "gallery-flows",
+    "gallery-layout",
+    "gallery-limits",
+    "gallery-message",
+    "gallery-notice",
+    "gallery-quantities",
+    "gallery-tables",
+    "gallery-toasts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    }
+   ],
+   "name": "ConfirmAction",
+   "shownOn": [
+    "gallery-confirms"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Countdown",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    },
+    {
+     "check": "InkContainment",
+     "reason": "the mark paints inside the node beside the run, so the ink extent is no longer the run's"
+    },
+    {
+     "check": "LocalizedTextPresence",
+     "reason": "the mark composites over the pixels the baked coverage predicts"
+    }
+   ],
+   "name": "CriticalButton",
+   "shownOn": [
+    "gallery-actions",
+    "lock-panel"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "DatePicker",
+   "shownOn": [
+    "gallery-date"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "DeviceStatus",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Dialog",
+   "shownOn": [
+    "gallery-dialog"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Divider",
+   "shownOn": [
+    "gallery-layout"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Drawer",
+   "shownOn": [
+    "gallery-drawers"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a container: it shows no bound value of its own",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a container: it shows no bound value of its own",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a container: it shows no bound value of its own",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "Dropdown",
+   "shownOn": [
+    "gallery-selection"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Grid",
+   "shownOn": [
+    "gallery-layout"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Icon",
+   "shownOn": [
+    "gallery-content"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "IconButton",
+   "shownOn": [
+    "gallery-actions"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Image",
+   "shownOn": [
+    "gallery-content"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Keyboard",
+   "shownOn": [
+    "gallery-entry"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Label",
+   "shownOn": [
+    "gallery-actions",
+    "gallery-charts",
+    "gallery-choice",
+    "gallery-confirms",
+    "gallery-content",
+    "gallery-date",
+    "gallery-dialog",
+    "gallery-drawers",
+    "gallery-entry",
+    "gallery-flows",
+    "gallery-indicators",
+    "gallery-layout",
+    "gallery-limits",
+    "gallery-marks",
+    "gallery-menus",
+    "gallery-notice",
+    "gallery-quantities",
+    "gallery-range",
+    "gallery-readings",
+    "gallery-selection",
+    "gallery-streaming",
+    "gallery-tables",
+    "gallery-toasts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "LimitEditor",
+   "shownOn": [
+    "gallery-limits"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "LineChart",
+   "shownOn": [
+    "gallery-charts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "List",
+   "shownOn": [
+    "gallery-tables"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Menu",
+   "shownOn": [
+    "gallery-drawers",
+    "gallery-menus"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Message",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "MessageBox",
+   "shownOn": [
+    "gallery-message"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    }
+   ],
+   "name": "NumericDisplay",
+   "shownOn": [
+    "gallery-content",
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "NumericKeypad",
+   "shownOn": [
+    "gallery-entry",
+    "gallery-quantities"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: it is operated, and its states are InteractionState",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "OptionList",
+   "shownOn": [
+    "gallery-selection"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Overlay",
+   "shownOn": [
+    "gallery-drawers",
+    "gallery-layout",
+    "gallery-toasts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Pager",
+   "shownOn": [
+    "gallery-tables"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Paragraph",
+   "shownOn": [
+    "gallery-content"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "ParameterTile",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "PatientBanner",
+   "shownOn": [
+    "gallery-marks"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    }
+   ],
+   "name": "ProgressBar",
+   "shownOn": [
+    "gallery-indicators"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "QrCode",
+   "shownOn": [
+    "gallery-marks"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "QuantityInput",
+   "shownOn": [
+    "gallery-quantities"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    }
+   ],
+   "name": "RadioGroup",
+   "shownOn": [
+    "gallery-choice"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "RangeSlider",
+   "shownOn": [
+    "gallery-range"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "RegionSelector",
+   "shownOn": [
+    "gallery-marks"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Row",
+   "shownOn": [
+    "gallery-actions",
+    "gallery-charts",
+    "gallery-choice",
+    "gallery-confirms",
+    "gallery-content",
+    "gallery-date",
+    "gallery-dialog",
+    "gallery-drawers",
+    "gallery-entry",
+    "gallery-flows",
+    "gallery-indicators",
+    "gallery-layout",
+    "gallery-limits",
+    "gallery-marks",
+    "gallery-menus",
+    "gallery-message",
+    "gallery-notice",
+    "gallery-quantities",
+    "gallery-range",
+    "gallery-readings",
+    "gallery-selection",
+    "gallery-streaming",
+    "gallery-tables",
+    "gallery-toasts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Scale",
+   "shownOn": [
+    "gallery-indicators"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "neither actionable nor bound, so it has no interaction state and no data whose quality could be shown",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "shows no bound value: its content is fixed when the screen is compiled",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "ScatterChart",
+   "shownOn": [
+    "gallery-charts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "ScreenLock",
+   "shownOn": [
+    "lock-panel"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the locked state is the host's own decision, with no acquisition to be stale or invalid (ADR-083)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the locked state is the host's own decision, with no acquisition to be stale or invalid (ADR-083)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the locked state is the host's own decision, with no acquisition to be stale or invalid (ADR-083)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "SegmentedControl",
+   "shownOn": [
+    "gallery-choice"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "SignalTrace",
+   "shownOn": [
+    "gallery-streaming"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    }
+   ],
+   "name": "Slider",
+   "shownOn": [
+    "gallery-range"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "StatusIndicator",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Stepper",
+   "shownOn": [
+    "gallery-range"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a value in doubt is left unbound (ADR-038 decision 9)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Stopwatch",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "SweepWaveform",
+   "shownOn": [
+    "gallery-streaming"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "Switch",
+   "shownOn": [
+    "gallery-choice"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "Table",
+   "shownOn": [
+    "gallery-tables"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Tabs",
+   "shownOn": [
+    "gallery-date"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "which page is shown is the host's selection: one in doubt is left unbound, which shows no page (ADR-070)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "TextArea",
+   "shownOn": [
+    "gallery-entry"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "TextInput",
+   "shownOn": [
+    "gallery-entry"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "TimePicker",
+   "shownOn": [
+    "gallery-date"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Timer",
+   "shownOn": [
+    "gallery-readings"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "Toast",
+   "shownOn": [
+    "gallery-toasts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a notice selects a fixed word and carries no safety information, so there is no acquisition to be stale or invalid (ADR-074)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a notice selects a fixed word and carries no safety information, so there is no acquisition to be stale or invalid (ADR-074)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a notice selects a fixed word and carries no safety information, so there is no acquisition to be stale or invalid (ADR-074)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    }
+   ],
+   "name": "ToggleButton",
+   "shownOn": [
+    "gallery-choice"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "TrendChart",
+   "shownOn": [
+    "gallery-charts"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "name": "VulkanViewport",
+   "shownOn": [
+    "gallery-streaming"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Disabled",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Focused",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Pressed",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Selected",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "grammar.json lists no InteractionState carrier for it: it is not operated and no state mark is drawn on it",
+     "state": "interaction:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Stale",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:Invalid",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "quality:OutOfRange",
+     "status": "cells"
+    }
+   ]
+  },
+  {
+   "checksNotMeaningfulUnderState": [
+    {
+     "check": "Bounds",
+     "reason": "the mark itself paints the node's rectangle, so the extent would hold without the content"
+    },
+    {
+     "check": "ColorHash",
+     "reason": "the mark composites other colours over the node's tint"
+    }
+   ],
+   "name": "WheelPicker",
+   "shownOn": [
+    "gallery-selection"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "a selection the host holds: one in doubt is left unbound, which shows no mark (ADR-037)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  },
+  {
+   "name": "Wizard",
+   "shownOn": [
+    "gallery-flows"
+   ],
+   "states": [
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "default",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Disabled",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Focused",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Pressed",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Selected",
+     "status": "cells"
+    },
+    {
+     "cells": "VVVVVVVVVVVVVVVVVVVVVVVV",
+     "state": "interaction:Invalid",
+     "status": "cells"
+    },
+    {
+     "reason": "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)",
+     "state": "quality:Stale",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)",
+     "state": "quality:Invalid",
+     "status": "not-applicable"
+    },
+    {
+     "reason": "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)",
+     "state": "quality:OutOfRange",
+     "status": "not-applicable"
+    }
+   ]
+  }
+ ],
+ "generatedBy": "tools/docs-lint/generate_gallery_matrix.py",
+ "schemaVersion": 1,
+ "stateOrder": [
+  "default",
+  "interaction:Disabled",
+  "interaction:Focused",
+  "interaction:Pressed",
+  "interaction:Selected",
+  "interaction:Invalid",
+  "quality:Stale",
+  "quality:Invalid",
+  "quality:OutOfRange"
+ ],
+ "totals": {
+  "missing": 0,
+  "notApplicable": 8208,
+  "verified": 7776
+ }
+}
