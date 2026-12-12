@@ -42,6 +42,7 @@ import mdux.medui.generated.screen_gallery_marks;
 import mdux.medui.generated.screen_gallery_menus;
 import mdux.medui.generated.screen_gallery_drawers;
 import mdux.medui.generated.screen_gallery_toasts;
+import mdux.medui.generated.screen_gallery_confirms;
 import mdux.medui.generated.screen_gallery_flows;
 import mdux.medui.generated.screen_gallery_streaming;
 import mdux.medui.generated.screen_gallery_notice;

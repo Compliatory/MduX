@@ -1,0 +1,772 @@
+{
+  "captureNames": [
+    "armed",
+    "hold-start",
+    "hold-middle",
+    "hold-end",
+    "slide-start",
+    "slide-middle",
+    "slide-end"
+  ],
+  "id": "confirm-panel-gestures",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 11,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-CF-ARM",
+    "SRS-CF-HOLD",
+    "SRS-CF-SLIDE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "confirm-panel",
+  "steps": [
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "armed"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "TriggerHalt",
+        "kind": "action",
+        "mode": "TwoStep",
+        "node": "arm",
+        "requirement": "SRS-CF-ARM"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Move",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "focus": {
+        "node": "arm",
+        "transition": "Leave"
+      },
+      "kind": "focus"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "focus": {
+        "node": "arm",
+        "transition": "Enter"
+      },
+      "kind": "focus"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 400
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 64
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "arm"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "capture",
+      "name": "hold-start"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "hold-middle"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "TriggerHalt",
+        "kind": "action",
+        "mode": "HoldToConfirm",
+        "node": "hold",
+        "requirement": "SRS-CF-HOLD"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "hold-end"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 1980
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Up",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "focus": {
+        "node": "hold",
+        "transition": "Leave"
+      },
+      "kind": "focus"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "focus": {
+        "node": "hold",
+        "transition": "Enter"
+      },
+      "kind": "focus"
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 264,
+        "y": 168
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Cancel",
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "wait",
+      "milliseconds": 5000
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "hold"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 50,
+        "y": 286
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "capture",
+      "name": "slide-start"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "slide",
+        "part": "middle",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "kind": "capture",
+      "name": "slide-middle"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "slide",
+        "part": "middle",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 0,
+        "kind": "activations",
+        "node": "slide"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "transition": "Down",
+        "x": 50,
+        "y": 286
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "slide",
+        "part": "end",
+        "transition": "Move"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "event": "TriggerHalt",
+        "kind": "action",
+        "mode": "SlideToConfirm",
+        "node": "slide",
+        "requirement": "SRS-CF-SLIDE"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "slide"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "slide-end"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "slide",
+        "part": "end",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "slide"
+      },
+      "kind": "expect"
+    }
+  ]
+}

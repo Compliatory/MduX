@@ -278,6 +278,7 @@ add_dependencies(ComponentGalleryExample
     emit-screen-gallery-menus
     emit-screen-gallery-drawers
     emit-screen-gallery-toasts
+    emit-screen-gallery-confirms
     emit-screen-gallery-flows
 )
 

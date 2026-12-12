@@ -29,7 +29,7 @@ export namespace mdux::medui {
            || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload) || (table != nullptr && tablePaged(*table))
            || std::holds_alternative<DialogSpec>(payload) || std::holds_alternative<KeyboardSpec>(payload) || std::holds_alternative<DateTimeSpec>(payload)
-           || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload);
+           || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
 }
 
 /// Whether a node of this kind shows a value whose quality can be qualified: the bound readings.
@@ -270,6 +270,10 @@ using mdux::draw::PrimitiveCost;
     }
     if (std::holds_alternative<ButtonSpec>(payload) || std::holds_alternative<CriticalButtonSpec>(payload)) {
         return faceCost(payload, node.bounds);
+    }
+    if (std::holds_alternative<ConfirmSpec>(payload)) {
+        // The face, the inner outline of an engaged control, and the bar or track: an outline and one solid.
+        return faceCost(payload, node.bounds) + times(mdux::draw::borderCost, 2) + quads(1);
     }
     // A panel, row, divider or image: one rectangle. A kind that draws more and has no term above is an
     // under-estimate, which is what the per-node test over every committed screen is there to catch.

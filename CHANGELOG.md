@@ -35,6 +35,19 @@ because the history is unavailable.
 - `mdux-verify-ui` checks every step current, with the forward button refused and offered, and each item unchecked and
   checked; the component gallery gains a page, and `flow-panel-procedure` replays a procedure.
 
+### ConfirmAction, confirmed actions (#540, ADR-075)
+
+- `ConfirmAction` is a local extension for an action one press must not perform: `TwoStep` (a second press while
+  armed, disarmed after a declared `timeout`), `HoldToConfirm` (a declared `hold` of injected time) or
+  `SlideToConfirm` (a drag from the thumb to the end of its track).
+- A press on it carries no event. The new `mdux.medui.confirm` module's `ConfirmGate` yields the only `ActionTrace`,
+  which now records the mode; early release, focus loss, a press elsewhere, a screen or layer change and a transition
+  cancel without one.
+- A missing or foreign member of a mode, identical armed and unarmed words (`MDUX-X046`), `repeat`, and a slide on a
+  screen with a keyboard focus order (`MDUX-X047`) are refused.
+- Scenarios assert `expect action <node> <event> <requirement> <mode>`; `mdux-verify-ui` renders every gesture state;
+  the component gallery gains a page, and `confirm-panel-gestures` replays each mode.
+
 ### Toast, transient notices over a bounded queue (#536, ADR-074)
 
 - `Toast` is a local extension: a closed set of notices, selected by index, posted into a `NoticeQueue` over

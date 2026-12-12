@@ -28,6 +28,7 @@ import mdux.medui.generated.screen_schedule_panel;
 import mdux.medui.input;
 import mdux.medui.schema;
 import mdux.medui.reading;
+import mdux.medui.confirm;
 import mdux.medui.screen;
 import mdux.medui.trace;
 import mdux.text.schema;
@@ -556,6 +557,121 @@ const mdux::spec::Register pagesAllocateNothing{
                       }
                       const std::size_t after = allocations();
                       checks.expect(drawn == 8, std::format("every frame was drawn ({})", drawn));
+                      checks.expect(after == before, std::format("{} allocation(s)", after - before));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register confirmationsAllocateNothing{
+    "Working and drawing a confirmed action in each mode allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-screen-noheap-confirm")
+            .Given("a screen carrying a ConfirmAction of each mode", [] {})
+            .When("each is completed through the gate and drawn in every state", [] {})
+            .Then("no operator new is called",
+                  [] {
+                      mdux::spec::Checks                   checks;
+                      static const mdux::font::FontPackage font = printableFont();
+                      static const std::array<std::byte, 12> records{std::byte{2}, {}, {}, {}, {}, {}, std::byte{2}};
+                      static const mdux::text::TextPackage  text = [] {
+                          mdux::text::TextPackage built;
+                          built.header.id         = "noheap-confirm-text";
+                          built.header.kind       = std::string{mdux::text::packageKind};
+                          built.atlasId           = "noheap-range";
+                          built.locale            = "en-US";
+                          built.sidecarPath       = "runs.bin";
+                          built.sidecarByteLength = records.size();
+                          built.sidecarSha256     = mdux::evidence::sha256(records);
+                          for (const auto& [id, offset] : {std::pair{"STR-A", 0U}, std::pair{"STR-B", 6U}}) {
+                              built.runs.push_back(mdux::text::TextRun{
+                                  .id = id, .byteOffset = offset, .byteLength = 6, .sha256 = mdux::evidence::sha256(std::span{records}.subspan(offset, 6))});
+                          }
+                          return built;
+                      }();
+                      const auto canonical = text.write();
+                      if (!canonical.has_value()) {
+                          checks.expect(false, "the fixture package serializes");
+                          checks.raise();
+                          return;
+                      }
+                      const std::array approvals{
+                          ms::TextPackageApproval{.locale        = text.locale,
+                                                  .packageId     = text.header.id,
+                                                  .packageSha256 = mdux::evidence::sha256(std::as_bytes(std::span{canonical->data(), canonical->size()}))}
+                      };
+                      static constexpr auto spec = [](ms::ConfirmMode mode) {
+                          return ms::ConfirmSpec{.requirement     = "SRS-1",
+                                                 .labelKey        = "STR-A",
+                                                 .confirmLabelKey = mode == ms::ConfirmMode::TwoStep ? std::string_view{"STR-B"} : std::string_view{},
+                                                 .colorToken      = "Theme.Colors.PrimaryAction",
+                                                 .onPress         = ms::SystemEvent::TriggerHalt,
+                                                 .mode            = mode,
+                                                 .holdMs          = mode == ms::ConfirmMode::HoldToConfirm ? 2000U : 0U,
+                                                 .timeoutMs       = mode == ms::ConfirmMode::TwoStep ? 4000U : 0U};
+                      };
+                      static constexpr std::array<ms::CompiledNode, 3> nodes{
+                          ms::CompiledNode{.id = "arm", .bounds = {0, 0, 300, 80}, .payload = spec(ms::ConfirmMode::TwoStep)},
+                          ms::CompiledNode{.id = "hold", .bounds = {0, 80, 300, 80}, .payload = spec(ms::ConfirmMode::HoldToConfirm)},
+                          ms::CompiledNode{.id = "slide", .bounds = {0, 160, 300, 80}, .payload = spec(ms::ConfirmMode::SlideToConfirm)}};
+                      static constexpr mdux::draw::DrawBudget confirmBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 32};
+                      const ms::ScreenPackage confirmScreen{.id                   = "noheap-confirm",
+                                                            .schemaVersion        = mdux::evidence::kSchemaVersion,
+                                                            .surfaceWidth         = 300,
+                                                            .surfaceHeight        = 240,
+                                                            .approvedTextPackages = approvals,
+                                                            .nodes                = nodes,
+                                                            .budget               = confirmBudget};
+                      const auto textBound =
+                          ms::TextBinding::create(confirmScreen, font, text, std::as_bytes(std::span{canonical->data(), canonical->size()}), records);
+                      static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                      static std::array<mdux::draw::Index, 3072>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 32> commands{};
+                      auto list = mdux::draw::DrawList::create(vertices, indices, commands, confirmBudget);
+                      checks.expect(textBound.has_value() && list.has_value(), "the fixture binds");
+                      if (!textBound.has_value() || !list.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      ms::ConfirmGate    gate;
+                      ms::ConfirmContext here{.screen = confirmScreen.id};
+                      std::size_t        traced  = 0;
+                      std::size_t        refused = 0;
+                      const auto         draw    = [&] {
+                          list->reset();
+                          const auto drawn = ms::render(confirmScreen, *list, *textBound, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                        {}, {}, {}, gate.view());
+                          refused += drawn.has_value() ? 0U : 1U;
+                      };
+                      const auto at = [&](std::int32_t x, std::int32_t y) {
+                          const auto resolved = ms::resolvePress(confirmScreen, x, y);
+                          return resolved.has_value() ? *resolved : std::nullopt;
+                      };
+                      const std::size_t before = allocations();
+                      for (std::uint64_t pass = 0; pass < 4; ++pass) {
+                          std::uint64_t now = pass * 20'000;
+                          for (int press = 0; press < 2; ++press) {
+                              gate.pointerDown(confirmScreen, at(150, 40), 150, 40, here, now);
+                              traced += gate.pointerUp(confirmScreen, at(150, 40), here, now + 20).has_value() ? 1U : 0U;
+                              draw();
+                              now += 500;
+                          }
+                          gate.pointerDown(confirmScreen, at(150, 120), 150, 120, here, now);
+                          draw();
+                          traced += gate.advance(confirmScreen, here, now + 2000).has_value() ? 1U : 0U;
+                          draw();
+                          gate.cancel();
+                          const ms::NodeRect thumb = ms::confirmThumb(nodes[2].bounds, 0);
+                          gate.pointerDown(confirmScreen, at(thumb.x + 1, thumb.y + 1), thumb.x + 1, thumb.y + 1, here, now + 3000);
+                          traced +=
+                              gate.pointerMove(confirmScreen, thumb.x + 1 + ms::confirmTravel(nodes[2].bounds), thumb.y + 1, here, now + 3020).has_value() ? 1U : 0U;
+                          draw();
+                          gate.cancel();
+                      }
+                      const std::size_t after = allocations();
+                      checks.expect(traced == 12, std::format("each mode was confirmed each pass ({})", traced));
+                      checks.expect(refused == 0, std::format("every state was drawn ({} refused)", refused));
                       checks.expect(after == before, std::format("{} allocation(s)", after - before));
                       checks.raise();
                   })

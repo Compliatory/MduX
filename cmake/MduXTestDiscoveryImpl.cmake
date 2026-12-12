@@ -5,21 +5,33 @@
 # TEST_OUTPUT_FILE. Each input line is name<TAB>comma-separated-labels. Each
 # registered test invokes the same executable with --run=<name>, so a single
 # build produces one binary and N ctest entries with matching CTest labels.
+#
+# A name registered twice in one executable fails the build. The entries would share one name, and a SpecLab
+# `--run=<name>` runs the first match only, so the other case would never run while CTest reported a pass.
+#
+# TEST_LIST_FILE, used by the self-test of that refusal, reads the list from a file instead of running
+# TEST_EXECUTABLE.
 
-execute_process(
-    COMMAND "${TEST_EXECUTABLE}" --list-tests
-    OUTPUT_VARIABLE test_names_raw
-    RESULT_VARIABLE list_result
-)
+if(TEST_LIST_FILE)
+    file(READ "${TEST_LIST_FILE}" test_names_raw)
+else()
+    execute_process(
+        COMMAND "${TEST_EXECUTABLE}" --list-tests
+        OUTPUT_VARIABLE test_names_raw
+        RESULT_VARIABLE list_result
+    )
 
-if(NOT list_result EQUAL 0)
-    message(FATAL_ERROR "mdux_discover_tests: '${TEST_EXECUTABLE} --list-tests' failed with ${list_result}")
+    if(NOT list_result EQUAL 0)
+        message(FATAL_ERROR "mdux_discover_tests: '${TEST_EXECUTABLE} --list-tests' failed with ${list_result}")
+    endif()
 endif()
 
 # Split on newlines, drop empty lines from trailing separators.
 string(REPLACE "\n" ";" test_names "${test_names_raw}")
 
 set(content "")
+set(seen_names "")
+set(duplicate_names "")
 foreach(test_record IN LISTS test_names)
     string(FIND "${test_record}" "\t" label_separator)
     if(label_separator EQUAL -1)
@@ -33,6 +45,12 @@ foreach(test_record IN LISTS test_names)
 
     string(STRIP "${name}" name)
     if(NOT name STREQUAL "")
+        string(SHA256 name_key "${name}")
+        if(name_key IN_LIST seen_names)
+            string(APPEND duplicate_names "\n  ${name}")
+        endif()
+        list(APPEND seen_names "${name_key}")
+
         # Escape characters CTest test names / CMake strings care about.
         string(REPLACE "\\" "\\\\" escaped_name "${name}")
         string(REPLACE "\"" "\\\"" escaped_name "${escaped_name}")
@@ -56,5 +74,14 @@ foreach(test_record IN LISTS test_names)
         endif()
     endif()
 endforeach()
+
+if(NOT duplicate_names STREQUAL "")
+    # Removed so that the next build links and checks again, and so that CTest reports the target as not built.
+    file(REMOVE "${TEST_OUTPUT_FILE}")
+    if(NOT TEST_LIST_FILE)
+        file(REMOVE "${TEST_EXECUTABLE}")
+    endif()
+    message(FATAL_ERROR "mdux_discover_tests: ${TEST_TARGET} has a case name registered twice:${duplicate_names}")
+endif()
 
 file(WRITE "${TEST_OUTPUT_FILE}" "${content}")

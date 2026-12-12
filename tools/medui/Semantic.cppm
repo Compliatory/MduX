@@ -110,6 +110,7 @@ enum class FieldDomain : std::uint8_t {
     DialogButtonsName,
     /// Local extension (#534): the closed `edge` set, `Start | End`.
     DrawerEdgeName,
+    ConfirmModeName,  ///< a `ConfirmAction`'s `mode` (#540)
     /// Local extension (#532): `Theme.Stroke.<Token>`, a governed stroke width.
     StrokeToken,
     /// Local extension (#534): `[screen("ID"), ...]`, one screen per item of a `Menu`.

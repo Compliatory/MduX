@@ -20,7 +20,7 @@ namespace gen = mdux::medui::generated;
 
 /// The gallery's compiled screens by id, built once from `constexpr` packages.
 struct GalleryScreens {
-    std::array<ms::ScreenPackage, 22> screens{
+    std::array<ms::ScreenPackage, 23> screens{
         gen::screen_gallery_shell::package(),
         gen::screen_gallery_layout::package(),
         gen::screen_gallery_actions::package(),
@@ -40,6 +40,7 @@ struct GalleryScreens {
         gen::screen_gallery_drawers::package(),
         gen::screen_gallery_flows::package(),
         gen::screen_gallery_toasts::package(),
+        gen::screen_gallery_confirms::package(),
         gen::screen_gallery_notice::package(),
         gen::screen_gallery_dialog::package(),
         gen::screen_gallery_message::package(),

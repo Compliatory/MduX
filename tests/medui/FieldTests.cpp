@@ -1561,7 +1561,7 @@ const mdux::spec::Register anUnboundInputIsDeferred{"An input with no value boun
                                                     }};
 
 const mdux::spec::Register aBindingBuiltForOneScreenIsRefusedByAnother{
-    "A binding built for one screen is refused by another",
+    "A field binding built for one screen is refused by another",
     "evidence-unit",
     [] {
         return speclab::Test("medui-field-binding-is-screen-specific")

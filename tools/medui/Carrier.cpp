@@ -81,6 +81,28 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
                                                 std::string_view                file) {
     std::vector<cli::Diagnostic> diagnostics;
     for (const ms::CompiledNode& node : screen.nodes) {
+        // An armed `ConfirmAction` must not read like an idle one (#540): the word is what says that the next
+        // press will act.
+        if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload); confirm != nullptr && !confirm->confirmLabelKey.empty()) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            for (const LocaleText& locale : locales) {
+                if (drawnAs(font, locale, confirm->labelKey) != drawnAs(font, locale, confirm->confirmLabelKey)) {
+                    continue;
+                }
+                diagnostics.push_back(diagnose(Code::ConfirmWordsNotDistinct,
+                                               std::string{file},
+                                               source != layout.nodes.end() ? source->source.position.line : 0,
+                                               source != layout.nodes.end() ? source->source.position.column : 0,
+                                               std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                           node.id,
+                                                           confirm->labelKey,
+                                                           confirm->confirmLabelKey,
+                                                           std::string_view{locale.package->locale})));
+            }
+            continue;
+        }
         // Two options, or a switch's two states, that draw the same words cannot be told apart by an
         // operator whatever their keys are (#449).
         const auto* choice    = std::get_if<ms::ChoiceSpec>(&node.payload);

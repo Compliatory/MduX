@@ -232,6 +232,8 @@ struct Expectation {
     std::string_view          nodeId{};         ///< Action / ButtonSource / Reading / State / LatchArmed / Value / View / Activations; Screen / Layer: its id
     mdux::medui::SystemEvent  event{mdux::medui::SystemEvent::Unspecified};  ///< Action
     std::string_view          requirement{};    ///< Action
+    /// Action: how a `ConfirmAction` was confirmed (#540); absent expects a single press, so a hold never passes for one.
+    std::optional<mdux::medui::ConfirmMode> mode{};
     std::string_view          source{};         ///< ButtonSource; Navigation: the refusal, empty for none
     std::int64_t              value{0};         ///< Reading, in the template's fixed-point units; Value (see `ScenarioBind`)
     FrameStatField            statField{FrameStatField::Unspecified};  ///< FrameStat
@@ -1018,7 +1020,7 @@ private:
                 return obs.refusedEdits == e.count;
             case ExpectKind::Action:
                 return obs.action.has_value() && obs.action->nodeId == e.nodeId && obs.action->event == e.event
-                       && obs.action->requirement == e.requirement;
+                       && obs.action->requirement == e.requirement && obs.action->mode == e.mode;
             case ExpectKind::ButtonSource:
                 // An empty `source` asserts that no ordinary `Button` press resolved this batch
                 // (the node is moot - there is nothing to match it against). Otherwise both halves

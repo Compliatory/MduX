@@ -38,8 +38,8 @@ Screen GalleryShell {
             height: 40px;
             requirement: "SRS-GA-REVIEW";
             source: "gallery.page";
-            states: [t("STR-GA-PAGE-LAYOUT"), t("STR-GA-PAGE-ACTIONS"), t("STR-GA-PAGE-CHOICE"), t("STR-GA-PAGE-SELECTION"), t("STR-GA-PAGE-RANGE"), t("STR-GA-PAGE-ENTRY"), t("STR-GA-PAGE-DATE"), t("STR-GA-PAGE-READINGS"), t("STR-GA-PAGE-INDICATORS"), t("STR-GA-PAGE-CHARTS"), t("STR-GA-PAGE-TABLES"), t("STR-GA-PAGE-CONTENT"), t("STR-GA-PAGE-MARKS"), t("STR-GA-PAGE-STREAMING"), t("STR-GA-PAGE-MENUS"), t("STR-GA-PAGE-DRAWERS"), t("STR-GA-PAGE-FLOWS"), t("STR-GA-PAGE-TOASTS")];
-            colors: [Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral];
+            states: [t("STR-GA-PAGE-LAYOUT"), t("STR-GA-PAGE-ACTIONS"), t("STR-GA-PAGE-CHOICE"), t("STR-GA-PAGE-SELECTION"), t("STR-GA-PAGE-RANGE"), t("STR-GA-PAGE-ENTRY"), t("STR-GA-PAGE-DATE"), t("STR-GA-PAGE-READINGS"), t("STR-GA-PAGE-INDICATORS"), t("STR-GA-PAGE-CHARTS"), t("STR-GA-PAGE-TABLES"), t("STR-GA-PAGE-CONTENT"), t("STR-GA-PAGE-MARKS"), t("STR-GA-PAGE-STREAMING"), t("STR-GA-PAGE-MENUS"), t("STR-GA-PAGE-DRAWERS"), t("STR-GA-PAGE-FLOWS"), t("STR-GA-PAGE-TOASTS"), t("STR-GA-PAGE-CONFIRMS")];
+            colors: [Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral, Theme.Colors.Neutral];
         }
     
         Button {

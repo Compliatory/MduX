@@ -69,9 +69,9 @@ enum class PressRegion : std::uint8_t {
 };
 
 /// Under a modal layer a press resolves only inside it, with the one exception carried over from ADR-043: a
-/// `CriticalButton`, which no layer may cover (`layerMayCover()`).
+/// critical control (a `CriticalButton` or a `ConfirmAction`), which no layer may cover (`layerMayCover()`).
 [[nodiscard]] constexpr bool reachesBeneathLayer(const PressAction& press) noexcept {
-    return press.event.has_value();
+    return press.event.has_value() || press.confirm.has_value();
 }
 
 /// The draw budget of a layer's list: its screen's budget and the two rectangles of the ground recorded before it

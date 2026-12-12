@@ -503,6 +503,8 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
         // An `IconButton` and a `ButtonGroup` (#487) write their words and symbol only with a locale bound.
         const bool captioned = !scope.isLocaleFree()
                                && ((mdux::medui::buttonFace(node->payload).has_value() && !entry.textKey.empty())
+                                   // A confirmed action's word, bar, track and thumb (#540).
+                                   || std::holds_alternative<mdux::medui::ConfirmSpec>(node->payload)
                                    || std::holds_alternative<mdux::medui::IconButtonSpec>(node->payload)
                                    || std::holds_alternative<mdux::medui::ButtonGroupSpec>(node->payload)
                                    || std::holds_alternative<mdux::medui::DialogSpec>(node->payload));
@@ -518,7 +520,7 @@ Result<GoldenExpectation, VerifyError> GoldenExpectation::create(const GoldenEnt
             ink    = *paired;
         }
         // A button's face is bordered in every scope (#524), in the theme's own text colour.
-        if (mdux::medui::buttonFace(node->payload).has_value()) {
+        if (mdux::medui::buttonFace(node->payload).has_value() || std::holds_alternative<mdux::medui::ConfirmSpec>(node->payload)) {
             const auto resolvedBorder = theme.resolve(mdux::medui::faceBorderToken);
             if (!resolvedBorder.has_value()) {
                 return err(VerifyError::UnresolvedColorToken);
@@ -647,7 +649,11 @@ Result<TextExpectation, VerifyError> TextExpectation::create(const mdux::medui::
 
     // Only a node of the screen is a face: the word of a choice, a row or a cell is a `ButtonSpec` stand-in
     // that keeps its start corner, as the runtime places it (#523).
-    return build(node, scope, records, *font, atlas, ground, groundComposites, theme, owner == &node && mdux::medui::centresWord(node.payload));
+    // A confirmed action's words are centred over its bar or track (#540), though each is a word of its node.
+    const bool centred = owner == &node ? mdux::medui::centresWord(node.payload)
+                                        : owner != nullptr && std::holds_alternative<mdux::medui::ConfirmSpec>(owner->payload);
+    // A confirmed action's word area lies inside the face already, so it is scanned whole.
+    return build(node, scope, records, *font, atlas, ground, groundComposites, theme, centred, centred && owner == &node);
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux::medui::CompiledNode& node,
@@ -660,7 +666,7 @@ Result<TextExpectation, VerifyError> TextExpectation::createSynthetic(const mdux
     if (textKeyOf(node).empty()) {
         return err(VerifyError::NodeCarriesNoTextKey);
     }
-    return build(node, scope, records, font, atlas, ground, groundComposites, mdux::medui::ThemeBinding{}, false);
+    return build(node, scope, records, font, atlas, ground, groundComposites, mdux::medui::ThemeBinding{}, false, false);
 }
 
 Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::CompiledNode& node,
@@ -671,7 +677,8 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
                                                             ColorRgba8                       ground,
                                                             std::size_t                      groundComposites,
                                                             const mdux::medui::ThemeBinding& theme,
-                                                            bool                             centred) noexcept {
+                                                            bool                             centred,
+                                                            bool                             onFace) noexcept {
     if (scope.isLocaleFree()) {
         // The locale-free scope exists so a textless screen keeps its geometric obligations, not so
         // a text obligation can lose the only thing that distinguishes one of its two from another.
@@ -793,7 +800,7 @@ Result<TextExpectation, VerifyError> TextExpectation::build(const mdux::medui::C
     // narrower to claim, and `NothingPainted` is the finding such a frame earns.
     const NodeRect seen = visible.inked ? asRect(visible) : placed;
 
-    return TextExpectation{&node, scope, records, &font, atlas, tint, ground, placed, seen, originX, originY, groundComposites, centred};
+    return TextExpectation{&node, scope, records, &font, atlas, tint, ground, placed, seen, originX, originY, groundComposites, onFace};
 }
 
 std::optional<PlacedGlyph> TextExpectation::glyph(std::size_t index) const noexcept {

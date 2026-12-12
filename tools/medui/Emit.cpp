@@ -713,6 +713,22 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "labelKey", critical->labelKey);
         appendName(out, first, "colorToken", critical->colorToken);
         appendMember(out, first, "onPress", "SystemEvent", critical->onPress);
+    } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
+        out = "mdux::medui::ConfirmSpec{";
+        appendName(out, first, "requirement", confirm->requirement);
+        appendName(out, first, "labelKey", confirm->labelKey);
+        appendName(out, first, "confirmLabelKey", confirm->confirmLabelKey);
+        appendName(out, first, "colorToken", confirm->colorToken);
+        appendMember(out, first, "onPress", "SystemEvent", confirm->onPress);
+        appendMember(out, first, "mode", "ConfirmMode", confirm->mode);
+        if (confirm->holdMs != 0) {
+            out  += std::format("{}.holdMs = {}", first ? "" : ", ", confirm->holdMs);
+            first = false;
+        }
+        if (confirm->timeoutMs != 0) {
+            out  += std::format("{}.timeoutMs = {}", first ? "" : ", ", confirm->timeoutMs);
+            first = false;
+        }
     } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload)) {
         out = "mdux::medui::ParameterTileSpec{";
         appendName(out, first, "requirement", tile->requirement);

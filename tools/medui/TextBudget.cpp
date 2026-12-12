@@ -474,6 +474,10 @@ private:
             checkIconButton(node);
             return;
         }
+        if (node.source.component == "ConfirmAction") {
+            checkConfirm(node);
+            return;
+        }
         if (node.source.component == "Card") {
             // The title band is narrower than the card, so the word is measured against it (#532).
             if (const ast::Value* title = fieldValue(node, "title"); title != nullptr) {
@@ -601,6 +605,26 @@ private:
         for (const ast::Field& field : node.source.fields) {
             if (field.name == "label" && field.value != nullptr) {
                 keyed(boxedIn(node, label), field, *field.value);
+            }
+        }
+    }
+
+    /// Both words of a confirmed action (#540) fit the area over its bar or track, which is what the runtime
+    /// draws them in. A node too small for its mode is the indicator check's `MEDUI-E051`.
+    void checkConfirm(const ResolvedNode& node) {
+        const ast::Value* written = fieldValue(node, "mode");
+        const auto        mode    = written != nullptr ? mdux::medui::confirmModeFromWire(written->text) : std::nullopt;
+        if (!mode.has_value() || !mdux::medui::confirmFits(*mode, rectOf(node))) {
+            return;
+        }
+        // The word's area already lies inside the face, so the inset roomOf() takes off a face is given back here.
+        mdux::medui::NodeRect box   = mdux::medui::confirmLabelArea(*mode, rectOf(node));
+        const std::int32_t    inset = mdux::medui::faceInset(mdux::medui::faceLookOfComponent(node.source.component), box);
+        box                         = {.x = box.x - inset, .y = box.y - inset, .width = box.width + 2 * inset, .height = box.height + 2 * inset};
+        const ResolvedNode boxed    = boxedIn(node, box);
+        for (const ast::Field& field : node.source.fields) {
+            if ((field.name == "label" || field.name == "confirm_label") && field.value != nullptr) {
+                keyed(boxed, field, *field.value);
             }
         }
     }

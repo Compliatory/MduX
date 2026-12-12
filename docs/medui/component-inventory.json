@@ -494,6 +494,14 @@
     {
       "entry": "MDUX-X045",
       "proposal": "A2-DRAFT-D5"
+    },
+    {
+      "entry": "MDUX-X046",
+      "proposal": "A2-DRAFT-E4"
+    },
+    {
+      "entry": "MDUX-X047",
+      "proposal": "A2-DRAFT-E4"
     }
   ],
   "components": [
@@ -5819,8 +5827,92 @@
     },
     {
       "name": "ConfirmAction",
-      "status": "proposed",
-      "workstream": "E4"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E4",
+      "workstream": "E4",
+      "issue": 540,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "include/mdux/medui/Confirm.cppm",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "not-applicable",
+          "reason": "its words are build-time text keys and it draws no caller-supplied value; its gesture is AC-06's subject"
+        },
+        "AC-06": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "pointer for all modes, keyboard and encoder for TwoStep and HoldToConfirm; SlideToConfirm is pointer only; no usability evaluation of the modes or their times"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "interaction states as a CriticalButton and its own armed and progress states are verified; no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/confirm-panel/goldens.json",
+            "generated/screen/confirm-panel/verification.json",
+            "generated/screen/gallery-confirms/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "include/mdux/medui/Confirm.cppm",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "mirrored under a right-to-left arrangement, the slide's direction included; words are keyed and measured per approved locale"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, gate, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed unarmed and on a gallery page; the preview shows no gesture state"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/confirmed-actions.json"
+          ]
+        }
+      }
     },
     {
       "name": "QuantityInput",

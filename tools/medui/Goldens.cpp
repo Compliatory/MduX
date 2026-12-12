@@ -102,7 +102,8 @@ constexpr std::string_view cvCheckArgument = "cv_check";
 [[nodiscard]] std::string textKeyOf(const ast::Node& node) {
     // A word drawn in part of the node, not across it, is verified as that control's word (#449, #487),
     // not as the node's golden text: the verifier would otherwise be asked to look for it in the node.
-    if (node.component == "Checkbox" || node.component == "ToggleButton" || node.component == "IconButton" || node.component == "ParameterTile") {
+    if (node.component == "Checkbox" || node.component == "ToggleButton" || node.component == "IconButton" || node.component == "ParameterTile"
+        || node.component == "ConfirmAction") {  // its word changes once armed (#540)
         return {};
     }
     const ast::Field* field = fieldOfDomain(node, FieldDomain::TextKey);
@@ -370,9 +371,9 @@ namespace {
     return first.x < second.x + second.width && second.x < first.x + first.width && first.y < second.y + second.height && second.y < first.y + first.height;
 }
 
-/// Whether `node` has a golden reference or is a `CriticalButton`: the nodes nothing may cover.
+/// Whether `node` has a golden reference or is a critical control: the nodes nothing may cover.
 [[nodiscard]] bool isVerified(const ResolvedNode& node) {
-    if (node.component == "CriticalButton") {
+    if (node.component == "CriticalButton" || node.component == "ConfirmAction") {
         return true;
     }
     // The same predicate `collectGoldens()` applies: a container's background is selected only when
@@ -427,8 +428,8 @@ namespace {
 
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
-    static constexpr std::array<std::string_view, 21> live{
-        "CriticalButton", "SignalTrace",       "VulkanViewport", "NumericDisplay", "Clock",    "StatusIndicator", "ProgressBar",
+    static constexpr std::array<std::string_view, 22> live{
+        "CriticalButton", "ConfirmAction", "SignalTrace",       "VulkanViewport", "NumericDisplay", "Clock",    "StatusIndicator", "ProgressBar",
         "Bar",            "ArcGauge",          "ActivityIndicator", "LineChart",   "BarChart", "ScatterChart",    "Table",
         "List",           "QrCode",            "Barcode",        "Message",        "AlarmBanner", "AlarmList",    "ParameterTile"};
     return std::ranges::find(live, component) != live.end();
@@ -589,7 +590,7 @@ SafetyResult checkCoveredNodes(const LayoutResult& layout, std::string file) {
                                                   file,
                                                   cover.source.position.line,
                                                   cover.source.position.column,
-                                                  std::format("{} '{}' is painted over '{}', which has a golden reference or is a CriticalButton; a press would resolve to "
+                                                  std::format("{} '{}' is painted over '{}', which has a golden reference or is a critical control; a press would resolve to "
                                                               "the cover and the rendered evidence would measure the cover's pixels",
                                                               cover.source.component,
                                                               cover.id,

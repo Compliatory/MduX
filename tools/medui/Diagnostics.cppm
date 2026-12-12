@@ -158,6 +158,8 @@ enum class Code : std::uint8_t {
     DrawerMisplaced,             ///< MDUX-X043 (#534)
     NoticeCarriesSafetyInformation,  ///< MDUX-X044 (#536)
     NoticeMisplaced,                 ///< MDUX-X045 (#536)
+    ConfirmWordsNotDistinct,         ///< MDUX-X046 (#540)
+    SlideWithoutKeyboardPath,        ///< MDUX-X047 (#540)
 };
 
 /// One row of the registry. `constexpr`-friendly throughout: the table is built at compile time.

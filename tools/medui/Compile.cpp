@@ -195,6 +195,9 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here = run(button->labelKey);
         } else if (const auto* critical = std::get_if<ms::CriticalButtonSpec>(&node.payload)) {
             here = run(critical->labelKey);
+        } else if (const auto* confirm = std::get_if<ms::ConfirmSpec>(&node.payload)) {
+            // One word at a time: the armed one replaces the idle one.
+            here = std::max(run(confirm->labelKey), confirm->confirmLabelKey.empty() ? 0U : run(confirm->confirmLabelKey));
         } else if (const auto* icon = std::get_if<ms::IconButtonSpec>(&node.payload)) {
             here = run(icon->labelKey);
         } else if (const auto* group = std::get_if<ms::ButtonGroupSpec>(&node.payload)) {
@@ -1496,6 +1499,24 @@ void checkIndicatorGeometry(const LayoutResult& layout, std::string_view source,
             }
             continue;
         }
+        // A confirmed action (#540): a line for its word and, for a hold or a slide, its bar or track.
+        if (node.component == "ConfirmAction") {
+            const auto written = std::ranges::find(node.source.fields, "mode", &ast::Field::name);
+            const auto mode    = written != node.source.fields.end() && written->value != nullptr ? ms::confirmModeFromWire(written->value->text) : std::nullopt;
+            const ms::NodeRect area{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                    .y      = static_cast<std::int32_t>(node.bounds.y),
+                                    .width  = static_cast<std::int32_t>(node.bounds.width),
+                                    .height = static_cast<std::int32_t>(node.bounds.height)};
+            if (mode.has_value() && !ms::confirmFits(*mode, area)) {
+                report(diagnostics,
+                       Code::LayoutOverflow,
+                       std::string{source},
+                       node.source.position.line,
+                       std::format("'{}' is {}x{}px, which cannot hold the word and the bar or track of a {}", node.id, area.width, area.height,
+                                   ms::toWire(*mode)));
+            }
+            continue;
+        }
         const auto kind  = ms::scalarKindFromWire(node.component);
         const bool scale = node.component == "Scale";
         if (!kind.has_value() && !scale && node.component != "ActivityIndicator") {
@@ -2544,7 +2565,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         }
         std::vector<std::string> strict = safetyCriticalNodes(layout);
         for (const ms::CompiledNode& node : package.nodes) {
-            if (std::holds_alternative<ms::CriticalButtonSpec>(node.payload)) {
+            if (ms::isCriticalControl(node.payload)) {
                 strict.emplace_back(node.id);
             }
         }

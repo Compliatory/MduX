@@ -119,6 +119,18 @@ endif()
 
 mdux_discover_tests(core_tests)
 
+# The discovery step refuses a case name registered twice; this proves it still does, on a list that has one.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/duplicate_names_list.txt" "A case\tunit\nAnother case\tunit\nA case\tunit\n")
+add_test(NAME discovery.duplicateNames.selftest
+    COMMAND "${CMAKE_COMMAND}"
+            -D TEST_TARGET=selftest
+            -D "TEST_LIST_FILE=${CMAKE_CURRENT_BINARY_DIR}/duplicate_names_list.txt"
+            -D "TEST_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/duplicate_names_selftest.cmake"
+            -P "${PROJECT_SOURCE_DIR}/cmake/MduXTestDiscoveryImpl.cmake")
+set_tests_properties(discovery.duplicateNames.selftest PROPERTIES
+    LABELS "build"
+    PASS_REGULAR_EXPRESSION "has a case name registered twice")
+
 # Evidence-kernel and governance tests (ADR-007, issues #34-35). Links MduX::Core only, for the
 # same reason core_tests does: both are governed modules, so a test that needed MduX::MduX to
 # build them would mean the trust-zone boundary had been crossed somewhere.
@@ -935,6 +947,7 @@ add_executable(medui_spec
     medui/MenuTests.cpp
     medui/DrawerTests.cpp
     medui/ToastTests.cpp
+    medui/ConfirmTests.cpp
     medui/WizardTests.cpp
     medui/AlarmTests.cpp
     medui/ParameterTileTests.cpp
@@ -1220,6 +1233,7 @@ add_executable(medui_tools_spec
     medui/MenuCompileTests.cpp
     medui/DrawerCompileTests.cpp
     medui/ToastCompileTests.cpp
+    medui/ConfirmCompileTests.cpp
     medui/WizardCompileTests.cpp
     medui/AlarmCompileTests.cpp
     medui/ParameterTileCompileTests.cpp

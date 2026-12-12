@@ -194,6 +194,8 @@ enum class SchemaError : std::uint8_t {
     DrawerInconsistent,           ///< a Drawer with no logical edge, no source or an inconsistent transition
     ToastInconsistent,            ///< a Toast whose messages, source, queue, duration or fade do not agree (#536)
     ToastPlacement,               ///< a Toast too small, not alone, or sharing a pixel it may not (#536)
+    ConfirmInconsistent,          ///< a ConfirmAction whose mode, timings and words do not agree (#540)
+    ConfirmTooSmall,              ///< a ConfirmAction too small for its word and its bar or track (#540)
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
     ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
@@ -392,6 +394,10 @@ enum class SchemaError : std::uint8_t {
             return "a Toast's messages, source, queue, duration and fade do not agree";
         case SchemaError::ToastPlacement:
             return "a Toast is too small, is not the screen's only one, or covers or is covered by a node it may not be";
+        case SchemaError::ConfirmInconsistent:
+            return "a ConfirmAction's mode, hold, timeout and words do not agree";
+        case SchemaError::ConfirmTooSmall:
+            return "a ConfirmAction is too small for its word and its bar or track";
         case SchemaError::AlarmInconsistent:
             return "an alarm component's kind, rows, messages and requirement do not agree";
         case SchemaError::AlarmTooSmall:
@@ -1227,6 +1233,73 @@ enum class SystemEvent : std::uint8_t {
     }
     return std::nullopt;
 }
+
+// Confirmed actions (#540, ADR-075). A `ConfirmAction` is a critical control that takes a second, declared gesture:
+// `mdux.medui.confirm` is the one place its event comes from.
+
+/// How a `ConfirmAction` is confirmed. A closed set; `Unspecified` is never valid.
+enum class ConfirmMode : std::uint8_t {
+    Unspecified,
+    TwoStep,         ///< a second press of the same control while armed
+    HoldToConfirm,   ///< held for `holdMs` of injected time
+    SlideToConfirm,  ///< dragged from the thumb to the end of the track
+};
+
+[[nodiscard]] constexpr std::string_view toWire(ConfirmMode mode) noexcept {
+    switch (mode) {
+        case ConfirmMode::TwoStep:        return "TwoStep";
+        case ConfirmMode::HoldToConfirm:  return "HoldToConfirm";
+        case ConfirmMode::SlideToConfirm: return "SlideToConfirm";
+        case ConfirmMode::Unspecified:    return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<ConfirmMode> confirmModeFromWire(std::string_view wire) noexcept {
+    for (const ConfirmMode mode : {ConfirmMode::TwoStep, ConfirmMode::HoldToConfirm, ConfirmMode::SlideToConfirm}) {
+        if (wire == toWire(mode)) {
+            return mode;
+        }
+    }
+    return std::nullopt;
+}
+
+// Provisional bounds: no clinical or usability evidence fixes them (ADR-075).
+inline constexpr std::uint32_t minConfirmHoldMs    = 1000;
+inline constexpr std::uint32_t maxConfirmHoldMs    = 10000;
+inline constexpr std::uint32_t minConfirmTimeoutMs = 2000;
+inline constexpr std::uint32_t maxConfirmTimeoutMs = 30000;
+/// The least injected time from a release on a `TwoStep` control to the next press on it: a press sooner is taken
+/// for contact bounce (ADR-075). Provisional, and not validated with operators or on a device.
+inline constexpr std::uint32_t minConfirmPressGapMs = 300;
+
+[[nodiscard]] constexpr bool isConfirmHold(std::uint32_t ms) noexcept {
+    return ms >= minConfirmHoldMs && ms <= maxConfirmHoldMs && ms % animationStepMs == 0;
+}
+[[nodiscard]] constexpr bool isConfirmTimeout(std::uint32_t ms) noexcept {
+    return ms >= minConfirmTimeoutMs && ms <= maxConfirmTimeoutMs && ms % animationStepMs == 0;
+}
+
+/// Progress of a hold or a slide, in thousandths.
+inline constexpr std::uint32_t confirmProgressFull = 1000;
+
+struct ConfirmSpec {
+    std::string_view requirement{};      ///< required: every activation is traced
+    std::string_view labelKey{};         ///< the word of the unarmed face
+    std::string_view confirmLabelKey{};  ///< `TwoStep` only: the word of the armed face
+    std::string_view colorToken{};
+    SystemEvent      onPress{SystemEvent::Unspecified};
+    ConfirmMode      mode{ConfirmMode::Unspecified};
+    std::uint32_t    holdMs{0};     ///< `HoldToConfirm` only
+    std::uint32_t    timeoutMs{0};  ///< `TwoStep` only: how long the control stays armed
+
+    [[nodiscard]] constexpr bool operator==(const ConfirmSpec&) const noexcept = default;
+};
+
+inline constexpr std::int32_t confirmInset        = 12;  ///< between the face's edge and its word, bar and track
+inline constexpr std::int32_t confirmGap          = 4;   ///< between the word and the bar or track under it
+inline constexpr std::int32_t confirmBarHeight    = 8;   ///< the progress bar of `HoldToConfirm`
+inline constexpr std::int32_t confirmMinimumLine  = 16;  ///< the least height a word or a track gets
 
 struct CriticalButtonSpec {
     std::string_view requirement{};  ///< required by the dictionary, and by #196's annotation rule
@@ -4713,7 +4786,8 @@ using NodePayload = std::variant<PanelSpec,
                                  PagedSpec,
                                  MenuSpec,
                                  DrawerSpec,
-                                 ToastSpec>;
+                                 ToastSpec,
+                                 ConfirmSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4740,7 +4814,7 @@ struct FaceLook {
     if (std::holds_alternative<ButtonSpec>(payload)) {
         return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Thin", false)};
     }
-    if (std::holds_alternative<CriticalButtonSpec>(payload)) {
+    if (std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)) {
         return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Thick", false)};
     }
     return {};
@@ -4752,7 +4826,7 @@ struct FaceLook {
     if (component == "Button") {
         return faceLookOf(NodePayload{ButtonSpec{}});
     }
-    if (component == "CriticalButton") {
+    if (component == "CriticalButton" || component == "ConfirmAction") {
         return faceLookOf(NodePayload{CriticalButtonSpec{}});
     }
     return {};
@@ -4772,12 +4846,19 @@ struct FaceLook {
 }
 
 
+/// A control that raises a closed `SystemEvent`: a `CriticalButton` or a `ConfirmAction` (#540). The one answer for
+/// everything that treats a critical control apart: nothing covers or swallows it, no transition runs beside it, and
+/// it is held to the stricter minima.
+[[nodiscard]] constexpr bool isCriticalControl(const NodePayload& payload) noexcept {
+    return std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
+}
+
 /// The one never-cover table (ADR-043 decision 3, ADR-059): whether anything drawn above the screen's own
 /// nodes - an open `Dropdown`'s list or a modal layer - may lie over a node of this payload. Never over a
 /// critical control, a live value, a live picture or an alarm (#537). A later patient-banner component (#388
 /// E11) is added to this table, not to a second one.
 [[nodiscard]] constexpr bool layerMayCover(NodePayload payload) noexcept {
-    return !std::holds_alternative<CriticalButtonSpec>(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
+    return !isCriticalControl(payload) && !std::holds_alternative<SignalTraceSpec>(payload)
            && !std::holds_alternative<VulkanViewportSpec>(payload) && !std::holds_alternative<NumericDisplaySpec>(payload)
            && !std::holds_alternative<ClockSpec>(payload) && !std::holds_alternative<StatusIndicatorSpec>(payload)
            && !std::holds_alternative<ScalarSpec>(payload) && !std::holds_alternative<ActivityIndicatorSpec>(payload)
@@ -4861,7 +4942,64 @@ struct FaceLook {
 }
 
 /// Where a pointer operates part `part`: the part itself, except on a slider, where it is the track.
+// The geometry of a `ConfirmAction` (#540), left to right; `facing()` reflects it for a mirrored node. One answer for
+// the runtime, the gesture, the compiler's touch targets and the verifier.
+
+/// Where its word is drawn: over the bar or track, which therefore never covers it.
+[[nodiscard]] constexpr NodeRect confirmLabelArea(ConfirmMode mode, NodeRect bounds) noexcept {
+    const std::int32_t inner = bounds.height - 2 * confirmInset;
+    std::int32_t       height = inner;
+    if (mode == ConfirmMode::HoldToConfirm) {
+        height = inner - confirmBarHeight - confirmGap;
+    } else if (mode == ConfirmMode::SlideToConfirm) {
+        height = inner - confirmGap - inner / 2;
+    }
+    return {.x = bounds.x + confirmInset, .y = bounds.y + confirmInset, .width = bounds.width - 2 * confirmInset, .height = height};
+}
+
+/// The progress bar of a hold, or the track of a slide; empty for `TwoStep`.
+[[nodiscard]] constexpr NodeRect confirmTrack(ConfirmMode mode, NodeRect bounds) noexcept {
+    if (mode == ConfirmMode::TwoStep) {
+        return {};
+    }
+    const std::int32_t height = mode == ConfirmMode::HoldToConfirm ? confirmBarHeight : (bounds.height - 2 * confirmInset) / 2;
+    return {.x      = bounds.x + confirmInset,
+            .y      = bounds.y + bounds.height - confirmInset - height,
+            .width  = bounds.width - 2 * confirmInset,
+            .height = height};
+}
+
+/// How far a slide's thumb travels.
+[[nodiscard]] constexpr std::int32_t confirmTravel(NodeRect bounds) noexcept {
+    const NodeRect track = confirmTrack(ConfirmMode::SlideToConfirm, bounds);
+    return track.width - track.height;
+}
+
+/// The thumb of a slide at `progress` thousandths of its travel: a square of the track's height.
+[[nodiscard]] constexpr NodeRect confirmThumb(NodeRect bounds, std::uint32_t progress) noexcept {
+    const NodeRect     track = confirmTrack(ConfirmMode::SlideToConfirm, bounds);
+    const std::int64_t at    = static_cast<std::int64_t>(confirmTravel(bounds)) * std::min(progress, confirmProgressFull) / confirmProgressFull;
+    return {.x = track.x + static_cast<std::int32_t>(at), .y = track.y, .width = track.height, .height = track.height};
+}
+
+/// Whether `bounds` holds the word and the bar or track of `mode`: a line of each, and for a slide a travel of at
+/// least two thumbs, so that reaching the end is a movement and not a twitch.
+[[nodiscard]] constexpr bool confirmFits(ConfirmMode mode, NodeRect bounds) noexcept {
+    const NodeRect label = confirmLabelArea(mode, bounds);
+    if (label.width < confirmMinimumLine || label.height < confirmMinimumLine) {
+        return false;
+    }
+    if (mode != ConfirmMode::SlideToConfirm) {
+        return true;
+    }
+    return confirmTrack(mode, bounds).height >= confirmMinimumLine && confirmTravel(bounds) >= 2 * confirmThumb(bounds, 0).width;
+}
+
 [[nodiscard]] constexpr NodeRect controlPressArea(const NodePayload& payload, NodeRect bounds, std::size_t part) noexcept {
+    // A slide is pressed on its thumb and nowhere else (#540).
+    if (const auto* confirm = std::get_if<ConfirmSpec>(&payload); confirm != nullptr && confirm->mode == ConfirmMode::SlideToConfirm) {
+        return confirmThumb(bounds, 0);
+    }
     if (const auto* range = std::get_if<RangeSpec>(&payload); range != nullptr && range->kind != RangeKind::Stepper) {
         return rangeTrack(*range, bounds, part);
     }
@@ -4954,7 +5092,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
-           || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload);
+           || std::holds_alternative<DrawerSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -5031,6 +5169,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<ToastSpec>(node.payload)) {
         return "Toast";
+    }
+    if (std::holds_alternative<ConfirmSpec>(node.payload)) {
+        return "ConfirmAction";
     }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
@@ -5110,7 +5251,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 36, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 37, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -5127,6 +5268,9 @@ static_assert(std::variant_size_v<NodePayload> == 36, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<CriticalButtonSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<ConfirmSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
@@ -5916,6 +6060,24 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<ConfirmSpec>(&payload)) {
+        for (const std::string_view name : {spec->requirement, spec->labelKey}) {
+            if (const auto named = require(name); !named.has_value()) {
+                return named;
+            }
+        }
+        if (const auto member = requireMember(spec->onPress); !member.has_value()) {
+            return member;
+        }
+        // Each mode has exactly its own members: a hold on a two-step control would be read and do nothing.
+        const bool twoStep = spec->mode == ConfirmMode::TwoStep;
+        const bool hold    = spec->mode == ConfirmMode::HoldToConfirm;
+        if (toWire(spec->mode).empty() || twoStep != !spec->confirmLabelKey.empty() || (twoStep && spec->confirmLabelKey == spec->labelKey)
+            || (hold ? !isConfirmHold(spec->holdMs) : spec->holdMs != 0) || (twoStep ? !isConfirmTimeout(spec->timeoutMs) : spec->timeoutMs != 0)) {
+            return mdux::core::err(SchemaError::ConfirmInconsistent);
+        }
+        return requireColor(spec->colorToken);
+    }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->templateId, spec->source}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -6236,7 +6398,7 @@ template <typename Member>
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
-           || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload);
+           || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -6667,6 +6829,9 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                     return err(SchemaError::ToastPlacement);
                 }
             }
+        }
+        if (const auto* confirm = std::get_if<ConfirmSpec>(&payload); confirm != nullptr && !confirmFits(confirm->mode, node.bounds)) {
+            return err(SchemaError::ConfirmTooSmall);
         }
         const bool measurable = (std::holds_alternative<ScalarSpec>(payload) || std::holds_alternative<ScaleSpec>(payload)) && validatePayload(payload).has_value();
         if (const auto* scalar = std::get_if<ScalarSpec>(&payload); scalar != nullptr && measurable && !scalarFits(*scalar, node.bounds)) {

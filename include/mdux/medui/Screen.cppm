@@ -309,6 +309,9 @@ export namespace mdux::medui {
     if (const auto* critical = std::get_if<CriticalButtonSpec>(&payload); critical != nullptr) {
         return critical->colorToken;
     }
+    if (const auto* confirm = std::get_if<ConfirmSpec>(&payload); confirm != nullptr) {
+        return confirm->colorToken;
+    }
     // Unbound, an `IconButton` is its face alone: a symbol without its word would identify a control by
     // a glyph (#487).
     if (const auto* iconButton = std::get_if<IconButtonSpec>(&payload); iconButton != nullptr) {
@@ -433,6 +436,7 @@ enum class ScreenError : std::uint8_t {
     MalformedWaterfallStyle,       ///< a viewport slot's numeric range is empty, inverted or not finite
     WaterfallBandTooSmall,         ///< a bound waterfall's node has fewer pixels than its grid has rows or bins
     ScreenNotApproved,             ///< a signal binding built for one screen was offered to another
+    ConfirmViewMismatch,           ///< a confirmation view names no `ConfirmAction` of this screen that can show it
     UnimplementedEvent,            ///< a pressed `CriticalButton` names no member of the closed `SystemEvent` set
     UntracedCriticalControl,       ///< a pressed `CriticalButton` declares no requirement to trace it to
     SlotRetargeted,                ///< a slot names another node or stream than the one its binding was created for
@@ -2508,6 +2512,25 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
 /// pilcrow for a command. 0 for the space bar, which is drawn as a bar.
 [[nodiscard]] char32_t keyLegend(const mdux::medui::KeyboardKey& key, bool shifted) noexcept;
 
+/// Where a `ConfirmAction` stands in its gesture (#540). `mdux.medui.confirm` decides it; `render()` draws it.
+enum class ConfirmPhase : std::uint8_t {
+    Idle,     ///< no attempt: the unarmed face
+    Armed,    ///< `TwoStep` after its first press: the confirmation word
+    Holding,  ///< `HoldToConfirm` held: `progress` of the declared time
+    Sliding,  ///< `SlideToConfirm` dragged: `progress` of the travel
+};
+
+/// What the confirmation control being worked shows. It is a view and executes nothing: drawing an armed or
+/// full control is not an activation. A view naming another screen is not this frame's and is ignored.
+struct ConfirmView {
+    std::string_view screenId{};
+    std::string_view nodeId{};
+    ConfirmPhase     phase{ConfirmPhase::Idle};
+    std::uint32_t    progress{0};  ///< thousandths of the hold or the travel; 0 when idle or armed
+
+    [[nodiscard]] constexpr bool operator==(const ConfirmView&) const noexcept = default;
+};
+
 /// A transition the host started (#531): which node, when, and the first row or entry it left. The one arrived
 /// at is the node's own slot. The host starts one when it changes a page and drops it once elapsed.
 ///
@@ -2572,7 +2595,8 @@ struct MotionView {
                                                                  const AlarmBinding&     alarms     = {},
                                                                  const ParameterBinding& parameters = {},
                                                                  const PageBinding&      pages      = {},
-                                                                 const NoticeQueue&      notices    = {}) noexcept;
+                                                                 const NoticeQueue&      notices    = {},
+                                                                 const ConfirmView&      confirm    = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.
@@ -2637,6 +2661,9 @@ struct PressAction {
     NavigationSpec navigation{};
     /// The answer pressed on a `Dialog` or `MessageBox` (#533), as its button's name; empty otherwise.
     std::string_view answer{};
+    /// On a `ConfirmAction` (#540), how it is confirmed. Such a press carries **no `event`**: it is only the start
+    /// of a gesture, and `mdux.medui.confirm` is the one place that action's event comes from.
+    std::optional<ConfirmMode> confirm{};
 
     [[nodiscard]] constexpr bool operator==(const PressAction&) const noexcept = default;
 };

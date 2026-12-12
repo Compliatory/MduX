@@ -147,6 +147,13 @@ No grammar entry: the vocabulary is the contract's, not an authored field.
 
 ---
 
+### Implementation note (#540)
+
+Delivered as a local extension by [ADR-075](../../adr/ADR-075-confirmed-actions.md). Additions to the draft: `width` and
+`height`; a required `timeout` for `TwoStep`, which the draft's text asks for and its field table omits; the limits of
+`hold` and `timeout`; `MDUX-X046` and `MDUX-X047`; and no keyboard path for `SlideToConfirm`.
+
+
 ## A2-DRAFT-E5 — Bounded quantity entry (R9)
 
 Carried with F10's unit-bearing templates.

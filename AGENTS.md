@@ -203,6 +203,10 @@ alarmed may be hidden (`MDUX-X039`). Read [ADR-070](docs/adr/ADR-070-grouping-co
 newest and counts it, timed from injected time only. It carries no safety information (`MDUX-X044`), takes no input
 and lies only over static content. Read [ADR-074](docs/adr/ADR-074-transient-notices-restricted-to-non-safety-information.md)
 before touching it.
+`#540` has added `ConfirmAction`, a local extension: a critical action taking two presses, a hold or a slide. A press on
+it carries no event; only `ConfirmGate` (`mdux.medui.confirm`) yields its `ActionTrace`, and every doubt cancels, so
+give the gate the host's input, time and focus loss. Read [ADR-075](docs/adr/ADR-075-confirmed-actions.md) before
+touching it or `isCriticalControl()`.
 `#499` has given every compiled screen a right-to-left arrangement the host selects with `ScreenPackage::variant()`:
 slots are reflected at build time and only the closed set in `mirrorsContent()` mirrors inside them - a waveform, an image,
 a range or a keypad never does; read [ADR-056](docs/adr/ADR-056-right-to-left-layout-variant.md) before adding a component.
@@ -258,6 +262,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.motion` (governed) | `include/mdux/medui/Motion.cppm` | header-only |
 | `mdux.medui.cost` (governed) | `include/mdux/medui/Cost.cppm` | header-only |
 | `mdux.medui.notice` (governed) | `include/mdux/medui/Notice.cppm` | header-only |
+| `mdux.medui.confirm` (governed) | `include/mdux/medui/Confirm.cppm` | header-only |
 | `mdux.medui.screen` (governed) | `include/mdux/medui/Screen.cppm` | `src/medui/Screen.cpp` |
 | `mdux.medui.reading` (governed) | `include/mdux/medui/Reading.cppm` | `src/medui/Reading.cpp` |
 | `mdux.medui.trace` (governed) | `include/mdux/medui/Trace.cppm` | `src/medui/Trace.cpp` |

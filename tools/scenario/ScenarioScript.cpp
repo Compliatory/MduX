@@ -34,7 +34,7 @@ namespace {
 /// a namespace-scope `std::array` in this translation unit ("recursive lazy load").
 [[nodiscard]] bool carries(std::string_view kind, bool interaction) {
     if (interaction) {
-        return kind == "Button" || kind == "CriticalButton" || kind == "TextInput" || kind == "TextArea" || kind == "Keyboard"
+        return kind == "Button" || kind == "CriticalButton" || kind == "ConfirmAction" || kind == "TextInput" || kind == "TextArea" || kind == "Keyboard"
                || kind == "NumericKeypad";
     }
     return kind == "NumericDisplay" || kind == "Clock" || kind == "StatusIndicator" || kind == "SignalTrace" || kind == "VulkanViewport" || kind == "ParameterTile";
@@ -282,6 +282,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (node.kind == "Menu") {
         const auto item = parseU32(part);
         return part == "back" || part == "forward" || (item.has_value() && *item < node.entries);
+    }
+    // Along a slide's track (#540); no other confirmed action has parts.
+    if (node.kind == "ConfirmAction") {
+        return node.entries != 0 && (part == "middle" || part == "end");
     }
     // A date control's parts are named by what they do (#489): the locale decides which column a field is in.
     if (node.kind == "DatePicker") {
@@ -947,7 +951,8 @@ std::optional<Script> parseScript(std::string_view              text,
                     break;
                 }
                 case ms::ExpectKind::Action: {
-                    if (!arity(3, 3)) {
+                    // `expect action <node> <event> <requirement> [mode]`; the mode of a `ConfirmAction` (#540).
+                    if (!arity(3, 4)) {
                         return std::nullopt;
                     }
                     const ScreenNode* node = findNode(nodes, args[0]);
@@ -968,6 +973,14 @@ std::optional<Script> parseScript(std::string_view              text,
                     step.expect.nodeId      = args[0];
                     step.expect.event       = *event;
                     step.expect.requirement = args[2];
+                    if (args.size() == 4) {
+                        step.expect.mode = ms::confirmModeFromWire(args[3]);
+                        if (!step.expect.mode) {
+                            report(diagnostics, scriptPath, lineNo, unknownToken,
+                                   std::format("'{}' is not a confirm mode (TwoStep, HoldToConfirm, SlideToConfirm)", args[3]));
+                            return std::nullopt;
+                        }
+                    }
                     break;
                 }
                 case ms::ExpectKind::Answer: {

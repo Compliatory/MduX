@@ -39,6 +39,11 @@ void targetsOfNode(const ms::NodePayload& payload, ms::NodeRect bounds, std::siz
         add(0, bounds);
         return;
     }
+    // A confirmed action (#540): the whole face, or the thumb alone for a slide, which is what a drag must start on.
+    if (std::holds_alternative<ms::ConfirmSpec>(payload)) {
+        add(0, ms::controlPressArea(payload, bounds, 0));
+        return;
+    }
     if (const auto* selection = std::get_if<ms::SelectionSpec>(&payload)) {
         const bool        dropdown = selection->kind == ms::SelectionKind::Dropdown;
         const std::size_t rows     = std::max<std::size_t>(selection->visibleRows, 1);
@@ -134,7 +139,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
     const std::int64_t             pitch   = pixelPitchMicrometres;
 
     const auto isCritical = [&](std::size_t node) {
-        return std::holds_alternative<ms::CriticalButtonSpec>(screen.nodes[node].payload)
+        return ms::isCriticalControl(screen.nodes[node].payload)
                || std::ranges::find(critical, screen.nodes[node].id) != critical.end();
     };
     const auto named = [&](const TouchTarget& target) {
@@ -157,7 +162,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
 
     // A drawer takes the input of what lies beneath it, except a critical control's, which keeps its spacing.
     const auto together = [&screen](std::size_t one, std::size_t other) {
-        const auto isStop = [&screen](std::size_t node) { return std::holds_alternative<ms::CriticalButtonSpec>(screen.nodes[node].payload); };
+        const auto isStop = [&screen](std::size_t node) { return ms::isCriticalControl(screen.nodes[node].payload); };
         return ms::shownTogether(screen.nodes[one], screen.nodes[other]) || isStop(one) || isStop(other);
     };
     for (const TouchTarget& target : targets) {
@@ -207,7 +212,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             // While a list is open only it and a CriticalButton are pressed: not another list, which
             // cannot be open at the same time, and not any other control, a press on which cancels.
             const auto pressedBesideAList = [&](const TouchTarget& other) {
-                return !other.popup && std::holds_alternative<ms::CriticalButtonSpec>(screen.nodes[other.node].payload);
+                return !other.popup && ms::isCriticalControl(screen.nodes[other.node].payload);
             };
             if (!same && ((a.popup && !pressedBesideAList(b)) || (b.popup && !pressedBesideAList(a)))) {
                 continue;

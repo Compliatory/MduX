@@ -243,7 +243,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
     std::vector<Edge>        answers;  ///< one `Back` per dialog (#533): any answer closes the layer
     std::vector<Menu>        menus;
     std::vector<Placed>      placed;
-    std::set<std::string>    critical;  ///< screens, frame and layers holding a CriticalButton
+    std::set<std::string>    critical;  ///< screens, frame and layers holding a CriticalButton or ConfirmAction
     std::set<std::string>    moving;    ///< those with a node that declares a transition
     std::vector<std::array<ms::NodeRect, 2>>    extents;
     std::vector<std::pair<std::int32_t, std::int32_t>> surfaces;
@@ -317,7 +317,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
             }
         }
         for (const ms::CompiledNode& node : package.nodes) {
-            if (std::holds_alternative<ms::CriticalButtonSpec>(node.payload)) {
+            if (ms::isCriticalControl(node.payload)) {
                 critical.insert(screen);
             }
             const auto* table     = std::get_if<ms::TableSpec>(&node.payload);
@@ -575,7 +575,7 @@ std::optional<ProductOutputs> compileProduct(std::string_view              recip
         return critical.contains(screen);
     };
     const auto refuse = [&](std::string what) {
-        fail(diagnostics, Code::CriticalActionMoves, file, std::format("{} where a CriticalButton can be on screen with it", what));
+        fail(diagnostics, Code::CriticalActionMoves, file, std::format("{} where a CriticalButton or ConfirmAction can be on screen with it", what));
     };
     for (const std::string& screen : moving) {
         if (holds(screen) || (!critical.empty() && screen == frame) || (!frame.empty() && holds(frame))) {

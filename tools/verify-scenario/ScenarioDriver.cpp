@@ -33,6 +33,7 @@ import mdux.medui.field;
 import mdux.medui.input;
 import mdux.medui.reading;
 import mdux.medui.schema;
+import mdux.medui.confirm;
 import mdux.medui.screen;
 import mdux.medui.trace;
 import mdux.medui.viewport;
@@ -173,6 +174,7 @@ struct OwnedScenario {
                         .nodeId        = s.expect.nodeId,
                         .event         = s.expect.event,
                         .requirement   = s.expect.requirement,
+                        .mode          = s.expect.mode,
                         .source        = s.expect.source,
                         .value         = s.expect.value,
                         .statField     = s.expect.statField,
@@ -273,6 +275,11 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         // `PanelHost` binds every field in every frame, and a press, a traversal key or a focus step
         // may reach any of them, so none shows what the static gate saw.
         if (std::holds_alternative<ms::TextInputSpec>(node.payload)) {
+            return true;
+        }
+        // A `ConfirmAction` is armed, held or dragged by input that names no part of it (#540): its word and bar on a
+        // capture are the gesture's. The static gate checks every one of those states.
+        if (std::holds_alternative<ms::ConfirmSpec>(node.payload)) {
             return true;
         }
         // A date control (#489) shows only what the scenario bound: its words and digits are the scene's.

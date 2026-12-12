@@ -74,7 +74,7 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "0a93cac14fcedd20fcc78ca1559afda7935f86e4053e8eaf7b7c112b70a2d512"
+          "sha256": "099ca46571687dd2b52dee81f640aa7faa9713f6e6b60ac7b79cfdcbbea88374"
         },
         {
           "id": "gallery-entry-en-us",
@@ -142,6 +142,7 @@
         "button-panel",
         "chart-panel",
         "choice-panel",
+        "confirm-panel",
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
@@ -150,6 +151,7 @@
         "gallery-actions",
         "gallery-charts",
         "gallery-choice",
+        "gallery-confirms",
         "gallery-content",
         "gallery-date",
         "gallery-dialog",
@@ -200,6 +202,7 @@
         "Checkbox",
         "Checklist",
         "Clock",
+        "ConfirmAction",
         "CriticalButton",
         "DatePicker",
         "Dialog",
@@ -348,7 +351,7 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "300d3d5910a13fbdfa8153e47443467155f0725daeaeafd71f5873bdff7043a9"
+          "sha256": "891ddd2db3dc85e7d81ced529092ecf7262ddb3ba8418be853979973d8176b15"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -412,6 +415,7 @@
         "button-panel",
         "chart-panel",
         "choice-panel",
+        "confirm-panel",
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
@@ -420,6 +424,7 @@
         "gallery-actions",
         "gallery-charts",
         "gallery-choice",
+        "gallery-confirms",
         "gallery-content",
         "gallery-date",
         "gallery-dialog",
@@ -470,6 +475,7 @@
         "Checkbox",
         "Checklist",
         "Clock",
+        "ConfirmAction",
         "CriticalButton",
         "DatePicker",
         "Dialog",
@@ -618,7 +624,7 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "44e7d8e477c36d4cb14b172421baf70a0da4f65382f824545df348403d483061"
+          "sha256": "3058b5c4d8047ef0a16bf705a66b12c5abc207dce868f7818a204aa2628866d0"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -682,6 +688,7 @@
         "button-panel",
         "chart-panel",
         "choice-panel",
+        "confirm-panel",
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
@@ -690,6 +697,7 @@
         "gallery-actions",
         "gallery-charts",
         "gallery-choice",
+        "gallery-confirms",
         "gallery-content",
         "gallery-date",
         "gallery-dialog",
@@ -740,6 +748,7 @@
         "Checkbox",
         "Checklist",
         "Clock",
+        "ConfirmAction",
         "CriticalButton",
         "DatePicker",
         "Dialog",
@@ -888,7 +897,7 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "e0cfb17c40a4dffeda77cea24109c364acd924c7cd8d05e3965c38a1691ff09a"
+          "sha256": "09e8a87f0a6c3580cc53da9078898d3fce8f149e28c7be5d4913f9cc1eec9ad6"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -952,6 +961,7 @@
         "button-panel",
         "chart-panel",
         "choice-panel",
+        "confirm-panel",
         "drawer-panel",
         "endoscope-monitor",
         "entry-panel",
@@ -960,6 +970,7 @@
         "gallery-actions",
         "gallery-charts",
         "gallery-choice",
+        "gallery-confirms",
         "gallery-content",
         "gallery-date",
         "gallery-dialog",
@@ -1010,6 +1021,7 @@
         "Checkbox",
         "Checklist",
         "Clock",
+        "ConfirmAction",
         "CriticalButton",
         "DatePicker",
         "Dialog",
