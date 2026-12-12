@@ -625,6 +625,52 @@ ReadingBinding::create(const ScreenPackage& screen, std::span<const ReadingSlot>
                           })};
 }
 
+namespace {
+
+[[nodiscard]] constexpr ScreenError asScreenError(DurationFault fault) noexcept {
+    switch (fault) {
+        case DurationFault::NotADuration:
+        case DurationFault::MeaningMismatch:
+            return ScreenError::DurationMeaningMismatch;
+        case DurationFault::UnknownState:
+            return ScreenError::UnknownDurationState;
+        case DurationFault::StateNotApplicable:
+            return ScreenError::DurationStateNotApplicable;
+        case DurationFault::Negative:
+            return ScreenError::DurationNegative;
+        case DurationFault::ExpiryMismatch:
+            return ScreenError::DurationExpiryMismatch;
+        case DurationFault::Overflow:
+            return ScreenError::DurationOverflow;
+    }
+    return ScreenError::DurationOverflow;
+}
+
+}  // namespace
+
+mdux::core::Result<DurationBinding, ScreenError> DurationBinding::create(const ScreenPackage& screen, std::span<const DurationSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const DurationSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].nodeId == slot.nodeId) {
+                return mdux::core::err(ScreenError::DuplicateDurationSlot);
+            }
+        }
+        const CompiledNode* const node    = screen.find(slot.nodeId);
+        const NodePayload         payload = node == nullptr ? NodePayload{} : NodePayload{node->payload};
+        const auto* const         spec    = std::get_if<DurationSpec>(&payload);
+        if (spec == nullptr) {
+            return mdux::core::err(ScreenError::UnknownDurationNode);
+        }
+        if (const auto shown = durationShown(spec->kind, spec->format, slot.meaning, slot.run, slot.milliseconds); !shown.has_value()) {
+            return mdux::core::err(asScreenError(shown.error()));
+        }
+    }
+    return DurationBinding{screen.id, slots, slotTargets(slots, [](const DurationSlot& slot) noexcept {
+                               return slot.nodeId;
+                           })};
+}
+
 mdux::core::Result<AlarmBinding, ScreenError> AlarmBinding::create(const ScreenPackage& screen, std::span<const AlarmSlot> slots) noexcept {
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const AlarmSlot& slot = slots[index];
@@ -2110,6 +2156,22 @@ std::string_view describe(ScreenError error) noexcept {
             return "one trend event is given twice";
         case ScreenError::TrendEventOutsideSpan:
             return "a trend event is outside the time span";
+        case ScreenError::UnknownDurationNode:
+            return "a duration slot names no Timer, Countdown or Stopwatch on this screen";
+        case ScreenError::DuplicateDurationSlot:
+            return "two duration slots name the same node";
+        case ScreenError::DurationMeaningMismatch:
+            return "the bound duration does not count what the component shows: elapsed or remaining";
+        case ScreenError::UnknownDurationState:
+            return "a duration's run state is not stated";
+        case ScreenError::DurationStateNotApplicable:
+            return "only a Countdown can expire";
+        case ScreenError::DurationNegative:
+            return "a duration is negative";
+        case ScreenError::DurationExpiryMismatch:
+            return "a countdown is expired exactly when nothing remains";
+        case ScreenError::DurationOverflow:
+            return "a duration is longer than its format shows";
         case ScreenError::UnknownChartNode:
             return "a chart slot names no chart on this screen";
         case ScreenError::DuplicateChartSeries:
@@ -4489,6 +4551,11 @@ private:
             visit(number->colorToken);
             faced  = !liveContent_;
             ownInk = liveContent_;
+        } else if (const auto* duration = std::get_if<DurationSpec>(&payload_)) {
+            // As a reading: a dimmed field once bound, an opaque one before.
+            visit(duration->colorToken);
+            faced  = !liveContent_;
+            ownInk = liveContent_;
         } else if (const auto* traceSpec = std::get_if<SignalTraceSpec>(&payload_)) {
             visit(traceSpec->colorToken);
             faced  = !liveContent_;
@@ -4593,7 +4660,8 @@ private:
     /// so the clear ground shows through it.
     [[nodiscard]] bool liveOnClearGround() const noexcept {
         // A scalar indicator (#490) is a one-pixel frame and a fill: nearly all of a mark lies over what is beneath.
-        const bool live = liveContent_ && (std::holds_alternative<NumericDisplaySpec>(payload_) || std::holds_alternative<SignalTraceSpec>(payload_));
+        const bool live = liveContent_ && (std::holds_alternative<NumericDisplaySpec>(payload_) || std::holds_alternative<SignalTraceSpec>(payload_)
+                                           || std::holds_alternative<DurationSpec>(payload_));
         if (!live && !std::holds_alternative<ScalarSpec>(payload_) && !std::holds_alternative<ChartSpec>(payload_)
             && !std::holds_alternative<SweepSpec>(payload_)) {
             return false;
@@ -4835,6 +4903,54 @@ private:
 }
 
 }  // namespace
+
+/**
+ * @brief The marks of a bound duration (#545, ADR-080): which way it counts, then whether it is stopped or expired.
+ *
+ * Each is told apart by its shape and never by colour alone (ADR-034): a triangle pointing up for time elapsed and
+ * down for time remaining, two bars for a stopped display, and a solid square inside a frame for an expired one. A
+ * running display has nothing in its second cell. At most nine rectangles, which is what `mdux.medui.cost` counts.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordDurationMarks(mdux::draw::DrawList&  list,
+                                                                      const NodeRect&        node,
+                                                                      const DurationLayout&  layout,
+                                                                      DurationMeaning        meaning,
+                                                                      DurationRun            run,
+                                                                      mdux::core::ColorRgba8 colour,
+                                                                      FrameStats&            stats) noexcept {
+    // A node built by hand can be smaller than its marks, which would then lie over a neighbour.
+    if (layout.status.x + layout.status.width > node.x + node.width || layout.status.y + layout.status.height > node.y + node.height) {
+        return mdux::core::err(ScreenError::ReadingOverflowsNode);
+    }
+    bool       recorded = true;
+    const auto solid    = [&](const NodeRect& rect) noexcept {
+        recorded = recorded && list.addSolidRect(toRect(rect), colour).has_value();
+        ++stats.rects;
+    };
+    const NodeRect& direction = layout.direction;
+    for (std::int32_t row = 0; row < 4; ++row) {
+        const std::int32_t step  = meaning == DurationMeaning::Elapsed ? row : 3 - row;
+        const std::int32_t width = direction.width * (step + 1) / 4;
+        const std::int32_t from  = direction.height * row / 4;
+        solid({.x = direction.x + (direction.width - width) / 2, .y = direction.y + from, .width = width, .height = direction.height * (row + 1) / 4 - from});
+    }
+    const NodeRect& status = layout.status;
+    if (run == DurationRun::Stopped) {
+        const std::int32_t width = std::max<std::int32_t>(2, status.width * 3 / 10);
+        solid({.x = status.x, .y = status.y, .width = width, .height = status.height});
+        solid({.x = status.x + status.width - width, .y = status.y, .width = width, .height = status.height});
+    } else if (run == DurationRun::Expired) {
+        solid(status);
+        solid({.x = node.x, .y = node.y, .width = node.width, .height = durationFrame});
+        solid({.x = node.x, .y = node.y + node.height - durationFrame, .width = node.width, .height = durationFrame});
+        solid({.x = node.x, .y = node.y + durationFrame, .width = durationFrame, .height = node.height - 2 * durationFrame});
+        solid({.x = node.x + node.width - durationFrame, .y = node.y + durationFrame, .width = durationFrame, .height = node.height - 2 * durationFrame});
+    }
+    if (!recorded) {
+        return mdux::core::err(ScreenError::BudgetExhausted);
+    }
+    return {};
+}
 
 /// The values a locale's clock layout takes from a civil time (#496). False for a slot it does not know.
 [[nodiscard]] bool clockValues(const mdux::text::TextMessage& message, const CivilTime& now, std::span<std::int64_t> values) noexcept {
@@ -5310,7 +5426,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const LimitBinding&     limits,
                                                    const LimitView&        limitEdit,
                                                    const SweepBinding&     sweeps,
-                                                   const TrendBinding&     trends) noexcept {
+                                                   const TrendBinding&     trends,
+                                                   const DurationBinding&  durations) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -5395,7 +5512,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         return refuse(ScreenError::ScreenNotApproved);
     }
     if (!choices.approvedBy(screen) || !ranges.approvedBy(screen) || !selections.approvedBy(screen) || !scalars.approvedBy(screen) || !charts.approvedBy(screen)
-        || !tables.approvedBy(screen) || !dates.approvedBy(screen) || !pages.approvedBy(screen) || !trends.approvedBy(screen)) {
+        || !tables.approvedBy(screen) || !dates.approvedBy(screen) || !pages.approvedBy(screen) || !trends.approvedBy(screen)
+        || !durations.approvedBy(screen)) {
         return refuse(ScreenError::ScreenNotApproved);
     }
     // The columns a press resolves against are those of the locale being drawn (#489).
@@ -5572,6 +5690,14 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     if (!datesAgain.has_value()) {
         return refuse(datesAgain.error());
     }
+    // The host's storage: a value, a run state or a meaning may have changed since the binding was made.
+    const auto durationsAgain = DurationBinding::create(screen, durations.slots());
+    if (!durationsAgain.has_value()) {
+        return refuse(durationsAgain.error());
+    }
+    if (!durationsAgain->sameTargetsAs(durations)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
     const auto pagesAgain = PageBinding::create(screen, pages.slots());
     if (!pagesAgain.has_value()) {
         return refuse(pagesAgain.error());
@@ -5640,7 +5766,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         const bool  live       = sweepSpec != nullptr    ? swept
                                  : signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
                                                          : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr
-                                                          || dates.find(drawnNode.id) != nullptr || parameters.find(drawnNode.id) != nullptr)
+                                                          || dates.find(drawnNode.id) != nullptr || parameters.find(drawnNode.id) != nullptr
+                                                          || durations.find(drawnNode.id) != nullptr)
                                                              && text.bound();
         NodeRect    area       = drawnNode.bounds;
         const NodePayload payload    = drawnNode.payload;
@@ -5931,6 +6058,58 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             }
             ++stats.readings;
             continue;
+        }
+
+        // A `Timer`, `Countdown` or `Stopwatch` the caller has a duration for (#545). The field as a reading's,
+        // then the marks and the digits in the full tint. Unbound, or with no locale, it falls through to the
+        // field path and shows no digit.
+        if (const auto* duration = std::get_if<DurationSpec>(&node.payload); duration != nullptr) {
+            const DurationSlot* slot = durations.find(node.id);
+            if (slot != nullptr && text.bound()) {
+                const auto seconds = durationShown(duration->kind, duration->format, slot->meaning, slot->run, slot->milliseconds);
+                if (!seconds.has_value()) {
+                    return refuse(asScreenError(seconds.error()));
+                }
+                const auto colour = theme.resolve(duration->colorToken);
+                if (!colour.has_value()) {
+                    return refuse(colour.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+                }
+                mdux::core::ColorRgba8 fieldColour = quantise(*colour);
+                fieldColour.a                      = quantise((*colour)[3] * boundFieldCoverage);
+                if (const auto recorded = list.addSolidRect(toRect(node.bounds), fieldColour); !recorded.has_value()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                ++stats.rects;
+
+                const mdux::font::FontPackage& font   = *text.fontAt(0);
+                const DurationLayout           layout = durationLayout(node.bounds, static_cast<std::int32_t>(font.pixelSize));
+                if (const auto drawn = recordDurationMarks(list, node.bounds, layout, slot->meaning, slot->run, quantise(*colour), stats);
+                    !drawn.has_value()) {
+                    return refuse(drawn.error());
+                }
+                const std::size_t verticesBefore = list.vertices().size();
+                if (const auto recorded = recordDuration(list,
+                                                         font,
+                                                         toRect(layout.digits),
+                                                         duration->format,
+                                                         *seconds,
+                                                         quantise(*colour),
+                                                         text.windowAt(0),
+                                                         numberFormatOf(text));
+                    !recorded.has_value()) {
+                    return refuse(asScreenError(recorded.error()));
+                }
+                if (const auto fits = readingFitsNode(list, verticesBefore, layout.digits); !fits) {
+                    return refuse(ScreenError::ReadingOverflowsNode);
+                }
+                if (!withinScreenBudget()) {
+                    return refuse(ScreenError::BudgetExhausted);
+                }
+                stats.rects += static_cast<std::uint32_t>((list.vertices().size() - verticesBefore) / 4);
+                stats.steps += static_cast<std::uint32_t>(rendering(duration->format).size()) + 1;
+                ++stats.readings;
+                continue;
+            }
         }
 
         // A `NumericDisplay` the caller has a reading for.

@@ -1,0 +1,187 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/timer-panel/TimerPanel.medui",
+      "sha256": "cb0a382682fdfcf7e18d613ac64b11aa2e860cde5e1c14abf9c9a08154f25c42"
+    },
+    {
+      "path": "generated/font/dejavu-gallery/package.json",
+      "sha256": "87db719212b929eb872549e630deeb90d43d8f6b2bf6ea7682286e6048ef791b"
+    },
+    {
+      "path": "generated/text/gallery-en-us/package.json",
+      "sha256": "25d88035da08c4ff39db1741c0c663d03233e118b5587b2498c7dd0c8005a295"
+    },
+    {
+      "path": "generated/text/gallery-en-us/runs.bin",
+      "sha256": "bb56268055891e4b20a49711024e5685f5a7e10de112b9ff2d33eedd2174c8f1"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/package.json",
+      "sha256": "291db24b1b2867aed2b3d103df2aa04bce2b7d3be78c952ee100cbac2b956a66"
+    },
+    {
+      "path": "generated/text/gallery-fr-fr/runs.bin",
+      "sha256": "ec8dd238b400b101336d4f2274caf09e92baa34fc3c484081e3c396d8f402997"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/package.json",
+      "sha256": "ef4d1a92d0c916c4a68ba9c711332f8c7d425ad7deb5d042df7322a74ba88015"
+    },
+    {
+      "path": "generated/text/gallery-ru-ru/runs.bin",
+      "sha256": "117e2b9872ff75d21d8af81f7a213a2346ae1b78508b1a923508b907c7fc7ebe"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/package.json",
+      "sha256": "76a9141dcb4d718da8d632e4099bf7c8a32e1e79bc8fa2d6c5bf6815f0f9987a"
+    },
+    {
+      "path": "generated/text/gallery-vi-vn/runs.bin",
+      "sha256": "74082f16a3da8666764a89feed0066156cb4fb80c196a3be272b57a1ad9dd732"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 49152,
+      "maxVertices": 32768
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "timer-minutes",
+        "timer-hours",
+        "countdown-minutes",
+        "countdown-hours",
+        "stopwatch-minutes",
+        "stopwatch-hours"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-gallery/package.json",
+    "id": "timer-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "samples": {
+      "readings": [
+        {
+          "nodeId": "timer-minutes",
+          "values": [
+            754000
+          ]
+        },
+        {
+          "nodeId": "timer-hours",
+          "values": [
+            8047000
+          ]
+        },
+        {
+          "nodeId": "countdown-minutes",
+          "values": [
+            90000
+          ]
+        },
+        {
+          "nodeId": "countdown-hours",
+          "values": [
+            3600000
+          ]
+        },
+        {
+          "nodeId": "stopwatch-minutes",
+          "values": [
+            59000
+          ]
+        },
+        {
+          "nodeId": "stopwatch-hours",
+          "values": [
+            359999000
+          ]
+        }
+      ]
+    },
+    "source": "recipes/screen/timer-panel/TimerPanel.medui",
+    "surfaceHeight": 600,
+    "surfaceWidth": 800,
+    "textPackages": [
+      "generated/text/gallery-en-us/package.json",
+      "generated/text/gallery-fr-fr/package.json",
+      "generated/text/gallery-ru-ru/package.json",
+      "generated/text/gallery-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "2c8f6775c59f92b48190fca9e691476c473f34ef1ba7f636b5880d1fa94827d0"
+    },
+    {
+      "path": "package.json",
+      "sha256": "81d2bc4205e709393ad1041c143f8fa2f22651f50aaa0bf531b9a18e7b045241"
+    },
+    {
+      "path": "states.json",
+      "sha256": "90a9a5aafb2d8cae09e3a49872fee6e879e6832ea501da4888587bfac02b7e8b"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "62e7952adf18f41bb609caa2c4d0b1fe1aa88273dda0fd8253bbb3b523581267"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/timer-panel.toml",
+    "sha256": "92d899742162f63f2e1ce23cebe1a209b9676c770e55f200b3b9e15b8dec29b3"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

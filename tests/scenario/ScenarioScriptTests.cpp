@@ -574,3 +574,28 @@ const mdux::spec::Register aScalarMayBeNamedByNumber{
                   })
             .Execute();
     }};
+
+const mdux::spec::Register aDurationHoldsWhatItsFormatShows{
+    "A duration display admits the milliseconds its format can still show",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-duration-range")
+            .Given("the committed timer panel", [] {})
+            .When("its nodes are read", [] {})
+            .Then("an elapsed display keeps the last second's milliseconds and a countdown does not",
+                  [] {
+                      mdux::spec::Checks           checks;
+                      std::vector<cli::Diagnostic> diags;
+                      const auto nodes = sc::readScreenNodes(repoRoot() / "generated/screen/timer-panel/package.json", diags);
+                      checks.expect(nodes.has_value(), "the package reads");
+                      for (const sc::ScreenNode& node : nodes.value_or(std::vector<sc::ScreenNode>{})) {
+                          if (node.kind == "Timer" || node.kind == "Stopwatch") {
+                              checks.expect(node.maximum % 1000 == 999, std::format("{} admits {}", node.id, node.maximum));
+                          } else if (node.kind == "Countdown") {
+                              checks.expect(node.maximum % 1000 == 0, std::format("{} admits {}", node.id, node.maximum));
+                          }
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};

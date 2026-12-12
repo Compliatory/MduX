@@ -3,8 +3,9 @@
   "pattern": "time-critical-displays",
   "title": "Timers, countdowns and stopwatches render fixed duration formats from injected time",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-080-time-critical-displays.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -20,26 +21,100 @@
       "id": "REQ-IP-TIME-01",
       "title": "A duration that does not fit its declared format shall be refused, and time shall come from the host.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: binding cases of A2-DRAFT-E9."
+      "verification_intent": "Binding, runtime and compile cases."
+    },
+    {
+      "id": "REQ-IP-TIME-02",
+      "title": "A remaining time shall never be presented as an elapsed one, nor the reverse.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Binding cases and the screen verifier."
+    },
+    {
+      "id": "REQ-IP-TIME-03",
+      "title": "A stopped or expired duration shall differ from a running one by shape, and a countdown shall be zero exactly when it is expired.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Runtime cases and the screen verifier."
+    },
+    {
+      "id": "REQ-IP-TIME-04",
+      "title": "A stale duration shall be marked when the host states it stale.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Runtime case and the verifier state matrix."
     }
   ],
   "hazards": [
     {
       "id": "HAZ-IP-TIME-01",
-      "description": "An elapsed or remaining time is read wrongly because digits were truncated.",
+      "description": "An elapsed or remaining time is read wrongly because digits were truncated or wrapped.",
       "controlled_by": [
         "REQ-IP-TIME-01"
       ]
+    },
+    {
+      "id": "HAZ-IP-TIME-02",
+      "description": "A remaining time is read as elapsed, or the reverse.",
+      "controlled_by": [
+        "REQ-IP-TIME-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-TIME-03",
+      "description": "A stopped, expired or stale duration is read as running or current.",
+      "controlled_by": [
+        "REQ-IP-TIME-03",
+        "REQ-IP-TIME-04"
+      ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-TIME-04",
+      "description": "The marks, their size, the rounding and the expiry presentation are unvalidated. Open: clinical and usability review."
+    },
+    {
+      "id": "HAZ-IP-TIME-05",
+      "description": "A host that stops updating a running duration leaves it looking running; the device has no means to detect it. Open: a host obligation to state Stale and to supply true durations."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-TIME-01",
       "requirement_id": "REQ-IP-TIME-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/DurationTests.cpp",
+        "tests/medui/DurationCompileTests.cpp",
+        "generated/scenario/timer-panel-boundaries/scenario-verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TIME-02",
+      "requirement_id": "REQ-IP-TIME-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DurationTests.cpp",
+        "generated/screen/timer-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TIME-03",
+      "requirement_id": "REQ-IP-TIME-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DurationTests.cpp",
+        "generated/screen/timer-panel/states.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-TIME-04",
+      "requirement_id": "REQ-IP-TIME-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DurationTests.cpp",
+        "generated/screen/timer-panel/states.json"
       ],
       "passed": false
     }

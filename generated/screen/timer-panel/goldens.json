@@ -1,0 +1,86 @@
+[
+  {
+    "bounds": {
+      "height": 48,
+      "width": 240,
+      "x": 16,
+      "y": 16
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "timer-minutes"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 320,
+      "x": 16,
+      "y": 72
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "timer-hours"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 240,
+      "x": 16,
+      "y": 128
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "countdown-minutes"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 320,
+      "x": 16,
+      "y": 184
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "countdown-hours"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 240,
+      "x": 16,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "stopwatch-minutes"
+  },
+  {
+    "bounds": {
+      "height": 48,
+      "width": 320,
+      "x": 16,
+      "y": 296
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "stopwatch-hours"
+  }
+]

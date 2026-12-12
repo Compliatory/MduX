@@ -1,0 +1,52 @@
+# Durations across a minute, an hour and an expiry (#545, ADR-080), by injected time alone. A bound value runs
+# from the time of the batch that carries it; a countdown shows the time left rounded up to a second, and is
+# expired when none is left. Elapsed values are shown truncated to the second.
+
+scenario timer-panel-boundaries
+screen timer-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement REQ-IP-TIME-01
+
+bind timer-minutes 59000
+bind timer-hours 3599000
+bind countdown-minutes 61000
+bind countdown-hours 3600000
+bind stopwatch-minutes 0
+bind stopwatch-hours 3598999
+advance
+expect value timer-minutes 59000
+expect value timer-hours 3599000
+expect value countdown-minutes 61000
+expect value countdown-hours 3600000
+capture before
+
+wait 1000
+advance
+expect value timer-minutes 60000
+expect value timer-hours 3600000
+expect value countdown-minutes 60000
+expect value countdown-hours 3599000
+expect value stopwatch-minutes 1000
+expect value stopwatch-hours 3599999
+capture minute-and-hour
+
+wait 1
+advance
+expect value stopwatch-hours 3600000
+expect value countdown-minutes 59999
+
+wait 59998
+advance
+expect value countdown-minutes 1
+capture last-millisecond
+
+wait 1
+advance
+expect value countdown-minutes 0
+capture expired
+
+bind timer-minutes none
+advance
+expect value timer-minutes none
+capture unbound

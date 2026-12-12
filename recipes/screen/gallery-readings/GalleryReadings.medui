@@ -64,6 +64,70 @@ Screen GalleryReadings {
         }
     }
 
+    // The time-critical displays (#545): the host binds a duration, which then runs from the gallery's own time.
+    Row {
+        id: duration-captions;
+        height: 24px;
+        spacing: 16px;
+
+        Label {
+            id: timer-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-TIMER");
+            color: Theme.Colors.Title;
+        }
+
+        Label {
+            id: countdown-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-COUNTDOWN");
+            color: Theme.Colors.Title;
+        }
+
+        Label {
+            id: stopwatch-caption;
+            width: 300px;
+            height: 24px;
+            text: t("STR-GA-C-STOPWATCH");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: durations;
+        height: 40px;
+        spacing: 16px;
+
+        Timer {
+            id: timer;
+            width: 300px;
+            height: 40px;
+            source: "gallery.timer";
+            format: HoursMinutesSeconds;
+            color: Theme.Colors.Title;
+        }
+
+        Countdown {
+            id: countdown;
+            width: 300px;
+            height: 40px;
+            source: "gallery.countdown";
+            format: MinutesSeconds;
+            color: Theme.Colors.Title;
+        }
+
+        Stopwatch {
+            id: stopwatch;
+            width: 300px;
+            height: 40px;
+            source: "gallery.stopwatch";
+            format: HoursMinutesSeconds;
+            color: Theme.Colors.Title;
+        }
+    }
+
     // The parameter tile (#538): the label, value, unit, limits and alarm state of one parameter as one node,
     // where the rows above pair a caption with a number by hand.
     Label {

@@ -349,6 +349,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (!value.has_value()) {
         return std::nullopt;
     }
+    // A duration in milliseconds (#545): bound, it runs from the injected time of its batch.
+    if (ms::durationKindFromWire(node.kind).has_value()) {
+        return *value >= 0 && *value <= node.maximum ? value : std::nullopt;
+    }
     if (node.kind == "Toast") {
         return *value >= 0 && *value < node.entries ? value : std::nullopt;
     }
@@ -390,7 +394,7 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
 /// cannot spell, so it is not one: a scenario naming it is `SCN005`.
 [[nodiscard]] bool holdsValue(std::string_view kind) {
     return isSelection(kind) || isTable(kind) || isExclusiveChoice(kind) || isBooleanChoice(kind) || isDateControl(kind) || isPaged(kind) || kind == "Menu"
-           || kind == "Drawer" || kind == "Toast" || kind == "Slider"
+           || kind == "Drawer" || kind == "Toast" || kind == "Slider" || ms::durationKindFromWire(kind).has_value()
            || kind == "Stepper" || kind == "QuantityInput" || kind == "LimitEditor";
 }
 

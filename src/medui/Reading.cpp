@@ -532,6 +532,38 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
     return recordRendered(list, font, node, rendered, color, window);
 }
 
+mdux::core::ResultVoid<ReadingError> recordDuration(mdux::draw::DrawList&           list,
+                                                    const mdux::font::FontPackage&  font,
+                                                    const mdux::core::Rect&         node,
+                                                    DurationFormat                  format,
+                                                    std::int64_t                    seconds,
+                                                    mdux::core::ColorRgba8          color,
+                                                    mdux::text::draw::SheetWindow   window,
+                                                    const mdux::text::NumberFormat& numbers) noexcept {
+    const std::string_view pattern = rendering(format);
+    if (const auto checked = checkPattern(pattern); !checked.has_value()) {
+        return mdux::core::err(checked.error());
+    }
+    if (seconds < 0) {
+        return mdux::core::err(ReadingError::ValueNegative);
+    }
+    if (seconds > maxDurationSeconds(format)) {
+        return mdux::core::err(ReadingError::ValueTooLarge);
+    }
+
+    const bool                      hours = format == DurationFormat::HoursMinutesSeconds;
+    const std::array<std::int64_t, 3> fields{seconds / 3600, hours ? (seconds / 60) % 60 : seconds / 60, seconds % 60};
+    std::array<std::uint8_t, maxPatternLength> digits{};
+    std::size_t                                count = 0;
+    for (std::size_t field = hours ? 0U : 1U; field < fields.size(); ++field) {
+        digits[count++] = static_cast<std::uint8_t>(fields[field] / 10);
+        digits[count++] = static_cast<std::uint8_t>(fields[field] % 10);
+    }
+
+    const RenderedPattern rendered = render(pattern, PatternKind::Clock, std::span{digits}.first(count), numbers);
+    return recordRendered(list, font, node, rendered, color, window);
+}
+
 mdux::core::Result<std::int64_t, ReadingError>
 slotAdvance(const mdux::font::FontPackage& font, std::string_view pattern, const mdux::text::NumberFormat& format) noexcept {
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {

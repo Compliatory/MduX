@@ -225,6 +225,9 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X055` | [A2-DRAFT-E7](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E7 #543 |
 | `TrendChart` | [A2-DRAFT-E8](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E8 #544 |
 | `MDUX-X056` | [A2-DRAFT-E8](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E8 #544 |
+| `Timer` | [A2-DRAFT-E9](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E9 #545 |
+| `Countdown` | [A2-DRAFT-E9](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E9 #545 |
+| `Stopwatch` | [A2-DRAFT-E9](dictionary-extension/A2-DRAFT-E-clinical.md) | not filed | E9 #545 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

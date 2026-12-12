@@ -2230,15 +2230,22 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     // A date or time control (#489) is sampled too: unbound it draws nothing. Its one value is the date it
     // holds as YYYYMMDD, or the time as HHMM.
     const auto dated   = [](const ResolvedNode& node) { return ms::dateTimeKindFromWire(node.component).has_value(); };
-    const auto sampled = [&dated](const ResolvedNode& node) {
+    const auto duration = [](const ResolvedNode& node) { return ms::durationKindFromWire(node.component).has_value(); };
+    const auto sampled  = [&dated, &duration](const ResolvedNode& node) {
         return node.component == "NumericDisplay" || node.component == "Message" || node.component == "ParameterTile"
-               || node.component == "QuantityInput" || dated(node);
+               || node.component == "QuantityInput" || dated(node) || duration(node);
     };
     const auto drawable = [](const ResolvedNode& node, std::int64_t value) {
         const auto field = [&node](std::string_view name) -> const ast::Value* {
             const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
             return found == node.source.fields.end() ? nullptr : found->value.get();
         };
+        if (const auto kind = ms::durationKindFromWire(node.component); kind.has_value()) {
+            // A duration's sample is in milliseconds and is drawn running: the other run states are the verifier's own.
+            const ast::Value* format = field("format");
+            const auto        shape  = format == nullptr ? std::nullopt : ms::durationFormatFromWire(format->text);
+            return shape.has_value() && ms::durationShown(*kind, *shape, ms::meaningOf(*kind), ms::DurationRun::Running, value).has_value();
+        }
         if (node.component == "TimePicker") {
             const ast::Value* step    = field("step");
             const auto        length  = step == nullptr ? std::nullopt : ast::durationMs(*step);
@@ -2252,8 +2259,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         const auto        last  = high == nullptr ? std::nullopt : ms::dateFromWire(high->text);
         return date.has_value() && first.has_value() && last.has_value() && *date >= *first && *date <= *last;
     };
-    const bool needsSamples = std::ranges::any_of(layout.nodes, [&dated](const ResolvedNode& node) {
-        return dated(node) || node.component == "Message" || node.component == "ParameterTile" || node.component == "QuantityInput" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
+    const bool needsSamples = std::ranges::any_of(layout.nodes, [&dated, &duration](const ResolvedNode& node) {
+        return duration(node) || dated(node) || node.component == "Message" || node.component == "ParameterTile" || node.component == "QuantityInput" || (node.component == "Clock" && std::ranges::any_of(node.source.fields, [](const ast::Field& field) {
                    return field.name == "format" && field.value != nullptr
                           && (field.value->text == "Time12" || field.value->text.starts_with("Date"))
                           && field.value->text != "DateTimeSeconds";
@@ -2261,10 +2268,12 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     });
     const auto refuseSamples = [&](std::string message) {
         report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, 0, std::move(message),
-               "[samples] names every NumericDisplay, ParameterTile, QuantityInput, Message and date or time control once, and a clock exactly when the screen has a Clock");
+               "[samples] names every NumericDisplay, ParameterTile, QuantityInput, Message, Timer, Countdown, Stopwatch and date or time control once, and a "
+               "clock exactly when the screen has a Clock");
     };
     if (needsSamples && !recipe.samples.has_value()) {
-        refuseSamples("this screen has a Message, a ParameterTile, a QuantityInput, a locale-resolved clock or a date or time control, and its recipe declares no [samples]");
+        refuseSamples("this screen has a Message, a ParameterTile, a QuantityInput, a duration display, a locale-resolved clock or a date or time control, and its recipe "
+                      "declares no [samples]");
         return std::nullopt;
     }
     if (recipe.samples.has_value()) {
@@ -2283,6 +2292,10 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                 || (node->component == "QuantityInput" && (reading.values.size() != 1 || reading.values.front() < 0))) {
                 refuseSamples(std::format("[samples] entry '{}' is no NumericDisplay or QuantityInput with one value, ParameterTile with a value, low and high, or Message",
                                           reading.nodeId));
+                return std::nullopt;
+            }
+            if (duration(*node) && (reading.values.size() != 1 || !drawable(*node, reading.values.front()))) {
+                refuseSamples(std::format("[samples] entry '{}' is no number of milliseconds a running '{}' can show", reading.nodeId, node->component));
                 return std::nullopt;
             }
             if (dated(*node) && (reading.values.size() != 1 || !drawable(*node, reading.values.front()))) {

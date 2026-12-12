@@ -136,6 +136,8 @@ template <typename Enum, typename Name>
             return "Number";
         case FieldDomain::ClockFormatName:
             return "ClockFormatName";
+        case FieldDomain::DurationFormatName:
+            return "DurationFormatName";
         case FieldDomain::SystemEventName:
             return "SystemEventName";
         case FieldDomain::AlignName:
@@ -247,6 +249,8 @@ template <typename Enum, typename Name>
             return "a positive integer";
         case FieldDomain::ClockFormatName:
             return "a member of namedValues.format";
+        case FieldDomain::DurationFormatName:
+            return "a member of namedValues.duration_format";
         case FieldDomain::SystemEventName:
             return "a member of namedValues.on_press";
         case FieldDomain::AlignName:
@@ -910,6 +914,9 @@ constexpr std::string_view markCheck       = "the governed runtime draws a disti
 constexpr std::string_view selectionMark = "the governed runtime draws chosen and unchosen rows with different shapes (ADR-043); not a source check";
 constexpr std::string_view valueMark = "the governed runtime draws on and off, selected and unselected, as different shapes (ADR-037); not a source check";
 
+constexpr std::string_view durationMark =
+    "its direction, a stopped and an expired display differ by shape beside the digits, never by colour alone (ADR-080); not a source check";
+
 constexpr std::string_view pagedMark = "the governed runtime fills the shown tab's face, and places a pager's thumb at the page (ADR-070); not a source check";
 
 constexpr std::string_view stepMark =
@@ -926,7 +933,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 86> stateCarriers{
+constexpr std::array<StateCarrier, 92> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -1013,6 +1020,12 @@ constexpr std::array<StateCarrier, 86> stateCarriers{
      {"StatusIndicator", ownStates, "keyed-text", textCheck},
      {"StatusIndicator", dataQuality, "shape", markCheck},
      {"Clock", dataQuality, "shape", markCheck},
+     {"Timer", ownValue, "shape", durationMark},
+     {"Timer", dataQuality, "shape", markCheck},
+     {"Countdown", ownValue, "shape", durationMark},
+     {"Countdown", dataQuality, "shape", markCheck},
+     {"Stopwatch", ownValue, "shape", durationMark},
+     {"Stopwatch", dataQuality, "shape", markCheck},
      {"Message", dataQuality, "shape", markCheck},
      }
 };
@@ -1033,10 +1046,13 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 67> qualityApplicability{
+constexpr std::array<QualityApplicability, 70> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
+    {"Timer", "node", {}},
+    {"Countdown", "node", {}},
+    {"Stopwatch", "node", {}},
     {"StatusIndicator", "node", {}},
     {"SignalTrace", "node", {}},
     {"SweepWaveform", "node", {}},
@@ -1184,6 +1200,8 @@ constexpr std::array<QualityApplicability, 67> qualityApplicability{
 
     json::Value section = json::Value::emptyObject();
     put(section, "format", spellings(members<mdux::medui::ClockFormat>(wire)));
+    // Local extension (A2-DRAFT-E9), required on a Timer, a Countdown and a Stopwatch.
+    put(section, "duration_format", spellings(members<mdux::medui::DurationFormat>(wire)));
     put(section, "on_press", spellings(members<mdux::medui::SystemEvent>(wire)));
     // Local extensions (A2-DRAFT-A6): sets only this compiler defines, listed because an author
     // needs them in the same place as the contract's.

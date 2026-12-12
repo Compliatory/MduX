@@ -424,6 +424,15 @@ The host binds one `TrendSlot` per node: the right edge as an instant and its ci
 inside the span, each `Measured` or `Missing`, and at most four events. Anything else refuses the frame.
 Nothing is drawn where there is no data. The committed example is `recipes/screen/trend-panel/`.
 
+## Time-critical displays (local extensions, ADR-080)
+
+`Timer`, `Countdown` and `Stopwatch` take `source`, `format: MinutesSeconds` (to 99:59) or `HoursMinutesSeconds`
+(to 99:59:59), `color` and optionally `requirement`. A `Countdown` shows remaining time, a `Timer` and a
+`Stopwatch` elapsed time. The node needs room for the digits beside two marks (`MEDUI-E050`), and the screen a
+font, text packages, contrast minima and, in the recipe, `[samples]` in milliseconds for each display. The host
+binds a `DurationSlot`: meaning, run state (`Running`, `Stopped`, `Expired`) and milliseconds. Nothing counts on
+the device; a value past its format refuses the frame. The committed example is `recipes/screen/timer-panel/`.
+
 ## Tables and lists (local extensions, ADR-047)
 
 `Table` takes `source`, `columns: [t("KEY"), ...]` (at most 6), `column_kinds: [Text, Numeric, State]` (one

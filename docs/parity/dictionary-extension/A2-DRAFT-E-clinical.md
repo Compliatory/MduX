@@ -291,6 +291,11 @@ MEDUI-DEC-006 made `Clock` measurable. A duration not fitting its format is refu
 99:59 under `MinutesSeconds`). Cases: one `*-valid` per component, `duration-format-members`,
 `unknown-duration-format`, BINDING `duration-overflows-format`; time is injected.
 
+Local extension implemented by #545 ([ADR-080](../../adr/ADR-080-time-critical-displays.md)), which also requires what
+this draft did not name and the shared contract would need: the host states per value whether it is elapsed or
+remaining and whether it is running, stopped or expired; a countdown is zero exactly when expired; stopped and expired
+carry a mark of their own shape. Each component also takes `position`.
+
 ---
 
 ## A2-DRAFT-E10 — Device status (R5)

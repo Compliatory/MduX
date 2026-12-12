@@ -186,6 +186,10 @@ Nothing may cover, hide or mirror it. Read [ADR-078](docs/adr/ADR-078-clinical-w
 `#544` has added `TrendChart`, a local extension and a fourth chart kind: a time axis ending at the instant the host
 states, bound by its own `TrendBinding`. Only measured samples at most `max_interval` apart are joined, anything
 outside the span refuses the frame, and time never mirrors. Read [ADR-079](docs/adr/ADR-079-trend-charts.md) first.
+`#545` has added `Timer`, `Countdown` and `Stopwatch`, local extensions over two fixed duration formats: the host binds
+a duration, whether it is elapsed or remaining and its run state; the device keeps no time. A value past its format
+refuses the frame, and a countdown is zero exactly when expired. Read
+[ADR-080](docs/adr/ADR-080-time-critical-displays.md) before touching them.
 `#533` has added `Dialog` and `MessageBox`, local extensions: a closed set of answers, one dialog a screen, only as a
 modal layer, closed by its answer; `Cancel` from the keyboard answers only a set that has it, and nothing beneath is
 dimmed. Read [ADR-061](docs/adr/ADR-061-modal-dialogs.md) before touching them or `dialog_buttons`.

@@ -25,6 +25,16 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Timer, Countdown and Stopwatch, time-critical displays (#545, ADR-080)
+
+- `Timer`, `Countdown` and `Stopwatch` are local extensions over a closed set of formats, `MinutesSeconds` and
+  `HoursMinutesSeconds`. The host binds the duration in milliseconds, what it measures and its run state; the device
+  holds no clock. Elapsed time is truncated to the second and remaining time rounded up.
+- A countdown is zero exactly when expired. Direction, stopped and expired are marks that differ by shape. A negative
+  value, one past its format or one whose meaning is not the component's refuses the frame.
+- `render()` takes a `DurationBinding`, and scenarios may `bind` a duration, which then runs from injected time.
+  The three are on the `gallery-readings` page; the gallery text packages are re-baked.
+
 ### TrendChart, trends over a time axis (#544, ADR-079)
 
 - `TrendChart` is a local extension: 1 to 4 series over 5 minutes to 24 hours ending at an instant the host states,

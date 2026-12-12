@@ -6322,18 +6322,279 @@
     },
     {
       "name": "Timer",
-      "status": "proposed",
-      "workstream": "E9"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E9",
+      "workstream": "E9",
+      "issue": 545,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/DurationTests.cpp"
+          ],
+          "note": "negative, overflowing, mismatched and rewritten values refuse the frame; unbound draws no digits"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every run state is rendered and compared by mdux-verify-ui; no pixel test pins the marks"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/timer-panel/goldens.json",
+            "generated/screen/timer-panel/verification.json",
+            "generated/screen/timer-panel/states.json",
+            "generated/screen/gallery-readings/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tools/medui/TextBudget.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "the digits are measured per approved locale; the field order is never mirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a duration"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/time-critical-displays.json"
+          ]
+        }
+      }
     },
     {
       "name": "Countdown",
-      "status": "proposed",
-      "workstream": "E9"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E9",
+      "workstream": "E9",
+      "issue": 545,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/DurationTests.cpp"
+          ],
+          "note": "negative, overflowing, mismatched and rewritten values refuse the frame; unbound draws no digits"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every run state is rendered and compared by mdux-verify-ui; no pixel test pins the marks"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/timer-panel/goldens.json",
+            "generated/screen/timer-panel/verification.json",
+            "generated/screen/timer-panel/states.json",
+            "generated/screen/gallery-readings/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tools/medui/TextBudget.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "the digits are measured per approved locale; the field order is never mirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a duration"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/time-critical-displays.json"
+          ]
+        }
+      }
     },
     {
       "name": "Stopwatch",
-      "status": "proposed",
-      "workstream": "E9"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E9",
+      "workstream": "E9",
+      "issue": 545,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "tests/medui/DurationTests.cpp"
+          ],
+          "note": "negative, overflowing, mismatched and rewritten values refuse the frame; unbound draws no digits"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "every run state is rendered and compared by mdux-verify-ui; no pixel test pins the marks"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/timer-panel/goldens.json",
+            "generated/screen/timer-panel/verification.json",
+            "generated/screen/timer-panel/states.json",
+            "generated/screen/gallery-readings/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tools/medui/TextBudget.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "the digits are measured per approved locale; the field order is never mirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, runtime, noheap, scenario and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; no preview test binds a duration"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/time-critical-displays.json"
+          ]
+        }
+      }
     },
     {
       "name": "DeviceStatus",

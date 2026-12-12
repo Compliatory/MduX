@@ -69,6 +69,7 @@ struct Fullest {
     std::vector<ms::ChartSlot>     charts{};
     std::deque<std::vector<ms::ChartPoint>> points{};
     std::vector<ms::TrendSlot>     trends{};
+    std::vector<ms::DurationSlot>  durations{};
     std::deque<std::vector<ms::TrendSample>> history{};
     std::vector<ms::TrendEvent>    events{};
     std::vector<ms::TableSlot>     tables{};
@@ -156,6 +157,17 @@ struct Fullest {
             }
             slot.events = events;
             trends.push_back(slot);
+        } else if (const auto* duration = std::get_if<ms::DurationSpec>(&node.payload)) {
+            // Stopped adds a mark, expired a mark and a frame: both are reached, beside the running display.
+            const bool counting = duration->kind == ms::DurationKind::Countdown;
+            const auto run      = state % 3 == 0              ? ms::DurationRun::Running
+                                  : state % 3 == 1            ? ms::DurationRun::Stopped
+                                  : counting                  ? ms::DurationRun::Expired
+                                                              : ms::DurationRun::Stopped;
+            durations.push_back({.nodeId       = node.id,
+                                 .meaning      = ms::meaningOf(duration->kind),
+                                 .run          = run,
+                                 .milliseconds = run == ms::DurationRun::Expired ? 0 : ms::maxDurationSeconds(duration->format) * 1000});
         } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
             const bool        bars  = chart->kind == ms::ChartKind::BarChart;
             const std::size_t count = bars ? chart->categoryKeys.size() : chart->maxPoints;
@@ -264,6 +276,7 @@ struct Drawn {
     const auto scalars    = bound(ms::ScalarBinding::create(only, full.scalars));
     const auto charts     = bound(ms::ChartBinding::create(only, full.charts));
     const auto trends     = bound(ms::TrendBinding::create(only, full.trends));
+    const auto durations  = bound(ms::DurationBinding::create(only, full.durations));
     const auto tables     = bound(ms::TableBinding::create(only, full.tables));
     const auto dates      = bound(ms::DateTimeBinding::create(only, full.dates, locale == nullptr ? std::string_view{} : std::string_view{locale->text.locale}));
     const auto parameters = bound(ms::ParameterBinding::create(only, full.parameters));
@@ -296,7 +309,7 @@ struct Drawn {
     auto                                 list = mdux::draw::DrawList::create(vertices, indices, commands, only.budget);
     Assertions::require(list.has_value(), "the draw storage is usable");
     const auto frame = ms::render(only, *list, text, {}, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, selections, scalars,
-                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends);
+                                  charts, tables, {}, dates, {.reducedMotion = true}, alarms, parameters, pages, notices, confirm, {}, {}, {}, {}, {}, trends, durations);
     if (!frame.has_value()) {
         return std::unexpected{frame.error()};
     }

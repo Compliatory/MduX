@@ -301,6 +301,9 @@ export namespace mdux::medui {
     if (const auto* numeric = std::get_if<NumericDisplaySpec>(&payload); numeric != nullptr) {
         return numeric->colorToken;
     }
+    if (const auto* duration = std::get_if<DurationSpec>(&payload); duration != nullptr) {
+        return duration->colorToken;
+    }
     if (const auto* trace = std::get_if<SignalTraceSpec>(&payload); trace != nullptr) {
         return trace->colorToken;
     }
@@ -547,6 +550,14 @@ enum class ScreenError : std::uint8_t {
     UnorderedTrendEvents,          ///< an event is earlier than the one before it
     DuplicateTrendEvent,           ///< one event given twice: the same marker at the same instant
     TrendEventOutsideSpan,         ///< an event outside `time_span`; refused, never moved to the edge
+    UnknownDurationNode,           ///< a duration slot names no `Timer`, `Countdown` or `Stopwatch` on this screen (#545)
+    DuplicateDurationSlot,         ///< two duration slots name the same node
+    DurationMeaningMismatch,       ///< an elapsed time bound to a `Countdown`, or a remaining one to a count-up display
+    UnknownDurationState,          ///< a slot's run state is not a member of its set, `Unspecified` included
+    DurationStateNotApplicable,    ///< `Expired` on a `Timer` or a `Stopwatch`
+    DurationNegative,              ///< a duration below zero
+    DurationExpiryMismatch,        ///< a `Countdown` at zero that is not `Expired`, or `Expired` with time remaining
+    DurationOverflow,              ///< a duration its format cannot show; never wrapped, truncated or saturated
 };
 
 // The two token failures are kept apart because the schema keeps them apart, and for its reason: a
@@ -1887,6 +1898,60 @@ private:
 static_assert(!std::is_aggregate_v<TrendBinding>, "a TrendBinding must only be obtainable through create()");
 
 /**
+ * @brief The duration the host binds to a `Timer`, a `Countdown` or a `Stopwatch` (#545, ADR-080).
+ *
+ * `milliseconds` is the duration at the moment of the frame: the component holds no clock and no counter, so a
+ * host advances it from its own injected time. `meaning` and `run` have no default. Whether a value has stopped
+ * updating is also the host's to say, as `Stale` through a `StateBinding` (ADR-031).
+ */
+struct DurationSlot {
+    std::string_view nodeId{};
+    DurationMeaning  meaning{DurationMeaning::Unspecified};
+    DurationRun      run{DurationRun::Unspecified};
+    std::int64_t     milliseconds{0};
+};
+
+/// The durations a frame draws, once the join with the screen is proved. `render()` proves them again.
+class DurationBinding {
+public:
+    constexpr DurationBinding() noexcept = default;
+
+    /// Refused: a slot naming no duration display or one named twice, and any value `durationShown()` refuses.
+    [[nodiscard]] static mdux::core::Result<DurationBinding, ScreenError> create(const ScreenPackage& screen, std::span<const DurationSlot> slots) noexcept;
+
+    [[nodiscard]] constexpr bool bound() const noexcept {
+        return !slots_.empty();
+    }
+    [[nodiscard]] constexpr std::span<const DurationSlot> slots() const noexcept {
+        return slots_;
+    }
+    [[nodiscard]] constexpr const DurationSlot* find(std::string_view nodeId) const noexcept {
+        for (const DurationSlot& slot : slots_) {
+            if (slot.nodeId == nodeId) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return !bound() || screen.id == screenId_;
+    }
+    [[nodiscard]] constexpr bool sameTargetsAs(const DurationBinding& other) const noexcept {
+        return targets_ == other.targets_;
+    }
+
+private:
+    constexpr DurationBinding(std::string_view screenId, std::span<const DurationSlot> slots, const mdux::evidence::Digest& targets) noexcept
+        : slots_{slots}, screenId_{screenId}, targets_{targets} {}
+
+    std::span<const DurationSlot> slots_{};
+    std::string_view              screenId_{};
+    mdux::evidence::Digest        targets_{};
+};
+
+static_assert(!std::is_aggregate_v<DurationBinding>, "a DurationBinding must only be obtainable through create()");
+
+/**
  * @brief One cell of a table row (#492): its value and how good that value is.
  *
  * `value` is read by the column's kind: an index into the node's `texts` or `states` list, or a
@@ -2544,7 +2609,7 @@ struct FrameStats {
     std::uint32_t traces{0};      ///< `SignalTrace` nodes whose samples were expanded
     std::uint32_t sweeps{0};      ///< `SweepWaveform` channels whose samples were expanded
     std::uint32_t waterfalls{0};  ///< `VulkanViewport` nodes whose grid was expanded
-    std::uint32_t readings{0};    ///< `NumericDisplay` and `Clock` nodes whose value was drawn
+    std::uint32_t readings{0};    ///< `NumericDisplay`, `Clock` and duration nodes whose value was drawn
     std::uint32_t states{0};      ///< `StatusIndicator` nodes whose bound state was drawn
     std::uint32_t fields{0};      ///< `TextInput` nodes whose bound value was drawn
     std::uint32_t decorated{0};   ///< nodes a non-default interaction state or data quality was drawn on (#399)
@@ -2943,7 +3008,8 @@ struct MotionView {
                                                                  const LimitBinding&     limits     = {},
                                                                  const LimitView&        limitEdit  = {},
                                                                  const SweepBinding&     sweeps     = {},
-                                                                 const TrendBinding&     trends     = {}) noexcept;
+                                                                 const TrendBinding&     trends     = {},
+                                                                 const DurationBinding&  durations  = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

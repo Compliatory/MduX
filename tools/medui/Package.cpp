@@ -293,6 +293,13 @@ resolveCharset(std::string_view declared, std::span<const DynamicTextRule> chars
     if (resolved.component == "Clock") {
         return ms::ClockSpec{.format = clockFormat("format"), .fontIndex = fontIndex()};
     }
+    if (const auto kind = ms::durationKindFromWire(resolved.component); kind.has_value()) {
+        return ms::DurationSpec{.requirement = name("requirement"),
+                                .source      = name("source"),
+                                .colorToken  = name("color"),
+                                .kind        = *kind,
+                                .format      = ms::durationFormatFromWire(textOf(source, "format")).value_or(ms::DurationFormat::Unspecified)};
+    }
     if (resolved.component == "Message") {
         return ms::MessageSpec{.textKey = name("text"), .source = name("source"), .colorToken = name("color"), .requirement = name("requirement")};
     }
@@ -1209,6 +1216,11 @@ void putFontIndex(json::Value& spec, std::uint8_t fontIndex) {
     } else if (const auto* clock = std::get_if<ms::ClockSpec>(&payload)) {
         putName(spec, "format", ms::toWire(clock->format));
         putFontIndex(spec, clock->fontIndex);
+    } else if (const auto* duration = std::get_if<ms::DurationSpec>(&payload)) {
+        putName(spec, "colorToken", duration->colorToken);
+        putName(spec, "format", ms::toWire(duration->format));
+        putName(spec, "requirement", duration->requirement);
+        putName(spec, "source", duration->source);
     } else if (const auto* message = std::get_if<ms::MessageSpec>(&payload)) {
         putName(spec, "colorToken", message->colorToken);
         putName(spec, "requirement", message->requirement);
@@ -2505,6 +2517,7 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
     static constexpr std::array<std::string_view, 1> panelMembers{"colorToken"};
     static constexpr std::array<std::string_view, 3> labelMembers{"colorToken", "fontIndex", "textKey"};
     static constexpr std::array<std::string_view, 2> clockMembers{"fontIndex", "format"};
+    static constexpr std::array<std::string_view, 4> durationMembers{"colorToken", "format", "requirement", "source"};
     static constexpr std::array<std::string_view, 1> imageMembers{"source"};
     static constexpr std::array<std::string_view, 4> messageMembers{"colorToken", "requirement", "source", "textKey"};
     static constexpr std::array<std::string_view, 1> viewportMembers{"streamSource"};
@@ -2579,6 +2592,32 @@ readSpec(const json::Value& node, std::string_view kind, std::string_view what, 
             return false;
         }
         payload = ms::ClockSpec{.format = *clockFormat, .fontIndex = *fontIndex};
+        return true;
+    }
+    if (const auto durationKind = ms::durationKindFromWire(kind); durationKind.has_value()) {
+        if (!expectObject(*spec, where, durationMembers, sink)) {
+            return false;
+        }
+        const auto colorToken = name("colorToken");
+        const auto format     = name("format");
+        const auto source     = name("source");
+        if (!colorToken.has_value() || !format.has_value() || !source.has_value()) {
+            return false;
+        }
+        const auto durationFormat = ms::durationFormatFromWire(*format);
+        if (!durationFormat.has_value()) {
+            return sink.fail(memberWrong, std::format("{} member 'format' names unknown DurationFormat '{}'", where, *format));
+        }
+        std::string_view requirement;
+        if (spec->find("requirement") != nullptr) {
+            const auto written = name("requirement");
+            if (!written.has_value()) {
+                return false;
+            }
+            requirement = *written;
+        }
+        payload = ms::DurationSpec{
+            .requirement = requirement, .source = *source, .colorToken = *colorToken, .kind = *durationKind, .format = *durationFormat};
         return true;
     }
     if (kind == "Message") {

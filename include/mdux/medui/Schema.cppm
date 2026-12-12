@@ -1049,6 +1049,207 @@ struct ClockSpec {
     [[nodiscard]] constexpr bool operator==(const ClockSpec&) const noexcept = default;
 };
 
+// ===========================================================================
+// Time-critical displays (#545, ADR-080)
+// ===========================================================================
+
+/// Which of the three duration displays a `DurationSpec` is. The kind says what the digits mean: a `Timer` and a
+/// `Stopwatch` show time elapsed, a `Countdown` time remaining. `Unspecified` leads for `ClockFormat`'s reason.
+enum class DurationKind : std::uint8_t { Unspecified, Timer, Countdown, Stopwatch };
+
+/// The closed set `duration_format`. Each member is a fixed pattern measured at build time; no other duration
+/// shape exists. `Unspecified` leads for `ClockFormat`'s reason.
+enum class DurationFormat : std::uint8_t { Unspecified, MinutesSeconds, HoursMinutesSeconds };
+
+/// What a bound duration counts. The host states it with the value, and it must be the one the component's kind
+/// has, so a time elapsed is never shown as a time remaining.
+enum class DurationMeaning : std::uint8_t { Unspecified, Elapsed, Remaining };
+
+/// Where a bound duration stands. The host states it with the value; there is no default. `Expired` is a
+/// `Countdown`'s alone, and is exactly the countdown at zero.
+enum class DurationRun : std::uint8_t { Unspecified, Running, Stopped, Expired };
+
+/// Why a bound duration cannot be shown. Nothing is wrapped, truncated, saturated or clamped.
+enum class DurationFault : std::uint8_t {
+    NotADuration,        ///< the kind, format or meaning is `Unspecified` or outside its set
+    MeaningMismatch,     ///< an elapsed time bound to a `Countdown`, or a remaining one to a `Timer` or `Stopwatch`
+    UnknownState,        ///< the run state is not a member of its set, `Unspecified` included
+    StateNotApplicable,  ///< `Expired` on a display that counts up
+    Negative,            ///< a duration below zero
+    ExpiryMismatch,      ///< a `Countdown` at zero that is not `Expired`, or `Expired` with time remaining
+    Overflow,            ///< more than the format can show
+};
+
+[[nodiscard]] constexpr std::string_view toWire(DurationFormat format) noexcept {
+    switch (format) {
+        case DurationFormat::MinutesSeconds:
+            return "MinutesSeconds";
+        case DurationFormat::HoursMinutesSeconds:
+            return "HoursMinutesSeconds";
+        case DurationFormat::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DurationFormat> durationFormatFromWire(std::string_view wire) noexcept {
+    for (const DurationFormat format : {DurationFormat::MinutesSeconds, DurationFormat::HoursMinutesSeconds}) {
+        if (wire == toWire(format)) {
+            return format;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The component name of a kind; empty for `Unspecified`.
+[[nodiscard]] constexpr std::string_view toWire(DurationKind kind) noexcept {
+    switch (kind) {
+        case DurationKind::Timer:
+            return "Timer";
+        case DurationKind::Countdown:
+            return "Countdown";
+        case DurationKind::Stopwatch:
+            return "Stopwatch";
+        case DurationKind::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DurationKind> durationKindFromWire(std::string_view wire) noexcept {
+    for (const DurationKind kind : {DurationKind::Timer, DurationKind::Countdown, DurationKind::Stopwatch}) {
+        if (wire == toWire(kind)) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The one rendering each format has. Its `M`, `H` and `S` are digit slots, as a clock's are.
+[[nodiscard]] constexpr std::string_view rendering(DurationFormat format) noexcept {
+    switch (format) {
+        case DurationFormat::MinutesSeconds:
+            return "MM:SS";
+        case DurationFormat::HoursMinutesSeconds:
+            return "HH:MM:SS";
+        case DurationFormat::Unspecified:
+            return {};
+    }
+    return {};
+}
+
+/// The longest duration a format shows, in whole seconds: 99:59 or 99:59:59. Zero for `Unspecified`.
+[[nodiscard]] constexpr std::int64_t maxDurationSeconds(DurationFormat format) noexcept {
+    switch (format) {
+        case DurationFormat::MinutesSeconds:
+            return 99 * 60 + 59;
+        case DurationFormat::HoursMinutesSeconds:
+            return 99 * 3600 + 59 * 60 + 59;
+        case DurationFormat::Unspecified:
+            return 0;
+    }
+    return 0;
+}
+
+[[nodiscard]] constexpr DurationMeaning meaningOf(DurationKind kind) noexcept {
+    switch (kind) {
+        case DurationKind::Countdown:
+            return DurationMeaning::Remaining;
+        case DurationKind::Timer:
+        case DurationKind::Stopwatch:
+            return DurationMeaning::Elapsed;
+        case DurationKind::Unspecified:
+            return DurationMeaning::Unspecified;
+    }
+    return DurationMeaning::Unspecified;
+}
+
+/**
+ * @brief The whole seconds a bound duration is shown as, or why it cannot be shown. The one rule: the runtime,
+ * the compiler's samples and the host tools ask this.
+ *
+ * Time elapsed is truncated, so a second is shown once it has passed. Time remaining is rounded up, so a
+ * `Countdown` shows 00:00 only when nothing remains, and that is `Expired`.
+ */
+[[nodiscard]] constexpr mdux::core::Result<std::int64_t, DurationFault>
+durationShown(DurationKind kind, DurationFormat format, DurationMeaning meaning, DurationRun run, std::int64_t milliseconds) noexcept {
+    const DurationMeaning wanted = meaningOf(kind);
+    if (wanted == DurationMeaning::Unspecified || maxDurationSeconds(format) == 0 || meaning == DurationMeaning::Unspecified
+        || meaning > DurationMeaning::Remaining) {
+        return mdux::core::err(DurationFault::NotADuration);
+    }
+    if (meaning != wanted) {
+        return mdux::core::err(DurationFault::MeaningMismatch);
+    }
+    if (run == DurationRun::Unspecified || run > DurationRun::Expired) {
+        return mdux::core::err(DurationFault::UnknownState);
+    }
+    if (run == DurationRun::Expired && wanted != DurationMeaning::Remaining) {
+        return mdux::core::err(DurationFault::StateNotApplicable);
+    }
+    if (milliseconds < 0) {
+        return mdux::core::err(DurationFault::Negative);
+    }
+    if (wanted == DurationMeaning::Remaining && (milliseconds == 0) != (run == DurationRun::Expired)) {
+        return mdux::core::err(DurationFault::ExpiryMismatch);
+    }
+    // Divided before rounding, so that the largest value cannot overflow.
+    std::int64_t seconds = milliseconds / 1000;
+    if (wanted == DurationMeaning::Remaining && milliseconds % 1000 != 0) {
+        ++seconds;
+    }
+    if (seconds > maxDurationSeconds(format)) {
+        return mdux::core::err(DurationFault::Overflow);
+    }
+    return seconds;
+}
+
+/// A `Timer`, `Countdown` or `Stopwatch`: its digits are bound by the host and it holds no clock or counter.
+struct DurationSpec {
+    std::string_view requirement{};
+    std::string_view source{};
+    std::string_view colorToken{};
+    DurationKind     kind{DurationKind::Unspecified};
+    DurationFormat   format{DurationFormat::Unspecified};
+
+    [[nodiscard]] constexpr bool operator==(const DurationSpec&) const noexcept = default;
+};
+
+/// The clear margin inside a duration display, which holds the frame an expired countdown draws.
+inline constexpr std::int32_t durationPadding = 3;
+inline constexpr std::int32_t durationFrame   = 2;  ///< how thick that frame is
+
+/// The side of the two marks beside the digits, from the size of the font the digits are drawn in.
+[[nodiscard]] constexpr std::int32_t durationMarkSide(std::int32_t pixelSize) noexcept {
+    return std::max<std::int32_t>(8, pixelSize * 3 / 4);
+}
+
+/// The cells of a duration display, left to right and never mirrored (ADR-056): which way it counts, whether it is
+/// stopped or expired, and the digits. `digits` runs to the node's inner right and bottom edges.
+struct DurationLayout {
+    NodeRect direction{};
+    NodeRect status{};
+    NodeRect digits{};
+};
+
+[[nodiscard]] constexpr DurationLayout durationLayout(NodeRect bounds, std::int32_t pixelSize) noexcept {
+    const std::int32_t side = durationMarkSide(pixelSize);
+    const std::int32_t gap  = std::max<std::int32_t>(2, side / 4);
+    const std::int32_t left = bounds.x + durationPadding;
+    const std::int32_t top  = bounds.y + durationPadding;
+    const std::int32_t text = left + 2 * (side + gap);
+    // The marks start where the digits' ink does, which is the top of its cell.
+    return {.direction = {.x = left, .y = top, .width = side, .height = side},
+            .status    = {.x = left + side + gap, .y = top, .width = side, .height = side},
+            .digits    = {.x = text, .y = top, .width = bounds.x + bounds.width - durationPadding - text, .height = bounds.height - 2 * durationPadding}};
+}
+
+/// How much wider than its digits a duration display must be.
+[[nodiscard]] constexpr std::int32_t durationChrome(std::int32_t pixelSize) noexcept {
+    const std::int32_t side = durationMarkSide(pixelSize);
+    return 2 * durationPadding + 2 * (side + std::max<std::int32_t>(2, side / 4));
+}
+
 /**
  * @brief A translated line with host-bound slots (#496, ADR-051): a plural, or a sentence with values in it.
  *
@@ -5618,7 +5819,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ConfirmSpec,
                                  QuantitySpec,
                                  LimitSpec,
-                                 SweepSpec>;
+                                 SweepSpec,
+                                 DurationSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -5696,7 +5898,8 @@ struct FaceLook {
            && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
            && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
            && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload)
-           && !std::holds_alternative<LimitSpec>(payload) && !std::holds_alternative<SweepSpec>(payload);
+           && !std::holds_alternative<LimitSpec>(payload) && !std::holds_alternative<SweepSpec>(payload)
+           && !std::holds_alternative<DurationSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -5986,6 +6189,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     if (std::holds_alternative<ClockSpec>(node.payload)) {
         return "Clock";
     }
+    if (const auto* duration = std::get_if<DurationSpec>(&node.payload)) {
+        return toWire(duration->kind);
+    }
     if (std::holds_alternative<ImageSpec>(node.payload)) {
         return "Image";
     }
@@ -6112,7 +6318,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 40, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 41, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -6144,6 +6350,9 @@ static_assert(std::variant_size_v<NodePayload> == 40, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<DurationSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<StatusIndicatorSpec>(&payload)) {
@@ -6632,6 +6841,18 @@ template <typename Member>
     }
     if (const auto* spec = std::get_if<ClockSpec>(&payload)) {
         return requireMember(spec->format);
+    }
+    if (const auto* spec = std::get_if<DurationSpec>(&payload)) {
+        if (spec->kind == DurationKind::Unspecified || spec->format == DurationFormat::Unspecified) {
+            return mdux::core::err(SchemaError::UnspecifiedNamedValue);
+        }
+        if (toWire(spec->kind).empty() || toWire(spec->format).empty()) {
+            return mdux::core::err(SchemaError::NamedValueOutOfRange);
+        }
+        if (const auto named = require(spec->source); !named.has_value()) {
+            return named;
+        }
+        return requireColor(spec->colorToken);
     }
     if (const auto* spec = std::get_if<MessageSpec>(&payload)) {
         for (const std::string_view name : {spec->textKey, spec->source}) {
@@ -7320,6 +7541,7 @@ template <typename Member>
 [[nodiscard]] constexpr bool needsTextPackageApproval(NodePayload payload) noexcept {
     return std::holds_alternative<LabelSpec>(payload) || std::holds_alternative<ClockSpec>(payload) || std::holds_alternative<ButtonSpec>(payload)
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<NumericDisplaySpec>(payload)
+           || std::holds_alternative<DurationSpec>(payload)
            || std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<TextInputSpec>(payload)
            || std::holds_alternative<ParagraphSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload) || std::holds_alternative<SelectionSpec>(payload)
            || std::holds_alternative<RangeSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ButtonGroupSpec>(payload)

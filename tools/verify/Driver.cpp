@@ -301,7 +301,8 @@ groundFor(const mdux::medui::ScreenPackage& screen, const mdux::medui::CompiledN
 
 /// Whether `node` is a reading whose field a live value is drawn over, given the ids `layered` names.
 [[nodiscard]] bool isLayered(const mdux::medui::CompiledNode& node, std::span<const std::string> layered) {
-    return std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
+    // A bound duration display (#545) is painted the same way: its field, then its digits and marks over it.
+    return (std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload) || std::holds_alternative<mdux::medui::DurationSpec>(node.payload))
            && std::ranges::any_of(layered, [&](const std::string& id) { return id == node.id; });
 }
 
@@ -949,7 +950,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::LimitBinding&     limits     = {},
             const mdux::medui::LimitView&        limitEdit  = {},
             const mdux::medui::SweepBinding&     sweeps     = {},
-            const mdux::medui::TrendBinding&     trends     = {}) noexcept {
+            const mdux::medui::TrendBinding&     trends     = {},
+            const mdux::medui::DurationBinding&  durations  = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -966,13 +968,21 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
         }
     }
     const auto trendsHeld = mdux::medui::TrendBinding::create(screen, held).value_or(mdux::medui::TrendBinding{});
+    std::vector<mdux::medui::DurationSlot> timed;
+    for (const mdux::medui::DurationSlot& slot : durations.slots()) {
+        if (screen.find(slot.nodeId) != nullptr) {
+            timed.push_back(slot);
+        }
+    }
+    const auto timedHeld = mdux::medui::DurationBinding::create(screen, timed).value_or(mdux::medui::DurationBinding{});
     return mdux::medui::render(screen, list, text, image, signals, readings, status, inputs, viewports, theme, states, choices, ranges, selections, scalars,
                                charts, tables, keyboards, dates, motion, alarms, parameters,
                                pages.value_or(mdux::medui::PageBinding{}), notices,
                                screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{}, quantities,
                                screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{}, limits,
                                screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps,
-                               trends.slots().empty() ? mdux::medui::TrendBinding{} : trendsHeld);
+                               trends.slots().empty() ? mdux::medui::TrendBinding{} : trendsHeld,
+                               durations.slots().empty() ? mdux::medui::DurationBinding{} : timedHeld);
 }
 
 }  // namespace
@@ -1219,7 +1229,7 @@ namespace {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
                const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
-               if (std::holds_alternative<mdux::medui::SweepSpec>(node.payload) || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
+               if (std::holds_alternative<mdux::medui::DurationSpec>(node.payload) || std::holds_alternative<mdux::medui::SweepSpec>(node.payload) || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
                    || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
                    return true;
                }
@@ -2094,7 +2104,30 @@ struct Shown {
     mdux::medui::QuantityView quantity{};
     /// One limit editor is shown in a state of its own (#542), the others at rest.
     TextTargets::LimitCase limit{};
+    /// The duration displays bound, each in a run state of its own (#545).
+    std::vector<mdux::medui::DurationSlot> durations{};
 };
+
+/// The duration a run-state case shows: one that every format writes, in a state other than running only where the
+/// component has it. A `Countdown` is expired at zero and nowhere else.
+constexpr std::int64_t durationCaseMs = 65'000;
+
+/// Every run state a duration display can be in (#545, ADR-080), as the slot that puts it there.
+[[nodiscard]] std::vector<mdux::medui::DurationSlot> durationStateViews(const mdux::medui::CompiledNode& node) {
+    std::vector<mdux::medui::DurationSlot> views;
+    const auto*                            spec = std::get_if<mdux::medui::DurationSpec>(&node.payload);
+    if (spec == nullptr) {
+        return views;
+    }
+    const mdux::medui::DurationMeaning meaning = mdux::medui::meaningOf(spec->kind);
+    for (const auto run : {mdux::medui::DurationRun::Running, mdux::medui::DurationRun::Stopped}) {
+        views.push_back({.nodeId = node.id, .meaning = meaning, .run = run, .milliseconds = durationCaseMs});
+    }
+    if (meaning == mdux::medui::DurationMeaning::Remaining) {
+        views.push_back({.nodeId = node.id, .meaning = meaning, .run = mdux::medui::DurationRun::Expired, .milliseconds = 0});
+    }
+    return views;
+}
 
 [[nodiscard]] Shown valuesOf(const mdux::medui::ScreenPackage& screen, std::string_view nodeId, std::optional<std::uint32_t> value) {
     Shown values;
@@ -2120,6 +2153,8 @@ struct Shown {
         values.quantity = entries[*value];
     } else if (const auto limits = limitStateViews(screen, *node); *value < limits.size()) {
         values.limit = limits[*value];
+    } else if (const auto runs = durationStateViews(*node); *value < runs.size()) {
+        values.durations.push_back(runs[*value]);
     } else if (const auto views = selectionStateViews(*node); *value < views.size()) {
         values.selections.push_back(views[*value]);
     }
@@ -2228,6 +2263,10 @@ std::vector<StateCase> stateCases(const mdux::medui::ScreenPackage& screen) {
         }
         // Every state of a quantity's entry (#541).
         for (std::uint32_t view = 0; view < quantityStateViews(screen, node).size(); ++view) {
+            values.emplace_back(view);
+        }
+        // Every run state of a duration display (#545): its marks over every data quality.
+        for (std::uint32_t view = 0; view < durationStateViews(node).size(); ++view) {
             values.emplace_back(view);
         }
         // Every state of a limit editor (#542): each end of its range and each edit.
@@ -2347,8 +2386,9 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             const auto  gauged = mdux::medui::ScalarBinding::create(screen, values.scalars).value_or(mdux::medui::ScalarBinding{});
             const TableData rows  = tableData(screen, {.last = values.lastPage});
             const auto      paged = mdux::medui::TableBinding::create(screen, rows.slots).value_or(mdux::medui::TableBinding{});
+            const auto      timed = mdux::medui::DurationBinding::create(screen, values.durations).value_or(mdux::medui::DurationBinding{});
             const auto      font  = values.ranges.empty() && rows.slots.empty() && values.confirm.nodeId.empty() && values.quantity.nodeId.empty()
-                                && limitSlots(screen).empty()
+                                && limitSlots(screen).empty() && values.durations.empty()
                                        ? mdux::medui::TextBinding{}
                                        : words;
             const mdux::medui::QuantityView entry   = localised(values.quantity, words);
@@ -2357,7 +2397,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             base->reset();
             const bool unmarkedDrawn =
                 renderShown(screen, *base, font, {}, {}, {}, shown, {}, {}, theme.binding, {}, chosen, ranged, listed, gauged, {}, paged, {}, {}, {}, {}, {},
-                            {}, values.confirm, {}, entry, limited, values.limit.view)
+                            {}, values.confirm, {}, entry, limited, values.limit.view, {}, {}, timed)
                     .has_value();
             StateGolden golden{.theme = theme.id, .nodeId = item.nodeId, .state = item.label};
             const std::array<mdux::medui::StateSlot, 1> slot{
@@ -2367,7 +2407,7 @@ stateGoldens(const mdux::medui::ScreenPackage& screen, std::span<const StateThem
             marked->reset();
             const auto drawn = renderShown(screen, *marked, font, {}, {}, {}, shown, {}, {}, theme.binding, states.value_or(mdux::medui::StateBinding{}), chosen,
                                            ranged, listed, gauged, {}, {}, {}, {}, {}, {}, {}, {}, values.confirm, {}, entry, limited,
-                                           values.limit.view);
+                                           values.limit.view, {}, {}, timed);
             if (!unmarkedDrawn || !drawn.has_value()) {
                 golden.refused = drawn.has_value() ? std::string{"the unmarked frame was refused"} : std::string{mdux::medui::describe(drawn.error())};
                 goldens.push_back(std::move(golden));
@@ -2477,13 +2517,30 @@ struct FrameSamples {
             const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
             if (node == nullptr || std::holds_alternative<mdux::medui::DateTimeSpec>(node->payload)
                 || std::holds_alternative<mdux::medui::ParameterTileSpec>(node->payload)
-                || std::holds_alternative<mdux::medui::QuantitySpec>(node->payload)) {
+                || std::holds_alternative<mdux::medui::QuantitySpec>(node->payload)
+                || std::holds_alternative<mdux::medui::DurationSpec>(node->payload)) {
                 continue;
             }
             if (std::holds_alternative<mdux::medui::MessageSpec>(node->payload)) {
                 out.push_back({.nodeId = reading.nodeId, .values = reading.values});
             } else {
                 out.push_back({.nodeId = reading.nodeId, .rendering = reading.rendering, .value = reading.values.empty() ? 0 : reading.values.front()});
+            }
+        }
+        return out;
+    }
+
+    /// The duration displays' values (#545), each running.
+    [[nodiscard]] std::vector<mdux::medui::DurationSlot> durations(const mdux::medui::ScreenPackage& screen) const {
+        std::vector<mdux::medui::DurationSlot> out;
+        for (const Reading& reading : readings) {
+            const mdux::medui::CompiledNode* node = screen.find(reading.nodeId);
+            const auto*                      spec = node == nullptr ? nullptr : std::get_if<mdux::medui::DurationSpec>(&node->payload);
+            if (spec != nullptr && reading.values.size() == 1) {
+                out.push_back({.nodeId       = node->id,
+                               .meaning      = mdux::medui::meaningOf(spec->kind),
+                               .run          = mdux::medui::DurationRun::Running,
+                               .milliseconds = reading.values.front()});
             }
         }
         return out;
@@ -3065,7 +3122,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     std::vector<std::string> layeredNodes;
     for (const mdux::medui::CompiledNode& candidate : screen.nodes) {
         if ((std::holds_alternative<mdux::medui::NumericDisplaySpec>(candidate.payload)
-             || std::holds_alternative<mdux::medui::QuantitySpec>(candidate.payload))
+             || std::holds_alternative<mdux::medui::QuantitySpec>(candidate.payload)
+             || std::holds_alternative<mdux::medui::DurationSpec>(candidate.payload))
             && samples.covers(candidate)) {
             layeredNodes.emplace_back(candidate.id);
         }
@@ -3079,6 +3137,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     const bool drawsAnyText = hasText || std::ranges::any_of(screen.nodes, [](const auto& node) {
                                   return std::holds_alternative<mdux::medui::ClockSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::NumericDisplaySpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::DurationSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::StatusIndicatorSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::TextInputSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::IconSpec>(node.payload)
@@ -3420,6 +3479,12 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             return result;
         }
         const std::vector<mdux::medui::LimitSlot> restSlots = limitSlots(screen);
+        const std::vector<mdux::medui::DurationSlot> durationSlots = hasText ? samples.durations(screen) : std::vector<mdux::medui::DurationSlot>{};
+        const auto                                   timed         = mdux::medui::DurationBinding::create(screen, durationSlots);
+        if (!timed.has_value()) {
+            report(result.diagnostics, packagePath, "VUI008", "the screen's sample durations cannot be bound: " + std::string{mdux::medui::describe(timed.error())});
+            return result;
+        }
         const auto                                limited   = mdux::medui::LimitBinding::create(screen, restSlots);
         if (!limited.has_value()) {
             report(result.diagnostics, packagePath, "VUI008", "the screen's limit pairs cannot be bound: " + std::string{mdux::medui::describe(limited.error())});
@@ -3468,7 +3533,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                        shown.value_or(mdux::medui::LimitBinding{}),
                                        limit.view,
                                        {},
-                                       trend != nullptr ? *trend : *trended);
+                                       trend != nullptr ? *trend : *trended,
+                                       *timed);
         };
         const auto renderArrangement = [&](const mdux::medui::ScreenPackage& arrangement, const mdux::medui::ChoiceBinding& chosen) {
             return drawArrangement(arrangement, chosen, nullptr, nullptr, nullptr, nullptr);
@@ -3750,7 +3816,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             const auto readings = mdux::medui::ReadingBinding::create(beneath, shown, samples.now.has_value() ? &*samples.now : nullptr, samples.clockColor);
             drawList->reset();
             if (!readings.has_value()
-                || !renderShown(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, *readings, {}, {}, {}, theme)
+                || !renderShown(beneath, *drawList, *binding, imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{}, {}, *readings, {}, {}, {}, theme,
+                                {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *timed)
                      .has_value()) {
                 report(result.diagnostics, packagePath, "VUI008", "screen runtime refused scale '" + std::string{screen.nodes[index].id} + "' on its ground");
                 return result;
@@ -4247,6 +4314,12 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             } else if (std::holds_alternative<mdux::medui::ClockSpec>(node->payload)) {
                 token = samples.clockColor;
                 numbers.emplace_back(node->bounds, node->id);
+            } else if (const auto* duration = std::get_if<mdux::medui::DurationSpec>(&node->payload); duration != nullptr) {
+                token      = duration->colorToken;
+                onOwnField = true;
+                // The digits' own cell: the marks beside them are ink too, and must not stand in for a digit.
+                numbers.emplace_back(mdux::medui::durationLayout(node->bounds, static_cast<std::int32_t>(binding->fontAt(0)->pixelSize)).digits,
+                                     mdux::medui::rendering(duration->format));
             } else if (const auto* chart = std::get_if<mdux::medui::ChartSpec>(&node->payload); chart != nullptr) {
                 token = chart->axisColorToken;
                 for (const auto ticks : {chart->xTicks, chart->yTicks}) {
@@ -5155,7 +5228,8 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             const auto      heldPages = mdux::medui::TableBinding::create(screen, heldRows.slots);
             const auto      pairs     = limitSlots(screen, values.limit.slot);
             const auto      limits    = mdux::medui::LimitBinding::create(screen, pairs);
-            if (!limits.has_value()) {
+            const auto      timers    = mdux::medui::DurationBinding::create(screen, values.durations);
+            if (!limits.has_value() || !timers.has_value()) {
                 return Marked{};
             }
             if (!states.has_value() || !shown.has_value() || !chosen.has_value() || !ranged.has_value() || !listing.has_value()
@@ -5190,7 +5264,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                                    *quantified,
                                                    localised(values.quantity, hasText ? *binding : mdux::medui::TextBinding{}),
                                                    *limits,
-                                                   values.limit.view);
+                                                   values.limit.view,
+                                                   {},
+                                                   {},
+                                                   *timers);
             if (!drawn.has_value()) {
                 return Marked{};
             }
@@ -5226,6 +5303,22 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
             for (const mdux::medui::QuantityView& view : quantityStateViews(screen, node)) {
                 states.emplace_back().quantity = view;
             }
+            // And every run state of a duration display (#545, ADR-080) at its sample value, so that a stopped one
+            // differs from the running frame by its mark and an expired one by its mark and frame. The frame above
+            // is the running one.
+            for (const mdux::medui::DurationSlot& view : durationStateViews(node)) {
+                if (view.run == mdux::medui::DurationRun::Running) {
+                    continue;
+                }
+                std::vector<mdux::medui::DurationSlot>& bound = states.emplace_back().durations;
+                bound                                         = durationSlots;
+                for (mdux::medui::DurationSlot& slot : bound) {
+                    if (slot.nodeId == view.nodeId) {
+                        slot.run          = view.run;
+                        slot.milliseconds = view.run == mdux::medui::DurationRun::Expired ? 0 : slot.milliseconds;
+                    }
+                }
+            }
             if (states.empty() || !hasText) {
                 continue;
             }
@@ -5233,7 +5326,29 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 report(result.diagnostics, packagePath, "VUI023", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
             };
             std::vector<std::vector<mdux::core::ColorRgba8>> drawn;
-            for (const Shown& values : states) {
+            // What a state is compared with. A duration's states are drawn without the screen's readings and
+            // clock, so their idle frame is drawn the same way, with every duration running, rather than taken
+            // from the static frame, which holds them.
+            std::vector<mdux::core::ColorRgba8> idle{unmarked};
+            if (std::holds_alternative<mdux::medui::DurationSpec>(node.payload)) {
+                Shown resting{};
+                resting.durations  = durationSlots;
+                const auto atRest = renderStates({}, {}, resting);
+                if (!atRest.has_value()) {
+                    return result;
+                }
+                if (atRest->pixels.size() != unmarked.size()) {
+                    failed("the screen runtime refused a state of the control");
+                    continue;
+                }
+                idle = atRest->pixels;
+                drawn.push_back(idle);  // no state may draw as the running one
+            }
+            for (Shown& values : states) {
+                // The other durations stay as the static frame holds them.
+                if (values.durations.empty()) {
+                    values.durations = durationSlots;
+                }
                 const auto frameOf = renderStates({}, {}, values);
                 if (!frameOf.has_value()) {
                     return result;
@@ -5245,7 +5360,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                 std::size_t inside = 0;
                 std::size_t outside = 0;
                 for (std::size_t index = 0; index < unmarked.size(); ++index) {
-                    if (frameOf->pixels[index] == unmarked[index]) {
+                    if (frameOf->pixels[index] == idle[index]) {
                         continue;
                     }
                     const auto x = static_cast<std::int64_t>(index % static_cast<std::size_t>(screen.surfaceWidth));
@@ -5355,6 +5470,10 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     std::erase_if(selection.chosen.selections, [&](const mdux::medui::SelectionSlot& held) {
                         return held.nodeId == cases[index].nodeId;
                     });
+                    std::erase_if(selection.chosen.durations, [&](const mdux::medui::DurationSlot& held) {
+                        return held.nodeId == cases[index].nodeId;
+                    });
+                    std::ranges::copy(chosen.durations, std::back_inserter(selection.chosen.durations));
                     // Only one list can be open, so a costlier open one displaces an earlier one and its mark.
                     if (std::ranges::any_of(chosen.selections, &mdux::medui::SelectionSlot::open)) {
                         for (const mdux::medui::SelectionSlot& held : selection.chosen.selections) {
@@ -5436,6 +5555,11 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                              worst[resource].shown,
                                              [](const mdux::medui::StatusSlot& a, const mdux::medui::StatusSlot& b) {
                                                  return a.nodeId == b.nodeId && a.state == b.state;
+                                             })
+                       && std::ranges::equal(earlier.chosen.durations,
+                                             worst[resource].chosen.durations,
+                                             [](const mdux::medui::DurationSlot& a, const mdux::medui::DurationSlot& b) {
+                                                 return a.nodeId == b.nodeId && a.run == b.run && a.milliseconds == b.milliseconds;
                                              })
                        && earlier.chosen.confirm == worst[resource].chosen.confirm
                        && earlier.chosen.quantity == worst[resource].chosen.quantity

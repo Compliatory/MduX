@@ -1,0 +1,56 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/timer-panel-boundaries/boundaries.scenario",
+      "sha256": "bd1dc1273b8c5510ff53f583d58de59c159ea04897e579d89a74400d017d5c59"
+    },
+    {
+      "path": "generated/screen/timer-panel/package.json",
+      "sha256": "81d2bc4205e709393ad1041c143f8fa2f22651f50aaa0bf531b9a18e7b045241"
+    }
+  ],
+  "options": {
+    "id": "timer-panel-boundaries",
+    "screen": "timer-panel",
+    "source": "recipes/scenario/timer-panel-boundaries/boundaries.scenario",
+    "verification": {
+      "captures": [
+        "before",
+        "minute-and-hour",
+        "last-millisecond",
+        "expired",
+        "unbound"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "8bcc6eb02d236e01d32356ce06260e0a501b59cf5e04d7f637101fc723ce0224"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "95a8418abdc07eade528edce8dbec9698edbf5a82744a862447644f6cc1ee2a3"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/timer-panel-boundaries.toml",
+    "sha256": "e5597090bde624b979e34ee29f9c11ca4efd270b6bb1cb88b3fe7952b0fe84c6"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

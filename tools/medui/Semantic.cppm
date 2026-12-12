@@ -43,6 +43,8 @@ enum class FieldDomain : std::uint8_t {
     /// `MEDUI-E034`, and an author fixes them differently.
     ClockFormatName,
     SystemEventName,
+    /// Local extension (A2-DRAFT-E9): the closed set `duration_format`, `MinutesSeconds | HoursMinutesSeconds`.
+    DurationFormatName,
     /// Local extension (A2-DRAFT-A6): logical placement on the cross axis, `Start | Center | End`.
     /// Never left/right, so a mirrored layout (F5) needs no re-authoring.
     AlignName,
