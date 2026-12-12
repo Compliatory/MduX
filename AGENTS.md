@@ -186,6 +186,13 @@ as a candidate in `docs/i18n/locales.toml` and approved by nobody; its fixtures 
 refusal check on the left-to-right arrangement is not implemented. Read
 [ADR-088](docs/adr/ADR-088-arabic-joining-hebrew-points-and-the-first-right-to-left-locale.md) before touching
 `mdux.tools.joining`, a right-to-left font recipe or the `ar-SA` packages.
+`#555` has given `mdux-textbake` UAX #14 (`mdux.tools.linebreak`, generated from the pinned `LineBreak.txt`,
+`EastAsianWidth.txt` and `emoji-data.txt`, run against every case of `LineBreakTest.txt`), selected only by a string
+holding an East Asian character, so every Latin, Greek, Cyrillic, Hebrew and Arabic package keeps its bytes; strict line
+start and end prohibitions, no boundary inside a value and its unit, and truncation of such text refused. **Tier 3 is not
+delivered**: no CJK font, locale or minimum Han cap height exists, `TXT026` still refuses Han, Kana and Hangul, and
+`MDUX-X016` still refuses a script with no recorded figure. Read
+[ADR-089](docs/adr/ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md) before touching it.
 `#550` has added role-gated controls: `@roles(...)` on a leaf control, compiled once per role of a closed set so a gated node is
 absent from the other roles' packages and its slot stays empty. The host states the role through `LockBinding::operatingAs()`;
 a role variant takes nothing while none, or another, is stated, and no role is ever assumed. Read

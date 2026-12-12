@@ -58,6 +58,6 @@ Both components and the diagnostic are local extensions (ADR-027).
 
 ## Not covered
 
-New line-breaking rules (F7, F8), styled spans, a per-line rectangle observable, and any judgement of
+New line-breaking rules (F8; F7's are in [ADR-089](ADR-089-line-breaking-with-uax-14-and-the-east-asian-prohibitions.md), which refuses to truncate East Asian text), styled spans, a per-line rectangle observable, and any judgement of
 what a shortened sentence still means: a translation can be cut after a negation. Reviewing the elided
 text of each locale is the author's responsibility; the records are in `runs.bin`.

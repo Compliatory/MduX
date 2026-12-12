@@ -116,6 +116,11 @@ jobs:
         python3 -m unittest discover -s tools/i18n -p "test_*.py"
         python3 tools/docs-lint/generate_locale_registry.py --check
 
+    # Issue #555 (ADR-089): the UAX #14 table of mdux.tools.linebreak is generated from the pinned Unicode 16.0.0 files
+    # and never edited by hand. A table that is not what the generator writes from the committed data fails here.
+    - name: Check the line-break table is what its generator writes
+      run: python3 tools/text/generate_linebreak.py --check
+
     # Bans decimal float formatting anywhere in the evidence pipeline (ADR-007). There used to be a
     # check that every committed report.json's toolGitSha was not "unknown"; that field no longer
     # exists (ADR-007 decision 5, issue #52), and toolVersion needs no check beyond validate()'s

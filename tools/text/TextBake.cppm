@@ -356,7 +356,8 @@ struct BrokenLine {
 enum class BreakStop : std::uint8_t {
     None,          ///< the text was broken into lines
     LeadingSpace,  ///< the text begins with U+0020, which the baker refuses (TXT029)
-    WordTooWide    ///< a word is wider than the line, which is never split (TXT030)
+    WordTooWide,   ///< a word is wider than the line, which is never split (TXT030)
+    Refused        ///< East Asian text UAX #14 cannot answer for: a hard break, a full-width number, a reorderable mark (ADR-089)
 };
 
 struct BrokenText {

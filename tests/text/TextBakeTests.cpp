@@ -1172,6 +1172,43 @@ values = ["\u0627"])")},
             .Execute();
     }};
 
+const mdux::spec::Register wrappedEastAsianTextIsStillRefused{
+    "A wrapped string of Han, Kana or Hangul does not bake: UAX #14 does not widen the repertoire (#555)", "evidence-unit", [] {
+        return speclab::Test("text-bake-east-asian-still-refused")
+            .Given("a font package and a wrapped key holding each East Asian script, with and without a value beside it", [] {})
+            .When("each is baked", [] {})
+            .Then("none bakes, and none is refused as anything but a character the baker does not draw",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         dir      = freshTempDir("east-asian-refused");
+                      const auto         fontName = FixtureFont::writeInto(dir, FixtureFont::Shape::WithExtraScripts);
+                      const std::vector<std::pair<std::string_view, std::string_view>> cases{
+                          {"Han", R"(血圧 120 mmHg)"},
+                          {"Hiragana", R"(あいう)"},
+                          {"Hangul", R"(한국어)"},
+                          {"a full-width form", R"(A （B）)"},
+                      };
+                      for (const auto& [what, text] : cases) {
+                          const std::string recipeText = textRecipeText(fontName, std::format("keys   = [\"STR-EA\"]\nvalues = [\"{}\"]\n\n[wrap]\nlineAdvance = 12\nkeys = [\"STR-EA\"]\nmaxWidths = [200]", text));
+                          std::vector<cli::Diagnostic> diagnostics;
+                          auto                         recipe = bake::parseRecipe(recipeText, "fixture.toml", diagnostics);
+                          bool                         baked  = false;
+                          if (recipe.has_value()) {
+                              const auto bytes = std::as_bytes(std::span{recipeText.data(), recipeText.size()});
+                              baked            = bake::run(*recipe, "fixture.toml", bytes, dir, diagnostics).has_value();
+                          }
+                          checks.expect(!baked, std::format("{}: a wrapped string of it baked", what));
+                          const bool known = !diagnostics.empty()
+                                             && (diagnostics.front().code == "TXT024" || diagnostics.front().code == "TXT026");
+                          checks.expect(known, std::format("{}: refused as {}", what, diagnostics.empty() ? std::string{"nothing"} : diagnostics.front().code));
+                      }
+                      std::error_code ignored;
+                      std::filesystem::remove_all(dir, ignored);
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register negativePenIsRefused{
     "Kerning that drives the pen left of the run's origin is refused, not encoded", "evidence-unit", [] {
         return speclab::Test("text-bake-strings-negative-pen")
