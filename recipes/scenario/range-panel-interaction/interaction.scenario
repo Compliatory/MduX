@@ -2,14 +2,14 @@
 #
 # A Stepper moves one grid step per press and stops at its bound; a Slider takes the value under the pointer.
 # A value off the grid is refused by the compiler, never clamped, and an unbound control shows no number and
-# no thumb. The RangeSlider holds two limits, which one scenario value cannot name (SCN005), and the script
-# grammar has no part naming either thumb, so no step reaches it: it stays covered by the unit scenarios.
+# no thumb. The RangeSlider holds two limits, which one scenario value cannot name (SCN005), so it is never
+# bound: its two tracks are pressed by `low` and `high`, and a press is counted and moves nothing.
 
 scenario range-panel-interaction
 screen range-panel
 version 1
 clock 2026-12-12 08:00:00
-requirement SRS-RP-PRESSURE SRS-RP-RATE
+requirement SRS-RP-PRESSURE SRS-RP-RATE SRS-RP-BAND
 
 advance
 expect value pressure-limit none
@@ -55,6 +55,16 @@ pointer down pressure-limit
 pointer up pressure-limit
 advance
 expect activations pressure-limit 1
+
+pointer down alarm-band low
+pointer up alarm-band low
+advance
+expect activations alarm-band 1
+pointer down alarm-band high
+pointer up alarm-band high
+advance
+expect activations alarm-band 2
+capture band-pressed
 
 bind pressure-limit none
 advance

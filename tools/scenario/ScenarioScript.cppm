@@ -26,7 +26,7 @@
 //
 // pointer <down|up|move|cancel> <node>        # <node> resolved to its rectangle's centre pixel
 // pointer <down|up|move> <node> <part>        # a part of a control, located at replay (#486): an option
-//                                             # or key number, back, forward, face, decrease, increase
+//                                             # or key number, back, forward, face, decrease, increase, low, high
 // bind <node> <value|none>                    # the host gives a control its value; a selection takes
 //                                             # option numbers separated by commas
 // wait <milliseconds>                         # injected time passes before the next batch

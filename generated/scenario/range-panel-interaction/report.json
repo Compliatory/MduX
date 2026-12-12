@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/scenario/range-panel-interaction/interaction.scenario",
-      "sha256": "c309267298c98bdcbc2fd30ea8f5dd18ddbd03d3dc7bc65b9d056310ead4cb98"
+      "sha256": "d4bc0b540e125c0a8e981d9c151922897c1d3acbc0193c9295771ac72f7c806f"
     },
     {
       "path": "generated/screen/range-panel/package.json",
@@ -18,6 +18,7 @@
         "stepper-moved",
         "stepper-at-maximum",
         "slider-bound",
+        "band-pressed",
         "host-unbound"
       ],
       "locales": [
@@ -31,11 +32,11 @@
   "outputs": [
     {
       "path": "scenario.json",
-      "sha256": "f68baf01e2afa2c69778d50aad04348010c71e2af356d10dd9970bf865b4597f"
+      "sha256": "df81a8248886038d722e626b1ac23222a96c3cc1ca7c8e1867e327e5e8c1621c"
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "e224e47155a4fbf57efceba99cfcf2a281978f5b7543d62785d80ffc79f7e9d5"
+      "sha256": "2b7fabd8817d1674cc8126cc1b54a21400d1cab7c21a79b1c5272bcac08ae1e9"
     }
   ],
   "recipe": {

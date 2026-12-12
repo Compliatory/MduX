@@ -3,6 +3,7 @@
     "stepper-moved",
     "stepper-at-maximum",
     "slider-bound",
+    "band-pressed",
     "host-unbound"
   ],
   "id": "range-panel-interaction",
@@ -17,7 +18,8 @@
   },
   "requirements": [
     "SRS-RP-PRESSURE",
-    "SRS-RP-RATE"
+    "SRS-RP-RATE",
+    "SRS-RP-BAND"
   ],
   "sampleSeed": {
     "beatPeriod": 60,
@@ -274,6 +276,66 @@
         "node": "pressure-limit"
       },
       "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "alarm-band",
+        "part": "low",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "alarm-band",
+        "part": "low",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 1,
+        "kind": "activations",
+        "node": "alarm-band"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "alarm-band",
+        "part": "high",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "alarm-band",
+        "part": "high",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "count": 2,
+        "kind": "activations",
+        "node": "alarm-band"
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "band-pressed"
     },
     {
       "kind": "bind",

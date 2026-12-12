@@ -337,6 +337,10 @@ void report(std::vector<cli::Diagnostic>& diagnostics, std::string_view path, st
     if (node.kind == "Stepper") {
         return part == "decrease" || part == "increase";
     }
+    // The track of either limit of a `RangeSlider` (#561). It cannot be bound, so a press on one is counted and nothing more.
+    if (node.kind == "RangeSlider") {
+        return part == "low" || part == "high";
+    }
     return false;
 }
 
