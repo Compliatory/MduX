@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    {
+      "path": "generated/font/dejavu-infusion/package.json",
+      "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
+    }
+  ],
+  "options": {
+    "atlas": "dejavu-infusion",
+    "font": "generated/font/dejavu-infusion/package.json",
+    "id": "infusion-vi-vn",
+    "locale": "vi-VN",
+    "numberFormat": [
+      44,
+      46,
+      45,
+      48
+    ],
+    "sidecar": "runs.bin",
+    "strings": 82
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    },
+    {
+      "path": "runs.bin",
+      "sha256": "0ef7d2e63b8f668c80b835921920e6d671ee3124870a6f394056c740d2076192"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/text/infusion-vi-vn.toml",
+    "sha256": "3d2694c5587338386259c877825d940c8c7a0d1f9eae6c180b9777b042718b02"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-textbake",
+  "toolVersion": "0.9.0"
+}

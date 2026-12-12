@@ -1,0 +1,46 @@
+{
+  "inputs": [],
+  "options": {
+    "id": "infusion-units",
+    "units": [
+      {
+        "id": "mL",
+        "quantity": "volume",
+        "symbol": "mL"
+      },
+      {
+        "id": "mL-per-h",
+        "quantity": "volume-rate",
+        "symbol": "mL/h"
+      },
+      {
+        "id": "mmHg",
+        "quantity": "pressure",
+        "symbol": "mmHg"
+      },
+      {
+        "id": "percent",
+        "quantity": "fraction",
+        "symbol": "%"
+      },
+      {
+        "id": "ug",
+        "quantity": "mass",
+        "symbol": "µg"
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "package.json",
+      "sha256": "229cea7ac3a85241b00c492efd3bc665fa696862fb09639e4db68ac30fe95b48"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/unit/infusion-units.toml",
+    "sha256": "1c1f76ec383cb21a7a0bd231c00f97ae832e90594ba136314c1388b36ef26a68"
+  },
+  "schemaVersion": 1,
+  "tool": "mdux-unitbake",
+  "toolVersion": "0.9.0"
+}

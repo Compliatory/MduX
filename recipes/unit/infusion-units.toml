@@ -1,0 +1,18 @@
+# The unit table of the illustrative infusion controller (#562, ADR-093), baked by mdux-unitbake into
+# generated/unit/infusion-units/ and byte-verified by `ctest -L evidence`.
+#
+# **Illustrative only.** The product is fictional and no unit here is a clinical decision. It is a table of its own
+# rather than an addition to `ui-units` because the quantities an infusion needs include one the shared table does not
+# (a volume), and a change to the shared table would re-bake every committed screen that reads it. One unit per
+# quantity still holds (ADR-038): this table lists mL for volume and mL/h for volume rate, and no second unit for
+# either, and nothing weight-based or per-time for a mass (see the sufficiency report, gaps G-05 and G-06).
+#
+# A symbol is printable ASCII, the degree sign or the micro sign, and the same in every locale (ADR-051).
+
+[package]
+id = "infusion-units"
+
+[units]
+ids        = ["mmHg", "mL-per-h", "mL", "ug", "percent"]
+quantities = ["pressure", "volume-rate", "volume", "mass", "fraction"]
+symbols    = ["mmHg", "mL/h", "mL", "µg", "%"]

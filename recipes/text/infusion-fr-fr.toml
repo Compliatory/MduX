@@ -1,0 +1,23 @@
+# The words of the illustrative infusion controller (#562, ADR-093) in fr-FR, shared by its screens.
+#
+# **Illustrative only, and unreviewed.** The product is fictional, and no native reader has reviewed this wording: it
+# is a machine-assisted placeholder and carries no claim of linguistic or clinical adequacy. The drug names are invented
+# and are the same in every locale. Words that a component writes itself (dialog answers, alarm priorities, limit,
+# patient, lock and quantity words) are the gallery's, copied unchanged.
+
+[package]
+id      = "infusion-fr-fr"
+atlas   = "dejavu-infusion"
+locale  = "fr-FR"
+font    = "generated/font/dejavu-infusion/package.json"
+sidecar = "runs.bin"
+
+[strings]
+keys   = ["STR-DIALOG-OK", "STR-DIALOG-CANCEL", "STR-DIALOG-YES", "STR-DIALOG-NO", "STR-DIALOG-CONFIRM", "STR-ALARM-HIGH", "STR-ALARM-MEDIUM", "STR-ALARM-LOW", "STR-LIMIT-LOW", "STR-LIMIT-HIGH", "STR-LIMIT-NEW-LOW", "STR-LIMIT-NEW-HIGH", "STR-LIMIT-CROSSED", "STR-LIMIT-CANCEL", "STR-LIMIT-CONFIRM", "STR-PATIENT-NAME", "STR-PATIENT-BIRTHDATE", "STR-PATIENT-ID", "STR-PATIENT-UNCONFIRMED", "STR-PATIENT-UNAVAILABLE", "STR-LOCK-LOCKED", "STR-LOCK-CLEANING", "STR-LOCK-RELEASE", "STR-QUANTITY-READBACK", "STR-QUANTITY-BELOW-SOFT", "STR-QUANTITY-ABOVE-SOFT", "STR-QUANTITY-OUT-OF-RANGE", "STR-QUANTITY-INVALID", "STR-QUANTITY-CANCEL", "STR-QUANTITY-CONFIRM", "STR-IC-MSG-OCCLUSION", "STR-IC-MSG-AIR", "STR-IC-MSG-NEAR-END", "STR-IC-MSG-BATTERY", "STR-IC-BATTERY-FULL", "STR-IC-BATTERY-CHARGING", "STR-IC-BATTERY-LOW", "STR-IC-MAINS-ON", "STR-IC-MAINS-OFF", "STR-IC-UNLOCK-HOLD", "STR-IC-NAV-HOME", "STR-IC-NAV-DRUG", "STR-IC-NAV-RATE", "STR-IC-NAV-BOLUS", "STR-IC-NAV-LIMITS", "STR-IC-NAV-ALARMS", "STR-IC-NAV-DEVICE", "STR-IC-RATE", "STR-IC-INFUSED", "STR-IC-PRESSURE", "STR-IC-STATE-STOPPED", "STR-IC-STATE-RUNNING", "STR-IC-STATE-PAUSED", "STR-IC-STATE-BOLUS", "STR-IC-STATE-COMPLETE", "STR-IC-DRUG-1", "STR-IC-DRUG-2", "STR-IC-DRUG-3", "STR-IC-DRUG-4", "STR-IC-START", "STR-IC-CONFIRM-START", "STR-IC-STOP", "STR-IC-DRUG-CAPTION", "STR-IC-CONCENTRATION-CAPTION", "STR-IC-CONC-1", "STR-IC-CONC-2", "STR-IC-CONC-3", "STR-IC-APPLY", "STR-IC-DIALOG-TITLE", "STR-IC-DIALOG-QUESTION", "STR-IC-VTBI", "STR-IC-BOLUS-DOSE", "STR-IC-BOLUS-GIVE", "STR-IC-ACK", "STR-IC-PAUSE", "STR-IC-LINK-UP", "STR-IC-LINK-DOWN", "STR-IC-LINE-GOOD", "STR-IC-LINE-WEAK", "STR-IC-LINE-NONE", "STR-IC-STORAGE-FREE", "STR-IC-STORAGE-FULL"]
+values = ["OK", "Annuler", "Oui", "Non", "Confirmer", "ÉLEVÉE", "MOYENNE", "FAIBLE", "Limite basse", "Limite haute", "Nouvelle limite basse", "Nouvelle limite haute", "Limites croisées", "Annuler", "Confirmer", "Nom du patient", "Date de naissance", "Identifiant patient", "Identité non confirmée", "Identité indisponible", "Écran verrouillé", "Mode nettoyage", "Relâchez", "Vérifiez puis confirmez", "Sous la plage usuelle", "Au-dessus de la plage usuelle", "Hors de la plage permise", "Valeur non valide", "Annuler", "Confirmer", "Occlusion de la ligne", "Air dans la ligne", "Perfusion presque terminée", "Batterie faible", "Batterie pleine", "Batterie en charge", "Batterie faible", "Secteur branché", "Sur batterie", "Maintenir", "Accueil", "Produit", "Débit", "Bolus", "Limites", "Alarmes", "Appareil", "Débit", "Volume perfusé", "Pression de ligne", "Arrêtée", "En cours", "En pause", "Bolus", "Terminée", "Exemplin", "Fictazol", "Placebol", "Sampladone", "Démarrer", "Confirmer le démarrage", "Arrêter", "Produit", "Concentration", "500 µg/mL", "1000 µg/mL", "2000 µg/mL", "Appliquer", "Changer de produit", "Appliquer le produit et la concentration choisis ?", "Volume à perfuser", "Dose du bolus", "Administrer le bolus", "Acquitter", "Couper le son", "Liaison active", "Liaison coupée", "Signal de ligne bon", "Signal de ligne faible", "Pas de signal de ligne", "Mémoire libre", "Mémoire pleine"]
+
+[numberFormat]
+decimal   = ","
+group     = " "
+minus     = "-"
+zeroDigit = "0"
