@@ -20,6 +20,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -94,7 +95,7 @@ struct Drawn {
     if (!bound.has_value()) {
         return {.error = bound.error()};
     }
-    const auto stats = ms::render(held, *list, worded ? *text : ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
+    const auto stats = ms::render(held, *list, mdux::spec::localeOf(held, worded ? *text : ms::TextBinding{}), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *bound);
     if (!stats.has_value()) {
         return {.error = stats.error()};
     }

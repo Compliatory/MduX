@@ -101,6 +101,7 @@ import mdux.test;
 #include "../framework/MduXTest.hpp"
 #include "HeadlessDevice.hpp"
 #include "PixelExpectation.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -695,7 +696,7 @@ TEST_CASE("An authored screen's label and image reach the pixels the compiler ap
     auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
     REQUIRE(list.has_value());
 
-    const auto recorded = medui::render(package, *list, bound.binding(package), image.binding(package));
+    const auto recorded = medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)), image.binding(package));
     REQUIRE(recorded.has_value());
 
     // Two fewer deferred nodes than the unbound frame, and the difference is the label and the
@@ -815,7 +816,7 @@ TEST_CASE("An authored screen's bound status state reaches the pixels", "pixel")
         auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
         REQUIRE(list.has_value());
 
-        const auto recorded = medui::render(package, *list, bound.binding(package), image.binding(package), {}, {}, *status);
+        const auto recorded = medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)), image.binding(package), {}, {}, *status);
         REQUIRE(recorded.has_value());
         CHECK(recorded->states == 1);
         // The video surface, the text input and the clock (#318) are left: the panel, the image,
@@ -969,7 +970,7 @@ TEST_CASE("An authored screen's bound text field reaches the pixels", "pixel") {
         auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
         REQUIRE(list.has_value());
 
-        const auto recorded = medui::render(package, *list, bound.binding(package), image.binding(package), {}, {}, {}, *inputs);
+        const auto recorded = medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)), image.binding(package), {}, {}, {}, *inputs);
         REQUIRE(recorded.has_value());
         CHECK(recorded->fields == 1);
 
@@ -1088,7 +1089,7 @@ TEST_CASE("An authored screen's critical control reaches the pixels as a face an
     auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
     REQUIRE(list.has_value());
 
-    const auto recorded = medui::render(package, *list, bound.binding(package), image.binding(package));
+    const auto recorded = medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)), image.binding(package));
     REQUIRE(recorded.has_value());
 
     RecordContext recording{.renderer = &*renderer, .list = &*list};
@@ -1233,7 +1234,7 @@ TEST_CASE("An authored screen's bound viewport waterfall reaches the pixels", "p
         auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
         REQUIRE(list.has_value());
 
-        const auto recorded = medui::render(package, *list, bound.binding(package), image.binding(package), {}, {}, {}, {}, *viewports);
+        const auto recorded = medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)), image.binding(package), {}, {}, {}, {}, *viewports);
         REQUIRE(recorded.has_value());
         CHECK_MESSAGE(recorded->waterfalls == 1, std::format("one waterfall expanded, got {}", recorded->waterfalls));
         // One fewer than the label/image scenario: the viewport now draws too. The clock, the
@@ -1386,7 +1387,7 @@ TEST_CASE("A paragraph screen draws its baked lines and its divider", "pixel") {
     Frame frame;
     auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
     REQUIRE(list.has_value());
-    const auto recorded = medui::render(package, *list, bound.binding(package));
+    const auto recorded = medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)));
     REQUIRE(recorded.has_value());
     CHECK_MESSAGE(recorded->deferred == 0, std::format("every node is drawn, {} deferred", recorded->deferred));
 
@@ -1590,7 +1591,7 @@ TEST_CASE("A range control's value is on the pixels: the thumb is where the grid
         Frame frame;
         auto  list = draw::DrawList::create(frame.vertices, frame.indices, frame.commands, package.budget);
         REQUIRE(list.has_value());
-        REQUIRE(medui::render(package, *list, bound.binding(package), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value());
+        REQUIRE(medui::render(package, *list, mdux::spec::localeOf(package, bound.binding(package)), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding).has_value());
 
         RecordContext recording{.renderer = &*renderer, .list = &*list};
         auto          pixels = target->renderAndRead(gpu.queue(), background, recordFrame, &recording);

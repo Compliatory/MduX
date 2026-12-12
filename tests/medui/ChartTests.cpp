@@ -24,6 +24,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -189,7 +190,7 @@ struct Frame {
     if (!list) {
         throw std::runtime_error("the draw list cannot be set up");
     }
-    const auto stats = ms::render(fixture.screen, *list, withText ? fixture.words() : ms::TextBinding{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, charts);
+    const auto stats = ms::render(fixture.screen, *list, mdux::spec::localeOf(fixture.screen, withText ? fixture.words() : ms::TextBinding{}), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, charts);
     Frame      frame;
     if (!stats) {
         frame.refused = stats.error();

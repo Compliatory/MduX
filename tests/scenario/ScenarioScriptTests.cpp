@@ -548,6 +548,60 @@ const mdux::spec::Register productScripts{
             .Execute();
     }};
 
+const mdux::spec::Register aLocaleStepNamesAnApprovedLocaleFirstInItsBatch{
+    "A locale step names a locale the screen approves, first in its batch, and is replayed in order",
+    "evidence-unit",
+    [] {
+        return speclab::Test("scenario-script-locale")
+            .Given("a screen approving two locales", [] {})
+            .When("scripts that select, and expect, a locale are parsed and run", [] {})
+            .Then("an unapproved locale, a late step and a bad arity are refused, and the runner asks the host for the index",
+                  [] {
+                      mdux::spec::Checks                 checks;
+                      const std::array<std::string, 2>   approved{"en-US", "fr-FR"};
+                      const auto                         parseWith = [&](std::string_view body, std::vector<cli::Diagnostic>& diags) {
+                          const std::string text = std::string{header} + std::string{body};
+                          return sc::parseScript(text, "fixture.scenario", "screen-x", fixtureNodes(), diags, {}, approved);
+                      };
+                      std::vector<cli::Diagnostic> diags;
+                      auto ok = parseWith("locale fr-FR\nadvance\nexpect locale fr-FR\ncapture c\n", diags);
+                      checks.expect(ok.has_value(), std::format("it parsed, first code {}", firstCode(diags)));
+                      if (ok) {
+                          checks.expect(ok->steps[0].kind == ms::StepKind::Locale && ok->steps[0].stateNode == "fr-FR" && ok->steps[0].stateValue == 1,
+                                        "the step carries the tag and its position in the approved list");
+                          checks.expect(ok->steps[2].expect.kind == ms::ExpectKind::Locale && ok->steps[2].expect.nodeId == "fr-FR", "and the expectation the tag");
+                      }
+                      diags.clear();
+                      checks.expect(!parseWith("locale de-DE\nadvance\n", diags).has_value() && firstCode(diags) == "SCN005", "a locale the screen does not approve is SCN005");
+                      diags.clear();
+                      checks.expect(!parseWith("expect locale de-DE\n", diags).has_value(), "nor may it be expected");
+                      diags.clear();
+                      checks.expect(!parseWith("pointer down freeze\nlocale fr-FR\nadvance\n", diags).has_value() && firstCode(diags) == "SCN008", "after an event of its batch it is SCN008");
+                      diags.clear();
+                      checks.expect(!parseWith("locale\nadvance\n", diags).has_value() && firstCode(diags) == "SCN007", "without a tag it is SCN007");
+                      diags.clear();
+                      checks.expect(!parse("locale fr-FR\nadvance\n", diags).has_value(), "a script given no approved set names no locale");
+
+                      // The runner hands the index to the host once, in the batch it opens, and fails the replay when told to.
+                      const std::array<ms::ScenarioStep, 2> steps{ms::ScenarioStep{.kind = ms::StepKind::Locale, .stateValue = 1, .locale = "fr-FR"},
+                                                                    ms::ScenarioStep{.kind = ms::StepKind::Advance}};
+                      const ms::CompiledScenario            scenario{.id = "s", .screenId = "screen-x", .schemaVersion = ms::currentScenarioSchemaVersion,
+                                                                     .pinnedClock = {.year = 2026, .month = 1, .day = 2}, .steps = steps};
+                      std::array<ms::StepOutcome, 4> outcomes{};
+                      std::array<ms::InputEvent, 8>  storage{};
+                      ms::EventQueue                 queue{storage};
+                      ms::ScenarioRunner             runner{scenario, outcomes};
+                      static_cast<void>(runner.loadNextBatch(queue));
+                      checks.expect(runner.localeIndex() == std::optional<std::uint8_t>{1} && runner.localeTag() == "fr-FR", "the batch asks for member 1");
+                      runner.refuseLocale();
+                      runner.observe({});
+                      runner.finish();
+                      checks.expect(runner.report().fault == ms::ReplayFault::LocaleRefused, "a host that cannot select it fails the run");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace
 
 const mdux::spec::Register aScalarMayBeNamedByNumber{

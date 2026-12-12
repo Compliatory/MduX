@@ -292,7 +292,7 @@ const mdux::spec::Register failsClosed{
                       ms::PressAction repeating{.nodeId = "apply", .requirement = "SRS-A"};
                       repeating.repeat = {.delayMs = 500, .intervalMs = 100};
                       ms::HeldRepeat held;
-                      checks.expect(held.press(repeating, 0).has_value() && held.advance(500, ms::lockout(service, asRole(service, "service"))).has_value(), "it repeats under its role");
+                      checks.expect(held.press(repeating, 0, ms::Lockout::NoLock).has_value() && held.advance(500, ms::lockout(service, asRole(service, "service"))).has_value(), "it repeats under its role");
                       checks.expect(!held.advance(700, ms::lockout(service, asRole(service, "clinician"))).has_value() && !held.holding(), "a role change ends the hold");
                       ms::ConfirmGate confirm;
                       confirm.keyDown(service, "halt", {.lockout = ms::lockout(service, ms::LockBinding::unbound(service)), .screen = service.id}, 0);

@@ -28,6 +28,7 @@ import mdux.tools.medui.package;
 import mdux.tools.verify.artifacts;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -262,12 +263,18 @@ struct Drawn {
     only.nodes = {&alone, 1};
     only.budget            = {.maxVertices = 60'000, .maxIndices = 120'000, .maxCommands = 8};
     // The focus tables name nodes this one-node screen does not have; drawing reads none of them.
-    ms::TextBinding text;
+    // The one-node screen approves the one locale it is drawn in, so that a set of one proves it.
+    std::array<ms::TextPackageApproval, 1> approved{};
+    ms::LocaleBinding                      text;
     if (locale != nullptr) {
+        const auto approval = std::ranges::find(only.approvedTextPackages, locale->locale, &ms::TextPackageApproval::locale);
+        Assertions::require(approval != only.approvedTextPackages.end(), "the locale is approved for '{}'", node.id);
+        approved[0]                = *approval;
+        only.approvedTextPackages = approved;
         auto made = ms::TextBinding::create(
             only, locale->font, locale->text, std::as_bytes(std::span{locale->textJson}), locale->runs, locale->rolePointers());
         Assertions::require(made.has_value(), "the text binds for '{}'", node.id);
-        text = *made;
+        text = mdux::spec::localeOf(only, *made);
     }
     const Fullest full{node, locale == nullptr ? nullptr : &locale->text, state};
 

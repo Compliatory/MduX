@@ -14,6 +14,7 @@ import mdux.core.units;
 import mdux.evidence.report;
 import mdux.medui.input;
 import mdux.medui.quantity;
+import mdux.evidence.digest;
 import mdux.medui.schema;
 import mdux.medui.screen;
 import mdux.text.schema;
@@ -481,6 +482,39 @@ const mdux::spec::Register quantityIntegerOnly{
                       for (const std::string_view banned : {"float", "double", "from_chars", "strtod", "stof", "stod", "<cmath>", "std::pow"}) {
                           checks.expect(source.find(banned) == std::string::npos, std::format("no '{}'", banned));
                       }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+/// Two members of one locale set, as a host states them with every input call (#557, ADR-091).
+const ms::LocaleKey keyA{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 0};
+const ms::LocaleKey keyB{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 1};
+
+const mdux::spec::Register quantityEndsAtALocaleSwitch{
+    "A quantity read back in one locale is confirmed in none other",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-quantity-locale-switch")
+            .Given("a value read back in the locale the host stated", [] {})
+            .When("the host states another member of the set and confirms", [] {})
+            .Then("the entry is gone and nothing is committed",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         in = [](const ms::LocaleKey& key, std::uint64_t nowMs) {
+                          ms::QuantityContext context = at(nowMs);
+                          context.lockout             = ms::Lockout{ms::Lockout::NoLock, key};
+                          return context;
+                      };
+                      ms::QuantityEntry entry;
+                      for (const char32_t scalar : std::u32string_view{U"12.5"}) {
+                          entry.type(screen, "rate", scalar, in(keyA, 1000));
+                      }
+                      entry.requestReadBack(screen, "rate", in(keyA, 1000));
+                      checks.expect(entry.view().stage == ms::QuantityStage::ReadBack, "read back in the first locale");
+                      entry.pointerDown(screen, part(ms::QuantityPart::Confirm), in(keyB, 2000));
+                      checks.expect(!entry.pointerUp(screen, part(ms::QuantityPart::Confirm), in(keyB, 2020)).has_value(), "nothing is committed");
+                      checks.expect(entry.view().stage == ms::QuantityStage::Idle, "and the entry has ended");
                       checks.raise();
                   })
             .Execute();

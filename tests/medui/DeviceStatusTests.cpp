@@ -21,6 +21,7 @@ import mdux.medui.generated.screen_gallery_readings;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -81,7 +82,7 @@ struct Frame {
     std::vector<draw::DrawCommand> commands(screen.budget.maxCommands);
     auto                           list = draw::DrawList::create(vertices, indices, commands, screen.budget);
     Assertions::require(list.has_value(), "the draw list is made");
-    const auto drawn = ms::render(screen, *list, text, {}, {}, {}, status, {}, {}, {}, states);
+    const auto drawn = ms::render(screen, *list, mdux::spec::localeOf(screen, text), {}, {}, {}, status, {}, {}, {}, states);
     Frame      frame{.error = drawn.has_value() ? std::nullopt : std::optional{drawn.error()}, .vertices = {}};
     for (const draw::UiVertex& vertex : list->vertices()) {
         frame.vertices.emplace_back(vertex.x, vertex.y, std::bit_cast<std::uint32_t>(vertex.color));

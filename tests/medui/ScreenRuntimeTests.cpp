@@ -30,6 +30,7 @@ import mdux.medui.screen;
 import mdux.text.schema;
 
 #include "../framework/SpecLabBridge.hpp"
+#include "../support/LocaleOf.hpp"
 
 namespace {
 
@@ -645,7 +646,7 @@ const mdux::spec::Register labelInkLandsOnTheNodeCorner{
 
                       Scratch              scratch;
                       mdux::draw::DrawList list  = scratch.list(testBudget);
-                      const auto           frame = ms::render(screen, list, bindOrThrow(screen, font, text, records));
+                      const auto           frame = ms::render(screen, list, mdux::spec::localeOf(screen, bindOrThrow(screen, font, text, records)));
 
                       checks.expect(frame.has_value(), "the frame was recorded");
                       if (!frame.has_value()) {
@@ -806,7 +807,7 @@ const mdux::spec::Register bindingCannotCrossScreens{"A binding approved for one
 
                                                                        Scratch              scratch;
                                                                        mdux::draw::DrawList list  = scratch.list(testBudget);
-                                                                       const auto           frame = ms::render(secondScreen, list, binding);
+                                                                       const auto           frame = ms::render(secondScreen, list, mdux::spec::localeOf(firstScreen, binding));
                                                                        checks.expect(!frame.has_value() && frame.error() == ms::ScreenError::PackageNotApproved,
                                                                                      "the second screen refuses the first screen's binding by identity");
                                                                        checks.expect(list.vertices().empty() && list.indices().empty()
@@ -835,7 +836,7 @@ const mdux::spec::Register frameRefusals{"A valid binding that does not serve th
                                                                const ms::TextBinding   binding = bindOrThrow(screen, font, text, runs);
                                                                Scratch                 scratch;
                                                                mdux::draw::DrawList    list  = scratch.list(testBudget);
-                                                               const auto              frame = ms::render(screen, list, binding);
+                                                               const auto              frame = ms::render(screen, list, mdux::spec::localeOf(screen, binding));
                                                                return std::pair{frame.has_value() ? std::optional<ms::ScreenError>{}
                                                                                                   : std::optional{frame.error()},
                                                                                 list.vertices().size()};
@@ -883,7 +884,7 @@ const mdux::spec::Register aRunOfBlanksDrawsNothing{"A run that paints nothing i
 
                                                                       Scratch              scratch;
                                                                       mdux::draw::DrawList list = scratch.list(testBudget);
-                                                                      const auto frame = ms::render(screen, list, bindOrThrow(screen, font, text, records));
+                                                                      const auto frame = ms::render(screen, list, mdux::spec::localeOf(screen, bindOrThrow(screen, font, text, records)));
 
                                                                       checks.expect(frame.has_value(), "the frame was recorded");
                                                                       if (frame.has_value()) {

@@ -17,6 +17,7 @@ import mdux.core.result;
 import mdux.draw;
 import mdux.evidence.report;
 import mdux.medui.input;
+import mdux.evidence.digest;
 import mdux.medui.schema;
 import mdux.medui.screen;
 
@@ -152,7 +153,7 @@ const mdux::spec::Register heldRepeats{
             ms::HeldRepeat held;
             const auto     pressed = pressAt(90, 90);
             checks.expect(pressed.has_value() && pressed->nodeId == "next" && pressed->repeat.active(), "the press carries the repeat");
-            checks.expect(held.press(pressed, 1000).has_value(), "it activates at the press");
+            checks.expect(held.press(pressed, 1000, ms::Lockout::NoLock).has_value(), "it activates at the press");
             std::vector<std::uint64_t> activations;
             for (std::uint64_t now = 1000; now <= 2100; now += 50) {
                 if (held.advance(now, ms::Lockout::NoLock).has_value()) {
@@ -170,7 +171,7 @@ const mdux::spec::Register heldRepeats{
             held.release();
             checks.expect(!held.holding() && !held.advance(20000, ms::Lockout::NoLock).has_value(), "release stops it");
             const std::uint64_t late = std::numeric_limits<std::uint64_t>::max() - 100;
-            (void)held.press(pressed, late);
+            (void)held.press(pressed, late, ms::Lockout::NoLock);
             checks.expect(!held.advance(late, ms::Lockout::NoLock).has_value() && !held.advance(late + 100, ms::Lockout::NoLock).has_value(),
                           "no deadline wraps at the end of the time range");
         });
@@ -183,27 +184,46 @@ const mdux::spec::Register heldStops{
         return scenario("medui-held-repeat-stops", [](mdux::spec::Checks& checks) {
             const auto     repeating = pressAt(90, 90);
             ms::HeldRepeat held;
-            (void)held.press(repeating, 0);
+            (void)held.press(repeating, 0, ms::Lockout::NoLock);
             held.cancel();
             checks.expect(!held.advance(5000, ms::Lockout::NoLock).has_value(), "cancel");
-            (void)held.press(repeating, 0);
+            (void)held.press(repeating, 0, ms::Lockout::NoLock);
             held.moved(repeating);
             checks.expect(held.holding(), "a move that stays on the control keeps it");
             held.moved(pressAt(90, 135));
             checks.expect(!held.holding(), "sliding onto another control stops it");
             held.moved(repeating);
             checks.expect(!held.holding(), "and coming back does not resume it");
-            (void)held.press(repeating, 0);
+            (void)held.press(repeating, 0, ms::Lockout::NoLock);
             held.moved(std::nullopt);
             checks.expect(!held.holding(), "sliding off every control stops it");
-            (void)held.press(repeating, 0);
+            (void)held.press(repeating, 0, ms::Lockout::NoLock);
             const std::array<std::string_view, 1> ineligible{"next"};
             checks.expect(!held.advance(600, ms::Lockout::NoLock, ineligible).has_value() && !held.holding(), "a control that became ineligible stops");
-            (void)held.press(repeating, 1000);
+            (void)held.press(repeating, 1000, ms::Lockout::NoLock);
             checks.expect(!held.advance(999, ms::Lockout::NoLock).has_value() && !held.holding(), "time running backwards stops it");
-            checks.expect(!held.press(pressAt(90, 135), 0).has_value() && !held.holding(), "a plain button is not held here");
-            checks.expect(!held.press(pressAt(30, 15), 0).has_value(), "nor is a key of a matrix");
-            checks.expect(!held.press(std::nullopt, 0).has_value(), "nor is nothing");
+            checks.expect(!held.press(pressAt(90, 135), 0, ms::Lockout::NoLock).has_value() && !held.holding(), "a plain button is not held here");
+            checks.expect(!held.press(pressAt(30, 15), 0, ms::Lockout::NoLock).has_value(), "nor is a key of a matrix");
+            checks.expect(!held.press(std::nullopt, 0, ms::Lockout::NoLock).has_value(), "nor is nothing");
+        });
+    }};
+
+/// Two members of one locale set, as a host states them with every input call (#557, ADR-091).
+const ms::LocaleKey keyA{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 0};
+const ms::LocaleKey keyB{mdux::evidence::sha256(std::as_bytes(std::span{std::string_view{"set"}})), 1};
+
+const mdux::spec::Register heldRepeatEndsAtALocaleSwitch{
+    "A held repeating control stops repeating when the locale is switched",
+    "evidence-unit",
+    [] {
+        return scenario("medui-held-repeat-locale-switch", [](mdux::spec::Checks& checks) {
+            ms::HeldRepeat held;
+            const auto     pressed = pressAt(90, 90);
+            checks.expect(held.press(pressed, 1000, ms::Lockout{ms::Lockout::NoLock, keyA}).has_value(), "it activates at the press");
+            checks.expect(held.advance(1600, ms::Lockout{ms::Lockout::NoLock, keyA}).has_value(), "and repeats in the locale it began in");
+            checks.expect(!held.advance(1800, ms::Lockout{ms::Lockout::NoLock, keyB}).has_value(), "it does not in another");
+            checks.expect(!held.holding(), "and holds nothing");
+            checks.expect(!held.advance(5000, ms::Lockout{ms::Lockout::NoLock, keyB}).has_value(), "nor resumes once the switch is past");
         });
     }};
 
