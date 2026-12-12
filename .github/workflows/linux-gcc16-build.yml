@@ -318,6 +318,14 @@ jobs:
         # The log is a dotfile, and upload-artifact skips hidden files unless told otherwise.
         include-hidden-files: true
 
+    # The review catalogue (#560, ADR-092): every gallery page in every theme and direction, with the commit and the
+    # digests it was rendered from, written beside the gallery frames so the one existing artifact carries both. It is
+    # review material and an input to nothing; where a release publishes it is the maintainer's decision.
+    - name: Render the component gallery catalogue
+      if: ${{ !cancelled() }}
+      run: |
+        python3 tools/gallery/catalogue.py --verify build-gcc/tools/mdux-verify-ui --output build-gcc/gallery-images/catalogue --commit "$GITHUB_SHA"
+
     # The component gallery's frames (#516), written by `example.gallery.render` in the pixel step: every
     # page in every locale and theme, for a person to review. Never committed, and nothing is checked
     # against them.

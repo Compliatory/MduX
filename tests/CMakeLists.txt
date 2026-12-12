@@ -1182,6 +1182,15 @@ add_test(NAME translation_review_catalogue
         "--screen=alarm-panel"
 )
 set_tests_properties(translation_review_catalogue PROPERTIES LABELS "verify")
+# The component gallery catalogue (#560, ADR-092): one page, every theme and direction, so the generator and its provenance
+# are exercised on every leg without rendering the whole gallery. Review material; never an input to verification.
+add_test(NAME gallery_catalogue
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/gallery/catalogue.py
+        "--verify=$<TARGET_FILE:mdux-verify-ui>"
+        "--output=${CMAKE_BINARY_DIR}/gallery-catalogue-sample"
+        "--screen=gallery-layout"
+)
+set_tests_properties(gallery_catalogue PROPERTIES LABELS "verify")
 set_tests_properties(verify_ui_pixel_test PROPERTIES LABELS "pixel" SKIP_RETURN_CODE 77)
 
 # verify_scenario_spec (issue #321, ADR-021) - the dynamic scenario-capture verifier.
