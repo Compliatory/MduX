@@ -15,7 +15,7 @@
     {
       "locale": "fr-FR",
       "packageId": "button-panel-fr-fr",
-      "packageSha256": "4a94e24a5af9c6ff0acbc57d7fd9c3e5233b59229516f598bbf919ecabb2241b"
+      "packageSha256": "f21a382643f352e2cf03cd9511c77b41fb4d4e295d1edcf09d0a0fab90a5010a"
     },
     {
       "locale": "ru-RU",
@@ -25,7 +25,7 @@
     {
       "locale": "vi-VN",
       "packageId": "button-panel-vi-vn",
-      "packageSha256": "08af9d0c2fb400f2836b973e520401f294ed5a882bcdaa3600390bc28ab14703"
+      "packageSha256": "b1a950a80a0c74695a282f560003fe7cbea25121d98832ac9484c5b001b52df6"
     }
   ],
   "approvedThemes": [

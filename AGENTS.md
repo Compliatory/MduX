@@ -170,6 +170,11 @@ from its child (`LockBinding::unbound()` where there is none); give `LockGate` (
 never overlap and are never mirrored, so a side stays that side in a right-to-left screen. It draws and answers only
 over the picture it approved, so every input entry point takes the `ImageBinding`. Read
 [ADR-084](docs/adr/ADR-084-region-selector-over-a-baked-image.md) before touching it or `regionArea()`.
+`#552` has given `mdux-textbake` pair kerning from `GPOS` or the legacy `kern` table (one source per font, a disagreement
+refused unless the recipe's `[kerning] source` decides), `GDEF` mark filtering sets and the lookup flags, `MarkToLigature`
+and a `Cursive` reader for `curs`; the report states where every pair came from. Read
+[ADR-086](docs/adr/ADR-086-kerning-mark-filtering-and-cursive-attachment-in-the-baker.md) before touching `mdux.tools.gpos` or a
+font recipe's `[kerning]` table; a re-bake of a font package changes its text packages.
 `#550` has added role-gated controls: `@roles(...)` on a leaf control, compiled once per role of a closed set so a gated node is
 absent from the other roles' packages and its slot stays empty. The host states the role through `LockBinding::operatingAs()`;
 a role variant takes nothing while none, or another, is stated, and no role is ever assumed. Read

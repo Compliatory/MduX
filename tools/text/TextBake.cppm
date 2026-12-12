@@ -174,6 +174,12 @@ struct FontSpec {
     /// point of `charset` and `marks` is rasterised from the first face that maps it; one no face maps fails the bake.
     std::vector<std::string> fallback;
 
+    /// `[kerning]` (ADR-086): which of the font's two kerning sources the package takes its pairs from. Empty, the
+    /// baker chooses: `GPOS` when the font has a `kern` feature, else the legacy `kern` table, and a font whose two
+    /// disagree on a pair is refused. `"gpos"` and `"kern"` are an author's decision between them, `"none"` bakes no
+    /// kerning; each is recorded in the report.
+    std::string kerningSource;
+
     /// Total code points across every range of both lists, which is the glyph count before any are found
     /// missing from the font.
     [[nodiscard]] std::uint32_t codePointCount() const noexcept;

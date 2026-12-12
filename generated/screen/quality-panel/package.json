@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "table-panel-en-us",
-      "packageSha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
+      "packageSha256": "a05634787011de944456c442d5c22667426f42d347bced5892377017f7d38f1d"
     },
     {
       "locale": "fr-FR",
       "packageId": "table-panel-fr-fr",
-      "packageSha256": "25dd617ec456fb8d74e4895e7a28fed150a2f550d972b5b4b2a87e67ed554c3a"
+      "packageSha256": "33684458afed15ddeb731b0f536b7e37dd7a80bf4181b8e9abff7ff019354208"
     },
     {
       "locale": "ru-RU",
@@ -19,7 +19,7 @@
     {
       "locale": "vi-VN",
       "packageId": "table-panel-vi-vn",
-      "packageSha256": "19742180bf5f7f5eacca5a9956fba320851ab25cb005ebebe6e62c751e18897c"
+      "packageSha256": "aaab7ed605f877521c335284939a209b6678175b8243b6c4f2b1f5e94708a740"
     }
   ],
   "approvedThemes": [

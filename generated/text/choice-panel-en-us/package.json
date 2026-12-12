@@ -15,7 +15,7 @@
       "byteLength": 78,
       "byteOffset": 0,
       "id": "STR-CP-LOCK",
-      "sha256": "d2fcdced86c2e1e22dc1fb163d8095b36af05b3456c0d1dc48b4da3ec9fd5fe7"
+      "sha256": "a31a9ff2c374f7e315a5cb3fbe65b0bd49957d03b3edbd98b30260b36c82f80f"
     },
     {
       "byteLength": 48,
@@ -69,13 +69,13 @@
       "byteLength": 36,
       "byteOffset": 384,
       "id": "STR-CP-FREEZE",
-      "sha256": "11e88791e4d8f08db25e66a71ec30e893d4c1bcd4bde1400b5a91ddfb89178c6"
+      "sha256": "b1196ca88df576c43a751237182cd3fcec3bdfcb83daf3107f1a53bdcebdabd1"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 420,
     "path": "runs.bin",
-    "sha256": "302488a4e02b9cab8060968d80f334082ff0d4d485394b78e5a48c1be603693a"
+    "sha256": "3792cccc9fdcb2eae003196790bf3cd58adaa7948d296255490a7353d7d94b2a"
   }
 }

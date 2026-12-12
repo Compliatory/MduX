@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "typography-panel-en-us",
-      "packageSha256": "46485c2a1c32cb36d8ba5e1652da70bd59593f07a45532d49fd2fe3f555b748d"
+      "packageSha256": "9426ae4b02cfda1360602c6beccc0dcd2301d42e7cab62ece1fb52f4da617da0"
     },
     {
       "locale": "fr-FR",
       "packageId": "typography-panel-fr-fr",
-      "packageSha256": "fc330167f17a62d830c7072e304894bc2629231f54ff29206131d41c05fa1593"
+      "packageSha256": "d732c29633fecedd3f8cff7e46060f2f4990b0f2b663b57b5629e4e46f9b0e56"
     },
     {
       "locale": "ru-RU",

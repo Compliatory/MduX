@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "patient-panel-en-us",
-      "packageSha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
+      "packageSha256": "4d8ff9c32861eadfccdc25712151a3ae7a4e864d170c15c3618603fe98c6c671"
     },
     {
       "locale": "fr-FR",
       "packageId": "patient-panel-fr-fr",
-      "packageSha256": "b3d190cbaacc5061c0a2cf32d875a1c56e47bda0e19715778f9f95e93ad9ee4f"
+      "packageSha256": "ee8c30a09f48ee470e709be91c544ed7211c0dc25a54986e95f44316d39aaac0"
     },
     {
       "locale": "ru-RU",
@@ -19,7 +19,7 @@
     {
       "locale": "vi-VN",
       "packageId": "patient-panel-vi-vn",
-      "packageSha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
+      "packageSha256": "4415bb9df2480f32ad6498a9303a2bdbe25c20ddca203823951df8c85e047cf5"
     }
   ],
   "approvedThemes": [

@@ -6,23 +6,23 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "path": "generated/text/tile-panel-en-us/package.json",
-      "sha256": "3d08ede6a402b5685c894ac2acf2fe7a1b6b185dcf2e12d2d7d58cfe0c2ab27d"
+      "sha256": "16a61158ea830fc7d5b56d0cbc315c895abff9cf3a9a1c54419705a414c9e160"
     },
     {
       "path": "generated/text/tile-panel-en-us/runs.bin",
-      "sha256": "804aa2ba4086ab76897f1fb84b89335542a99413ca86a6fc9c24080ea7b64a51"
+      "sha256": "0d3152ebffd63cb354e74a1cc648fbac2c71ae977fdcc159c7c0c0a7b5feae3e"
     },
     {
       "path": "generated/text/tile-panel-fr-fr/package.json",
-      "sha256": "46754d7e40d1f95d2d3401ad5789f3e16b87240ee75cdfaaff804407c0d20451"
+      "sha256": "6a850e3caf618f0425e54aac257f65d8cc3d65e0036826fb56e5a5bd45005afe"
     },
     {
       "path": "generated/text/tile-panel-fr-fr/runs.bin",
-      "sha256": "1cd15b19fcfc00a327331cf8fbf9e0fe10eea5bdb731b7a963719873d194ec0e"
+      "sha256": "5eeae72f0a49956612c284af74e52f1498b2d0f71a54645b3c07d8b42a68f9b6"
     },
     {
       "path": "generated/text/tile-panel-ru-ru/package.json",
@@ -171,7 +171,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "b5397abd42bf0482ef7829fcc1f13abc7a6ce0ee5500599963df23177a788160"
+      "sha256": "b5cc49f4363aa7c1ea8f3dcec69c5d7225512d530cdeb216c639e994481aa451"
     },
     {
       "path": "states.json",
@@ -179,7 +179,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "e17c7499b2a7f48198c432e4df548749aa5b061880fba616da6beae5af9ceee7"
+      "sha256": "6dd7f4cce77925eca67da556da7041560c31f7fa1b52d20bcbc923c335569512"
     }
   ],
   "recipe": {

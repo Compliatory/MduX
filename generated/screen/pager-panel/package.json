@@ -4,12 +4,12 @@
     {
       "locale": "en-US",
       "packageId": "pager-panel-en-us",
-      "packageSha256": "00a6a00b34bc72d017e31f07a5de59e356f4682f62da954570b6cd452df30807"
+      "packageSha256": "b22d03fb327ac839d34ef9bfad9c146af40b163844da703c12abdf4d535106cc"
     },
     {
       "locale": "fr-FR",
       "packageId": "pager-panel-fr-fr",
-      "packageSha256": "66f4ff5f5b3d128bc9442212a5815af92fc3cd27d94622b2f38ae87bd1308147"
+      "packageSha256": "e65f3acc3198ac5edfe0fb909a84fce6e061ca642be01d22870d3fb6fbb6f98b"
     },
     {
       "locale": "ru-RU",

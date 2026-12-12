@@ -32,6 +32,7 @@ struct Glyph {
     std::size_t   source{0};          ///< the position of the code point it came from
     bool          substituted{false};  ///< whether any lookup replaced or produced it
     std::uint32_t order{0};            ///< a contextual lookup's own mark, to follow its input; zero until one needs it
+    bool          interleaved{false};  ///< a ligature that skipped a glyph (a mark) between its components, which stays behind it
 };
 
 /// Why a sequence could not be substituted.

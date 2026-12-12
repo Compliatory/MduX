@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/endoscope-monitor/package.json",
-      "sha256": "b43139d3a475fcbf031638e95344c811509be93383d93065d9d7ba36db58bd02"
+      "sha256": "aad21ba2e4a45d57a7f87339fce978a218a8e2b0a8abf42995749684fc6281ad"
     }
   ],
   "options": {
@@ -37,7 +37,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "1eb5bceda3472dbed638f387b3b4f21983a1463a4703946796c222b8bb10a60e"
+      "sha256": "fed97234b252b1d28234e032068fad890f55253586ef69714ecb433f0067423c"
     }
   ],
   "recipe": {

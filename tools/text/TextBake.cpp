@@ -128,6 +128,11 @@ constexpr std::string_view gsubUnusable           = "TXT051";
 constexpr std::string_view substitutionRefused    = "TXT052";
 constexpr std::string_view shapedGlyphNotBaked    = "TXT053";
 constexpr std::string_view recipeShapingMalformed = "TXT054";
+// Kerning (#552, ADR-086): a font whose kerning cannot be read or reduced to a pair adjustment, one whose two kerning
+// sources disagree, and a kerned pair a mark separates under lookups that neither all skip nor all stop at it.
+constexpr std::string_view kerningUnusable        = "TXT055";
+constexpr std::string_view kerningSourcesDisagree = "TXT056";
+constexpr std::string_view kerningAcrossMark      = "TXT057";
 
 void report(std::vector<cli::Diagnostic>& diagnostics, std::string file, std::size_t line,
              std::string_view code, std::string message, std::string fixHint = {}) {
@@ -332,6 +337,9 @@ json::Value Recipe::toOptions() const {
                 faces.push_back(json::Value::string(path));
             }
             static_cast<void>(options.set("fallback", json::Value::array(std::move(faces))));
+        }
+        if (!font->kerningSource.empty()) {
+            static_cast<void>(options.set("kerningSource", json::Value::string(font->kerningSource)));
         }
         if (!font->shapingTexts.empty()) {
             std::vector<json::Value> texts;
@@ -569,6 +577,29 @@ namespace {
     return true;
 }
 
+/// Reads the optional `[kerning]` table (ADR-086): `source`, one of "gpos", "kern" and "none".
+[[nodiscard]] bool parseKerning(const toml::Document& document, FontSpec& spec, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    const toml::Table* table = document.table("kerning");
+    if (table == nullptr) {
+        return true;
+    }
+    const auto refuse = [&](std::size_t line, std::string message) {
+        report(diagnostics, std::string{recipePath}, line, kerningUnusable, std::move(message),
+               "[kerning] takes 'source', one of \"gpos\", \"kern\" and \"none\". Without the table the font's own tables decide.");
+        return false;
+    };
+    try {
+        const std::string source = table->require("source").asString();
+        if (source != "gpos" && source != "kern" && source != "none") {
+            return refuse(0, std::format("[kerning] source '{}' is none of \"gpos\", \"kern\" and \"none\"", source));
+        }
+        spec.kerningSource = source;
+    } catch (const toml::TomlError& error) {
+        return refuse(error.line(), error.what());
+    }
+    return true;
+}
+
 /// Reads the optional `[shaping]` table (ADR-065): `texts`, the text recipes whose strings' `GSUB` substitutions this
 /// font bakes glyph-keyed records for. A `[subset]` font does that for its subset texts already.
 [[nodiscard]] bool parseShaping(const toml::Document& document, FontSpec& spec, std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
@@ -760,7 +791,7 @@ namespace {
     }
     if (!parseMarks(document, spec, recipePath, diagnostics) || !parsePages(document, spec, recipePath, diagnostics)
         || !parseSubset(document, spec, recipePath, diagnostics) || !parseFallback(document, spec, recipePath, diagnostics)
-        || !parseShaping(document, spec, recipePath, diagnostics)) {
+        || !parseShaping(document, spec, recipePath, diagnostics) || !parseKerning(document, spec, recipePath, diagnostics)) {
         return std::nullopt;
     }
     return spec;
@@ -1748,7 +1779,7 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
 [[nodiscard]] fontpkg::FontPackage buildFontPackage(const Recipe& recipe, const truetype::Font& font,
                                                     const atlas::AtlasLayout& layout, const std::vector<BakedGlyph>& glyphs,
                                                     const SlotIndex& slots, std::string_view sidecarName,
-                                                    std::span<const std::byte> sheet) {
+                                                    std::span<const std::byte> sheet, std::vector<fontpkg::KerningPair> kerning) {
     const FontSpec& spec = *recipe.font;
 
     fontpkg::FontPackage package;
@@ -1807,10 +1838,10 @@ using SlotIndex = std::vector<const atlas::GlyphSlot*>;
     std::sort(package.restrictedCharset.begin(), package.restrictedCharset.end(),
               [](const fontpkg::CharsetRange& a, const fontpkg::CharsetRange& b) noexcept { return a.first < b.first; });
 
-    // No kerning yet. The field exists and is emitted empty rather than omitted, so a consumer
-    // reads "this package bakes no kerning" instead of having to distinguish an absent member
-    // from an empty one. Populating it is future work; ADR-010's rule is that whatever is not
-    // here does not apply, because no runtime lookup can find it.
+    // The pairs the font kerns among the glyphs this package draws (ADR-086). The field is emitted even when empty, so a
+    // consumer reads "this package bakes no kerning" instead of having to tell an absent member from an empty one.
+    // ADR-010's rule stands: whatever is not here does not apply, because no runtime lookup can find it.
+    package.kerning = std::move(kerning);
     return package;
 }
 
@@ -2142,6 +2173,19 @@ struct ShapedPlan {
 }
 
 /// The font half of `run()`.
+/// The pair kerning a font package bakes, and where it came from (ADR-086).
+struct KerningPlan {
+    std::vector<fontpkg::KerningPair> pairs;
+    gpos::KernSource                  source{gpos::KernSource::None};
+    std::size_t                       compared{0};  ///< pairs the legacy table was held to when `GPOS` was the source
+    bool                              legacy{false};  ///< the font carries a legacy `kern` table
+    bool                              unread{false};  ///< the recipe chose "none", so the font's tables were not read
+    bool                              ignored{false};  ///< the recipe chose a source and the other table was left unread
+};
+
+[[nodiscard]] std::optional<KerningPlan> planKerning(std::span<const std::byte> face, const FontSpec& spec, const std::vector<BakedGlyph>& glyphs,
+                                                     std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics);
+
 [[nodiscard]] std::optional<BakeOutputs> runFontBake(const Recipe& recipe, std::string_view recipePath,
                                                      std::span<const std::byte> recipeBytes, const std::filesystem::path& root,
                                                      std::vector<cli::Diagnostic>& diagnostics) {
@@ -2261,7 +2305,11 @@ struct ShapedPlan {
     outputs.atlasWidth  = layout->width;
     outputs.atlasHeight = layout->height;
 
-    const auto package     = buildFontPackage(recipe, *font, *layout, *glyphs, *slots, outputs.sidecarName, outputs.sidecar);
+    auto kerning = planKerning(*fontBytes, spec, *glyphs, recipePath, diagnostics);
+    if (!kerning.has_value()) {
+        return std::nullopt;
+    }
+    const auto package     = buildFontPackage(recipe, *font, *layout, *glyphs, *slots, outputs.sidecarName, outputs.sidecar, kerning->pairs);
     auto       packageText = package.write();
     if (!packageText.has_value()) {
         // Its own code when the digits disagree: that is a property of the font, so the fix is a
@@ -2303,6 +2351,31 @@ struct ShapedPlan {
             shapedValues.push_back(std::move(entry));
         }
         static_cast<void>(bakeReport.options.set("shapedGlyphs", json::Value::array(std::move(shapedValues))));
+    }
+    {
+        // Where the kerning came from, so that a reader never has to guess which table a pair was read from (ADR-086 D1).
+        json::Value kern = json::Value::emptyObject();
+        const char* source = kerning->source == gpos::KernSource::Gpos ? "GPOS" : kerning->source == gpos::KernSource::Legacy ? "kern" : "none";
+        static_cast<void>(kern.set("source", json::Value::string(source)));
+        static_cast<void>(kern.set("pairs", json::Value::integer(static_cast<std::int64_t>(kerning->pairs.size()))));
+        // What became of the legacy table: absent, the source, held to GPOS and agreeing, left out by the recipe's choice,
+        // or not read at all because the recipe bakes no kerning.
+        const char* legacy = kerning->unread ? "unread" : !kerning->legacy ? "absent" : kerning->source == gpos::KernSource::Legacy ? "source"
+                             : kerning->ignored ? "ignored" : "agrees";
+        static_cast<void>(kern.set("legacyKern", json::Value::string(legacy)));
+        if (kerning->source == gpos::KernSource::Gpos && kerning->legacy && !kerning->ignored) {
+            static_cast<void>(kern.set("legacyPairsCompared", json::Value::integer(static_cast<std::int64_t>(kerning->compared))));
+        }
+        if (!spec.fallback.empty()) {
+            // A glyph a fallback face draws takes no kerning: kerning never crosses faces (ADR-042), and a fallback face's
+            // own lookups are not read.
+            std::vector<json::Value> unkerned;
+            for (const std::string& path : spec.fallback) {
+                unkerned.push_back(json::Value::string(path));
+            }
+            static_cast<void>(kern.set("unkernedFaces", json::Value::array(std::move(unkerned))));
+        }
+        static_cast<void>(bakeReport.options.set("kerning", std::move(kern)));
     }
     // Which face drew each glyph of a chain (#454), and what required each glyph of a subset (#453).
     std::map<char32_t, std::string> faceOf;
@@ -2533,6 +2606,7 @@ struct ShapingSource {
     std::vector<std::string>             paths;          ///< one a face
     mutable std::set<std::size_t>        replaced;       ///< the faces a substitution replaced a glyph of
     std::optional<gpos::MarkPositioning> anchors;  ///< read only for a string that holds a mark
+    std::optional<gpos::Kerning>         kerning;  ///< read with the anchors, to tell whether a mark stops a kerned pair
     std::set<char32_t>                   foreign;  ///< code points of the package a fallback face drew
 };
 
@@ -2596,10 +2670,24 @@ struct ShapingSource {
     const evidence::FileRecord& input = bake->inputs.front();
     std::string                 error;
     std::optional<gpos::MarkPositioning> anchors;
+    std::optional<gpos::Kerning>         kerning;
     if (wantAnchors) {
         anchors = gpos::MarkPositioning::parse(chain.front(), substitutions.front().definitions(), error);
         if (!anchors.has_value()) {
             return refuse(std::format("'{}': {}", input.path, error));
+        }
+        // A package whose kerning came from a table has pairs a mark could stand between, even when every baked pair
+        // cancelled to nothing and its array is empty: the source decides, never the pair count. The report says which
+        // table the pairs came from, and only that one is read: the other is not this package's kerning, and a malformed
+        // table of it is not a reason to refuse the line.
+        const json::Value* baked  = bake->options.find("kerning");
+        const json::Value* source = baked != nullptr && baked->kind() == json::Value::Kind::Object ? baked->find("source") : nullptr;
+        const std::string_view used = source != nullptr ? source->asString().value_or("") : std::string_view{};
+        if (used == "GPOS" || used == "kern") {
+            kerning = gpos::Kerning::parse(chain.front(), error, used == "kern" ? gpos::KernSource::Legacy : gpos::KernSource::Gpos);
+            if (!kerning.has_value()) {
+                return refuse(std::format("'{}': {}", input.path, error));
+            }
         }
     }
     // A face spans into its bytes, whose buffer a move of the vector keeps.
@@ -2627,6 +2715,7 @@ struct ShapingSource {
                          .paths         = std::move(paths),
                          .replaced      = {},
                          .anchors       = std::move(anchors),
+                         .kerning       = std::move(kerning),
                          .foreign       = std::move(foreign)};
 }
 
@@ -2804,6 +2893,130 @@ template <typename Width>
     return gpos::Script::Latin;
 }
 
+/// The kerning of the glyphs a package draws from its source face (ADR-086).
+///
+/// Between two code points of the v1 repertoire, in integer font units, from the source the font's own tables make
+/// win: `GPOS` `kern` when the font has one, else the legacy `kern` table. A pair a record would move by more than the
+/// first glyph's advance, two sources that disagree on a pair, and an adjustment the package cannot hold are refused.
+std::optional<KerningPlan> planKerning(std::span<const std::byte> face, const FontSpec& spec, const std::vector<BakedGlyph>& glyphs,
+                                       std::string_view recipePath, std::vector<cli::Diagnostic>& diagnostics) {
+    KerningPlan plan;
+    if (spec.kerningSource == "none") {
+        plan.unread = true;  // an author's decision, which the report states
+        return plan;
+    }
+    std::string error;
+    // A recipe that chose a source has the other left unread: its malformation is not this bake's concern.
+    std::optional<gpos::KernSource> only;
+    if (spec.kerningSource == "gpos") {
+        only = gpos::KernSource::Gpos;
+    } else if (spec.kerningSource == "kern") {
+        only = gpos::KernSource::Legacy;
+    }
+    const auto  kerning = gpos::Kerning::parse(face, error, only);
+    if (!kerning.has_value()) {
+        report(diagnostics, std::string{recipePath}, 0, kerningUnusable, std::format("the kerning of the font cannot be read: {}", error),
+               "A font whose kern tables are malformed is not baked: nothing is skipped silently. [kerning] source = \"none\" bakes no "
+               "kerning, as a decision the report states (ADR-086).");
+        return std::nullopt;
+    }
+    plan.source = kerning->source();
+    plan.legacy = kerning->hasLegacy();
+    // An author's choice between the two sources replaces the baker's: the one not chosen is not consulted.
+    const bool wantsGpos   = spec.kerningSource == "gpos";
+    const bool wantsLegacy = spec.kerningSource == "kern";
+    if (wantsGpos || wantsLegacy) {
+        const gpos::KernSource chosen = wantsGpos ? gpos::KernSource::Gpos : gpos::KernSource::Legacy;
+        if (!kerning->has(chosen)) {
+            report(diagnostics, std::string{recipePath}, 0, kerningUnusable,
+                   std::format("[kerning] source is \"{}\", and the font has no such kerning", spec.kerningSource),
+                   "Name a source the font has, or write \"none\".");
+            return std::nullopt;
+        }
+        plan.ignored = plan.legacy && wantsGpos;
+        plan.source  = chosen;
+    }
+    if (plan.source == gpos::KernSource::None) {
+        return plan;
+    }
+
+    // The glyphs of the source face that the package holds by code point, in code-point order.
+    std::vector<std::pair<char32_t, std::uint16_t>> drawn;
+    for (const BakedGlyph& glyph : glyphs) {
+        if (!glyph.shaped && glyph.face == 0 && inV1Repertoire(glyph.codePoint)) {
+            drawn.emplace_back(glyph.codePoint, glyph.glyphIndex);
+        }
+    }
+    std::ranges::sort(drawn);
+
+    constexpr std::array<gpos::Script, 3> scripts{gpos::Script::Latin, gpos::Script::Greek, gpos::Script::Cyrillic};
+    const auto scriptIndex = [](char32_t point) -> std::optional<std::size_t> {
+        const auto own = substitutionScript(point);
+        return own.has_value() ? std::optional{static_cast<std::size_t>(*own)} : std::nullopt;
+    };
+    const auto refuse = [&](char32_t left, char32_t right, std::string what, std::string help) {
+        report(diagnostics, std::string{recipePath}, 0, kerningUnusable,
+               std::format("the pair U+{:04X} U+{:04X} {}", static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(right), what), std::move(help));
+    };
+
+    for (const auto& [leftPoint, leftGlyph] : drawn) {
+        for (const auto& [rightPoint, rightGlyph] : drawn) {
+            const auto leftScript  = scriptIndex(leftPoint);
+            const auto rightScript = scriptIndex(rightPoint);
+            if (leftScript.has_value() && rightScript.has_value() && *leftScript != *rightScript) {
+                continue;  // two scripts are two runs, and a run is all a lookup sees
+            }
+            // A script of its own decides; two characters with none could be in any run, so every script must agree.
+            std::vector<gpos::Script> candidates;
+            if (leftScript.has_value() || rightScript.has_value()) {
+                candidates.push_back(scripts[leftScript.has_value() ? *leftScript : *rightScript]);
+            } else {
+                candidates.assign(scripts.begin(), scripts.end());
+            }
+            gpos::KernValue decided;
+            bool            first = true;
+            for (const gpos::Script script : candidates) {
+                const gpos::KernValue value = plan.source == gpos::KernSource::Gpos ? kerning->gpos(script, leftGlyph, rightGlyph)
+                                                                                  : kerning->legacy(leftGlyph, rightGlyph);
+                if (first) {
+                    decided = value;
+                    first   = false;
+                } else if (value.value != decided.value || value.unrepresentable != decided.unrepresentable) {
+                    refuse(leftPoint, rightPoint, "is kerned differently under Latin, Greek and Cyrillic, and neither character says which run it is in",
+                           "The baked pair is one number: a font that kerns the pair per script cannot be baked for these characters.");
+                    return std::nullopt;
+                }
+            }
+            if (decided.unrepresentable) {
+                refuse(leftPoint, rightPoint, "has a kern record that moves more than the first glyph's advance (a placement, a vertical move, or a second value record)",
+                       "A pair adjustment is one horizontal number; a font that kerns this pair otherwise is not baked (ADR-086).");
+                return std::nullopt;
+            }
+            if (plan.source == gpos::KernSource::Gpos && plan.legacy && !plan.ignored) {
+                const gpos::KernValue legacy = kerning->legacy(leftGlyph, rightGlyph);
+                ++plan.compared;
+                if (legacy.value != decided.value) {
+                    report(diagnostics, std::string{recipePath}, 0, kerningSourcesDisagree,
+                           std::format("the font's GPOS kern feature gives U+{:04X} U+{:04X} {} font units and its kern table {}",
+                                       static_cast<std::uint32_t>(leftPoint), static_cast<std::uint32_t>(rightPoint), decided.value, legacy.value),
+                           "One source wins per font, and a font whose two sources differ is not baked: the maintainer decides which is the font's own (ADR-086).");
+                    return std::nullopt;
+                }
+            }
+            if (decided.value == 0) {
+                continue;
+            }
+            if (decided.value < std::numeric_limits<std::int16_t>::min() || decided.value > std::numeric_limits<std::int16_t>::max()) {
+                refuse(leftPoint, rightPoint, std::format("is kerned by {} font units, which a package cannot hold", decided.value),
+                       "A pair adjustment is a signed 16-bit number of font units.");
+                return std::nullopt;
+            }
+            plan.pairs.push_back({.left = leftPoint, .right = rightPoint, .adjustment = static_cast<std::int16_t>(decided.value)});
+        }
+    }
+    return plan;
+}
+
 /// One glyph of a shaped line: pixels from the line's left edge and from its baseline, y down.
 struct PlacedGlyph {
     const fontpkg::GlyphRecord* glyph{nullptr};
@@ -2843,6 +3056,11 @@ struct Shaping {
     [[nodiscard]] const gpos::MarkPositioning* anchors() const noexcept {
         return placeMarks && source != nullptr && source->anchors.has_value() ? &*source->anchors : nullptr;
     }
+
+    /// The font's kerning, read with its anchors: what a mark between two letters does to a kerned pair.
+    [[nodiscard]] const gpos::Kerning* kerning() const noexcept {
+        return source != nullptr && source->kerning.has_value() ? &*source->kerning : nullptr;
+    }
 };
 
 /// One glyph of a line before it is placed.
@@ -2850,6 +3068,7 @@ struct LineItem {
     char32_t                    point;  ///< the code point it came from
     const fontpkg::GlyphRecord* glyph;
     bool                        substituted{false};
+    bool                        interleaved{false};  ///< a ligature that skipped a mark between its components (ADR-086)
 };
 
 /// Replaces the items of a line with what `ccmp` and `locl` make of them (ADR-065).
@@ -2922,7 +3141,7 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             return;
         }
         source.replaced.insert(face);
-        result.push_back({.point = point, .glyph = record, .substituted = true});
+        result.push_back({.point = point, .glyph = record, .substituted = true, .interleaved = glyph.interleaved});
     }
     keepUnmapped(items.size());
     items = std::move(result);
@@ -2977,6 +3196,25 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
     substituteLine(font, shaping, items, fail);
     const gpos::MarkPositioning* anchors = shaping.anchors();
 
+    // The script run each item is in, as `substituteRuns()` sets them: a character with no script of its own stays in
+    // the run before it, and the first run takes the first script the line states. Kerning does not cross two runs.
+    std::vector<gsub::Script> runOf(items.size(), gsub::Script::Latin);
+    {
+        std::optional<gsub::Script> first;
+        for (const LineItem& item : items) {
+            if (!first.has_value()) {
+                first = substitutionScript(item.point);
+            }
+        }
+        gsub::Script current = first.value_or(gsub::Script::Latin);
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            if (const auto own = substitutionScript(items[i].point); own.has_value()) {
+                current = *own;
+            }
+            runOf[i] = current;
+        }
+    }
+
     for (std::size_t i = 0; i < items.size(); ++i) {
         const char32_t              point = items[i].point;
         const auto                  value = static_cast<std::uint32_t>(point);
@@ -2999,9 +3237,45 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
             while (next < items.size() && isMark(items[next].point)) {
                 ++next;
             }
-            // Kerning is baked by code point, so it says nothing about a glyph a substitution chose.
-            if (next < items.size() && !items[i].substituted && !items[next].substituted) {
-                line.pen += font.kerningFor(point, items[next].point);
+            // Kerning is baked by code point, so it says nothing about a glyph a substitution chose, and it is
+            // between letters of one script run, as the font's own lookups would find them.
+            if (next < items.size() && !items[i].substituted && !items[next].substituted && runOf[i] == runOf[next]) {
+                const std::int16_t kerned = font.kerningFor(point, items[next].point);
+                // A glyph a fallback face draws has a number in that face, which the first face's lookups cannot judge.
+                const bool foreign = anchors != nullptr && (anchors->foreign.contains(point) || anchors->foreign.contains(items[next].point));
+                if (next > i + 1 && !foreign) {
+                    // Marks between the two: the font kerns across them only where its lookups skip them (ADR-086 D4).
+                    // Judged per lookup whatever the sum is: two lookups that cancel adjacent may differ across a mark.
+                    std::vector<std::uint16_t> between;
+                    for (std::size_t m = i + 1; m < next; ++m) {
+                        between.push_back(items[m].glyph->glyphIndex);
+                    }
+                    const gpos::Kerning* kerning = shaping.kerning();
+                    if (kerning == nullptr) {
+                        if (kerned != 0) {
+                            fail(kerningAcrossMark,
+                                 std::format("has U+{:04X} and U+{:04X} kerned by {} with a mark between them, and no font file to say whether it kerns across it",
+                                             value, static_cast<std::uint32_t>(items[next].point), kerned),
+                                 "Write the pair without the mark between, or bake the string from a font package with its report.");
+                        }
+                    } else {
+                        switch (kerning->crossing(static_cast<gpos::Script>(runOf[i]), glyph->glyphIndex, items[next].glyph->glyphIndex, between)) {
+                            case gpos::Kerning::Crossing::Passes:
+                                line.pen += kerned;
+                                break;
+                            case gpos::Kerning::Crossing::Blocked:
+                                break;  // the font kerns nothing across it, and so neither does this line
+                            case gpos::Kerning::Crossing::Mixed:
+                                fail(kerningAcrossMark,
+                                     std::format("has U+{:04X} and U+{:04X} with a mark between them that only some of the font's kern lookups, which hold the pair, skip",
+                                                 value, static_cast<std::uint32_t>(items[next].point)),
+                                     "No single adjustment is the font's: write the pair without the mark between.");
+                                break;
+                        }
+                    }
+                } else {
+                    line.pen += kerned;
+                }
             }
             continue;
         }
@@ -3028,6 +3302,12 @@ void substituteLine(const fontpkg::FontPackage& font, const Shaping& shaping, st
                  std::format("puts U+{:04X} above U+{:04X}, whose dot would have to be removed", value,
                              static_cast<std::uint32_t>(base->point)),
                  "No precomposed form exists and the font's 'ccmp' does not remove the dot.");
+            continue;
+        }
+        if (base->interleaved) {
+            // The font anchors a ligature's marks per component, and a mark the ligature skipped belongs to one of them.
+            fail(markUnanchored, std::format("has the mark U+{:04X} on a ligature a mark separated the components of", value),
+                 "No component is guessed: write the string without a mark inside the ligature.");
             continue;
         }
         const auto previous = std::ranges::find(cluster.rbegin(), cluster.rend(), combining, &Attached::combining);

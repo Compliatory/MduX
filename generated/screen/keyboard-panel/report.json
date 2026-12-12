@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-entry/package.json",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "path": "generated/text/keyboard-panel-en-us/package.json",
@@ -168,7 +168,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "6f0a5e35ca0f09b842e9711cbbf9483c0944a922f23c6674b6b507b2c5c55b91"
+      "sha256": "67956abc1453a7bb2a0538033e7038f18626840c26ca36d40e2f7fedd63053be"
     }
   ],
   "recipe": {

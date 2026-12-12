@@ -25,6 +25,19 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Pair kerning, mark filtering sets, mark-to-ligature and cursive attachment (#552, ADR-086)
+
+- `mdux-textbake` bakes kerning pairs into every font package from the font's `GPOS` `kern` feature or its legacy `kern`
+  table, states the source in the report (`options.kerning`), and refuses a font whose two tables disagree on a pair the
+  package holds (`TXT056`), a kern record that is not one first-glyph advance or a lookup type it does not read
+  (`TXT055`), and a mark between a kerned pair whose lookups only partly skip marks (`TXT057`). The font recipe's
+  `[kerning] source = "gpos" | "kern" | "none"` records an author's decision.
+- Mark lookups honour `IgnoreBaseGlyphs`, `IgnoreLigatures`, `IgnoreMarks`, mark attachment classes and `GDEF` mark
+  filtering sets; `MarkToLigature` is read; `mdux.tools.gpos` gains `Cursive` for `curs` (a tool API, not yet wired into
+  a script).
+- Every committed font package now carries its pairs, so the committed text, screen and scenario artifacts were
+  re-baked and `tests/vectors/locales/*.json` updated for the four corpus cases a pair moved.
+
 ### Role-gated controls (#550, ADR-085)
 
 - `@roles(NAME, ...)` gates a leaf control to roles of a closed set a screen recipe declares (`[roles]`); the compiler

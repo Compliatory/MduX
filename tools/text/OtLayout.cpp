@@ -21,6 +21,9 @@ namespace {
 
 constexpr std::size_t glyphLimit = 0x10000;
 
+/// The most glyphs all of a GDEF's mark filtering sets may hold between them.
+constexpr std::size_t markSetGlyphLimit = std::size_t{1} << 20;
+
 }  // namespace
 
 std::uint16_t Reader::u16(std::size_t at) const {
@@ -161,8 +164,15 @@ std::optional<Gdef> Gdef::parse(std::span<const std::byte> font, std::string& er
                 r.overrun = true;
             }
             const std::uint16_t count = r.u16(at + 2);
+            // Offsets may share one large coverage, so the glyphs the sets hold in all are bounded, not each set.
+            std::size_t held = 0;
             for (std::size_t i = 0; i < count && !r.overrun; ++i) {
                 const std::vector<std::uint16_t> glyphs = coverage(r, std::size_t{at} + r.u32(at + 4 + 4 * i));
+                held += glyphs.size();
+                if (held > markSetGlyphLimit) {
+                    error = "the GDEF mark filtering sets hold more glyphs than the baker reads";
+                    return std::nullopt;
+                }
                 result.markSets.emplace_back(glyphs.begin(), glyphs.end());
             }
         }

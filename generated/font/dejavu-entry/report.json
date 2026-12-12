@@ -2198,6 +2198,12 @@
       }
     ],
     "id": "dejavu-entry",
+    "kerning": {
+      "legacyKern": "agrees",
+      "legacyPairsCompared": 79072,
+      "pairs": 1076,
+      "source": "GPOS"
+    },
     "locale": "",
     "locales": [
       "en-US",
@@ -2229,7 +2235,7 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "path": "atlas.bin",

@@ -4,7 +4,7 @@
     {
       "id": "patient-panel",
       "role": "screenPackage",
-      "sha256": "341b2ef929db5f0b7a57983af7e992ba5158ac35b4bc6e3b4c32489dd978f51b"
+      "sha256": "0e4ececb24f175b3e3cec8c319f0b94b961a124850c5f54ce59a3aec2e08ded1"
     },
     {
       "id": "patient-panel",
@@ -20,25 +20,25 @@
       "id": "patient-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
+      "sha256": "4d8ff9c32861eadfccdc25712151a3ae7a4e864d170c15c3618603fe98c6c671"
     },
     {
       "id": "dejavu-patient",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+      "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
     },
     {
       "id": "patient-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "b3d190cbaacc5061c0a2cf32d875a1c56e47bda0e19715778f9f95e93ad9ee4f"
+      "sha256": "ee8c30a09f48ee470e709be91c544ed7211c0dc25a54986e95f44316d39aaac0"
     },
     {
       "id": "dejavu-patient",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+      "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
     },
     {
       "id": "patient-panel-ru-ru",
@@ -50,19 +50,19 @@
       "id": "dejavu-patient",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+      "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
     },
     {
       "id": "patient-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "b69a6625cb703492410e9fffe9b76f1f5c98767201cffec989ae3387bd5ef453"
+      "sha256": "4415bb9df2480f32ad6498a9303a2bdbe25c20ddca203823951df8c85e047cf5"
     },
     {
       "id": "dejavu-patient",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+      "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
     }
   ],
   "kind": "screen",

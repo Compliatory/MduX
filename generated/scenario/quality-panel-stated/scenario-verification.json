@@ -14,7 +14,7 @@
     {
       "id": "quality-panel",
       "role": "screenPackage",
-      "sha256": "1f25e9fb79fbcb86aa724c1a1a78bb3a7a860912d9d217c4a69fa10568349b71"
+      "sha256": "64971e6270b0c03e79dfca211905d28f8bc4162c5098ba2153e5bc5d877171e9"
     },
     {
       "id": "quality-panel",
@@ -30,25 +30,25 @@
       "id": "table-panel-en-us",
       "locale": "en-US",
       "role": "textPackage",
-      "sha256": "eab082d31905ad95270fe07c4c65abec72c15948402f3a7abac0c5a385167190"
+      "sha256": "a05634787011de944456c442d5c22667426f42d347bced5892377017f7d38f1d"
     },
     {
       "id": "dejavu-ui",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "table-panel-fr-fr",
       "locale": "fr-FR",
       "role": "textPackage",
-      "sha256": "25dd617ec456fb8d74e4895e7a28fed150a2f550d972b5b4b2a87e67ed554c3a"
+      "sha256": "33684458afed15ddeb731b0f536b7e37dd7a80bf4181b8e9abff7ff019354208"
     },
     {
       "id": "dejavu-ui",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "table-panel-ru-ru",
@@ -60,19 +60,19 @@
       "id": "dejavu-ui",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "id": "table-panel-vi-vn",
       "locale": "vi-VN",
       "role": "textPackage",
-      "sha256": "19742180bf5f7f5eacca5a9956fba320851ab25cb005ebebe6e62c751e18897c"
+      "sha256": "aaab7ed605f877521c335284939a209b6678175b8243b6c4f2b1f5e94708a740"
     },
     {
       "id": "dejavu-ui",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     }
   ],
   "kind": "scenario",

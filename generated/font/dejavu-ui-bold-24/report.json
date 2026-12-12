@@ -400,6 +400,12 @@
       }
     ],
     "id": "dejavu-ui-bold-24",
+    "kerning": {
+      "legacyKern": "agrees",
+      "legacyPairsCompared": 1297,
+      "pairs": 23,
+      "source": "GPOS"
+    },
     "locale": "",
     "locales": [
       "en-US",
@@ -449,7 +455,7 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "0caeb72362e6240b490ff4bea81964530515e682eac49ab7d33fdcd3125803c2"
+      "sha256": "52d482846fa5de1738b5be25fdf541b1ed11d1696d546172823596d3af447371"
     },
     {
       "path": "atlas.bin",

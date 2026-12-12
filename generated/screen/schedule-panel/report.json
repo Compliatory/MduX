@@ -6,23 +6,23 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "path": "generated/text/schedule-panel-en-us/package.json",
-      "sha256": "4db043137ca666c94ad42a88acf8acb2975d11b004554a4cecfd33605570ec9b"
+      "sha256": "431a240e27f01e92dbc6cf3f0c07275b17330a964d5df8bb168a4008188ac60c"
     },
     {
       "path": "generated/text/schedule-panel-en-us/runs.bin",
-      "sha256": "883f0e7956cfa62c38f708fa6b9c4ba8dcc5cafb04e362a0fea30354e41b39c7"
+      "sha256": "acefdc95e849064b9592151fad8873ea71297676f53782504b252f18d2bce38d"
     },
     {
       "path": "generated/text/schedule-panel-fr-fr/package.json",
-      "sha256": "0d8368faf647dfc710a074e8e924f662beb1d3850d9d460e6af92c1059ae7643"
+      "sha256": "f11735cd94ac30e05c0474e3f11cca8b08b8efa13e9ba8dc417ecf96f39ef28e"
     },
     {
       "path": "generated/text/schedule-panel-fr-fr/runs.bin",
-      "sha256": "d99069d5c65ff0cada157d305a3af0884781e6563ef6c8be0213908fc26b9b71"
+      "sha256": "a11638610acaf1ee862eb5d8228acd7fa0e116b06e15a4cb125aa6d1cb263df1"
     },
     {
       "path": "generated/text/schedule-panel-ru-ru/package.json",
@@ -136,7 +136,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "3db18efad9833789b4bbff01d26df6d2500abbdb8d1549506a401f8de3a038a3"
+      "sha256": "e084fe80f136d89e1cb987fbdde31e825b11ea54e6ea05d71a44805facc0cfbd"
     },
     {
       "path": "states.json",
@@ -144,7 +144,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "3cf609b204a048d67667e5691300013dfe435e263904546372dd468e2c2571fa"
+      "sha256": "91a55790599045a83bbaf4cd1d0547393be6e325b226d0e53da06a799387e365"
     }
   ],
   "recipe": {

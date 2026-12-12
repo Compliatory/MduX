@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "generated/font/dejavu-patient/package.json",
-      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+      "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
     }
   ],
   "options": {
@@ -22,11 +22,11 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "7d931e9fd3adbe530a7f22d181baa47196a45059ebec9584e97478e8e088bf43"
+      "sha256": "4d8ff9c32861eadfccdc25712151a3ae7a4e864d170c15c3618603fe98c6c671"
     },
     {
       "path": "runs.bin",
-      "sha256": "9b6c039c1aa20fbcb36180e8b1b674ee7fa8cbdf4a180941af050d58be981b45"
+      "sha256": "b93019bd0f6bfd2546489f7eca2332bdd6e822ef3c1ff5a0a7685091bfa367ad"
     }
   ],
   "recipe": {

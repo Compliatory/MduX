@@ -35,7 +35,7 @@
       "id": "dejavu-entry",
       "locale": "en-US",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "id": "entry-panel-fr-fr",
@@ -47,7 +47,7 @@
       "id": "dejavu-entry",
       "locale": "fr-FR",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "id": "entry-panel-ru-ru",
@@ -59,7 +59,7 @@
       "id": "dejavu-entry",
       "locale": "ru-RU",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     },
     {
       "id": "entry-panel-vi-vn",
@@ -71,7 +71,7 @@
       "id": "dejavu-entry",
       "locale": "vi-VN",
       "role": "fontPackage",
-      "sha256": "2d811e67894e7934b53cc0ce6f4554e100a1696dc3eb966ebeaa07fe80059e93"
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
     }
   ],
   "kind": "scenario",

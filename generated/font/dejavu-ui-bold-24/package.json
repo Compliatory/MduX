@@ -478,7 +478,123 @@
     }
   ],
   "id": "dejavu-ui-bold-24",
-  "kerning": [],
+  "kerning": [
+    {
+      "adjustment": -301,
+      "left": 45,
+      "right": 84
+    },
+    {
+      "adjustment": -149,
+      "left": 45,
+      "right": 86
+    },
+    {
+      "adjustment": -292,
+      "left": 84,
+      "right": 44
+    },
+    {
+      "adjustment": -301,
+      "left": 84,
+      "right": 45
+    },
+    {
+      "adjustment": -311,
+      "left": 84,
+      "right": 46
+    },
+    {
+      "adjustment": -112,
+      "left": 84,
+      "right": 58
+    },
+    {
+      "adjustment": 47,
+      "left": 84,
+      "right": 84
+    },
+    {
+      "adjustment": -264,
+      "left": 84,
+      "right": 97
+    },
+    {
+      "adjustment": -272,
+      "left": 84,
+      "right": 101
+    },
+    {
+      "adjustment": -272,
+      "left": 84,
+      "right": 111
+    },
+    {
+      "adjustment": -192,
+      "left": 84,
+      "right": 244
+    },
+    {
+      "adjustment": -264,
+      "left": 86,
+      "right": 44
+    },
+    {
+      "adjustment": -149,
+      "left": 86,
+      "right": 45
+    },
+    {
+      "adjustment": -264,
+      "left": 86,
+      "right": 46
+    },
+    {
+      "adjustment": -92,
+      "left": 86,
+      "right": 58
+    },
+    {
+      "adjustment": -112,
+      "left": 86,
+      "right": 97
+    },
+    {
+      "adjustment": -112,
+      "left": 86,
+      "right": 101
+    },
+    {
+      "adjustment": -36,
+      "left": 86,
+      "right": 105
+    },
+    {
+      "adjustment": -112,
+      "left": 86,
+      "right": 111
+    },
+    {
+      "adjustment": -112,
+      "left": 86,
+      "right": 244
+    },
+    {
+      "adjustment": -55,
+      "left": 107,
+      "right": 101
+    },
+    {
+      "adjustment": -55,
+      "left": 107,
+      "right": 111
+    },
+    {
+      "adjustment": -55,
+      "left": 107,
+      "right": 244
+    }
+  ],
   "kind": "font",
   "locales": [
     "en-US",

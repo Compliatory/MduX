@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/screen/timer-panel/package.json",
-      "sha256": "9003cc2d7da88d65c8f8df1662ae2a75acb1e39d4fb157d4b86fb706bec91c1e"
+      "sha256": "ed92a462885b5328b0246ce139fb68913706df6fcb9aff78755443f8ae700a19"
     }
   ],
   "options": {
@@ -36,7 +36,7 @@
     },
     {
       "path": "scenario-verification.json",
-      "sha256": "c37f41516b77ba6f811321b41113dd40dd5d6ddcf355332d7cfc6d1611cdedf2"
+      "sha256": "7074f560335dd5a89fe3170f9502d07bc99e7c2bb8f14c27e5b47ae97750ed92"
     }
   ],
   "recipe": {

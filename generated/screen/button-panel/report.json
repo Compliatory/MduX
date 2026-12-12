@@ -6,7 +6,7 @@
     },
     {
       "path": "generated/font/dejavu-ui/package.json",
-      "sha256": "0f81e3c54f4e6486a240d40982d6626d6e706a4955e0ba5509d5f013db8d00c8"
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
     },
     {
       "path": "generated/text/button-panel-en-us/package.json",
@@ -18,11 +18,11 @@
     },
     {
       "path": "generated/text/button-panel-fr-fr/package.json",
-      "sha256": "4a94e24a5af9c6ff0acbc57d7fd9c3e5233b59229516f598bbf919ecabb2241b"
+      "sha256": "f21a382643f352e2cf03cd9511c77b41fb4d4e295d1edcf09d0a0fab90a5010a"
     },
     {
       "path": "generated/text/button-panel-fr-fr/runs.bin",
-      "sha256": "eecb6aab8b0880c9ac64f4b1de424e3db1c41293ffb17dedb889551d2900245a"
+      "sha256": "4259f75c12ded34816297ed456bc1aa82fc3741e1351466c561c66dc8667ee6e"
     },
     {
       "path": "generated/text/button-panel-ru-ru/package.json",
@@ -34,11 +34,11 @@
     },
     {
       "path": "generated/text/button-panel-vi-vn/package.json",
-      "sha256": "08af9d0c2fb400f2836b973e520401f294ed5a882bcdaa3600390bc28ab14703"
+      "sha256": "b1a950a80a0c74695a282f560003fe7cbea25121d98832ac9484c5b001b52df6"
     },
     {
       "path": "generated/text/button-panel-vi-vn/runs.bin",
-      "sha256": "f757a9f82e7745878a47a640cec328dea4bd1777a5fbcbd2e5071a28367c2393"
+      "sha256": "9d07d7644403be8c231a542d21b41234ed578df05e0318b02e205611ae04f5a3"
     },
     {
       "path": "generated/theme/light/package.json",
@@ -129,7 +129,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "05fc163e17eb7318534d4117afa64b5ff0e7df3e2bfb7fa4d44c91c50f87d17e"
+      "sha256": "878c294f00955835634beef2e8c8fd3dcf6ff8f79d3e577d575546fdb430a2c6"
     },
     {
       "path": "states.json",
@@ -137,7 +137,7 @@
     },
     {
       "path": "verification.json",
-      "sha256": "23c2d2e02d8b2329665a92dcf9832123cb8f888bc62ebefc7f3ae50f3f3d7a53"
+      "sha256": "b93cf0a8e39b4f9a1d21f12f34bde86f8fb47da20685d301d7a063f5a2ece52a"
     }
   ],
   "recipe": {

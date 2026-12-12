@@ -2112,6 +2112,12 @@
       }
     ],
     "id": "dejavu-patient",
+    "kerning": {
+      "legacyKern": "agrees",
+      "legacyPairsCompared": 78417,
+      "pairs": 1076,
+      "source": "GPOS"
+    },
     "locale": "",
     "locales": [
       "en-US",
@@ -2135,7 +2141,7 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "c5c0ae4eb7b1fa8fda37b2a28384c127c5ec411d6759a4a105e24ec596d72a6e"
+      "sha256": "aab7383afeed67f34161bae63b025868c97bc297b2d2275154757e78dea5375c"
     },
     {
       "path": "atlas.bin",

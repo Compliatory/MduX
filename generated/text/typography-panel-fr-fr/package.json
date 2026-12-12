@@ -17,13 +17,13 @@
       "byteLength": 66,
       "byteOffset": 0,
       "id": "STR-TY-HEADING",
-      "sha256": "e1391eb95bb5b6b7e0b62a50dc342e4a03ab4bb2d47a57dc894de3bb4256e52e"
+      "sha256": "c464c59881564ef38408e700a59c34bec29c1a81ae44240b55b2ba63139cf352"
     },
     {
       "byteLength": 132,
       "byteOffset": 66,
       "id": "STR-TY-LABEL",
-      "sha256": "eb497496b8954ed2361fd05b1d8d6dab8beb9dc22efe4cf0d07673b2b225ae70"
+      "sha256": "15811cf45d75d66405e4ed95bbefddb209990c417af2a7e1aa38f098ec1f6857"
     },
     {
       "atlas": "dejavu-ui-12",
@@ -37,13 +37,13 @@
       "byteLength": 144,
       "byteOffset": 300,
       "id": "STR-TY-FALLBACK",
-      "sha256": "d222d915f37b835ca59bbe18cb606fa668b4f5fcb541d92ce13a14968975f312"
+      "sha256": "dfb0d228e8cceb88b8989cc47a057a5d7f288d3a60e000e7795e368931e7d5f9"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 444,
     "path": "runs.bin",
-    "sha256": "4cf1e99359b42e159056baef28c175201380bf98e69de22a5e24fcf256b86097"
+    "sha256": "bbd1fc5b374fe4a15f803444c46f284d35e6a465c86dd477a8efd34c01a498b3"
   }
 }

@@ -425,6 +425,47 @@ struct Language {
     return sfnt(std::move(tables));
 }
 
+const mdux::spec::Register interleavedFlag{
+    "A ligature that skipped a mark keeps that fact through a later ligature and a later multiple substitution", "evidence-unit", [] {
+        return speclab::Test("gsub-interleaved-flag")
+            .Given("a ccmp that ligates 5 9 6 over a mark, then ligates the result with a glyph before it, or splits it", [] {})
+            .When("a string is substituted", [] {})
+            .Then("every glyph standing where the ligature stood still says a mark was skipped inside it",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto         run = [&](std::vector<Lookup> lookups, std::vector<std::uint16_t> input) {
+                          const Bytes font = sfnt({{"GSUB", gsubTable({{.tag = "", .features = {0}}}, {{"ccmp", {0, 1}}}, lookups)}, {"GDEF", gdefTable({9})}});
+                          std::string error;
+                          const auto  substitution = gsub::Substitution::parse(asBytes(font), error);
+                          Assertions::require(substitution.has_value(), "parses: {}", error);
+                          std::vector<gsub::Glyph> glyphs;
+                          for (std::size_t i = 0; i < input.size(); ++i) {
+                              glyphs.push_back({.id = input[i], .source = i, .substituted = false});
+                          }
+                          const auto refusal = substitution->apply(gsub::Script::Latin, "", glyphs);
+                          Assertions::require(!refusal.has_value(), "applies: {}", refusal.has_value() ? refusal->what : std::string{});
+                          return glyphs;
+                      };
+                      // A ligature of 5 and 6 over the mark 9 is flagged.
+                      const Lookup over{4, {ligature(5, {6}, 30)}, 0x0008};
+                      const auto   one = run({over, {1, {singleDelta({3}, 1)}}}, {5, 9, 6});
+                      checks.expect(one.size() == 2 && one[0].id == 30 && one[0].interleaved, "a ligature over a mark is flagged");
+                      checks.expect(!run({over, {1, {singleDelta({3}, 1)}}}, {5, 6}).front().interleaved, "one that skipped nothing is not");
+                      // The flagged ligature is the second component of an outer ligature: the outer one is flagged too.
+                      const auto nested = run({over, {4, {ligature(7, {30}, 40)}}}, {7, 5, 9, 6});
+                      checks.expect(nested.size() == 2 && nested[0].id == 40 && nested[0].interleaved, "a later flagged component passes its flag to the outer ligature");
+                      // An unflagged outer ligature over flagged and unflagged components is flagged by either.
+                      const auto outerFirst = run({{4, {ligature(7, {8}, 41)}}, {4, {ligature(41, {5}, 42)}}}, {7, 8, 5});
+                      checks.expect(outerFirst.size() == 1 && !outerFirst[0].interleaved, "no skip anywhere, no flag");
+                      // A multiple substitution of a flagged glyph: the glyphs it produces carry the flag.
+                      const auto split = run({over, {2, {multiple(30, {7, 8})}}}, {5, 9, 6});
+                      checks.expect(split.size() == 3 && split[0].id == 7 && split[1].id == 8 && split[0].interleaved && split[1].interleaved,
+                                    "the glyphs a flagged glyph is replaced by are flagged");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register lookupTypes{
     "Each GSUB lookup type and format substitutes what it states", "evidence-unit", [] {
         return speclab::Test("gsub-lookup-types")
@@ -785,10 +826,10 @@ struct Result {
 
 /// Bakes and writes the font with `texts` under `[shaping]`, and returns its package.
 [[nodiscard]] mdux::font::FontPackage bakeFont(const Repository& repository, std::string_view source, std::string_view ranges,
-                                               const std::vector<std::string>& texts) {
-    std::string tail;
+                                               const std::vector<std::string>& texts, std::string_view extra = {}) {
+    std::string tail{extra};
     if (!texts.empty()) {
-        tail = "[shaping]\ntexts = [";
+        tail += "[shaping]\ntexts = [";
         for (std::size_t i = 0; i < texts.size(); ++i) {
             tail += std::format("{}\"{}\"", i == 0 ? "" : ", ", texts[i]);
         }
@@ -894,7 +935,10 @@ const mdux::spec::Register realRomanian{
                       put(repository.root / "recipes/text/ro.toml", text);
                       const auto font = bakeFont(repository, "noto",
                                                  "names = [\"space\", \"s-cedilla\"]\nfirstCodePoints = [32, 351]\nlastCodePoints = [32, 351]",
-                                                 {"recipes/text/ro.toml"});
+                                                 {"recipes/text/ro.toml"},
+                                                 // Noto Sans kerns through contextual lookups, which no pair table can hold: the
+                                                 // recipe states that this package bakes no kerning (ADR-086).
+                                                 "[kerning]\nsource = \"none\"\n");
                       const Result baked = run(repository, "recipes/text/t.toml", text);
                       Assertions::require(baked.outputs.has_value(), "the text bakes: {}", baked.code);
                       const auto* cedilla = font.find(U'ş');

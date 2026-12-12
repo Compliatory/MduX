@@ -17,13 +17,13 @@
       "byteLength": 66,
       "byteOffset": 0,
       "id": "STR-GA-HEADING",
-      "sha256": "e1391eb95bb5b6b7e0b62a50dc342e4a03ab4bb2d47a57dc894de3bb4256e52e"
+      "sha256": "c464c59881564ef38408e700a59c34bec29c1a81ae44240b55b2ba63139cf352"
     },
     {
       "byteLength": 132,
       "byteOffset": 66,
       "id": "STR-GA-BODY",
-      "sha256": "eb497496b8954ed2361fd05b1d8d6dab8beb9dc22efe4cf0d07673b2b225ae70"
+      "sha256": "15811cf45d75d66405e4ed95bbefddb209990c417af2a7e1aa38f098ec1f6857"
     },
     {
       "atlas": "dejavu-ui-12",
@@ -38,7 +38,7 @@
       "byteOffset": 300,
       "elidedAtLines": 2,
       "id": "STR-GA-ADVICE",
-      "sha256": "37eb410742a04ce237e10e8266c87c5cf187e1ebee5ad06c036ea0fac0765c2c"
+      "sha256": "af76c8d45d06b80682d7e420c81b6bd5db00e40a1488338f7beaba8b5bf882e3"
     },
     {
       "byteLength": 30,
@@ -50,7 +50,7 @@
       "byteLength": 54,
       "byteOffset": 996,
       "id": "STR-GA-C-PARAGRAPH",
-      "sha256": "8b776007a6ffd7f28b7e7348681fd5045cd6ef859171e57bd4e7a80422d8b054"
+      "sha256": "64e45381f928b5014f825570b797148561dea23c292b9693b421d663c55f584c"
     },
     {
       "byteLength": 24,
@@ -68,19 +68,19 @@
       "byteLength": 24,
       "byteOffset": 1104,
       "id": "STR-GA-C-CARD",
-      "sha256": "a30f837e9dfb2b2e0571df7b02afdf4bb790f2d9bac80d8af705716d23badd7b"
+      "sha256": "148711ffe45e8c028345718357a25314138ae26274dba68a8bb0ff3206a23c68"
     },
     {
       "byteLength": 48,
       "byteOffset": 1128,
       "id": "STR-GA-CARD-TITLE",
-      "sha256": "2b5a56c14733406233944847db9f3f13b56e76ff161a10bbac18698da78fe1f8"
+      "sha256": "231a776a2f3885be72505c90a75be6547cff90909286a789357c5c2eaa18df86"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 1176,
     "path": "runs.bin",
-    "sha256": "13e9c900f2af865ca5a5ae242143594644e4b4b6aa1698b86456275de158f775"
+    "sha256": "507dc68f65ead38e42e31ce825322987483d9004ee39fe6da35d276c4f1dd252"
   }
 }

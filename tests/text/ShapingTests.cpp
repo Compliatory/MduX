@@ -440,6 +440,32 @@ const mdux::spec::Register lookupFlagsApply{
             .Execute();
     }};
 
+const mdux::spec::Register kerningAcrossMark{
+    "A kerned pair a mark separates is kerned only where the font's kern lookups skip the mark", "evidence-unit", [] {
+        return speclab::Test("text-shaping-kerning-across-mark")
+            .Given("dejavu-ui, whose kern lookups carry no IgnoreMarks flag, and the pair T o it kerns by a third of an em", [] {})
+            .When("a macron stands between T and o, and when it does not", [] {})
+            .Then("the pair is kerned only without the mark, as the font's own engine would",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto font = mdux::font::FontPackage::parse(slurp(fullFontRoot() / "generated/font/dejavu-ui/package.json"));
+                      Assertions::require(font.has_value(), "the font package parses");
+                      const std::int32_t kern = font->kerningFor(U'T', U'o');
+                      Assertions::require(kern < -100, "dejavu-ui kerns T o strongly, by {}", kern);
+                      const auto pixels = [&font](std::int64_t units) { return static_cast<std::int32_t>((units * font->pixelSize + font->unitsPerEm / 2) / font->unitsPerEm); };
+                      const std::int64_t advance = font->find(U'T')->advanceWidth;
+                      const auto xOfO = [](const Baked& baked) {
+                          Assertions::require(baked.outputs.has_value(), "bakes: {}", baked.code);
+                          const auto at = placements(*baked.outputs);
+                          return at.back().x;
+                      };
+                      checks.expect(xOfO(bakeString(U"To")) == pixels(advance + kern), "T o is kerned");
+                      checks.expect(xOfO(bakeString(U"T\u0304o")) == pixels(advance), "T, a macron, o is not: the lookups stop at the mark");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register truncatedGpos{
     "A truncated or absent GPOS table is refused rather than read in part", "evidence-unit", [] {
         return speclab::Test("text-shaping-gpos-refusals")

@@ -194,7 +194,7 @@
           },
           {
             "slot": 3,
-            "x": 202
+            "x": 201
           }
         ]
       ],
@@ -222,7 +222,7 @@
           "pattern": "####"
         }
       ],
-      "width": 243
+      "width": 242
     }
   ],
   "normalization": "NFC",
@@ -237,7 +237,7 @@
       "byteLength": 102,
       "byteOffset": 0,
       "id": "STR-LP-TITLE",
-      "sha256": "fab0a577ece0bb1696d74e79b635c2b3238e112e63eb7d098688fefb4b148897"
+      "sha256": "5ddb32f1979f898cd694fe37c31357bfd3eab399ba1d9a5fe5e6433269ae9d7f"
     },
     {
       "byteLength": 114,
@@ -321,7 +321,7 @@
       "byteLength": 48,
       "byteOffset": 660,
       "id": "clock.DateFull.0.0.2",
-      "sha256": "deca4ba60f63955d7f866929cf967bd762c6167140c2e8bf7f44b0cc1400f5fa"
+      "sha256": "68e6c4a580b0d1d53920aace774c716dc2dd1e51801fee739253f265372be3fb"
     },
     {
       "byteLength": 30,
@@ -411,7 +411,7 @@
       "byteLength": 54,
       "byteOffset": 1128,
       "id": "clock.DateFull.0.4.8",
-      "sha256": "bf7ec5219cc18290ae620eedb4966ea79b521d85714ea3d3eb937d2612e89bed"
+      "sha256": "4838bc30d0bff766e33169036a497d4e92580a19fc9c6be92e2be9dd57f142ed"
     },
     {
       "byteLength": 42,
@@ -423,7 +423,7 @@
       "byteLength": 48,
       "byteOffset": 1224,
       "id": "clock.DateFull.0.4.10",
-      "sha256": "e4a6ea397290b5ae3fe4bc86e54a945c096497b84e2e20c1becd3859005e2daf"
+      "sha256": "54cc0a720a72bca570563984206fcc8981ba3a4030da8101a0785f6948f36d2b"
     },
     {
       "byteLength": 48,
@@ -435,13 +435,13 @@
       "byteLength": 6,
       "byteOffset": 1320,
       "id": "clock.DateFull.0.5",
-      "sha256": "b6760bdaa4774b57e6e802800a2e1c37664199464814c0da9d15fc997bba9fba"
+      "sha256": "e67f2eb71e10ee4b59920715e306122bee27e851468848d17a7d1ba8fc12398e"
     }
   ],
   "schemaVersion": 1,
   "sidecar": {
     "byteLength": 1326,
     "path": "runs.bin",
-    "sha256": "1c7263efe24bb2a6dfe0db842cb9e25d78eddf202b468633fa50ecbcc2815e7f"
+    "sha256": "ce1805bd3db21d0272d288f915ca61db3d8a6318d70d3320c5613ae16e38c4a7"
   }
 }
