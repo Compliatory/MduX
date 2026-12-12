@@ -3,6 +3,20 @@
     "bounds": {
       "height": 64,
       "width": 300,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "plain",
+    "textKey": "STR-GA-APPLY"
+  },
+  {
+    "bounds": {
+      "height": 64,
+      "width": 300,
       "x": 324,
       "y": 240
     },

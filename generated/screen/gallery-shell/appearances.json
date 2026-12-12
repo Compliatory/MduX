@@ -1,0 +1,295 @@
+{
+  "id": "gallery-shell",
+  "kind": "screen",
+  "runs": [
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "ltr",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "en-US",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "fr-FR",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "ru-RU",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 608,
+      "locale": "vi-VN",
+      "obligations": 608,
+      "outcomesSha256": "a46002819e89847228934030dbc10641ce4ad56e54362e9c480e9d49c0293ad3",
+      "passed": true,
+      "theme": "high-contrast"
+    }
+  ],
+  "schemaVersion": 1
+}

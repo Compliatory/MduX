@@ -44,6 +44,7 @@ Screen GallerySelection {
         height: 200px;
         spacing: 24px;
     
+        @safety_critical(cv_check: [Bounds])
         Dropdown {
             id: category;
             width: 400px;
@@ -67,6 +68,7 @@ Screen GallerySelection {
             color: Theme.Colors.Title;
         }
     
+        @safety_critical(cv_check: [Bounds])
         OptionList {
             id: items;
             width: 400px;

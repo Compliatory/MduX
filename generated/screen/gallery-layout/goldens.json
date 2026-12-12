@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "bounds": {
+      "height": 64,
+      "width": 240,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.Neutral",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "row-0"
+  }
+]

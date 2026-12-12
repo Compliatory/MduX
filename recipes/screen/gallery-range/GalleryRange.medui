@@ -84,6 +84,7 @@ Screen GalleryRange {
         color: Theme.Colors.Title;
     }
 
+    @safety_critical(cv_check: [Bounds])
     RangeSlider {
         id: window;
         width: 1264px;

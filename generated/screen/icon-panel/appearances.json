@@ -1,0 +1,79 @@
+{
+  "id": "icon-panel",
+  "kind": "screen",
+  "runs": [
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 2,
+      "locale": "(locale-free)",
+      "obligations": 2,
+      "outcomesSha256": "13a926967ed9a55b8939fccb15a2fbcce08be6a9ba87601af6de970bbd35076d",
+      "passed": true,
+      "theme": "high-contrast"
+    }
+  ],
+  "schemaVersion": 1
+}

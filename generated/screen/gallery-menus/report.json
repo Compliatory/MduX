@@ -121,6 +121,10 @@
       "sha256": "92481be40f45af5e2a1b58772164e4c95aae567804f35939216d67a4df30d53b"
     },
     {
+      "path": "appearances.json",
+      "sha256": "ba7f287caa6971e6d8c3b80f30c8bd729f30d18555ee7f12b8628b0b071079d1"
+    },
+    {
       "path": "verification.json",
       "sha256": "b8fad2fffcb69b7e0b933d34e16a3c5afa876a4bab96d16a5f692a1b06aa35f9"
     }
@@ -133,6 +137,11 @@
   "stages": [
     {
       "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "appearances.json",
       "tool": "mdux-verify-bake",
       "toolVersion": "0.9.0"
     },

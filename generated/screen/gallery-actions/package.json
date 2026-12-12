@@ -420,6 +420,7 @@
       "spec": {
         "colorToken": "Theme.Colors.Title",
         "labelKey": "STR-GA-APPLY",
+        "requirement": "SRS-GA-PLAIN",
         "source": "gallery.demo.apply"
       }
     },

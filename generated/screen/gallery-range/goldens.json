@@ -12,5 +12,18 @@
       "ColorHash"
     ],
     "nodeId": "level"
+  },
+  {
+    "bounds": {
+      "height": 112,
+      "width": 1264,
+      "x": 8,
+      "y": 448
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "window"
   }
 ]

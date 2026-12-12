@@ -1,0 +1,25 @@
+{
+  "id": "container-layout",
+  "kind": "screen",
+  "runs": [
+    {
+      "direction": "ltr",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "f64f668f4ccb4f44ee5a061309aa42f830fed985453274e1854c289fdb8c87f2",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 1,
+      "locale": "(locale-free)",
+      "obligations": 1,
+      "outcomesSha256": "f64f668f4ccb4f44ee5a061309aa42f830fed985453274e1854c289fdb8c87f2",
+      "passed": true,
+      "theme": ""
+    }
+  ],
+  "schemaVersion": 1
+}

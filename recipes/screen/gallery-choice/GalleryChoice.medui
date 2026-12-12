@@ -44,6 +44,7 @@ Screen GalleryChoice {
         height: 48px;
         spacing: 24px;
     
+        @safety_critical(cv_check: [Bounds])
         Checkbox {
             id: lock;
             width: 400px;
@@ -54,6 +55,7 @@ Screen GalleryChoice {
             color: Theme.Colors.Title;
         }
     
+        @safety_critical(cv_check: [Bounds])
         Switch {
             id: lamp;
             width: 400px;
@@ -64,6 +66,7 @@ Screen GalleryChoice {
             color: Theme.Colors.Title;
         }
     
+        @safety_critical(cv_check: [Bounds])
         ToggleButton {
             id: freeze;
             width: 400px;
@@ -113,6 +116,7 @@ Screen GalleryChoice {
         color: Theme.Colors.Title;
     }
 
+    @safety_critical(cv_check: [Bounds])
     SegmentedControl {
         id: view;
         width: 824px;

@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-choice/GalleryChoice.medui",
-      "sha256": "d4dc02b4ef13dcd4162b0cb71226c069a313c610f9bc96a90791b80fbac173d9"
+      "sha256": "2eb12532c1a8b731d35238f8112ab07321c7311b80de4294102e21297ca3cce1"
     },
     {
       "path": "generated/font/dejavu-gallery/package.json",
@@ -62,7 +62,11 @@
     "contrast": {
       "safetyCriticalCentiRatio": 455,
       "safetyCriticalNodes": [
-        "mode"
+        "lock",
+        "lamp",
+        "freeze",
+        "mode",
+        "view"
       ],
       "textCentiRatio": 450
     },
@@ -112,7 +116,7 @@
   "outputs": [
     {
       "path": "goldens.json",
-      "sha256": "9da21d409e6fdaf5a90c1063fcdae24f117aec497506a26ae6438db50dca1083"
+      "sha256": "c3d51b91465755cde22d6e0e9b7a026a05b13e9efae4b8fcc27505e43885d3f0"
     },
     {
       "path": "package.json",
@@ -123,8 +127,12 @@
       "sha256": "08f75f6d325d292c643235881edb163988aae6ccefed44c2491a1290775b6645"
     },
     {
+      "path": "appearances.json",
+      "sha256": "59225a81fe0adebe45b4df19036bd324d1e7fc168b86de083a22f7fc860b4e39"
+    },
+    {
       "path": "verification.json",
-      "sha256": "1637ae974eebc1845f4b37d3e1909a5660f4ca5df039f3f61260afb141747802"
+      "sha256": "c3fe832bd1fc6dc199a62e32bbf2c4326a838dcd0baae43ff828817c482a2b5f"
     }
   ],
   "recipe": {
@@ -135,6 +143,11 @@
   "stages": [
     {
       "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "appearances.json",
       "tool": "mdux-verify-bake",
       "toolVersion": "0.9.0"
     },

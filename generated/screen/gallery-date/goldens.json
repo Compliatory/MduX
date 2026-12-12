@@ -1,1 +1,28 @@
-[]
+[
+  {
+    "bounds": {
+      "height": 128,
+      "width": 400,
+      "x": 8,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.TopbarBackground",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "appointment"
+  },
+  {
+    "bounds": {
+      "height": 128,
+      "width": 300,
+      "x": 432,
+      "y": 240
+    },
+    "colorToken": "Theme.Colors.TopbarBackground",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "start-time"
+  }
+]

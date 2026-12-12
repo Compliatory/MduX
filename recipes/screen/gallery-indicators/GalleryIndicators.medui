@@ -95,8 +95,10 @@ Screen GalleryIndicators {
         height: 200px;
         spacing: 16px;
     
+        @safety_critical(cv_check: [Bounds])
         Scale {
             id: ruler;
+            requirement: "SRS-GA-RULER";
             width: 600px;
             height: 40px;
             min: 0;

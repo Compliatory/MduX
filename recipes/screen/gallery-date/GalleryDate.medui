@@ -44,6 +44,7 @@ Screen GalleryDate {
         height: 220px;
         spacing: 24px;
     
+        @safety_critical(cv_check: [Bounds])
         DatePicker {
             id: appointment;
             width: 400px;
@@ -56,6 +57,7 @@ Screen GalleryDate {
             color: Theme.Colors.TopbarBackground;
         }
     
+        @safety_critical(cv_check: [Bounds])
         TimePicker {
             id: start-time;
             width: 300px;

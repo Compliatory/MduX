@@ -101,7 +101,8 @@
       },
       "spec": {
         "colorToken": "Theme.Colors.Neutral",
-        "orientation": "Horizontal"
+        "orientation": "Horizontal",
+        "requirement": "SRS-GA-ROW-0"
       }
     },
     {
