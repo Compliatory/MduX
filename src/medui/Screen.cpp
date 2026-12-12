@@ -25,6 +25,7 @@ import mdux.medui.field;
 import mdux.medui.reading;
 import mdux.medui.cost;
 import mdux.medui.schema;
+import mdux.medui.sweep;
 import mdux.medui.trace;
 import mdux.text.draw;
 import mdux.text.schema;
@@ -748,6 +749,49 @@ mdux::core::Result<LimitBinding, ScreenError> LimitBinding::create(const ScreenP
     }
     return LimitBinding{screen.id, slots, slotTargets(slots, [](const LimitSlot& slot) noexcept {
                             return slot.nodeId;
+                        })};
+}
+
+mdux::core::Result<SweepBinding, ScreenError> SweepBinding::create(const ScreenPackage& screen, std::span<const SweepSlot> slots) noexcept {
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const SweepSlot& slot = slots[index];
+        for (std::size_t earlier = 0; earlier < index; ++earlier) {
+            if (slots[earlier].streamSource == slot.streamSource) {
+                return mdux::core::err(ScreenError::DuplicateSweepSlot);
+            }
+        }
+        if (slot.ring == nullptr) {
+            return mdux::core::err(ScreenError::MissingSweepRing);
+        }
+        if (slot.periodUs == 0 || slot.periodUs > 1'000'000U) {
+            return mdux::core::err(ScreenError::MalformedSweepSlot);
+        }
+        bool carried = false;
+        for (const CompiledNode& node : screen.nodes) {
+            const NodePayload payload = node.payload;  // by value, for `validatePayload()`'s reason
+            const auto*       sweep   = std::get_if<SweepSpec>(&payload);
+            if (sweep == nullptr || std::ranges::find(sweep->streamSources, slot.streamSource) == sweep->streamSources.end()) {
+                continue;
+            }
+            carried = true;
+            if (sweep->grid == WaveformGrid::Calibrated) {
+                if (slot.unit != sweep->unitId) {
+                    return mdux::core::err(ScreenError::SweepUnitMismatch);
+                }
+                if (slot.range.has_value()) {
+                    return mdux::core::err(ScreenError::MalformedSweepSlot);
+                }
+            } else if (!slot.unit.empty() || !slot.range.has_value() || !std::isfinite(slot.range->minimum) || !std::isfinite(slot.range->maximum)
+                       || !(slot.range->maximum > slot.range->minimum)) {
+                return mdux::core::err(ScreenError::MalformedSweepSlot);
+            }
+        }
+        if (!carried) {
+            return mdux::core::err(ScreenError::UnknownSweepStream);
+        }
+    }
+    return SweepBinding{screen.id, slots, slotTargets(slots, [](const SweepSlot& slot) noexcept {
+                            return slot.streamSource;
                         })};
 }
 
@@ -1760,6 +1804,26 @@ std::string_view describe(ScreenError error) noexcept {
             return "an interaction state is not a member of the closed set";
         case ScreenError::UnknownDataQuality:
             return "a data quality is not a member of the closed set";
+        case ScreenError::UnknownSweepStream:
+            return "a sweep slot names a stream no SweepWaveform on this screen carries";
+        case ScreenError::DuplicateSweepSlot:
+            return "two sweep slots name one stream";
+        case ScreenError::MissingSweepRing:
+            return "a sweep slot carries no ring";
+        case ScreenError::MalformedSweepSlot:
+            return "a sweep slot's period or range places nothing, or states a range a calibrated grid does not take";
+        case ScreenError::SweepUnitMismatch:
+            return "a sweep slot's samples are not stated in the unit the calibrated grid was compiled for";
+        case ScreenError::SweepTimeInvalid:
+            return "the injected time cannot be held in microseconds, or a channel is frozen in the future";
+        case ScreenError::MalformedSweepRing:
+            return "a sweep ring's oldest index or live count is not a position in its storage";
+        case ScreenError::TooManySweepSamples:
+            return "a sweep ring holds more samples than this runtime expands";
+        case ScreenError::NonFiniteSweepSample:
+            return "a sweep sample is not a finite number";
+        case ScreenError::UnorderedSweepSamples:
+            return "a sweep sample is not later than the one before it";
         case ScreenError::UnstatedDataQuality:
             return "this screen requires every bound value to state its data quality, and one states none";
         case ScreenError::StateNotApplicable:
@@ -2080,6 +2144,24 @@ namespace {
     }
     stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
     return {};
+}
+
+[[nodiscard]] ScreenError asScreenError(mdux::medui::SweepError error) noexcept {
+    switch (error) {
+        case SweepError::MalformedRing:
+            return ScreenError::MalformedSweepRing;
+        case SweepError::TooManySamples:
+            return ScreenError::TooManySweepSamples;
+        case SweepError::NonFiniteSample:
+            return ScreenError::NonFiniteSweepSample;
+        case SweepError::UnorderedSamples:
+            return ScreenError::UnorderedSweepSamples;
+        case SweepError::MalformedScale:
+            return ScreenError::MalformedSweepSlot;
+        case SweepError::ListRejected:
+            return ScreenError::BudgetExhausted;
+    }
+    return ScreenError::MalformedSweepRing;
 }
 
 [[nodiscard]] ScreenError asScreenError(mdux::medui::TraceError error) noexcept {
@@ -3153,6 +3235,167 @@ namespace {
     return {};
 }
 
+/**
+ * @brief A `SweepWaveform` (#543): per channel the calibrated grid and its scale markers, the channel's name,
+ *        its swept trace, and the words and outline of a freeze.
+ *
+ * Nothing mirrors (ADR-056). Without a bound font nothing is drawn at all: a trace without its channel's name
+ * could be read as another's. A channel with no slot is its name and its grid, with no line.
+ */
+[[nodiscard]] mdux::core::ResultVoid<ScreenError> recordSweepWaveform(mdux::draw::DrawList& list,
+                                                                      const SweepSpec&      spec,
+                                                                      const CompiledNode&   node,
+                                                                      const SweepBinding&   sweeps,
+                                                                      const TextBinding&    text,
+                                                                      const ThemeBinding&   theme,
+                                                                      std::uint64_t         nowUs,
+                                                                      FrameStats&           stats) noexcept {
+    const auto tintOf = [&theme](std::string_view token) noexcept -> mdux::core::Result<mdux::core::ColorRgba8, ScreenError> {
+        const auto resolved = theme.resolve(token);
+        if (!resolved.has_value()) {
+            return mdux::core::err(resolved.error() == ThemeError::MalformedToken ? ScreenError::MalformedColorToken : ScreenError::UnknownColorToken);
+        }
+        return quantise(*resolved);
+    };
+    const auto ink = tintOf(sweepInkToken);
+    if (!ink.has_value()) {
+        return mdux::core::err(ink.error());
+    }
+    mdux::core::ColorRgba8 gridInk = *ink;
+    gridInk.a                      = sweepGridAlpha;
+    const auto solid = [&list, &stats](NodeRect rect, mdux::core::ColorRgba8 tint) noexcept {
+        return recordSolid(list, rect, tint, stats);
+    };
+    const auto caption = [&](const SweepCaption& written, const NodeRect& box) noexcept -> mdux::core::ResultVoid<ScreenError> {
+        const std::size_t before = list.vertices().size();
+        if (const auto recorded =
+                recordNumeric(list, *text.font(), toRect(box), written.view(), written.value, *ink, text.windowAt(0), numberFormatOf(text));
+            !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        if (!readingFitsNode(list, before, box)) {
+            return mdux::core::err(ScreenError::ReadingOverflowsNode);
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+        stats.steps += static_cast<std::uint32_t>(written.length);
+        return {};
+    };
+
+    // The frame marks where the waveform region ends, whatever is bound: a golden's `Bounds` is held to it.
+    const NodeRect& outer = node.bounds;
+    for (const NodeRect edge : {NodeRect{outer.x, outer.y, outer.width, 1},
+                                NodeRect{outer.x, outer.y + outer.height - 1, outer.width, 1},
+                                NodeRect{outer.x, outer.y + 1, 1, outer.height - 2},
+                                NodeRect{outer.x + outer.width - 1, outer.y + 1, 1, outer.height - 2}}) {
+        if (const auto drawn = solid(edge, gridInk); !drawn.has_value()) {
+            return drawn;
+        }
+    }
+
+    for (std::size_t channel = 0; channel < spec.streamSources.size(); ++channel) {
+        const SweepBand band = sweepBand(spec, node.bounds, channel);
+        const NodeRect  plot = band.plot;
+        const auto      tint = tintOf(spec.colorTokens[channel]);
+        if (!tint.has_value()) {
+            return mdux::core::err(tint.error());
+        }
+        const std::int32_t baseRow = plot.y + plot.height - 1;
+        if (spec.grid == WaveformGrid::Calibrated) {
+            for (std::int64_t index = 0; sweepGridLine(spec, index) < plot.width; ++index) {
+                const auto at = static_cast<std::int32_t>(sweepGridLine(spec, index));
+                if (const auto drawn = solid({.x = plot.x + at, .y = plot.y, .width = 1, .height = plot.height}, gridInk); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+            for (std::int64_t index = 0; sweepGridLine(spec, index) < plot.height; ++index) {
+                const auto at = static_cast<std::int32_t>(sweepGridLine(spec, index));
+                if (const auto drawn = solid({.x = plot.x, .y = baseRow - at, .width = plot.width, .height = 1}, gridInk); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+            // The scale marker: one square tall and one wide, from the bottom grid line, left of the plot.
+            const auto         square = static_cast<std::int32_t>(sweepGridLine(spec, 1));
+            const std::int32_t left   = node.bounds.x + 1 + sweepMarkerPad;
+            if (const auto drawn = solid({.x = left, .y = baseRow - square, .width = 2, .height = square + 1}, *ink); !drawn.has_value()) {
+                return drawn;
+            }
+            if (const auto drawn = solid({.x = left, .y = baseRow, .width = square + 1, .height = 1}, *ink); !drawn.has_value()) {
+                return drawn;
+            }
+        }
+        if (const auto named = recordWord(list, text, band.label, spec.labelKeys[channel], *tint, stats, false, false); !named.has_value()) {
+            return named;
+        }
+        if (spec.grid == WaveformGrid::Calibrated) {
+            const std::int32_t half = band.caption.width / 2;
+            if (const auto drawn = caption(sweepTimeCaption(spec), {band.caption.x, band.caption.y, half, band.caption.height}); !drawn.has_value()) {
+                return drawn;
+            }
+            if (const auto drawn = caption(sweepAmplitudeCaption(spec), {band.caption.x + half, band.caption.y, half, band.caption.height});
+                !drawn.has_value()) {
+                return drawn;
+            }
+        }
+
+        const SweepSlot* slot = sweeps.find(spec.streamSources[channel]);
+        if (slot == nullptr) {
+            continue;
+        }
+        if (slot->frozenAtUs.has_value() && *slot->frozenAtUs > nowUs) {
+            return mdux::core::err(ScreenError::SweepTimeInvalid);
+        }
+        SweepScale scale{.nowUs = slot->frozenAtUs.value_or(nowUs), .periodUs = slot->periodUs};
+        if (spec.grid == WaveformGrid::Calibrated) {
+            // Rows per unit follow from the square alone: one square is `gridAmplitude`, at the declared pitch.
+            double unit = 1.0;
+            for (std::uint8_t digit = 0; digit < spec.fractionDigits; ++digit) {
+                unit *= 10.0;
+            }
+            scale.valueMin    = static_cast<double>(spec.amplitudeMin) / unit;
+            scale.rowsPerUnit = static_cast<double>(spec.squareMm) * 1000.0 / static_cast<double>(spec.pixelPitchUm)
+                                / (static_cast<double>(spec.gridAmplitude) / unit);
+            scale.valueMax    = scale.valueMin + static_cast<double>(plot.height - 1) / scale.rowsPerUnit;
+        } else {
+            scale.valueMin    = static_cast<double>(slot->range->minimum);
+            scale.valueMax    = static_cast<double>(slot->range->maximum);
+            scale.rowsPerUnit = static_cast<double>(plot.height - 1)
+                                / (static_cast<double>(slot->range->maximum) - static_cast<double>(slot->range->minimum));
+        }
+        const std::size_t before = list.vertices().size();
+        if (const auto recorded = mdux::medui::recordSweep(list, spec, toRect(plot), *slot->ring, scale, *tint); !recorded.has_value()) {
+            return mdux::core::err(asScreenError(recorded.error()));
+        }
+        stats.rects += static_cast<std::uint32_t>((list.vertices().size() - before) / 4);
+        stats.steps += static_cast<std::uint32_t>(slot->ring->count);
+        ++stats.sweeps;
+
+        if (!slot->frozenAtUs.has_value()) {
+            continue;
+        }
+        // A frozen channel says so in a word and by a dashed outline: neither is a colour (ADR-034).
+        for (std::int32_t x = plot.x; x < plot.x + plot.width; x += 2 * sweepDash) {
+            const std::int32_t width = std::min(sweepDash, plot.x + plot.width - x);
+            for (const std::int32_t y : {plot.y, plot.y + plot.height - sweepDashStroke}) {
+                if (const auto drawn = solid({.x = x, .y = y, .width = width, .height = sweepDashStroke}, *ink); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+        }
+        for (std::int32_t y = plot.y; y < plot.y + plot.height; y += 2 * sweepDash) {
+            const std::int32_t height = std::min(sweepDash, plot.y + plot.height - y);
+            for (const std::int32_t x : {plot.x, plot.x + plot.width - sweepDashStroke}) {
+                if (const auto drawn = solid({.x = x, .y = y, .width = sweepDashStroke, .height = height}, *ink); !drawn.has_value()) {
+                    return drawn;
+                }
+            }
+        }
+        if (const auto said = recordWord(list, text, band.frozen, sweepFrozenKey, *ink, stats, true, false); !said.has_value()) {
+            return said;
+        }
+    }
+    return {};
+}
+
 /// A `ConfirmAction` (#540): its face, the bar or track its mode has, the outline of an engaged one, and the one
 /// word the phase calls for. `phase` is `Idle` for a control nobody is working.
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> recordConfirm(mdux::draw::DrawList& list,
@@ -4092,6 +4335,13 @@ private:
             visit(traceSpec->colorToken);
             faced  = !liveContent_;
             ownInk = liveContent_;
+        } else if (const auto* sweepSpec = std::get_if<SweepSpec>(&payload_)) {
+            // Names, grid and traces over whatever is beneath.
+            visit(sweepInkToken);
+            for (const std::string_view token : sweepSpec->colorTokens) {
+                visit(token);
+            }
+            faced = false;
         } else if (const auto* table = std::get_if<TableSpec>(&payload_)) {
             // An opaque face when its rows are drawn; with none it draws nothing at all (#492).
             if (liveContent_) {
@@ -4186,7 +4436,8 @@ private:
     [[nodiscard]] bool liveOnClearGround() const noexcept {
         // A scalar indicator (#490) is a one-pixel frame and a fill: nearly all of a mark lies over what is beneath.
         const bool live = liveContent_ && (std::holds_alternative<NumericDisplaySpec>(payload_) || std::holds_alternative<SignalTraceSpec>(payload_));
-        if (!live && !std::holds_alternative<ScalarSpec>(payload_) && !std::holds_alternative<ChartSpec>(payload_)) {
+        if (!live && !std::holds_alternative<ScalarSpec>(payload_) && !std::holds_alternative<ChartSpec>(payload_)
+            && !std::holds_alternative<SweepSpec>(payload_)) {
             return false;
         }
         for (const CompiledNode& earlier : screen_.nodes) {
@@ -4715,7 +4966,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const QuantityBinding&  quantities,
                                                    const QuantityView&     quantityEntry,
                                                    const LimitBinding&     limits,
-                                                   const LimitView&        limitEdit) noexcept {
+                                                   const LimitView&        limitEdit,
+                                                   const SweepBinding&     sweeps) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -4849,6 +5101,16 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         if (!fits) {
             return refuse(ScreenError::QuantityViewMismatch);
         }
+    }
+    const auto sweepsAgain = SweepBinding::create(screen, sweeps.slots());
+    if (!sweepsAgain.has_value()) {
+        return refuse(sweepsAgain.error());
+    }
+    if (!sweeps.approvedBy(screen) || !sweepsAgain->sameTargetsAs(sweeps)) {
+        return refuse(ScreenError::SlotRetargeted);
+    }
+    if (motion.nowMs > std::numeric_limits<std::uint64_t>::max() / 1000U) {
+        return refuse(ScreenError::SweepTimeInvalid);
     }
     const auto limitsAgain = LimitBinding::create(screen, limits.slots());
     if (!limitsAgain.has_value()) {
@@ -5021,8 +5283,13 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         }
         ++stats.steps;
         const auto* signalSpec = std::get_if<SignalTraceSpec>(&drawnNode.payload);
-        const bool  live       = signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
-                                                       : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr
+        const auto* sweepSpec  = std::get_if<SweepSpec>(&drawnNode.payload);
+        const bool  swept      = sweepSpec != nullptr && text.bound() && std::ranges::any_of(sweepSpec->streamSources, [&](std::string_view stream) noexcept {
+                               return sweeps.find(stream) != nullptr;
+                           });
+        const bool  live       = sweepSpec != nullptr    ? swept
+                                 : signalSpec != nullptr ? signals.find(signalSpec->streamSource) != nullptr
+                                                         : (readings.find(drawnNode.id) != nullptr || tables.find(drawnNode.id) != nullptr
                                                           || dates.find(drawnNode.id) != nullptr || parameters.find(drawnNode.id) != nullptr)
                                                              && text.bound();
         NodeRect    area       = drawnNode.bounds;
@@ -6310,6 +6577,22 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
             if (!withinScreenBudget()) {
                 return refuse(ScreenError::BudgetExhausted);
             }
+            continue;
+        }
+
+        // A swept waveform (#543). Without a font it is deferred: no trace without the name of its channel.
+        if (const auto* sweep = std::get_if<SweepSpec>(&node.payload); sweep != nullptr) {
+            if (!text.bound()) {
+                ++stats.deferred;
+                continue;
+            }
+            if (const auto drawn = recordSweepWaveform(list, *sweep, node, sweeps, text, theme, motion.nowMs * 1000U, stats); !drawn.has_value()) {
+                return refuse(drawn.error());
+            }
+            if (!withinScreenBudget()) {
+                return refuse(ScreenError::BudgetExhausted);
+            }
+            ++stats.steps;
             continue;
         }
 

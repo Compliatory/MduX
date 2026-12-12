@@ -11,6 +11,7 @@ ids = [
     "slots:MSG-LP-INFUSION.fluid.1",
     "calendar:patterns.Time12",
     "strings:STR-GA-C-*",
+    "strings:STR-GA-ECG-*",
     "strings:STR-CH-A",
     "strings:STR-CH-B",
     "strings:STR-CH-C",

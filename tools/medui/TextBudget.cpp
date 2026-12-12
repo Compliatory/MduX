@@ -457,6 +457,10 @@ private:
         if (component == nullptr) {
             return;
         }
+        if (node.source.component == "SweepWaveform") {
+            checkSweep(node);
+            return;
+        }
         if (const auto kind = mdux::medui::choiceKindFromWire(node.source.component); kind.has_value()) {
             checkChoice(node, *kind);
             return;
@@ -750,6 +754,80 @@ private:
             word.kind       = ast::ValueKind::TextKey;
             word.text       = std::string{mdux::medui::dialogAnswerKey(*set, answer)};
             keyed(boxedIn(node, mdux::medui::dialogButton(spec, bounds, answer)), *buttons, word);
+        }
+    }
+
+    /// A swept waveform (#543): each channel's name and the frozen word fit their part of the label row, and the
+    /// widest rendering of the two scale captions fits its half of the caption box, in every approved locale.
+    /// Whether the plot fits is the compiler's, which holds the panel pitch.
+    void checkSweep(const ResolvedNode& node) {
+        const auto named = [&node](std::string_view name) -> const ast::Field* {
+            const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+            return found == node.source.fields.end() || found->value == nullptr ? nullptr : &*found;
+        };
+        const ast::Field* labels = named("labels");
+        const ast::Field* streams = named("stream_sources");
+        if (labels == nullptr || streams == nullptr || streams->value->list.empty() || streams->value->list.size() > mdux::medui::maxSweepChannels
+            || labels->value->list.size() != streams->value->list.size()) {
+            return;  // reported by semantic analysis
+        }
+        static constexpr std::array<std::string_view, mdux::medui::maxSweepChannels> unnamed{};
+        const mdux::medui::SweepSpec spec{.streamSources = std::span{unnamed}.first(streams->value->list.size()),
+                                          .grid          = mdux::medui::WaveformGrid::None};
+        const mdux::medui::SweepBand band = mdux::medui::sweepBand(spec, rectOf(node), 0);
+        if (band.label.width <= 0 || band.plot.height < mdux::medui::sweepMinPlotHeight) {
+            report(Code::LayoutOverflow,
+                   node.source.position,
+                   std::format("'{}' is {}x{}px, which holds no band for {} channel(s)",
+                               node.id,
+                               node.bounds.width,
+                               node.bounds.height,
+                               streams->value->list.size()));
+            return;
+        }
+        for (const std::shared_ptr<ast::Value>& element : labels->value->list) {
+            if (element != nullptr) {
+                keyed(boxedIn(node, band.label), *labels, *element);
+            }
+        }
+        ast::Value word = *labels->value;
+        word.kind       = ast::ValueKind::TextKey;
+        word.list.clear();
+        word.text = std::string{mdux::medui::sweepFrozenKey};
+        keyed(boxedIn(node, band.frozen), *labels, word);
+
+        const ast::Value* grid = fieldValue(node, "grid");
+        if (grid == nullptr || grid->text != "Calibrated" || inputs_.lineMetrics.has_value()) {
+            return;
+        }
+        // The captions are written from the compiled figures, so they are measured from the same.
+        const ast::Value* time = fieldValue(node, "grid_time");
+        const ast::Value* per  = fieldValue(node, "grid_amplitude");
+        const ast::Value* unit = fieldValue(node, "unit");
+        if (time == nullptr || per == nullptr || unit == nullptr) {
+            return;
+        }
+        const auto length = ast::durationMs(*time);
+        const auto step   = ast::quantityOf(*per);
+        const auto rule   = std::ranges::find(inputs_.units, unit->text, &mdux::tools::unitbake::Unit::id);
+        if (!length || !step || rule == inputs_.units.end() || *length > mdux::medui::maxGridTimeMs || step->value <= 0
+            || step->value > mdux::medui::sweepAmplitudeLimit || step->fractionDigits > mdux::medui::maxSweepFraction) {
+            return;  // MDUX-X007, MEDUI-E033 or MEDUI-E035, already reported
+        }
+        mdux::medui::SweepSpec scaled = spec;
+        scaled.gridTimeMs             = static_cast<std::uint32_t>(*length);
+        scaled.gridAmplitude          = step->value;
+        scaled.fractionDigits         = step->fractionDigits;
+        scaled.unit                   = rule->symbol;
+        const std::int32_t half = band.caption.width / 2;
+        for (const auto& [caption, value, x] : {std::tuple{mdux::medui::sweepTimeCaption(scaled), time, band.caption.x},
+                                                std::tuple{mdux::medui::sweepAmplitudeCaption(scaled), per, band.caption.x + half}}) {
+            const std::string rendering{caption.view()};
+            measureAgainstNode(boxedIn(node, {.x = x, .y = band.caption.y, .width = half, .height = band.caption.height}),
+                               *value,
+                               rendering,
+                               mdux::medui::PatternKind::Numeric,
+                               std::format("scale caption '{}'", rendering));
         }
     }
 
@@ -2394,6 +2472,67 @@ std::optional<TableGeometry> tableGeometry(const ResolvedNode& node) {
         return std::nullopt;
     }
     return geometry;
+}
+
+std::optional<mdux::medui::SweepSpec>
+sweepGeometry(const ResolvedNode& node, std::optional<std::uint32_t> pixelPitchMicrometres, std::span<const mdux::tools::unitbake::Unit> units) {
+    namespace ms = mdux::medui;
+    if (node.component != "SweepWaveform") {
+        return std::nullopt;
+    }
+    static constexpr std::array<std::string_view, ms::maxSweepChannels> unnamed{};
+    const auto value = [&node](std::string_view name) -> const ast::Value* {
+        const auto found = std::ranges::find(node.source.fields, name, &ast::Field::name);
+        return found == node.source.fields.end() ? nullptr : found->value.get();
+    };
+    const ast::Value* streams = value("stream_sources");
+    const ast::Value* sweep   = value("sweep");
+    const ast::Value* erase   = value("erase_bar");
+    const ast::Value* grid    = value("grid");
+    if (streams == nullptr || streams->list.empty() || streams->list.size() > ms::maxSweepChannels || sweep == nullptr || erase == nullptr
+        || erase->kind != ast::ValueKind::Size || erase->size.fill || erase->size.pixels < ms::minEraseBar || erase->size.pixels > 1 << 16
+        || grid == nullptr) {
+        return std::nullopt;
+    }
+    const auto length = ast::durationMs(*sweep);
+    const auto kind   = ms::waveformGridFromWire(grid->text);
+    if (!length || *length < ms::minSweepMs || *length > ms::maxSweepMs || !kind) {
+        return std::nullopt;
+    }
+    ms::SweepSpec spec{.streamSources = std::span{unnamed}.first(streams->list.size()),
+                       .sweepMs       = static_cast<std::uint32_t>(*length),
+                       .eraseBar      = static_cast<std::int32_t>(erase->size.pixels),
+                       .grid          = *kind};
+    if (*kind != ms::WaveformGrid::Calibrated) {
+        return spec;
+    }
+    const ast::Value* time = value("grid_time");
+    const ast::Value* per  = value("grid_amplitude");
+    const ast::Value* side = value("grid_square_mm");
+    const ast::Value* unit = value("unit");
+    const ast::Value* low  = value("amplitude_min");
+    if (time == nullptr || per == nullptr || side == nullptr || unit == nullptr || low == nullptr || !pixelPitchMicrometres.has_value()
+        || side->kind != ast::ValueKind::Number || side->number < ms::minSquareMm || side->number > ms::maxSquareMm) {
+        return std::nullopt;
+    }
+    const auto step   = ast::quantityOf(*per);
+    const auto bottom = ast::quantityOf(*low);
+    const auto span   = ast::durationMs(*time);
+    const auto rule   = std::ranges::find(units, unit->text, &mdux::tools::unitbake::Unit::id);
+    if (!step || !bottom || !span || rule == units.end() || *span < ms::minGridTimeMs || *span > ms::maxGridTimeMs || *span > *length || step->value <= 0
+        || step->value > ms::sweepAmplitudeLimit || step->fractionDigits > ms::maxSweepFraction || bottom->fractionDigits != step->fractionDigits
+        || bottom->value < -ms::sweepAmplitudeLimit || bottom->value > ms::sweepAmplitudeLimit) {
+        return std::nullopt;
+    }
+    spec.gridTimeMs     = static_cast<std::uint32_t>(*span);
+    spec.squareMm       = static_cast<std::uint32_t>(side->number);
+    spec.pixelPitchUm   = *pixelPitchMicrometres;
+    spec.gridAmplitude  = step->value;
+    spec.amplitudeMin   = bottom->value;
+    spec.fractionDigits = step->fractionDigits;
+    spec.unitId         = rule->id;
+    spec.unit           = rule->symbol;
+    return spec;
 }
 
 std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node) {

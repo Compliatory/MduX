@@ -204,6 +204,8 @@ enum class SchemaError : std::uint8_t {
     QuantityKeypad,         ///< a QuantityInput without exactly one fitting NumericKeypad (#541)
     LimitInconsistent,      ///< a LimitEditor whose grid, rendering and unit do not agree (#542)
     LimitTooSmall,          ///< a LimitEditor's rectangle holds no two tracks, status and answer row (#542)
+    SweepInconsistent,      ///< a SweepWaveform whose channels, sweep, erase bar and calibration do not agree (#543)
+    SweepTooSmall,          ///< a SweepWaveform's rectangle holds no band, or its calibrated sweep does not fit (#543)
     ScalarInconsistent,           ///< an indicator's kind, range, angles or orientation do not agree
     ScalarZonesInvalid,           ///< zones out of the range, overlapping, unordered, too many or on a kind without them
     ScalarTooSmall,               ///< a node too small for the indicator or scale it holds
@@ -419,6 +421,10 @@ enum class SchemaError : std::uint8_t {
             return "a LimitEditor's grid, rendering and unit do not agree";
         case SchemaError::LimitTooSmall:
             return "a LimitEditor is too small for its two tracks, status row and answers";
+        case SchemaError::SweepInconsistent:
+            return "a SweepWaveform's channels, sweep, erase bar and calibration do not agree";
+        case SchemaError::SweepTooSmall:
+            return "a SweepWaveform is too small for its channel bands, or its calibrated sweep does not fit";
         case SchemaError::ButtonGroupKeyTooSmall:
             return "a ButtonGroup key is smaller than a control's least extent";
         case SchemaError::ScalarInconsistent:
@@ -1076,6 +1082,285 @@ struct SignalTraceSpec {
 
     [[nodiscard]] constexpr bool operator==(const SignalTraceSpec&) const noexcept = default;
 };
+
+// ## Sweep waveforms (#543, ADR-078)
+//
+// The geometry is governed and shared, so the runtime draws where the compiler checked and the verifier
+// looks. A calibrated grid is a statement about time and amplitude, so every figure it needs is compiled:
+// the square's physical side, the panel's pixel pitch, the time and the amplitude one square spans, the
+// unit, and the value on the bottom grid line of each channel.
+
+/// A `SweepWaveform`'s `grid:`. `Unspecified` is the aggregate default, so `None` is a stated choice.
+enum class WaveformGrid : std::uint8_t { Unspecified, None, Calibrated };
+
+[[nodiscard]] constexpr std::string_view toWire(WaveformGrid grid) noexcept {
+    switch (grid) {
+        case WaveformGrid::None:
+            return "None";
+        case WaveformGrid::Calibrated:
+            return "Calibrated";
+        case WaveformGrid::Unspecified:
+            break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<WaveformGrid> waveformGridFromWire(std::string_view wire) noexcept {
+    for (const WaveformGrid grid : {WaveformGrid::None, WaveformGrid::Calibrated}) {
+        if (toWire(grid) == wire) {
+            return grid;
+        }
+    }
+    return std::nullopt;
+}
+
+inline constexpr std::size_t   maxSweepChannels = 8;     ///< the most channels one node declares
+inline constexpr std::size_t   maxSweepSamples  = 8192;  ///< the most samples one channel's ring may hold
+inline constexpr std::uint32_t minSweepMs       = 1000;
+inline constexpr std::uint32_t maxSweepMs       = 60000;
+inline constexpr std::int32_t  minEraseBar      = 4;     ///< pixels; at most a quarter of the plot
+inline constexpr std::uint32_t minSquareMm      = 1;
+inline constexpr std::uint32_t maxSquareMm      = 20;
+inline constexpr std::uint32_t minGridTimeMs    = 10;
+inline constexpr std::uint32_t maxGridTimeMs    = 10000;
+/// The largest magnitude of `grid_amplitude` and `amplitude_min` without their decimal point, and the most
+/// fraction digits.
+inline constexpr std::int64_t  sweepAmplitudeLimit   = 99999;
+inline constexpr std::uint8_t  maxSweepFraction      = 3;
+inline constexpr std::int32_t  sweepMinSquarePixels  = 4;  ///< a finer grid reads as a fill
+inline constexpr std::int32_t  sweepLabelRow         = 24;  ///< a channel's label, scale caption and frozen word
+inline constexpr std::int32_t  sweepBandGap          = 4;
+inline constexpr std::int32_t  sweepMinPlotHeight    = 24;
+inline constexpr std::int32_t  sweepMinPlotWidth     = 64;
+inline constexpr std::int32_t  sweepMarkerPad        = 4;  ///< around the scale marker in its gutter
+inline constexpr std::int32_t  sweepSaturationRows   = 4;  ///< how thick a clipped column is drawn at its rail
+inline constexpr std::int32_t  sweepDash             = 4;  ///< the frozen outline's dash, and its gap
+inline constexpr std::int32_t  sweepDashStroke       = 2;
+inline constexpr std::uint8_t  sweepGridAlpha        = 72;
+/// The ink of everything but the traces and their labels: the grid, the markers, the captions and the frozen word.
+inline constexpr std::string_view sweepInkToken = "Theme.Colors.Title";
+/// The word every approved text package of a screen holding a `SweepWaveform` carries.
+inline constexpr std::string_view sweepFrozenKey = "STR-SWEEP-FROZEN";
+
+/// A `SweepWaveform`: one band per channel, a sweep that overwrites in place behind an erase bar.
+struct SweepSpec {
+    std::string_view                  requirement{};
+    std::span<const std::string_view> streamSources{};  ///< one per channel
+    std::span<const std::string_view> labelKeys{};      ///< one per channel: the channel's name
+    std::span<const std::string_view> colorTokens{};    ///< one per channel
+    std::uint32_t                     sweepMs{0};       ///< the time one sweep spans
+    std::int32_t                      eraseBar{0};      ///< pixels blanked ahead of the write position
+    WaveformGrid                      grid{WaveformGrid::Unspecified};
+    // The calibration, all zero or empty unless `grid` is `Calibrated`.
+    std::uint32_t    gridTimeMs{0};     ///< the time one square spans
+    std::uint32_t    squareMm{0};       ///< the physical side of one square
+    std::uint32_t    pixelPitchUm{0};   ///< the panel pitch the recipe declared (ADR-049)
+    std::int64_t     gridAmplitude{0};  ///< the amplitude one square spans, fixed-point
+    std::int64_t     amplitudeMin{0};   ///< the value on the bottom grid line, fixed-point
+    std::uint8_t     fractionDigits{0};
+    std::string_view unitId{};  ///< the unit the host states its samples are in
+    std::string_view unit{};    ///< its symbol, from the baked unit table
+
+    // Written out: `std::span` has no `operator==` for a default to use.
+    [[nodiscard]] constexpr bool operator==(const SweepSpec& other) const noexcept {
+        return requirement == other.requirement && std::ranges::equal(streamSources, other.streamSources) && std::ranges::equal(labelKeys, other.labelKeys)
+               && std::ranges::equal(colorTokens, other.colorTokens) && sweepMs == other.sweepMs && eraseBar == other.eraseBar && grid == other.grid
+               && gridTimeMs == other.gridTimeMs && squareMm == other.squareMm && pixelPitchUm == other.pixelPitchUm && gridAmplitude == other.gridAmplitude
+               && amplitudeMin == other.amplitudeMin && fractionDigits == other.fractionDigits && unitId == other.unitId && unit == other.unit;
+    }
+};
+
+/// The side of one square in whole pixels, rounded up: the room a scale marker takes. Zero without a grid.
+[[nodiscard]] constexpr std::int32_t sweepSquarePixels(const SweepSpec& spec) noexcept {
+    if (spec.grid != WaveformGrid::Calibrated || spec.pixelPitchUm == 0) {
+        return 0;
+    }
+    const std::uint64_t micrometres = std::uint64_t{spec.squareMm} * 1000U;
+    return static_cast<std::int32_t>((micrometres + spec.pixelPitchUm - 1U) / spec.pixelPitchUm);
+}
+
+/// The distance of grid line `index` from its origin, in pixels, rounded half up. Calibrated only.
+[[nodiscard]] constexpr std::int64_t sweepGridLine(const SweepSpec& spec, std::int64_t index) noexcept {
+    const std::int64_t pitch = spec.pixelPitchUm == 0 ? 1 : static_cast<std::int64_t>(spec.pixelPitchUm);
+    return (2 * index * static_cast<std::int64_t>(spec.squareMm) * 1000 + pitch) / (2 * pitch);
+}
+
+/// Where the traces of channels start, from the node's left edge: the scale marker's gutter.
+[[nodiscard]] constexpr std::int32_t sweepGutter(const SweepSpec& spec) noexcept {
+    const std::int32_t square = sweepSquarePixels(spec);
+    return square == 0 ? 0 : square + 2 * sweepMarkerPad;
+}
+
+/// How many columns the sweep takes in a node `width` wide. With a calibrated grid it follows from the
+/// calibration and not from the node: `sweepMs / gridTimeMs` squares of the declared size, plus the column
+/// the sweep ends in. Without one the sweep fills the node.
+[[nodiscard]] constexpr std::int64_t sweepColumns(const SweepSpec& spec, std::int32_t width) noexcept {
+    if (spec.grid != WaveformGrid::Calibrated) {
+        return width;
+    }
+    const std::uint64_t den = std::uint64_t{spec.gridTimeMs} * spec.pixelPitchUm;
+    if (den == 0) {
+        return 0;
+    }
+    return static_cast<std::int64_t>((std::uint64_t{spec.sweepMs} * spec.squareMm * 1000U + den / 2U) / den) + 1;
+}
+
+/// The column the instant `timeUs` is written in, in a plot of `columns`: its place within the sweep.
+[[nodiscard]] constexpr std::int32_t sweepColumn(const SweepSpec& spec, std::int64_t columns, std::uint64_t timeUs) noexcept {
+    if (columns <= 0 || spec.sweepMs == 0) {
+        return 0;
+    }
+    const std::uint64_t within = timeUs % (std::uint64_t{spec.sweepMs} * 1000U);
+    std::uint64_t       column = 0;
+    if (spec.grid == WaveformGrid::Calibrated) {
+        const std::uint64_t den = std::uint64_t{spec.gridTimeMs} * 1000U * spec.pixelPitchUm;
+        column                  = den == 0 ? 0 : (within * spec.squareMm * 1000U + den / 2U) / den;
+    } else {
+        column = within * static_cast<std::uint64_t>(columns) / (std::uint64_t{spec.sweepMs} * 1000U);
+    }
+    return static_cast<std::int32_t>(std::min<std::uint64_t>(column, static_cast<std::uint64_t>(columns) - 1U));
+}
+
+/// The parts of one channel's band: its label, its scale caption, its frozen word and its plot.
+struct SweepBand {
+    NodeRect label{};
+    NodeRect caption{};
+    NodeRect frozen{};
+    NodeRect plot{};
+
+    [[nodiscard]] constexpr bool operator==(const SweepBand&) const noexcept = default;
+};
+
+/// Channel `channel` of a node in `bounds`: equal bands from the top, nothing mirrored (ADR-056).
+[[nodiscard]] constexpr SweepBand sweepBand(const SweepSpec& spec, NodeRect node, std::size_t channel) noexcept {
+    // Everything lies inside the node's one-pixel frame.
+    const NodeRect bounds{.x = node.x + 1, .y = node.y + 1, .width = node.width - 2, .height = node.height - 2};
+    const std::size_t channels = spec.streamSources.empty() ? 1 : spec.streamSources.size();
+    const auto        height   = static_cast<std::int32_t>(bounds.height / static_cast<std::int32_t>(channels));
+    const std::int32_t top     = bounds.y + height * static_cast<std::int32_t>(channel);
+    const std::int32_t fifth   = bounds.width / 5;
+    const std::int32_t gutter  = sweepGutter(spec);
+    const std::int64_t columns = sweepColumns(spec, bounds.width);
+    const std::int32_t width   = static_cast<std::int32_t>(std::clamp<std::int64_t>(columns, 0, 1 << 20));
+    return {.label   = {.x = bounds.x, .y = top, .width = 2 * fifth, .height = sweepLabelRow},
+            .caption = {.x = bounds.x + 2 * fifth, .y = top, .width = 2 * fifth, .height = sweepLabelRow},
+            .frozen  = {.x = bounds.x + 4 * fifth, .y = top, .width = bounds.width - 4 * fifth, .height = sweepLabelRow},
+            .plot    = {.x = bounds.x + gutter, .y = top + sweepLabelRow, .width = width, .height = height - sweepLabelRow - sweepBandGap}};
+}
+
+/// Whether the node holds the waveform as declared. A calibrated grid that would not fit is refused and
+/// never drawn at another scale.
+[[nodiscard]] constexpr bool sweepFits(const SweepSpec& spec, NodeRect bounds) noexcept {
+    if (spec.streamSources.empty() || spec.streamSources.size() > maxSweepChannels) {
+        return false;
+    }
+    const SweepBand    band   = sweepBand(spec, bounds, 0);
+    const std::int32_t square = sweepSquarePixels(spec);
+    if (spec.grid == WaveformGrid::Calibrated && (square < sweepMinSquarePixels || band.plot.height <= square + 2 * sweepMarkerPad)) {
+        return false;
+    }
+    return band.plot.width >= sweepMinPlotWidth && band.plot.height >= sweepMinPlotHeight && band.plot.width <= bounds.width - 2 - sweepGutter(spec)
+           && spec.eraseBar >= minEraseBar && spec.eraseBar <= band.plot.width / 4 && band.label.width > 0 && band.frozen.width > 0;
+}
+
+/// A scale caption's rendering: digit slots, then the unit. The value is what fills them.
+struct SweepCaption {
+    std::array<char, 24> pattern{};
+    std::size_t          length{0};
+    std::int64_t         value{0};
+
+    [[nodiscard]] constexpr std::string_view view() const noexcept {
+        return {pattern.data(), length};
+    }
+};
+
+namespace detail {
+
+[[nodiscard]] constexpr SweepCaption sweepCaption(std::int64_t value, std::uint8_t fractionDigits, std::string_view unit) noexcept {
+    SweepCaption caption{.value = value};
+    std::size_t  digits = 1;
+    for (std::int64_t rest = value / 10; rest != 0; rest /= 10) {
+        ++digits;
+    }
+    digits           = std::max<std::size_t>(digits, std::size_t{fractionDigits} + 1U);
+    const auto place = [&caption](char character) constexpr noexcept {
+        if (caption.length < caption.pattern.size()) {
+            caption.pattern[caption.length++] = character;
+        }
+    };
+    for (std::size_t digit = 0; digit < digits; ++digit) {
+        if (fractionDigits != 0 && digit + fractionDigits == digits) {
+            place('.');
+        }
+        place('#');
+    }
+    place(' ');
+    for (const char character : unit) {
+        place(character);
+    }
+    return caption;
+}
+
+}  // namespace detail
+
+/// What a calibrated grid's horizontal square spans: "200 ms".
+[[nodiscard]] constexpr SweepCaption sweepTimeCaption(const SweepSpec& spec) noexcept {
+    return detail::sweepCaption(spec.gridTimeMs, 0, "ms");
+}
+
+/// What a calibrated grid's vertical square spans, in the compiled unit: "0.5 mV".
+[[nodiscard]] constexpr SweepCaption sweepAmplitudeCaption(const SweepSpec& spec) noexcept {
+    return detail::sweepCaption(spec.gridAmplitude, spec.fractionDigits, spec.unit);
+}
+
+/// The most one node records, its labels and frozen words apart (`CompiledNode::glyphBound` counts those):
+/// per channel a quad a column, the grid, the scale marker, its captions and the frozen outline.
+[[nodiscard]] constexpr mdux::draw::PrimitiveCost sweepCost(const SweepSpec& spec, NodeRect bounds) noexcept {
+    const SweepBand   band    = sweepBand(spec, bounds, 0);
+    const std::size_t width   = band.plot.width > 0 ? static_cast<std::size_t>(band.plot.width) : 0;
+    const std::size_t height  = band.plot.height > 0 ? static_cast<std::size_t>(band.plot.height) : 0;
+    std::size_t       quads   = width;  // the trace
+    quads += 2 * (width / (2 * sweepDash) + 1) + 2 * (height / (2 * sweepDash) + 1);  // the frozen outline
+    if (spec.grid == WaveformGrid::Calibrated && sweepSquarePixels(spec) > 0) {
+        const std::size_t square = static_cast<std::size_t>(sweepSquarePixels(spec));
+        const std::size_t least  = square > 1 ? square - 1 : 1;
+        quads += (width / least + 2) + (height / least + 2);                     // the grid
+        quads += 2 + sweepTimeCaption(spec).length + sweepAmplitudeCaption(spec).length;  // marker and captions
+    }
+    quads *= spec.streamSources.size();
+    quads += 4;  // the node's frame
+    return {.vertices = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.vertices),
+            .indices  = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.indices),
+            .commands = static_cast<std::uint32_t>(quads * mdux::draw::quadCost.commands)};
+}
+
+/// Whether every compiled figure of a waveform agrees: the lists, the sweep, the erase bar and, for a
+/// calibrated grid, a complete calibration. A grid that is not calibrated carries no figure of one.
+[[nodiscard]] constexpr bool sweepConsistent(const SweepSpec& spec) noexcept {
+    const std::size_t channels = spec.streamSources.size();
+    if (channels == 0 || channels > maxSweepChannels || spec.labelKeys.size() != channels || spec.colorTokens.size() != channels
+        || spec.sweepMs < minSweepMs || spec.sweepMs > maxSweepMs || spec.eraseBar < minEraseBar) {
+        return false;
+    }
+    for (std::size_t later = 0; later < channels; ++later) {
+        if (spec.streamSources[later].empty() || spec.labelKeys[later].empty()) {
+            return false;
+        }
+        for (std::size_t earlier = 0; earlier < later; ++earlier) {
+            if (spec.streamSources[earlier] == spec.streamSources[later] || spec.labelKeys[earlier] == spec.labelKeys[later]) {
+                return false;
+            }
+        }
+    }
+    if (spec.grid == WaveformGrid::None) {
+        return spec.gridTimeMs == 0 && spec.squareMm == 0 && spec.pixelPitchUm == 0 && spec.gridAmplitude == 0 && spec.amplitudeMin == 0
+               && spec.fractionDigits == 0 && spec.unitId.empty() && spec.unit.empty();
+    }
+    return spec.grid == WaveformGrid::Calibrated && spec.gridTimeMs >= minGridTimeMs && spec.gridTimeMs <= maxGridTimeMs && spec.gridTimeMs <= spec.sweepMs
+           && spec.squareMm >= minSquareMm && spec.squareMm <= maxSquareMm && spec.pixelPitchUm != 0 && spec.gridAmplitude > 0
+           && spec.gridAmplitude <= sweepAmplitudeLimit && spec.amplitudeMin >= -sweepAmplitudeLimit && spec.amplitudeMin <= sweepAmplitudeLimit
+           && spec.fractionDigits <= maxSweepFraction && !spec.unitId.empty() && !spec.unit.empty() && spec.unit.size() <= 8;
+}
 
 /// The least and most a `repeat_delay` and a `repeat_interval` may be, in milliseconds (#487). Design
 /// constraints chosen here, provisional and not clinically validated (ADR-044).
@@ -5159,7 +5444,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ToastSpec,
                                  ConfirmSpec,
                                  QuantitySpec,
-                                 LimitSpec>;
+                                 LimitSpec,
+                                 SweepSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -5237,7 +5523,7 @@ struct FaceLook {
            && !std::holds_alternative<ChartSpec>(payload) && !std::holds_alternative<TableSpec>(payload) && !std::holds_alternative<MarkSpec>(payload)
            && !std::holds_alternative<MessageSpec>(payload) && !std::holds_alternative<AlarmSpec>(payload)
            && !std::holds_alternative<ParameterTileSpec>(payload) && !std::holds_alternative<QuantitySpec>(payload)
-           && !std::holds_alternative<LimitSpec>(payload);
+           && !std::holds_alternative<LimitSpec>(payload) && !std::holds_alternative<SweepSpec>(payload);
 }
 
 /// Whether two rectangles share at least one pixel.
@@ -5572,6 +5858,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     if (std::holds_alternative<LimitSpec>(node.payload)) {
         return "LimitEditor";
     }
+    if (std::holds_alternative<SweepSpec>(node.payload)) {
+        return "SweepWaveform";
+    }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
     }
@@ -5650,7 +5939,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 39, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 40, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -5676,6 +5965,9 @@ static_assert(std::variant_size_v<NodePayload> == 39, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<LimitSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<SweepSpec>(&payload)) {
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<NumericDisplaySpec>(&payload)) {
@@ -6498,6 +6790,17 @@ template <typename Member>
         }
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<SweepSpec>(&payload)) {
+        if (!sweepConsistent(*spec)) {
+            return mdux::core::err(SchemaError::SweepInconsistent);
+        }
+        for (const std::string_view token : spec->colorTokens) {
+            if (const auto named = requireColor(token); !named.has_value()) {
+                return named;
+            }
+        }
+        return {};
+    }
     if (const auto* spec = std::get_if<QuantitySpec>(&payload)) {
         for (const std::string_view name : {spec->requirement, spec->templateId, spec->source, spec->unitId}) {
             if (const auto named = require(name); !named.has_value()) {
@@ -6830,7 +7133,7 @@ template <typename Member>
            || (std::holds_alternative<CardSpec>(payload) && !std::get_if<CardSpec>(&payload)->titleKey.empty())
            || (std::holds_alternative<PagedSpec>(payload) && pagedTitled(std::get_if<PagedSpec>(&payload)->kind))
            || std::holds_alternative<MenuSpec>(payload) || std::holds_alternative<ToastSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)
-           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<LimitSpec>(payload);
+           || std::holds_alternative<QuantitySpec>(payload) || std::holds_alternative<LimitSpec>(payload) || std::holds_alternative<SweepSpec>(payload);
 }
 
 /// The colour a node paints its whole rectangle in, opaque and with nothing of its own over it, or
@@ -7152,6 +7455,9 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
         }
         if (const auto* limit = std::get_if<LimitSpec>(&payload); limit != nullptr && !limitFits(*limit, node.bounds)) {
             return err(SchemaError::LimitTooSmall);
+        }
+        if (const auto* sweep = std::get_if<SweepSpec>(&payload); sweep != nullptr && validatePayload(payload).has_value() && !sweepFits(*sweep, node.bounds)) {
+            return err(SchemaError::SweepTooSmall);
         }
         if (const auto* quantity = std::get_if<QuantitySpec>(&payload); quantity != nullptr) {
             if (!quantityFits(node.bounds)) {

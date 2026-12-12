@@ -133,6 +133,38 @@ std::vector<cli::Diagnostic> checkStateCarriers(const ms::ScreenPackage&        
             }
             continue;
         }
+        // A channel is told from another by its name, and a frozen one by its word (#543): no two of a waveform's
+        // labels, nor a label and the frozen word, draw the same text.
+        if (const auto* sweep = std::get_if<ms::SweepSpec>(&node.payload); sweep != nullptr) {
+            const auto source = std::ranges::find_if(layout.nodes, [&](const ResolvedNode& candidate) {
+                return candidate.id == node.id;
+            });
+            std::vector<std::string_view> words{sweep->labelKeys.begin(), sweep->labelKeys.end()};
+            words.push_back(ms::sweepFrozenKey);
+            for (const LocaleText& locale : locales) {
+                std::vector<std::vector<Mark>> drawn;
+                for (const std::string_view word : words) {
+                    drawn.push_back(drawnAs(font, locale, word));
+                }
+                for (std::size_t later = 1; later < drawn.size(); ++later) {
+                    for (std::size_t earlier = 0; earlier < later; ++earlier) {
+                        if (drawn[later] != drawn[earlier]) {
+                            continue;
+                        }
+                        diagnostics.push_back(diagnose(Code::SweepWordsNotDistinct,
+                                                       std::string{file},
+                                                       source != layout.nodes.end() ? source->source.position.line : 0,
+                                                       source != layout.nodes.end() ? source->source.position.column : 0,
+                                                       std::format("node '{}': '{}' and '{}' draw the same text in locale '{}'",
+                                                                   node.id,
+                                                                   words[earlier],
+                                                                   words[later],
+                                                                   std::string_view{locale.package->locale})));
+                    }
+                }
+            }
+            continue;
+        }
         // The two limits are told apart by their words and positions (#542): no two fixed words of a `LimitEditor`
         // draw the same text.
         if (std::holds_alternative<ms::LimitSpec>(node.payload)) {

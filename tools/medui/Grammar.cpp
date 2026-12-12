@@ -190,6 +190,8 @@ template <typename Enum, typename Name>
             return "ScaleLabelsName";
         case FieldDomain::ChartGridName:
             return "ChartGridName";
+        case FieldDomain::WaveformGridName:
+            return "WaveformGridName";
         case FieldDomain::CellKindName:
             return "CellKindName";
         case FieldDomain::CellKindList:
@@ -313,6 +315,8 @@ template <typename Enum, typename Name>
             return "a member of namedValues.labels";
         case FieldDomain::ChartGridName:
             return "a member of namedValues.grid";
+        case FieldDomain::WaveformGridName:
+            return "a member of namedValues.waveform_grid";
         case FieldDomain::CellKindName:
             return "a member of namedValues.cell_kind";
         case FieldDomain::CellKindList:
@@ -922,7 +926,7 @@ constexpr std::string_view limitMarkText = "each limit has its own word, place a
                                           "and a refusal a word beside an outlined mark; two of those words that draw the same text are MDUX-X052 "
                                           "(ADR-077)";
 
-constexpr std::array<StateCarrier, 83> stateCarriers{
+constexpr std::array<StateCarrier, 85> stateCarriers{
     {
      {"AlarmBanner", "its bound alarm priority", "shape", alarmPriorityMark},
      {"ParameterTile", "its bound alarm priority", "shape", alarmPriorityMark},
@@ -1002,6 +1006,8 @@ constexpr std::array<StateCarrier, 83> stateCarriers{
      {"Calendar", ownValue, "shape", "ADR-055: the day held is framed, so it differs by shape from every other day"},
      {"VulkanViewport", dataQuality, "shape", markCheck},
      {"SignalTrace", dataQuality, "shape", markCheck},
+     {"SweepWaveform", ownValue, "shape", "ADR-078: a frozen channel carries a dashed outline and the word STR-SWEEP-FROZEN"},
+     {"SweepWaveform", dataQuality, "shape", markCheck},
      {"NumericDisplay", dataQuality, "shape", markCheck},
      {"StatusIndicator", ownStates, "keyed-text", textCheck},
      {"StatusIndicator", dataQuality, "shape", markCheck},
@@ -1026,12 +1032,13 @@ constexpr std::string_view pageControl   = "which page is shown is the host's se
 constexpr std::string_view stepControl   = "the step and its completion are the host's decision: one in doubt is left unbound, which shows no step (ADR-073)";
 constexpr std::string_view entryControl  = "the operator's own entry, which has no acquisition to be stale or invalid (ADR-063)";
 
-constexpr std::array<QualityApplicability, 65> qualityApplicability{
+constexpr std::array<QualityApplicability, 66> qualityApplicability{
     {
     {"NumericDisplay", "node", {}},
     {"Clock", "node", {}},
     {"StatusIndicator", "node", {}},
     {"SignalTrace", "node", {}},
+    {"SweepWaveform", "node", {}},
     {"VulkanViewport", "node", {}},
     {"Message", "node", {}},
     {"ProgressBar", "node", {}},
@@ -1143,7 +1150,7 @@ constexpr std::array<QualityApplicability, 65> qualityApplicability{
             || mdux::medui::markKindFromWire(component.name) || mdux::medui::dialogKindFromWire(component.name) || mdux::medui::alarmKindFromWire(component.name) || component.name == "ParameterTile" || component.name == "Message" || component.name == "TextArea"
             || component.name == "Keyboard" || component.name == "NumericKeypad" || mdux::medui::dateTimeKindFromWire(component.name)
             || component.name == "Card" || mdux::medui::pagedKindFromWire(component.name) || component.name == "Menu" || component.name == "Drawer"
-            || component.name == "Toast") {
+            || component.name == "Toast" || component.name == "SweepWaveform") {
             put(row, "contract", text("local-extension"));
         }
         rows.push_back(std::move(row));
@@ -1210,6 +1217,8 @@ constexpr std::array<QualityApplicability, 65> qualityApplicability{
     put(section, "labels", spellings(members<mdux::medui::ScaleLabels>(wire)));
     // Local extension (A2-DRAFT-C4). `grid` is `None` when omitted.
     put(section, "grid", spellings(members<mdux::medui::ChartGrid>(wire)));
+    // Local extension (A2-DRAFT-E7), required on a SweepWaveform.
+    put(section, "waveform_grid", spellings(members<mdux::medui::WaveformGrid>(wire)));
     // Local extensions (A2-DRAFT-C6), required on a QrCode and a Barcode.
     put(section, "error_correction", spellings(members<mdux::medui::QrCorrection>(wire)));
     put(section, "symbology", spellings(members<mdux::medui::Symbology>(wire)));

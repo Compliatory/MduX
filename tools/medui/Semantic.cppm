@@ -82,6 +82,8 @@ enum class FieldDomain : std::uint8_t {
     ScaleLabelsName,
     /// Local extension (A2-DRAFT-C4): `None | Major | MajorMinor`.
     ChartGridName,
+    /// Local extension (A2-DRAFT-E7): `None | Calibrated`.
+    WaveformGridName,
     /// Local extension (A2-DRAFT-C5): a cell kind, `Text | Numeric | State`.
     CellKindName,
     /// Local extension (A2-DRAFT-C5): a non-empty list of cell kinds, one per column.

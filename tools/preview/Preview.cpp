@@ -195,6 +195,17 @@ std::u32string utf32(std::string_view s) {
 V requirements(const ms::ScreenPackage& screen) {
     std::vector<V> out;
     for (const auto& n : screen.nodes) {
+        // A swept waveform binds one channel per stream (#543).
+        if (const auto* sweep = std::get_if<ms::SweepSpec>(&n.payload)) {
+            for (const std::string_view stream : sweep->streamSources) {
+                V item = V::emptyObject();
+                put(item, "kind", V::string(std::string(ms::kindName(n))));
+                put(item, "key", V::string(std::string(stream)));
+                put(item, "nodeId", V::string(std::string(n.id)));
+                out.push_back(std::move(item));
+            }
+            continue;
+        }
         auto             kind = ms::kindName(n);
         std::string_view key  = n.id;
         if (auto s = std::get_if<ms::SignalTraceSpec>(&n.payload))
@@ -245,6 +256,10 @@ struct Fixtures {
     std::vector<ms::StatusSlot>    statuses;
     std::vector<ms::TextInputSlot> fields;
     std::vector<ms::SignalSlot>    signals;
+    std::vector<ms::SweepSlot>               sweeps;
+    std::deque<std::vector<ms::TimedSample>> sweepSamples;
+    std::deque<ms::TimedRing>                sweepRings;
+    std::uint64_t                            timeMs{0};  ///< the injected time a sweep is drawn at
     std::vector<ms::ViewportSlot>  viewports;
     std::vector<ms::ChoiceSlot>    choices;
     std::deque<std::vector<std::optional<bool>>>                  checklists;
@@ -265,7 +280,13 @@ struct Fixtures {
     std::optional<ms::CivilTime>   now;
     std::string                    clockColor;
     Fixtures(const ms::ScreenPackage& screen, const md::Recipe& recipe, const V& fixture) {
-        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits"});
+        keys(fixture, {"readings", "statuses", "choices", "ranges", "selections", "scalars", "charts", "tables", "fields", "signals", "viewports", "clock", "messages", "dates", "quality", "parameters", "alarms", "pages", "notices", "quantities", "limits", "sweeps", "timeMs"});
+        if (const auto* at = fixture.find("timeMs"); at != nullptr) {
+            const auto read = at->asUInt();
+            if (!read)
+                fail("timeMs must be an unsigned integer of milliseconds");
+            timeMs = *read;
+        }
         std::set<std::pair<std::string, std::string>> used;
         auto                                          lookup = [&](std::string_view category, std::string_view key) -> const V& {
             const auto& table = member(fixture, category);
@@ -605,6 +626,38 @@ struct Fixtures {
                     &rings.back(),
                     {scalar(member(v, "minimum")), scalar(member(v, "maximum")), static_cast<std::int32_t>(number(v, "strokeWidth", ms::maxStrokeWidth))}
                 });
+            } else if (const auto* sweep = std::get_if<ms::SweepSpec>(&n.payload)) {
+                for (const std::string_view stream : sweep->streamSources) {
+                    // `[timeUs, FLOAT32_BITS]` samples in time order, or null for a channel the host does not supply.
+                    const auto& v = lookup("sweeps", stream);
+                    if (v.kind() == V::Kind::Null)
+                        continue;
+                    keys(v, {"samples", "periodUs", "minimum", "maximum", "unit", "frozenAtUs"});
+                    if (!fixture.find("timeMs"))
+                        fail("a bound sweep channel needs the fixture's timeMs");
+                    const auto listed = array(member(v, "samples"));
+                    if (listed.size() > ms::maxSweepSamples)
+                        fail("too many sweep samples");
+                    sweepSamples.emplace_back();
+                    for (const auto& x : listed) {
+                        const auto pair = array(x);
+                        if (pair.size() != 2 || !pair[0].asUInt())
+                            fail("a sweep sample is a time in microseconds and a value");
+                        sweepSamples.back().push_back({.atUs = *pair[0].asUInt(), .value = scalar(pair[1])});
+                    }
+                    sweepRings.push_back({sweepSamples.back(), 0, sweepSamples.back().size()});
+                    ms::SweepSlot slot{.streamSource = stream, .ring = &sweepRings.back(), .periodUs = number(v, "periodUs")};
+                    if (v.find("minimum") || v.find("maximum"))
+                        slot.range = ms::SweepRange{scalar(member(v, "minimum")), scalar(member(v, "maximum"))};
+                    if (v.find("unit"))
+                        slot.unit = str(v, "unit");
+                    if (const auto* frozen = v.find("frozenAtUs"); frozen != nullptr && frozen->kind() != V::Kind::Null) {
+                        if (!frozen->asUInt())
+                            fail("frozenAtUs must be an unsigned integer of microseconds");
+                        slot.frozenAtUs = *frozen->asUInt();
+                    }
+                    sweeps.push_back(slot);
+                }
             } else if (auto viewport = std::get_if<ms::VulkanViewportSpec>(&n.payload)) {
                 if (used.contains({"viewports", std::string(viewport->streamSource)}))
                     continue;
@@ -646,6 +699,8 @@ struct Fixtures {
             }
         }
         for (const auto& table : fixture.members()) {
+            if (table.key == "timeMs")
+                continue;
             if (table.key == "clock") {
                 if (!now)
                     fail("clock supplied for a screen with no clock");
@@ -736,6 +791,7 @@ void render(V&                            out,
     auto                                 turned    = checked(ms::PageBinding::create(screen, f.pages));
     auto                                 entered   = checked(ms::QuantityBinding::create(screen, f.quantities));
     auto                                 limited   = checked(ms::LimitBinding::create(screen, f.limits));
+    auto                                 swept     = checked(ms::SweepBinding::create(screen, f.sweeps));
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -744,7 +800,7 @@ void render(V&                            out,
     if (!list)
         fail("invalid draw storage");
     auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
-                            {.reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited);
+                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);
@@ -1004,7 +1060,7 @@ Response handle(const Service& service, std::string_view route, std::string_view
         put(out, "schemaVersion", V::integer(1));
         if (route == "catalog") {
             put(out, "grammar", md::grammar());
-            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\"]"));
+            put(out, "fixtureKinds", parse("[\"readings\",\"statuses\",\"choices\",\"ranges\",\"selections\",\"fields\",\"signals\",\"viewports\",\"clock\",\"parameters\",\"pages\",\"notices\",\"quantities\",\"limits\",\"sweeps\"]"));
             put(out, "irSchemaVersion", V::unsignedInteger(md::irSchemaVersion));
             put(out,
                 "previewDiagnostics",

@@ -25,6 +25,19 @@ because the history is unavailable.
 
 ## Unreleased
 
+### SweepWaveform, swept clinical waveforms (#543, ADR-078)
+
+- `SweepWaveform` is a local extension: 1 to 8 named channels written left to right behind an erase bar, placed in
+  time from injected time, with an optional calibrated grid and freeze per channel. `SignalTrace` is unchanged.
+- A calibrated grid is drawn from the declared time, amplitude, square size, unit and the recipe's panel pitch, and
+  is refused with a figure missing or a node too small (`MDUX-X054`), never rescaled. Names drawn alike are refused
+  (`MDUX-X055`).
+- A non-finite or out-of-order sample refuses the frame; a clipped one saturates and is marked; a hole stays blank; a
+  frozen channel says so in a word and a dashed outline. The waveform is never mirrored, covered or hidden.
+- `mdux-verify-ui` checks grid positions, the erase bar at several times, holes and freeze (`VUI024`); a new
+  `waveform-panel` screen is committed and `gallery-streaming` shows it. The unit table gains `mV`, so artifacts that
+  record its digest were re-baked. No conformity to any monitoring standard is claimed.
+
 ### Wizard and Checklist (#535, ADR-073)
 
 - `Wizard` is a local extension: one container a step, with an indicator of every step, current and done, and back and

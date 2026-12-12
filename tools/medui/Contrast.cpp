@@ -113,8 +113,8 @@ struct Grounds {
 }  // namespace
 
 bool drawsText(std::string_view component) noexcept {
-    constexpr std::array<std::string_view, 48> components{
-        "ConfirmAction", "QuantityInput", "LimitEditor", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
+    constexpr std::array<std::string_view, 49> components{
+        "ConfirmAction", "QuantityInput", "LimitEditor", "SweepWaveform", "Toast", "Card", "Tabs", "Menu", "Wizard", "Checklist",
         "AlarmBanner", "AlarmList", "ParameterTile",
         "BarChart",   "LineChart",   "ScatterChart", "Table",  "List",
         "Button",     "ButtonGroup", "Checkbox",  "Clock",        "CriticalButton", "Dropdown",       "Icon",             "IconButton", "Message",
@@ -229,6 +229,12 @@ std::vector<cli::Diagnostic> checkContrast(const ms::ScreenPackage&             
             } else if (const auto* scale = std::get_if<ms::ScaleSpec>(&node.payload); scale != nullptr && scale->labels == ms::ScaleLabels::Major) {
                 // Its numbers are drawn on whatever is beneath the scale.
                 overGround(scale->colorToken, false);
+            } else if (const auto* sweep = std::get_if<ms::SweepSpec>(&node.payload)) {
+                // Each channel's name is in its colour; the scale captions and the frozen word are in the ink (#543).
+                for (const std::string_view token : sweep->colorTokens) {
+                    overGround(token, false);
+                }
+                overGround(ms::sweepInkToken, false);
             } else if (const auto* chart = std::get_if<ms::ChartSpec>(&node.payload)) {
                 // The axis numbers, and each series' marks - read as symbols are - over what is beneath;
                 // a category word is in the ink paired with the axis colour its face is filled with.

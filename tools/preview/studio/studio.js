@@ -14,7 +14,7 @@ const clearColor = { r: 245, g: 247, b: 250, a: 255 };
 const fixtureTables = {
     DataQuality: "quality",
     NumericDisplay: "readings", StatusIndicator: "statuses", TextInput: "fields", TextArea: "fields",
-    SignalTrace: "signals", VulkanViewport: "viewports", Clock: "clock",
+    SignalTrace: "signals", SweepWaveform: "sweeps", VulkanViewport: "viewports", Clock: "clock",
     Checkbox: "choices", Switch: "choices", RadioGroup: "choices",
     SegmentedControl: "choices", ToggleButton: "choices", Checklist: "choices",
     Slider: "ranges", Stepper: "ranges", RangeSlider: "ranges",

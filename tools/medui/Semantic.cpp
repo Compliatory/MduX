@@ -636,7 +636,26 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 65> componentRules{
+// Swept waveforms (#543, A2-DRAFT-E7). The calibration members are required by `grid: Calibrated` and refused
+// without it (ADR-078); `requirement` is optional, since a waveform writes no device state.
+constexpr std::array sweepWaveformFields{field("id", true, Identifier),
+                                         field("width", true, Size),
+                                         field("height", true, Size),
+                                         field("stream_sources", true, StringList),
+                                         field("labels", true, TextKeyList),
+                                         field("colors", true, ColorTokenList),
+                                         field("sweep", true, FieldDomain::Duration),
+                                         field("erase_bar", true, Size),
+                                         field("grid", true, WaveformGridName),
+                                         field("position", false, Point),
+                                         field("requirement", false, String),
+                                         field("grid_time", false, FieldDomain::Duration),
+                                         field("grid_amplitude", false, Quantity),
+                                         field("grid_square_mm", false, Number),
+                                         field("unit", false, UnitRef),
+                                         field("amplitude_min", false, Quantity)};
+
+constexpr std::array<ComponentRule, 66> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -646,6 +665,7 @@ constexpr std::array<ComponentRule, 65> componentRules{
      {"ConfirmAction", confirmFields},
      {"QuantityInput", quantityInputFields},
      {"LimitEditor", limitEditorFields},
+     {"SweepWaveform", sweepWaveformFields},
      {"Button", buttonFields},
      {"VulkanViewport", viewportFields},
      {"SignalTrace", signalTraceFields},
@@ -787,6 +807,7 @@ constexpr std::int64_t maxWritten = 65535;
         case ScaleShapeName:
         case ScaleLabelsName:
         case ChartGridName:
+        case WaveformGridName:
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
@@ -868,6 +889,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::scaleLabelsFromWire(text).has_value();
         case ChartGridName:
             return mdux::medui::chartGridFromWire(text).has_value();
+        case WaveformGridName:
+            return mdux::medui::waveformGridFromWire(text).has_value();
         case CellKindName:
             return mdux::medui::cellKindFromWire(text).has_value();
         case TransitionName:
@@ -941,6 +964,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "None, Major";
         case ChartGridName:
             return "None, Major, MajorMinor";
+        case WaveformGridName:
+            return "None, Calibrated";
         case CellKindName:
         case CellKindList:
             return "Text, Numeric, State";
@@ -1003,6 +1028,7 @@ constexpr std::int64_t maxWritten = 65535;
         case ScaleShapeName:
         case ScaleLabelsName:
         case ChartGridName:
+        case WaveformGridName:
         case LabelPlacementName:
         case RepeatName:
         case ClockFormatName:
@@ -1296,12 +1322,12 @@ private:
 
     void analyzeHidden(const ast::Node& node, std::string_view holder) {
         // The closed set `mayBeHidden()` refuses, by name, since no payload exists yet.
-        static constexpr std::array<std::string_view, 31> visibleAlways{
+        static constexpr std::array<std::string_view, 32> visibleAlways{
             "CriticalButton", "SignalTrace", "VulkanViewport", "NumericDisplay", "Clock",       "StatusIndicator", "ProgressBar",
             "Bar",            "ArcGauge",    "Scale",          "ActivityIndicator", "LineChart", "BarChart",       "ScatterChart",
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager",     "Wizard",          "Toast",
-            "ConfirmAction",  "QuantityInput", "LimitEditor"};
+            "ConfirmAction",  "QuantityInput", "LimitEditor", "SweepWaveform"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
         // A drawer is itself a popup, so it holds no list that would open over it.
         const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
@@ -1974,6 +2000,117 @@ private:
     /// The rules of the charts (#491): the series, point and category limits (MDUX-X013), the colours
     /// against the series (MDUX-X005), the categories (MDUX-X006) and the axis ranges (MDUX-X007). A
     /// missing or wrong-kind field is its own diagnostic.
+    void analyzeSweep(const ast::Node& node) {
+        if (node.component != "SweepWaveform") {
+            return;
+        }
+        const auto valueOf = [&node](std::string_view name) -> const ast::Value* {
+            const ast::Field* found = fieldFor(node, name);
+            return found == nullptr ? nullptr : found->value.get();
+        };
+        const ast::Value* streams = valueOf("stream_sources");
+        const std::size_t channels = streams != nullptr && listContains(*streams, ast::ValueKind::String) ? streams->list.size() : 0;
+        if (channels > mdux::medui::maxSweepChannels) {
+            report(Code::DeclaredBoundExceedsLimit,
+                   streams->position,
+                   std::format("'stream_sources' holds {} channels; at most {} are drawn", channels, mdux::medui::maxSweepChannels));
+        }
+        for (const auto& [name, kind] : {std::pair{std::string_view{"labels"}, ast::ValueKind::TextKey},
+                                         std::pair{std::string_view{"colors"}, ast::ValueKind::ColorToken}}) {
+            if (const ast::Value* list = valueOf(name); channels != 0 && list != nullptr && listContains(*list, kind) && list->list.size() != channels) {
+                report(Code::ListLengthMismatch,
+                       list->position,
+                       std::format("'{}' holds {} entries for {} channels; one each", name, list->list.size(), channels));
+            }
+        }
+        // A stream is one channel's signal and a label one channel's name: either repeated, and one channel is
+        // read as another. Streams are also unique across the screen, which is what a host's slot names.
+        if (channels != 0) {
+            for (const auto& stream : streams->list) {
+                if (stream->text.empty()) {
+                    report(Code::RangeInconsistent, stream->position, "a stream source is empty");
+                } else if (!sweepStreams_.insert(stream->text).second) {
+                    report(Code::DuplicateListMember, stream->position, std::format("the stream '{}' is on this screen twice", stream->text));
+                }
+            }
+        }
+        if (const ast::Value* labels = valueOf("labels"); labels != nullptr && listContains(*labels, ast::ValueKind::TextKey)) {
+            for (std::size_t later = 1; later < labels->list.size(); ++later) {
+                const bool repeated = std::any_of(labels->list.begin(), labels->list.begin() + static_cast<std::ptrdiff_t>(later), [&](const auto& earlier) {
+                    return earlier->text == labels->list[later]->text;
+                });
+                if (repeated) {
+                    report(Code::DuplicateListMember, labels->list[later]->position, std::format("'labels' names the key '{}' twice", labels->list[later]->text));
+                    break;
+                }
+            }
+        }
+        // The word a frozen channel says, which no field names: it is checked here, in every approved locale.
+        if (const ast::Value* labels = valueOf("labels"); labels != nullptr) {
+            ast::Value word = *labels;
+            word.kind       = ast::ValueKind::TextKey;
+            word.list.clear();
+            word.text = std::string{mdux::medui::sweepFrozenKey};
+            analyzeTextKey(word, false);
+        }
+        if (const ast::Value* sweep = valueOf("sweep"); sweep != nullptr) {
+            const auto length = ast::durationMs(*sweep);
+            if (length.has_value() && (*length < mdux::medui::minSweepMs || *length > mdux::medui::maxSweepMs)) {
+                report(Code::RangeInconsistent,
+                       sweep->position,
+                       std::format("'sweep' is {} ms; it is {} to {} ms", *length, mdux::medui::minSweepMs, mdux::medui::maxSweepMs));
+            }
+        }
+        if (const ast::Value* bar = valueOf("erase_bar"); bar != nullptr && bar->kind == ast::ValueKind::Size
+            && (bar->size.fill || bar->size.pixels < mdux::medui::minEraseBar)) {
+            report(Code::RangeInconsistent, bar->position, std::format("'erase_bar' is a width of at least {} px", mdux::medui::minEraseBar));
+        }
+        const ast::Value* grid = valueOf("grid");
+        if (grid == nullptr || !mdux::medui::waveformGridFromWire(grid->text).has_value()) {
+            return;  // said of the field itself
+        }
+        const bool calibrated = grid->text == "Calibrated";
+        for (const std::string_view name : {"grid_time", "grid_amplitude", "grid_square_mm", "unit", "amplitude_min"}) {
+            const ast::Value* value = valueOf(name);
+            if (calibrated && value == nullptr) {
+                report(Code::ConditionalFieldMissing, grid->position, std::format("'{}' is required when 'grid' is Calibrated", name));
+            } else if (!calibrated && value != nullptr) {
+                report(Code::RangeInconsistent, value->position, std::format("'{}' applies only to 'grid: Calibrated'", name));
+            }
+        }
+        if (!calibrated) {
+            return;
+        }
+        if (const ast::Value* time = valueOf("grid_time"); time != nullptr) {
+            const auto length = ast::durationMs(*time);
+            const ast::Value* sweep = valueOf("sweep");
+            const auto        span  = sweep == nullptr ? std::nullopt : ast::durationMs(*sweep);
+            if (length.has_value()
+                && (*length < mdux::medui::minGridTimeMs || *length > mdux::medui::maxGridTimeMs || (span.has_value() && *length > *span))) {
+                report(Code::RangeInconsistent,
+                       time->position,
+                       std::format("'grid_time' is {} to {} ms and no longer than the sweep", mdux::medui::minGridTimeMs, mdux::medui::maxGridTimeMs));
+            }
+        }
+        if (const ast::Value* side = valueOf("grid_square_mm"); side != nullptr && side->kind == ast::ValueKind::Number
+            && (side->number < mdux::medui::minSquareMm || side->number > mdux::medui::maxSquareMm)) {
+            report(Code::RangeInconsistent,
+                   side->position,
+                   std::format("'grid_square_mm' is {} to {} millimetres", mdux::medui::minSquareMm, mdux::medui::maxSquareMm));
+        }
+        const ast::Value* step  = valueOf("grid_amplitude");
+        const ast::Value* least = valueOf("amplitude_min");
+        const auto        per   = step == nullptr ? std::nullopt : ast::quantityOf(*step);
+        const auto        low   = least == nullptr ? std::nullopt : ast::quantityOf(*least);
+        if (per.has_value() && (per->value <= 0 || per->value > mdux::medui::sweepAmplitudeLimit || per->fractionDigits > mdux::medui::maxSweepFraction)) {
+            report(Code::RangeInconsistent, step->position, "'grid_amplitude' is above zero, with at most three decimals and five digits");
+        }
+        if (low.has_value() && per.has_value()
+            && (low->fractionDigits != per->fractionDigits || low->value < -mdux::medui::sweepAmplitudeLimit || low->value > mdux::medui::sweepAmplitudeLimit)) {
+            report(Code::RangeInconsistent, least->position, "'amplitude_min' has the decimals of 'grid_amplitude' and at most five digits");
+        }
+    }
+
     void analyzeChart(const ast::Node& node) {
         const auto kind = mdux::medui::chartKindFromWire(node.component);
         if (!kind.has_value()) {
@@ -2445,6 +2582,7 @@ private:
             analyzeScalar(node);
             analyzeChart(node);
             analyzeTable(node);
+            analyzeSweep(node);
             analyzeDateTime(node);
             if (node.component == "Toast") {
                 analyzeNotice(node);  // its `duration` is how long a notice is shown, not a transition's
@@ -2554,6 +2692,7 @@ private:
     std::string                  file_;
     SemanticInputs               inputs_;
     std::vector<cli::Diagnostic> diagnostics_;
+    std::set<std::string>        sweepStreams_;  ///< the streams the screen's waveforms name, each once (#543)
 };
 
 }  // namespace

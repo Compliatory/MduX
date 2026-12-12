@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 84> table{
+constexpr std::array<CodeInfo, 86> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -489,7 +489,21 @@ constexpr std::array<CodeInfo, 84> table{
          Severity::Error,
          "a LimitEditor is on a product's frame screen, a modal layer or a Dialog",
          "put it on a screen of its own: an edit of an alarm limit must not survive a navigation or be taken beneath a layer. A local extension "
-         "of this compiler (ADR-077), not part of the shared contract"}
+         "of this compiler (ADR-077), not part of the shared contract"},
+     {Code::SweepCalibrationUnfit,
+         "MDUX-X054",
+         Severity::Error,
+         "a SweepWaveform's calibration cannot be drawn on its node",
+         "the sweep takes sweep/grid_time squares of grid_square_mm at the recipe's [panel] pitch, and each channel's band must hold one "
+         "square: widen the node, shorten the sweep, raise grid_time or lower grid_square_mm. A square narrower than 4 px or an erase_bar "
+         "above a quarter of the sweep is refused. The grid is never drawn at another scale. A local extension of this compiler (ADR-078), "
+         "not part of the shared contract"},
+     {Code::SweepWordsNotDistinct,
+         "MDUX-X055",
+         Severity::Error,
+         "two of a SweepWaveform's channel names, or a name and the frozen word, draw the same text in a bound locale",
+         "give each channel its own name and STR-SWEEP-FROZEN its own word: one channel must not be read as another, nor a name as the "
+         "frozen state. A local extension of this compiler (ADR-078), not part of the shared contract"}
      }
 };
 

@@ -526,6 +526,14 @@
     {
       "entry": "MDUX-X053",
       "proposal": "A2-DRAFT-E6"
+    },
+    {
+      "entry": "MDUX-X054",
+      "proposal": "A2-DRAFT-E7"
+    },
+    {
+      "entry": "MDUX-X055",
+      "proposal": "A2-DRAFT-E7"
     }
   ],
   "components": [
@@ -6127,8 +6135,95 @@
     },
     {
       "name": "SweepWaveform",
-      "status": "proposed",
-      "workstream": "E7"
+      "status": "provisional",
+      "contract": "local-extension",
+      "proposal": "A2-DRAFT-E7",
+      "workstream": "E7",
+      "issue": 543,
+      "stateCarriers": [
+        "shape"
+      ],
+      "criteria": {
+        "AC-01": {
+          "status": "met",
+          "evidence": [
+            "medui-conformance.toml",
+            "docs/parity/requirements.md"
+          ]
+        },
+        "AC-02": {
+          "status": "met",
+          "evidence": [
+            "docs/medui/grammar.json",
+            "include/mdux/medui/Schema.cppm"
+          ]
+        },
+        "AC-03": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Cost.cppm",
+            "tests/verify_ui/CostTests.cpp"
+          ]
+        },
+        "AC-04": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Screen.cpp",
+            "src/medui/Sweep.cpp",
+            "tests/medui/ScreenNoHeapTests.cpp"
+          ]
+        },
+        "AC-05": {
+          "status": "met",
+          "evidence": [
+            "src/medui/Sweep.cpp",
+            "tests/medui/SweepTests.cpp"
+          ],
+          "note": "non-finite and unordered samples refuse the frame, clipped samples saturate and are marked, nothing is truncated"
+        },
+        "AC-06": {
+          "status": "not-applicable",
+          "reason": "it takes no input"
+        },
+        "AC-07": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "the grid, erase bar, hole and frozen state are verified; no pixel test pins them"
+        },
+        "AC-08": {
+          "status": "met",
+          "evidence": [
+            "generated/screen/waveform-panel/goldens.json",
+            "generated/screen/waveform-panel/verification.json",
+            "generated/screen/gallery-streaming/verification.json"
+          ]
+        },
+        "AC-09": {
+          "status": "met",
+          "evidence": [
+            "include/mdux/medui/Schema.cppm",
+            "tools/medui/TextBudget.cpp",
+            "cmake/MduXCompileScreen.cmake"
+          ],
+          "note": "names and the frozen word keyed and measured per approved locale; never mirrored"
+        },
+        "AC-10": {
+          "status": "partial",
+          "closedBy": "H2",
+          "note": "compile, expansion, noheap and committed screen tests exist; a local extension has no vector in the pinned corpus"
+        },
+        "AC-11": {
+          "status": "partial",
+          "closedBy": "H1",
+          "note": "in the grammar, serialized, previewed and on a gallery page; the gallery shows no frozen channel"
+        },
+        "AC-12": {
+          "status": "met",
+          "evidence": [
+            "software_development_file/records/clinical-waveforms.json"
+          ]
+        }
+      }
     },
     {
       "name": "TrendChart",

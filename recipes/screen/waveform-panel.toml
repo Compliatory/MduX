@@ -1,0 +1,45 @@
+# Swept waveforms with an erase bar, a calibrated grid and freeze (#543, ADR-078), in every approved theme and locale.
+
+[package]
+id            = "waveform-panel"
+source        = "recipes/screen/waveform-panel/WaveformPanel.medui"
+surfaceWidth  = 800
+surfaceHeight = 480
+
+[budget]
+maxVertices = 32768
+maxIndices  = 49152
+maxCommands = 1024
+
+[text]
+fontPackage = "generated/font/dejavu-gallery/package.json"
+packages    = [
+    "generated/text/gallery-en-us/package.json",
+    "generated/text/gallery-fr-fr/package.json",
+    "generated/text/gallery-ru-ru/package.json",
+    "generated/text/gallery-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+[units]
+table = "generated/unit/ui-units/package.json"
+
+# A demonstration panel pitch and viewing distance (ADR-049, ADR-050); they describe no product. The pitch is
+# also what the calibrated grid is drawn at (ADR-078): on another panel its squares are another size.
+[panel]
+pixelPitchMicrometres = 420
+
+[viewing]
+distanceMillimetres = 700

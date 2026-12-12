@@ -1,0 +1,49 @@
+// Swept waveforms (#543, ADR-078). The upper node draws two channels against a calibrated grid: one square is
+// 200 ms across (25 mm/s) and 0.5 mV up (10 mm/mV) at 5 mm a side. The lower one draws a channel with no stated
+// scale, over a range the host gives with the samples. Both write left to right behind an erase bar, in every
+// layout direction, and a channel the host freezes holds its picture and says so.
+//
+// The channels, scales and durations are demonstration figures. They describe no product or patient.
+Screen WaveformPanel {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 800px, 480px;
+
+    Label {
+        id: caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-SWEEPWAVEFORM");
+        color: Theme.Colors.Title;
+    }
+
+    @safety_critical(cv_check: [Bounds])
+    SweepWaveform {
+        id: ecg;
+        width: 784px;
+        height: 304px;
+        requirement: "SRS-WP-ECG";
+        stream_sources: ["ecg.lead-ii", "ecg.lead-v1"];
+        labels: [t("STR-GA-ECG-II"), t("STR-GA-ECG-V1")];
+        colors: [Theme.Colors.Title, Theme.Colors.Title];
+        sweep: 10 s;
+        erase_bar: 16px;
+        grid: Calibrated;
+        grid_time: 200 ms;
+        grid_amplitude: 0.5;
+        grid_square_mm: 5;
+        unit: unit("mV");
+        amplitude_min: -1.0;
+    }
+
+    SweepWaveform {
+        id: respiration;
+        width: 784px;
+        height: 120px;
+        stream_sources: ["resp.impedance"];
+        labels: [t("STR-GA-RESP")];
+        colors: [Theme.Colors.Title];
+        sweep: 30 s;
+        erase_bar: 16px;
+        grid: None;
+    }
+}

@@ -7,8 +7,8 @@ surfaceWidth  = 1280
 surfaceHeight = 800
 
 [budget]
-maxVertices = 16384
-maxIndices  = 24576
+maxVertices = 32768
+maxIndices  = 49152
 maxCommands = 1024
 
 [text]
@@ -32,6 +32,9 @@ packages = [
 [contrast]
 textCentiRatio           = 450
 safetyCriticalCentiRatio = 455
+
+[units]
+table = "generated/unit/ui-units/package.json"
 
 # A demonstration panel pitch, touch profile and viewing distance (ADR-049, ADR-050); they describe no
 # product, and the minima are provisional.

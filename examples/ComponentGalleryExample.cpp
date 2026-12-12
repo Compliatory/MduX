@@ -144,7 +144,7 @@ struct Renderers {
 
     [[nodiscard]] bool create(const rnd::VulkanRenderContext& context, const mx::GalleryAssets& assets, const mx::GalleryApp& app) {
         const auto screens = mx::galleryPages();
-        const auto budget  = app.shellScreen().budget;
+        const auto budget  = app.pageBudget();
         const auto shader  = mdux::shader::generated::mdux_ui::package();
         const auto face    = [&](std::string_view id, const draw::DrawBudget& room) {
             const mx::GalleryFont* const font = assets.font(id);
@@ -201,7 +201,7 @@ struct Frame {
     std::optional<draw::DrawList> layer;
 
     explicit Frame(const mx::GalleryApp& app)
-        : shellStorage{app.shellScreen().budget}, pageStorage{app.shellScreen().budget}, layerStorage{app.layerBudget()} {}
+        : shellStorage{app.shellScreen().budget}, pageStorage{app.pageBudget()}, layerStorage{app.layerBudget()} {}
 
     [[nodiscard]] bool record(const mx::GalleryApp& app) {
         shell.reset();

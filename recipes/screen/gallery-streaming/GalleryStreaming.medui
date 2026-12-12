@@ -1,4 +1,4 @@
-// The streaming components (#257, #323): the host feeds both from its own rings.
+// The streaming components (#257, #323, #543): the host feeds each from its own rings.
 Screen GalleryStreaming {
     layout: Vertical { spacing: 8px; padding: 8px; }
     surface: 1280px, 800px;
@@ -20,7 +20,7 @@ Screen GalleryStreaming {
     SignalTrace {
         id: waveform;
         width: 1264px;
-        height: 160px;
+        height: 96px;
         stream_source: "GALLERY_TRACE";
         color: Theme.Colors.Nominal;
     }
@@ -36,7 +36,33 @@ Screen GalleryStreaming {
     VulkanViewport {
         id: waterfall;
         width: 1264px;
-        height: 320px;
+        height: 136px;
         stream_source: "GALLERY_WATERFALL";
+    }
+
+    Label {
+        id: sweep-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-SWEEPWAVEFORM");
+        color: Theme.Colors.Title;
+    }
+
+    // One square is 200 ms across and 0.5 mV up, at 5 mm a side on the recipe's panel pitch (ADR-078).
+    SweepWaveform {
+        id: sweeps;
+        width: 1264px;
+        height: 240px;
+        stream_sources: ["GALLERY_SWEEP_A", "GALLERY_SWEEP_B"];
+        labels: [t("STR-GA-ECG-II"), t("STR-GA-ECG-V1")];
+        colors: [Theme.Colors.Title, Theme.Colors.Title];
+        sweep: 20 s;
+        erase_bar: 16px;
+        grid: Calibrated;
+        grid_time: 200 ms;
+        grid_amplitude: 0.5;
+        grid_square_mm: 5;
+        unit: unit("mV");
+        amplitude_min: -1.0;
     }
 }

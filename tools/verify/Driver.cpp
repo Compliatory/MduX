@@ -947,7 +947,8 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
             const mdux::medui::QuantityBinding&  quantities = {},
             const mdux::medui::QuantityView&     entry      = {},
             const mdux::medui::LimitBinding&     limits     = {},
-            const mdux::medui::LimitView&        limitEdit  = {}) noexcept {
+            const mdux::medui::LimitView&        limitEdit  = {},
+            const mdux::medui::SweepBinding&     sweeps     = {}) noexcept {
     // A copy that holds only some of the screen (a table drawn alone, or a view without another page's menu) binds
     // only the nodes it holds.
     std::vector<mdux::medui::PageSlot> shown;
@@ -962,7 +963,7 @@ renderShown(const mdux::medui::ScreenPackage&    screen,
                                pages.value_or(mdux::medui::PageBinding{}), notices,
                                screen.find(confirm.nodeId) != nullptr ? confirm : mdux::medui::ConfirmView{}, quantities,
                                screen.find(entry.nodeId) != nullptr ? entry : mdux::medui::QuantityView{}, limits,
-                               screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{});
+                               screen.find(limitEdit.nodeId) != nullptr ? limitEdit : mdux::medui::LimitView{}, sweeps);
 }
 
 }  // namespace
@@ -1209,7 +1210,7 @@ namespace {
     return !words.targets.empty() || std::ranges::any_of(screen.nodes, [](const mdux::medui::CompiledNode& node) {
                const auto* scale = std::get_if<mdux::medui::ScaleSpec>(&node.payload);
                const auto* clock = std::get_if<mdux::medui::ClockSpec>(&node.payload);
-               if (std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
+               if (std::holds_alternative<mdux::medui::SweepSpec>(node.payload) || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload) || std::holds_alternative<mdux::medui::AlarmSpec>(node.payload) || std::holds_alternative<mdux::medui::MessageSpec>(node.payload) || std::holds_alternative<mdux::medui::DateTimeSpec>(node.payload)
                    || (clock != nullptr && mdux::medui::localeResolved(clock->format))) {
                    return true;
                }
@@ -2867,6 +2868,7 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                                          || std::holds_alternative<mdux::medui::ParameterTileSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::QuantitySpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::LimitSpec>(node.payload)
+                                         || std::holds_alternative<mdux::medui::SweepSpec>(node.payload)
                                          || std::holds_alternative<mdux::medui::ToastSpec>(node.payload);
                               });
     if (drawsAnyText && result.textCentiRatio == 0) {
@@ -4499,6 +4501,271 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
                     if (!differs(filled->with, filled->without, mdux::medui::facing(node, mdux::medui::alarmMark(each)), true)
                         || !differs(filled->with, filled->without, mdux::medui::facing(node, mdux::medui::alarmMessage(each)), true)) {
                         failed(std::format("row {} is not drawn when every row is filled", index + 1));
+                    }
+                }
+            }
+        }
+        // The swept waveform obligations (#543, ADR-078): the calibrated grid where the declared calibration and
+        // panel pitch put it, the erase bar at several injected times, a hole left a hole, and a frozen channel
+        // held and said to be frozen. A waveform draws with its words, so a locale-free scope has none.
+        if (hasText) {
+            using Frame = std::vector<mdux::core::ColorRgba8>;
+            const auto sweepFrame = [&](const mdux::medui::TextBinding& text, const mdux::medui::SweepBinding& sweeps, std::uint64_t nowMs)
+                -> std::optional<Frame> {
+                drawList->reset();
+                const auto drawn = renderShown(frameScreen,
+                                               *drawList,
+                                               text,
+                                               imageBinding.has_value() ? *imageBinding : mdux::medui::ImageBinding{},
+                                               {}, {}, {}, {}, {}, theme, {}, {}, {}, {}, {}, {}, {}, {}, {}, {.nowMs = nowMs}, {}, {}, {}, {}, {}, {}, {}, {},
+                                               sweeps);
+                if (!drawn.has_value()) {
+                    return Frame{};
+                }
+                Recording again{.renderer = &*renderer, .list = &*drawList, .error = std::nullopt};
+                auto      read = target->renderAndRead(device.queue(), theme.ground(), recordFrame, &again);
+                if (again.error.has_value() || !read.has_value()) {
+                    report(result.diagnostics,
+                           packagePath,
+                           "VUI008",
+                           "waveform render/readback failed: "
+                               + std::string{again.error.has_value() ? mdux::render::describe(*again.error) : mdux::render::describe(read.error())});
+                    return std::nullopt;
+                }
+                ++result.motionRenderCount;
+                return Frame{read->begin(), read->end()};
+            };
+            for (const mdux::medui::CompiledNode& node : screen.nodes) {
+                const auto* spec = std::get_if<mdux::medui::SweepSpec>(&node.payload);
+                if (spec == nullptr) {
+                    continue;
+                }
+                const auto failed = [&](std::string_view what) {
+                    report(result.diagnostics, packagePath, "VUI024", std::format("node '{}', scope '{}': {}", node.id, scope.name(), what));
+                };
+                const auto width = static_cast<std::size_t>(screen.surfaceWidth);
+                const auto at    = [width](const Frame& shot, std::int32_t x, std::int32_t y) {
+                    return shot[static_cast<std::size_t>(y) * width + static_cast<std::size_t>(x)];
+                };
+                const auto differs = [&](const Frame& left, const Frame& right, const mdux::medui::NodeRect& rect) {
+                    for (std::int32_t y = rect.y; y < rect.y + rect.height; ++y) {
+                        for (std::int32_t x = rect.x; x < rect.x + rect.width; ++x) {
+                            if (at(left, x, y) != at(right, x, y)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                };
+                const bool          calibrated = spec->grid == mdux::medui::WaveformGrid::Calibrated;
+                const std::uint64_t sweepUs    = std::uint64_t{spec->sweepMs} * 1000U;
+
+                const auto bare = sweepFrame({}, {}, 0);
+                const auto idle = sweepFrame(*binding, {}, 0);
+                if (!bare || !idle) {
+                    return result;
+                }
+                if (bare->empty() || idle->empty()) {
+                    failed("the runtime refuses the frame");
+                    continue;
+                }
+                for (std::size_t channel = 0; channel < spec->streamSources.size(); ++channel) {
+                    const mdux::medui::SweepBand band    = mdux::medui::sweepBand(*spec, node.bounds, channel);
+                    const mdux::medui::NodeRect  plot    = band.plot;
+                    const std::int32_t           baseRow = plot.y + plot.height - 1;
+                    // The grid lines, computed here from the calibration rather than asked of the runtime: line k is
+                    // k squares of squareMm millimetres at the panel's pitch from the left edge and the bottom row.
+                    std::vector<bool> column(static_cast<std::size_t>(plot.width), false);
+                    std::vector<bool> row(static_cast<std::size_t>(plot.height), false);
+                    if (calibrated) {
+                        const double square = static_cast<double>(spec->squareMm) * 1000.0 / static_cast<double>(spec->pixelPitchUm);
+                        for (std::vector<bool>* axis : {&column, &row}) {
+                            for (std::size_t k = 0;; ++k) {
+                                const auto line = static_cast<std::size_t>(std::floor(static_cast<double>(k) * square + 0.5));
+                                if (line >= axis->size()) {
+                                    break;
+                                }
+                                (*axis)[line] = true;
+                            }
+                        }
+                    }
+                    const auto probeRow = static_cast<std::int32_t>(std::ranges::find(row, false) - row.begin());
+                    const auto probeX   = static_cast<std::int32_t>(std::ranges::find(column, false) - column.begin());
+                    for (std::int32_t x = 0; x < plot.width; ++x) {
+                        const bool inked = at(*idle, plot.x + x, baseRow - probeRow) != at(*bare, plot.x + x, baseRow - probeRow);
+                        if (inked != column[static_cast<std::size_t>(x)]) {
+                            failed(std::format("channel {}: column {} {} a grid line the declared calibration {}",
+                                               channel,
+                                               x,
+                                               inked ? "holds" : "lacks",
+                                               inked ? "does not put there" : "puts there"));
+                            break;
+                        }
+                    }
+                    for (std::int32_t y = 0; y < plot.height; ++y) {
+                        const bool inked = at(*idle, plot.x + probeX, baseRow - y) != at(*bare, plot.x + probeX, baseRow - y);
+                        if (inked != row[static_cast<std::size_t>(y)]) {
+                            failed(std::format("channel {}: row {} above the base {} a grid line the declared calibration {}",
+                                               channel,
+                                               y,
+                                               inked ? "holds" : "lacks",
+                                               inked ? "does not put there" : "puts there"));
+                            break;
+                        }
+                    }
+
+                    // A level trace through the middle of the plot, sampled twice a column.
+                    const std::int64_t  columns = plot.width;
+                    const std::uint64_t period  = std::max<std::uint64_t>(sweepUs / (2U * static_cast<std::uint64_t>(columns)), sweepUs / 8000U);
+                    float               low     = 0.0F;
+                    float               high    = 1.0F;
+                    float               middle  = 0.5F;
+                    if (calibrated) {
+                        double unit = 1.0;
+                        for (std::uint8_t digit = 0; digit < spec->fractionDigits; ++digit) {
+                            unit *= 10.0;
+                        }
+                        const double squares = static_cast<double>(plot.height) / 2.0 * static_cast<double>(spec->pixelPitchUm)
+                                               / (static_cast<double>(spec->squareMm) * 1000.0);
+                        middle = static_cast<float>((static_cast<double>(spec->amplitudeMin) + squares * static_cast<double>(spec->gridAmplitude)) / unit);
+                    }
+                    struct Swept {
+                        std::vector<mdux::medui::TimedSample> samples;
+                        Frame                                 picture;
+                    };
+                    // The samples of one sweep up to `nowUs`, without those of [holeFrom, holeTo).
+                    const auto present = [&](std::uint64_t nowUs,
+                                             std::uint64_t frameMs,
+                                             std::optional<std::uint64_t> frozen,
+                                             std::uint64_t holeFrom = 0,
+                                             std::uint64_t holeTo   = 0) -> std::optional<Swept> {
+                        Swept shown;
+                        for (std::uint64_t age = sweepUs - sweepUs % period;; age -= period) {
+                            const std::uint64_t t = nowUs - age;
+                            if (t < holeFrom || t >= holeTo) {
+                                shown.samples.push_back({.atUs = t, .value = middle});
+                            }
+                            if (age == 0) {
+                                break;
+                            }
+                        }
+                        const mdux::medui::TimedRing  ring{shown.samples, 0, shown.samples.size()};
+                        mdux::medui::SweepSlot        slot{.streamSource = spec->streamSources[channel],
+                                                           .ring         = &ring,
+                                                           .periodUs     = static_cast<std::uint32_t>(period),
+                                                           .frozenAtUs   = frozen};
+                        if (calibrated) {
+                            slot.unit = spec->unitId;
+                        } else {
+                            slot.range = mdux::medui::SweepRange{low, high};
+                        }
+                        const std::array<mdux::medui::SweepSlot, 1> slots{slot};
+                        const auto                                  held = mdux::medui::SweepBinding::create(screen, slots);
+                        if (!held.has_value()) {
+                            failed(std::format("the channel cannot be bound: {}", mdux::medui::describe(held.error())));
+                            return std::nullopt;
+                        }
+                        auto drawn = sweepFrame(*binding, *held, frameMs);
+                        if (!drawn) {
+                            return std::nullopt;
+                        }
+                        if (drawn->empty()) {
+                            failed("the runtime refuses the frame");
+                            return std::nullopt;
+                        }
+                        shown.picture = std::move(*drawn);
+                        return shown;
+                    };
+                    // Where the write position is at an instant, computed from the calibration (or the node's width).
+                    const auto headAt = [&](std::uint64_t timeUs) {
+                        const std::uint64_t within = timeUs % sweepUs;
+                        const std::uint64_t written =
+                            calibrated ? static_cast<std::uint64_t>(std::floor(static_cast<double>(within) / (static_cast<double>(spec->gridTimeMs) * 1000.0)
+                                                                                   * static_cast<double>(spec->squareMm) * 1000.0
+                                                                                   / static_cast<double>(spec->pixelPitchUm)
+                                                                               + 0.5))
+                                       : within * static_cast<std::uint64_t>(columns) / sweepUs;
+                        return static_cast<std::int64_t>(std::min<std::uint64_t>(written, static_cast<std::uint64_t>(columns) - 1U));
+                    };
+                    const auto tracedColumn = [&](const Frame& traced, std::int64_t x) {
+                        return differs(traced, *idle, {.x = plot.x + static_cast<std::int32_t>(x), .y = plot.y, .width = 1, .height = plot.height});
+                    };
+                    // The bar is blank, and every column past it is traced, the previous sweep's included.
+                    const auto barred = [&](const Frame& traced, std::int64_t head, std::string_view when) {
+                        for (std::int64_t ahead = 0; ahead < columns; ++ahead) {
+                            const bool inBar = ahead >= 1 && ahead <= spec->eraseBar;
+                            if (tracedColumn(traced, (head + ahead) % columns) == inBar) {
+                                failed(std::format("channel {}, {}: column {} {} ahead of the write position {} the trace",
+                                                   channel,
+                                                   when,
+                                                   (head + ahead) % columns,
+                                                   ahead,
+                                                   inBar ? "inside the erase bar holds" : "outside the erase bar lacks"));
+                                return;
+                            }
+                        }
+                    };
+                    for (const std::uint64_t percent : {25U, 60U, 99U}) {
+                        const std::uint64_t nowMs = 2U * spec->sweepMs + spec->sweepMs * percent / 100U;
+                        const auto          shown = present(nowMs * 1000U, nowMs, std::nullopt);
+                        if (!shown) {
+                            return result;
+                        }
+                        barred(shown->picture, headAt(nowMs * 1000U), std::format("at {} ms", nowMs));
+                        for (const mdux::medui::NodeRect& other :
+                             {band.label, band.caption}) {
+                            if (differs(shown->picture, *idle, other)) {
+                                failed(std::format("channel {}: samples change its label row", channel));
+                                break;
+                            }
+                        }
+                    }
+
+                    // A hole of an eighth of a sweep, a quarter of a sweep behind the write position, stays a hole.
+                    const std::uint64_t nowMs    = 3U * std::uint64_t{spec->sweepMs} - spec->sweepMs / 4U;
+                    const std::uint64_t holeTo   = nowMs * 1000U - sweepUs / 4U;
+                    const std::uint64_t holeFrom = holeTo - sweepUs / 8U;
+                    const auto          holed    = present(nowMs * 1000U, nowMs, std::nullopt, holeFrom, holeTo);
+                    if (!holed) {
+                        return result;
+                    }
+                    for (std::int64_t x = headAt(holeFrom) + 2; x < headAt(holeTo) - 1; ++x) {
+                        if (tracedColumn(holed->picture, x)) {
+                            failed(std::format("channel {}: column {} is drawn across a hole in the samples", channel, x));
+                            break;
+                        }
+                    }
+
+                    // Frozen: the picture holds while time passes, and says in a word and an outline that it does.
+                    const std::uint64_t frozenMs = 2U * std::uint64_t{spec->sweepMs} + spec->sweepMs / 2U;
+                    const auto          live     = present(frozenMs * 1000U, frozenMs, std::nullopt);
+                    const auto          held     = present(frozenMs * 1000U, frozenMs, frozenMs * 1000U);
+                    const auto          later    = present(frozenMs * 1000U, frozenMs + spec->sweepMs * 2U / 5U, frozenMs * 1000U);
+                    if (!live || !held || !later) {
+                        return result;
+                    }
+                    if (held->picture != later->picture) {
+                        failed(std::format("channel {}: a frozen channel changes with time", channel));
+                    }
+                    if (!differs(held->picture, live->picture, band.frozen)) {
+                        failed(std::format("channel {}: a frozen channel does not say it is frozen", channel));
+                    }
+                    for (const mdux::medui::NodeRect edge : {mdux::medui::NodeRect{plot.x, plot.y, plot.width, 2},
+                                                             mdux::medui::NodeRect{plot.x, baseRow - 1, plot.width, 2}}) {
+                        if (!differs(held->picture, live->picture, edge)) {
+                            failed(std::format("channel {}: a frozen channel has no outline", channel));
+                            break;
+                        }
+                    }
+                    // Whatever the host supplies, nothing outside the node's rectangle moves.
+                    for (std::size_t index = 0; index < held->picture.size() && index < idle->size(); ++index) {
+                        const auto x = static_cast<std::int64_t>(index % width);
+                        const auto y = static_cast<std::int64_t>(index / width);
+                        if ((x < node.bounds.x || x >= node.bounds.x + node.bounds.width || y < node.bounds.y || y >= node.bounds.y + node.bounds.height)
+                            && held->picture[index] != (*idle)[index]) {
+                            failed(std::format("channel {}: it changes pixels outside its rectangle", channel));
+                            break;
+                        }
                     }
                 }
             }

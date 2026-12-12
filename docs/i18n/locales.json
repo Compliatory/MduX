@@ -28,7 +28,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
+          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
         },
         {
           "id": "dejavu-ui",
@@ -74,7 +74,7 @@
         },
         {
           "id": "gallery-en-us",
-          "sha256": "1ea98d56e758b683062bec9d9efc731fd485adbee81d70c43167b7d5158057b3"
+          "sha256": "637684173733bb4e250e58d1a52bd8db51bccdc0b5a7525afbf024627425364b"
         },
         {
           "id": "gallery-entry-en-us",
@@ -189,7 +189,8 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
-        "typography-panel"
+        "typography-panel",
+        "waveform-panel"
       ],
       "components": [
         "ActivityIndicator",
@@ -243,6 +244,7 @@
         "Slider",
         "StatusIndicator",
         "Stepper",
+        "SweepWaveform",
         "Switch",
         "Table",
         "Tabs",
@@ -307,7 +309,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
+          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
         },
         {
           "id": "dejavu-ui",
@@ -357,7 +359,7 @@
         },
         {
           "id": "gallery-fr-fr",
-          "sha256": "bfbb623a8cf70f37bf3abcb1b5a3e5a8ed3a963fe68ca0c6ca5d1dd20fc1511b"
+          "sha256": "58f78e65b9e8776166ff11b1f3d6c9c30a8ddbfd1cd23b9075672d47dd842cd2"
         },
         {
           "id": "grouping-panel-fr-fr",
@@ -468,7 +470,8 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
-        "typography-panel"
+        "typography-panel",
+        "waveform-panel"
       ],
       "components": [
         "ActivityIndicator",
@@ -522,6 +525,7 @@
         "Slider",
         "StatusIndicator",
         "Stepper",
+        "SweepWaveform",
         "Switch",
         "Table",
         "Tabs",
@@ -586,7 +590,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
+          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
         },
         {
           "id": "dejavu-ui",
@@ -636,7 +640,7 @@
         },
         {
           "id": "gallery-ru-ru",
-          "sha256": "86818658eab7b1a6f8d04428824ccdf37984e1fa5dfd713a57ef43bb8282a9f6"
+          "sha256": "8d500e11ee7c080423bdbefb259c2e6e84d059d91025188c7bcb6891bbfbada6"
         },
         {
           "id": "grouping-panel-ru-ru",
@@ -747,7 +751,8 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
-        "typography-panel"
+        "typography-panel",
+        "waveform-panel"
       ],
       "components": [
         "ActivityIndicator",
@@ -801,6 +806,7 @@
         "Slider",
         "StatusIndicator",
         "Stepper",
+        "SweepWaveform",
         "Switch",
         "Table",
         "Tabs",
@@ -865,7 +871,7 @@
         },
         {
           "id": "dejavu-gallery",
-          "sha256": "a824bee799f7f89070bb7309c6e3adbeb8c725a7dffe5040e0d44632b318bbeb"
+          "sha256": "0bc8f6a53eb39a954c58e54138e3756ca0c10763cbc7617f62d10014ad1c6d68"
         },
         {
           "id": "dejavu-ui",
@@ -915,7 +921,7 @@
         },
         {
           "id": "gallery-vi-vn",
-          "sha256": "a09e95c854e9e57fb56b1263f07bee296cc6dc2b220197761ba670cf7292c6fc"
+          "sha256": "f7e4e8472451c2f344e021f52d1b6917d3425c6bd04a87e31955c7653cd362bc"
         },
         {
           "id": "grouping-panel-vi-vn",
@@ -1026,7 +1032,8 @@
         "table-panel",
         "tile-panel",
         "toast-panel",
-        "typography-panel"
+        "typography-panel",
+        "waveform-panel"
       ],
       "components": [
         "ActivityIndicator",
@@ -1080,6 +1087,7 @@
         "Slider",
         "StatusIndicator",
         "Stepper",
+        "SweepWaveform",
         "Switch",
         "Table",
         "Tabs",

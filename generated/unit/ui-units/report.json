@@ -14,6 +14,11 @@
         "symbol": "mL/h"
       },
       {
+        "id": "mV",
+        "quantity": "voltage",
+        "symbol": "mV"
+      },
+      {
         "id": "mmHg",
         "quantity": "pressure",
         "symbol": "mmHg"
@@ -33,12 +38,12 @@
   "outputs": [
     {
       "path": "package.json",
-      "sha256": "7f81b5be4d6016c96c56a4ef2c71b147e199f238c87683fb4e35b5d10c2ebef9"
+      "sha256": "31803d12db53558da6248fa1ae1d0acc7108887a684cfbfeae97992aded7e5eb"
     }
   ],
   "recipe": {
     "path": "recipes/unit/ui-units.toml",
-    "sha256": "84afa9dff67076e1a7d6f4da2659510656c78f9b0a3b800662e8f65d78bb9e8d"
+    "sha256": "08a548db20352c698c9554d6e04237f22360133fddf7d0de2f7c9b23de21b8a5"
   },
   "schemaVersion": 1,
   "tool": "mdux-unitbake",

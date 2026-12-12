@@ -128,6 +128,12 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
     return bytes;
 }
 
+/// Whether a waveform node declares `grid: Calibrated` (#543).
+[[nodiscard]] bool calibratedSweep(const ResolvedNode& node) {
+    const auto grid = std::ranges::find(node.source.fields, "grid", &ast::Field::name);
+    return grid != node.source.fields.end() && grid->value != nullptr && grid->value->text == "Calibrated";
+}
+
 /// The most glyph quads the words of a node record in one frame, in whichever approved locale writes them
 /// longest (ADR-068). Counted in records, so a blank glyph is counted though it draws nothing.
 [[nodiscard]] std::uint32_t glyphBound(const ms::CompiledNode& node, std::span<const mdux::text::TextPackage> texts) {
@@ -255,6 +261,10 @@ readInput(const std::filesystem::path& root, const std::string& relative, std::v
             here = (alarmWords() + widest(alarm->messageKeys)) * alarm->maxRows;
         } else if (const auto* tile = std::get_if<ms::ParameterTileSpec>(&node.payload)) {
             here = run(tile->labelKey) + alarmWords();
+        } else if (const auto* sweep = std::get_if<ms::SweepSpec>(&node.payload)) {
+            // Each channel's name, and the frozen word for every channel at once. The scale captions are composed
+            // from the compiled figures, which `mdux.medui.cost` counts.
+            here = sum(sweep->labelKeys) + sweep->streamSources.size() * run(ms::sweepFrozenKey);
         } else if (const auto* line = std::get_if<ms::MessageSpec>(&node.payload)) {
             here = message(line->textKey);
         } else if (const auto* clock = std::get_if<ms::ClockSpec>(&node.payload)) {
@@ -2184,7 +2194,8 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     }
 
     const bool hasRange = std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
-        return ms::rangeKindFromWire(node.component).has_value() || node.component == "LimitEditor";
+        return ms::rangeKindFromWire(node.component).has_value() || node.component == "LimitEditor"
+               || (node.component == "SweepWaveform" && calibratedSweep(node));
     });
     const bool templateHasUnit = std::ranges::any_of(recipe.numericTemplates, [](const NumericTemplate& rule) {
         return !rule.unit.empty();
@@ -2475,6 +2486,55 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
     for (const NumericTemplate& rule : recipe.numericTemplates) {
         compiledTemplates.push_back(NumericTemplateRule{.name = rule.name, .rendering = rule.rendering, .unit = rule.unit});
     }
+    // A calibrated grid is drawn at the panel's pitch (ADR-078): without it there is no millimetre to draw.
+    if (!recipe.pixelPitchMicrometres.has_value() && std::ranges::any_of(layout.nodes, [](const ResolvedNode& node) {
+            return node.component == "SweepWaveform" && calibratedSweep(node);
+        })) {
+        report(diagnostics,
+               Code::RecipeMissingMember,
+               std::string{recipePath},
+               0,
+               "this screen has a calibrated waveform grid, and its recipe declares no [panel]",
+               "add [panel] with 'pixelPitchMicrometres'");
+        return std::nullopt;
+    }
+    // A waveform's channels, marker and grid fit its rectangle, at the declared scale (ADR-078): the grid is
+    // never drawn at another one.
+    for (const ResolvedNode& node : layout.nodes) {
+        const auto sweep = sweepGeometry(node, recipe.pixelPitchMicrometres, units.units);
+        if (!sweep.has_value()) {
+            continue;
+        }
+        const ms::NodeRect bounds{.x      = static_cast<std::int32_t>(node.bounds.x),
+                                  .y      = static_cast<std::int32_t>(node.bounds.y),
+                                  .width  = static_cast<std::int32_t>(node.bounds.width),
+                                  .height = static_cast<std::int32_t>(node.bounds.height)};
+        if (ms::sweepFits(*sweep, bounds)) {
+            continue;
+        }
+        const bool calibrated = sweep->grid == ms::WaveformGrid::Calibrated;
+        report(diagnostics,
+               calibrated ? Code::SweepCalibrationUnfit : Code::LayoutOverflow,
+               recipe.source,
+               node.source.position.line,
+               calibrated ? std::format("'{}' is {}x{}px; {} channel(s) of a {} ms sweep need {} columns and a grid square of {}px, and the node does "
+                                        "not hold them with an erase_bar of {}px",
+                                        node.id,
+                                        bounds.width,
+                                        bounds.height,
+                                        sweep->streamSources.size(),
+                                        sweep->sweepMs,
+                                        ms::sweepColumns(*sweep, 0),
+                                        ms::sweepSquarePixels(*sweep),
+                                        sweep->eraseBar)
+                          : std::format("'{}' is {}x{}px, which does not hold {} channel(s) with an erase_bar of {}px",
+                                        node.id,
+                                        bounds.width,
+                                        bounds.height,
+                                        sweep->streamSources.size(),
+                                        sweep->eraseBar));
+        return std::nullopt;
+    }
     ScreenDocument          document = buildPackage(layout,
                                                     {.id                    = recipe.id,
                                                      .budget                = recipe.budget,
@@ -2487,6 +2547,7 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
                                                      .symbols               = symbols,
                                                      .units                 = units.units,
                                                      .keyboards             = keyboards,
+                                                     .pixelPitchMicrometres = recipe.pixelPitchMicrometres,
                                                      .dates                 = dates,
                                                      .fontSheet             = fontSheet,
                                                      .fontRoles             = sheetRoles,

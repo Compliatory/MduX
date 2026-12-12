@@ -366,6 +366,15 @@ struct TextBudgetResult {
  */
 [[nodiscard]] std::optional<mdux::medui::ChartSpec> chartGeometry(const ResolvedNode& node);
 
+/**
+ * @brief A `SweepWaveform` node's figures as the schema's functions read them (#543): channel count, sweep, erase
+ *        bar, grid and, for a calibrated grid, the calibration at `pixelPitchMicrometres` with its unit from `units`.
+ *        No names, requirement or colours. Nothing when the node is not a waveform, a field is missing or unusable,
+ *        or a calibrated grid has no pitch or unit; semantic analysis and the recipe checks report those.
+ */
+[[nodiscard]] std::optional<mdux::medui::SweepSpec>
+sweepGeometry(const ResolvedNode& node, std::optional<std::uint32_t> pixelPitchMicrometres, std::span<const mdux::tools::unitbake::Unit> units);
+
 /// A `Table`'s or `List`'s shape as the schema's geometry reads it (#492): its cell kinds, row bounds
 /// and one name per list member. The names are the source's own; `spec()` views this object.
 struct TableGeometry {

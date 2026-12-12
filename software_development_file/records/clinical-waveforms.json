@@ -3,8 +3,9 @@
   "pattern": "clinical-waveforms",
   "title": "Waveforms sweep with calibrated grids and a visible frozen state",
   "registration": "prospective",
-  "state": "planned",
+  "state": "delivered",
   "design": [
+    "docs/adr/ADR-078-clinical-waveforms.md",
     "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
   ],
   "components": [
@@ -16,9 +17,27 @@
   "requirements": [
     {
       "id": "REQ-IP-WAVE-01",
-      "title": "A non-finite sample shall be refused, a frozen channel shall show it by more than colour, and each channel shall be named.",
+      "title": "A non-finite sample or time running backwards shall be refused, a clipped sample shall saturate at the rail and be marked, and a loss of samples shall not be drawn as signal.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
-      "verification_intent": "Planned: binding and rendered cases of A2-DRAFT-E7."
+      "verification_intent": "Binding and expansion cases."
+    },
+    {
+      "id": "REQ-IP-WAVE-02",
+      "title": "A frozen channel shall hold its picture and show that it is frozen by more than colour, and an erase bar shall separate new data from old.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "The screen verifier at injected times."
+    },
+    {
+      "id": "REQ-IP-WAVE-03",
+      "title": "Each channel shall be named, no two alike, and a waveform shall be neither mirrored, covered nor hidden.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile refusals and schema cases."
+    },
+    {
+      "id": "REQ-IP-WAVE-04",
+      "title": "A calibrated grid shall be drawn only from a complete declared calibration at the declared panel pitch, never rescaled, and samples in another unit refused.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile refusals, binding cases and the screen verifier."
     }
   ],
   "hazards": [
@@ -26,18 +45,80 @@
       "id": "HAZ-IP-WAVE-01",
       "description": "A frozen trace is read as live, or one channel as another.",
       "controlled_by": [
-        "REQ-IP-WAVE-01"
+        "REQ-IP-WAVE-02",
+        "REQ-IP-WAVE-03"
+      ]
+    },
+    {
+      "id": "HAZ-IP-WAVE-02",
+      "description": "Missing, clipped or old data is read as the signal now.",
+      "controlled_by": [
+        "REQ-IP-WAVE-01",
+        "REQ-IP-WAVE-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-WAVE-03",
+      "description": "An amplitude or a duration is read against a grid that does not mean what it says.",
+      "controlled_by": [
+        "REQ-IP-WAVE-04"
       ]
     }
   ],
-  "open_hazards": [],
+  "open_hazards": [
+    {
+      "id": "HAZ-IP-WAVE-04",
+      "description": "The layout, erase bar width, saturation mark, frozen wording and demonstration speeds and gains are unvalidated. Open: clinical and usability review."
+    },
+    {
+      "id": "HAZ-IP-WAVE-05",
+      "description": "The host supplies true sample times and units, keeps the samples of a frozen channel unchanged, bounds the sample period it states, and runs the panel at the declared pitch. Open: a host obligation."
+    },
+    {
+      "id": "HAZ-IP-WAVE-06",
+      "description": "The absolute level of a grid line is not written on the display, and data quality is stated for the node rather than per channel. Open."
+    }
+  ],
   "verification_cases": [
     {
       "id": "VER-IP-WAVE-01",
       "requirement_id": "REQ-IP-WAVE-01",
-      "method": "review",
+      "method": "test",
       "evidence_refs": [
-        "docs/parity/dictionary-extension/A2-DRAFT-E-clinical.md"
+        "tests/medui/SweepTests.cpp",
+        "generated/screen/waveform-panel/verification.json"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-WAVE-02",
+      "requirement_id": "REQ-IP-WAVE-02",
+      "method": "test",
+      "evidence_refs": [
+        "generated/screen/waveform-panel/verification.json",
+        "generated/screen/gallery-streaming/verification.json",
+        "tests/medui/SweepTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-WAVE-03",
+      "requirement_id": "REQ-IP-WAVE-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SweepCompileTests.cpp",
+        "tests/medui/SweepTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-WAVE-04",
+      "requirement_id": "REQ-IP-WAVE-04",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SweepCompileTests.cpp",
+        "tests/medui/SweepTests.cpp",
+        "generated/screen/waveform-panel/verification.json"
       ],
       "passed": false
     }

@@ -251,6 +251,11 @@ count.
   frozen channel shows its frozen state by more than colour (E3).
 - PRESENTATION: erase-bar position under injected time; calibrated grid positions.
 
+**Implementation note (MduX, [ADR-078](../../adr/ADR-078-clinical-waveforms.md), #543).** Shipped as a local
+extension, separate from `SignalTrace`. A `Calibrated` grid also requires `grid_time`, `grid_amplitude`,
+`grid_square_mm`, `unit` and `amplitude_min`, which this draft did not name and which the shared contract would need.
+Freeze is a bound instant per channel. Clipping is marked. Local diagnostics `MDUX-X054` and `MDUX-X055`.
+
 ---
 
 ## A2-DRAFT-E8 — `TrendChart` (R6)

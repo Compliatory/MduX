@@ -9,11 +9,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "217887e8b021a3331f5216cce6b979f952f45996944e8a6f562169c1f1226e18",
+      "sha256": "19e956288764e13f641a4f61dbc413a450fd736692f303a8dac2140a144cc73c",
       "state": "quality:Stale",
       "theme": "",
       "vertices": 76
@@ -26,11 +26,11 @@
         36,
         960,
         5084,
-        1600
+        1344
       ],
       "indices": 12,
       "nodeId": "waveform",
-      "sha256": "1a22da171a4850a3d57611439aee7f63e053c146bec9d69ce24ddb5accb78266",
+      "sha256": "5c561255f9e04ff9fffcfeae8c19d76d40ecedccc19a2799b54d9b609a722332",
       "state": "quality:Invalid",
       "theme": "",
       "vertices": 8
@@ -43,11 +43,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "ef3a62bd185196516ce94134786e4136f48bec1b7219eec19ceee549c0cfbd1f",
+      "sha256": "6d1b8536fb628df919b8bbf575cc1dc6bb9d2eaf3c1644d63d71c38a7ddac3d4",
       "state": "quality:OutOfRange",
       "theme": "",
       "vertices": 76
@@ -59,13 +59,13 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "e09c5859879e7d070fe5601ec9ae4fbbe73703a892b38a42185a213a718848e1",
+      "sha256": "83a856b75286607f33c3b233538ee7b00d1e044b21ba3743a46f7b8d0abf67a1",
       "state": "quality:Stale",
       "theme": "",
       "vertices": 76
@@ -75,14 +75,14 @@
         "#cc2924ff"
       ],
       "extentQuarterPixels": [
-        35,
-        1760,
-        5085,
-        3040
+        36,
+        1504,
+        5084,
+        2048
       ],
       "indices": 12,
       "nodeId": "waterfall",
-      "sha256": "9e6dc95c5f2fa6bb2eb81347a9ea389a0ac5ac8009774361b92c00f672dfb54e",
+      "sha256": "ec0627bf81cec3141d077a3924cb1d93ccb60fa380c2f015f1a27b7ed67cc507",
       "state": "quality:Invalid",
       "theme": "",
       "vertices": 8
@@ -93,13 +93,65 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "d5be48994e7fe6e04029d1ace716b07ddb62123da7d8bf71a295f694801af81e",
+      "sha256": "8b97aef78f3defb27b45b035f2f47a3930788454c42a5911a4cf005a6eb980cd",
+      "state": "quality:OutOfRange",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "0b818e481c17064a71ac4233eb33a3bb53a82e630814c2a76f6b136e77f21903",
+      "state": "quality:Stale",
+      "theme": "",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        2208,
+        5085,
+        3168
+      ],
+      "indices": 12,
+      "nodeId": "sweeps",
+      "sha256": "2e189e2dcd87c3ffdd7f1b354fccdcfe4fcb7ab1d677162e0f232787ef07b7b3",
+      "state": "quality:Invalid",
+      "theme": "",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "02a3f08221244df25e69a5f8d0e1380192891ab37125fad7f9654a68a96625cd",
       "state": "quality:OutOfRange",
       "theme": "",
       "vertices": 76
@@ -113,11 +165,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "217887e8b021a3331f5216cce6b979f952f45996944e8a6f562169c1f1226e18",
+      "sha256": "19e956288764e13f641a4f61dbc413a450fd736692f303a8dac2140a144cc73c",
       "state": "quality:Stale",
       "theme": "light",
       "vertices": 76
@@ -130,11 +182,11 @@
         36,
         960,
         5084,
-        1600
+        1344
       ],
       "indices": 12,
       "nodeId": "waveform",
-      "sha256": "1a22da171a4850a3d57611439aee7f63e053c146bec9d69ce24ddb5accb78266",
+      "sha256": "5c561255f9e04ff9fffcfeae8c19d76d40ecedccc19a2799b54d9b609a722332",
       "state": "quality:Invalid",
       "theme": "light",
       "vertices": 8
@@ -147,11 +199,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "ef3a62bd185196516ce94134786e4136f48bec1b7219eec19ceee549c0cfbd1f",
+      "sha256": "6d1b8536fb628df919b8bbf575cc1dc6bb9d2eaf3c1644d63d71c38a7ddac3d4",
       "state": "quality:OutOfRange",
       "theme": "light",
       "vertices": 76
@@ -163,13 +215,13 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "e09c5859879e7d070fe5601ec9ae4fbbe73703a892b38a42185a213a718848e1",
+      "sha256": "83a856b75286607f33c3b233538ee7b00d1e044b21ba3743a46f7b8d0abf67a1",
       "state": "quality:Stale",
       "theme": "light",
       "vertices": 76
@@ -179,14 +231,14 @@
         "#cc2924ff"
       ],
       "extentQuarterPixels": [
-        35,
-        1760,
-        5085,
-        3040
+        36,
+        1504,
+        5084,
+        2048
       ],
       "indices": 12,
       "nodeId": "waterfall",
-      "sha256": "9e6dc95c5f2fa6bb2eb81347a9ea389a0ac5ac8009774361b92c00f672dfb54e",
+      "sha256": "ec0627bf81cec3141d077a3924cb1d93ccb60fa380c2f015f1a27b7ed67cc507",
       "state": "quality:Invalid",
       "theme": "light",
       "vertices": 8
@@ -197,13 +249,65 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "d5be48994e7fe6e04029d1ace716b07ddb62123da7d8bf71a295f694801af81e",
+      "sha256": "8b97aef78f3defb27b45b035f2f47a3930788454c42a5911a4cf005a6eb980cd",
+      "state": "quality:OutOfRange",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3a0",
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "0b818e481c17064a71ac4233eb33a3bb53a82e630814c2a76f6b136e77f21903",
+      "state": "quality:Stale",
+      "theme": "light",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#9ea8b3ff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        2208,
+        5085,
+        3168
+      ],
+      "indices": 12,
+      "nodeId": "sweeps",
+      "sha256": "2e189e2dcd87c3ffdd7f1b354fccdcfe4fcb7ab1d677162e0f232787ef07b7b3",
+      "state": "quality:Invalid",
+      "theme": "light",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#f2a626ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "02a3f08221244df25e69a5f8d0e1380192891ab37125fad7f9654a68a96625cd",
       "state": "quality:OutOfRange",
       "theme": "light",
       "vertices": 76
@@ -217,11 +321,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "523d10f0f77e7f9b32cb9f8968f498c755e88304cef3606bc05a48334b8c5344",
+      "sha256": "c1e31ffaf4bafdfb15b12226b446588672461fabb6568b1efec226c0446c4ae1",
       "state": "quality:Stale",
       "theme": "dark",
       "vertices": 76
@@ -234,11 +338,11 @@
         36,
         960,
         5084,
-        1600
+        1344
       ],
       "indices": 12,
       "nodeId": "waveform",
-      "sha256": "a20437f12538fcda10af33edec4c91e0a8e868fa3483d29513ea49f347750e35",
+      "sha256": "0ca27fdf14fe09b502cab1bcbda9980db588340f552b2afa783fb956409a720b",
       "state": "quality:Invalid",
       "theme": "dark",
       "vertices": 8
@@ -251,11 +355,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "662541779214dc09101320906d7fbc2fd089a543698137cebda472226f37582c",
+      "sha256": "41102677fd5857a63042297252105e235455483cd2fa6c8bb1344dac8f275470",
       "state": "quality:OutOfRange",
       "theme": "dark",
       "vertices": 76
@@ -267,13 +371,13 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "6845d7bcee5a9d629150c7ae364da2e1016701e0bf6727c03d3ef86abb41d549",
+      "sha256": "e158e7bf78d5bf0db9dc64201a82cc26b35af9ad69eaf2ec0fd72cef7fb43d5f",
       "state": "quality:Stale",
       "theme": "dark",
       "vertices": 76
@@ -283,14 +387,14 @@
         "#ff5252ff"
       ],
       "extentQuarterPixels": [
-        35,
-        1760,
-        5085,
-        3040
+        36,
+        1504,
+        5084,
+        2048
       ],
       "indices": 12,
       "nodeId": "waterfall",
-      "sha256": "e0a40fd2c1c22364d2fcef3ece0bd0ecd7815caa764cf3251187d65b089a2715",
+      "sha256": "135c2b37a2c233ae1f4a6062f692b33b44b6e189fb41683bf5dc7c2026e68993",
       "state": "quality:Invalid",
       "theme": "dark",
       "vertices": 8
@@ -301,13 +405,65 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "4bf05f29ea0ad13313c28ead0b6985c38d7e6faa1a902cd73f3862a6e0981988",
+      "sha256": "b5a8433c24cc44a57adcf1c5d29f736bf5d98039262b9140920cf79165462a5e",
+      "state": "quality:OutOfRange",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#8a939ea0",
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "2e68f857d83f7567d727b996faf95142464a7ea8da8a52781c8c4905ab77b613",
+      "state": "quality:Stale",
+      "theme": "dark",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ff5252ff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        2208,
+        5085,
+        3168
+      ],
+      "indices": 12,
+      "nodeId": "sweeps",
+      "sha256": "cb5e027a8f3a368374f55833245c931806eceeddf8263acb4bffcafb4e875abb",
+      "state": "quality:Invalid",
+      "theme": "dark",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#8a939eff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "e4737ff32b3816e370ba4a2b78e5c063acce666c2c2b39ce66818a78040638a6",
       "state": "quality:OutOfRange",
       "theme": "dark",
       "vertices": 76
@@ -321,11 +477,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "1b78ffe9e45cc9509be87e19d61f17d6c5b983cfd3a466614151a49acc694d19",
+      "sha256": "8647078231209c1e65f8277baaea958eee06c8a27a410e8cf54035202b0354b0",
       "state": "quality:Stale",
       "theme": "high-contrast",
       "vertices": 76
@@ -338,11 +494,11 @@
         36,
         960,
         5084,
-        1600
+        1344
       ],
       "indices": 12,
       "nodeId": "waveform",
-      "sha256": "e3d4126aa289f76d17664ea6fd2a33be34158bbedfebeca60ee1a3310b45c2e0",
+      "sha256": "b81c79935776eccbd936e345a11b343aa591de8d4df414f0a0acb66bd8ad9a1d",
       "state": "quality:Invalid",
       "theme": "high-contrast",
       "vertices": 8
@@ -355,11 +511,11 @@
         32,
         960,
         5088,
-        1600
+        1344
       ],
       "indices": 222,
       "nodeId": "waveform",
-      "sha256": "22b0fad5d7578f45b20836f3788aa77909bcf04545ace5a2dd78b9cb9e36e0f7",
+      "sha256": "f811273d59d56a6695491d6dcd257dda394ff0cd6a329b258178965f896db122",
       "state": "quality:OutOfRange",
       "theme": "high-contrast",
       "vertices": 76
@@ -371,13 +527,13 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "8f402d48786d6924fde962aa5c7cf709cf0719abd1aa6f4ca5ea6a23f363bcc1",
+      "sha256": "85f4edf69fbbcaf6995647b9a264eac063618fa36215716520db490080ae4d51",
       "state": "quality:Stale",
       "theme": "high-contrast",
       "vertices": 76
@@ -387,14 +543,14 @@
         "#ffffffff"
       ],
       "extentQuarterPixels": [
-        35,
-        1760,
-        5085,
-        3040
+        36,
+        1504,
+        5084,
+        2048
       ],
       "indices": 12,
       "nodeId": "waterfall",
-      "sha256": "23fced491d7e3271dea4b93ea217a703a215a4ada1210ac20d895062532422fc",
+      "sha256": "ada8b11ecdf74841219dbd9b59b6f0887480af5d228f011bbda011e87f5f761c",
       "state": "quality:Invalid",
       "theme": "high-contrast",
       "vertices": 8
@@ -405,13 +561,65 @@
       ],
       "extentQuarterPixels": [
         32,
-        1760,
+        1504,
         5088,
-        3040
+        2048
       ],
       "indices": 222,
       "nodeId": "waterfall",
-      "sha256": "25bb2d31b7254ebea1b1bb7de516701cdb4faa58d69785e61007f1b339529da5",
+      "sha256": "09dcfd85a17228e608cbd0c4e08af5dce2240de06f4384db6a195c1cf015bad3",
+      "state": "quality:OutOfRange",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#c0c0c0a0",
+        "#c0c0c0ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "5b313546d8c83b404d21da3d34f9ddeef66e740ee5dff49abfbce03f00bc69d4",
+      "state": "quality:Stale",
+      "theme": "high-contrast",
+      "vertices": 76
+    },
+    {
+      "colors": [
+        "#ffffffff"
+      ],
+      "extentQuarterPixels": [
+        35,
+        2208,
+        5085,
+        3168
+      ],
+      "indices": 12,
+      "nodeId": "sweeps",
+      "sha256": "66432f27385689da2459f0a1424544c0d9b3625798f65eae34962456c3b056e9",
+      "state": "quality:Invalid",
+      "theme": "high-contrast",
+      "vertices": 8
+    },
+    {
+      "colors": [
+        "#ffff00ff"
+      ],
+      "extentQuarterPixels": [
+        32,
+        2208,
+        5088,
+        3168
+      ],
+      "indices": 222,
+      "nodeId": "sweeps",
+      "sha256": "3724726b566e19765a03812b76e5fda70f228592bc19215a58089198aa359e3b",
       "state": "quality:OutOfRange",
       "theme": "high-contrast",
       "vertices": 76

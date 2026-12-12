@@ -133,7 +133,7 @@ public:
                || std::holds_alternative<ms::NumericDisplaySpec>(node->payload) || std::holds_alternative<ms::MessageSpec>(node->payload)
                || std::holds_alternative<ms::StatusIndicatorSpec>(node->payload) || std::holds_alternative<ms::ScalarSpec>(node->payload)
                || std::holds_alternative<ms::ChartSpec>(node->payload) || std::holds_alternative<ms::SignalTraceSpec>(node->payload)
-               || std::holds_alternative<ms::VulkanViewportSpec>(node->payload);
+               || std::holds_alternative<ms::VulkanViewportSpec>(node->payload) || std::holds_alternative<ms::SweepSpec>(node->payload);
     }
 
     [[nodiscard]] std::span<const std::string_view> components() const noexcept {
@@ -253,6 +253,18 @@ public:
         }
         follow(nowMs);
         tick(nowMs);
+    }
+
+    /// What a frame of any page may need: one storage and one renderer serve every page, so each figure is the
+    /// largest of the shell's and any page's.
+    [[nodiscard]] mdux::draw::DrawBudget pageBudget() const noexcept {
+        mdux::draw::DrawBudget largest = shell_.budget;
+        for (const auto& page : pages_) {
+            largest.maxVertices = std::max(largest.maxVertices, page->screen.budget.maxVertices);
+            largest.maxIndices  = std::max(largest.maxIndices, page->screen.budget.maxIndices);
+            largest.maxCommands = std::max(largest.maxCommands, page->screen.budget.maxCommands);
+        }
+        return largest;
     }
 
     /// What a frame of the modal layer may need: its screen's budget and its ground.
@@ -394,6 +406,39 @@ public:
             }
         }
 
+        // Swept waveforms (#543): the last twenty seconds of a synthetic shape, timestamped from the injected time.
+        // No physiological signal is modelled. The storage lives as long as the recording.
+        constexpr std::uint64_t              samplePeriodUs = 20'000;
+        constexpr std::size_t                sweepSamples   = 1000;
+        std::vector<ms::TimedSample>         swept(2 * sweepSamples);
+        std::array<ms::TimedRing, 2>         sweepRings{};
+        std::vector<ms::SweepSlot>           sweeps;
+        for (const ms::CompiledNode& node : page.screen.nodes) {
+            const auto* sweep = std::get_if<ms::SweepSpec>(&node.payload);
+            if (sweep == nullptr) {
+                continue;
+            }
+            const std::uint64_t last = page.host->motion().nowMs * 1000U / samplePeriodUs;
+            const std::size_t   held = static_cast<std::size_t>(std::min<std::uint64_t>(last + 1, sweepSamples));
+            for (std::size_t channel = 0; channel < sweepRings.size() && channel < sweep->streamSources.size(); ++channel) {
+                const std::span<ms::TimedSample> storage = std::span{swept}.subspan(channel * sweepSamples, sweepSamples);
+                for (std::size_t index = 0; index < held; ++index) {
+                    const std::uint64_t tick  = last + 1 - held + index;
+                    const float         phase = static_cast<float>((tick + channel * 11) % 40) / 40.0F;
+                    const float         shape = phase < 0.1F ? 1.2F - 14.0F * phase : -0.4F * (1.0F - phase);
+                    storage[index]            = {.atUs = tick * samplePeriodUs, .value = sweepGain_ * shape};
+                }
+                if (sweepFault_ && held != 0) {
+                    storage[0].value = std::numeric_limits<float>::quiet_NaN();  // the refused value
+                }
+                sweepRings[channel] = {storage, 0, held};
+                sweeps.push_back({.streamSource = sweep->streamSources[channel],
+                                  .ring         = &sweepRings[channel],
+                                  .periodUs     = static_cast<std::uint32_t>(samplePeriodUs),
+                                  .unit         = sweep->unitId});
+            }
+        }
+
         PanelExtras extras{};
         extras.theme    = pageTheme_;
         extras.opacity  = opacity;
@@ -412,6 +457,7 @@ public:
         const std::vector<ms::AlarmSlot>     alarms     = alarmSlots(page);
         const std::vector<ms::ParameterSlot> parameters = parameterSlots(page);
         for (const auto error : {made(ms::SignalBinding::create(page.screen, signals), extras.signals),
+                                 made(ms::SweepBinding::create(page.screen, sweeps), extras.sweeps),
                                  made(ms::ViewportBinding::create(page.screen, viewports), extras.viewports),
                                  made(ms::ReadingBinding::create(page.screen, page.readings, &clock_, "Theme.Colors.Title"), extras.readings),
                                  made(ms::StatusBinding::create(page.screen, page.statuses), extras.status),
@@ -986,6 +1032,8 @@ private:
         std::vector<Series>                   charts;
         std::map<std::string_view, Chosen>    chosen;
         std::array<float, 200>                trace;
+        float                                 gain;
+        bool                                  fault;
         std::size_t                           bins;
         std::vector<mdux::medui::ReadingSlot> unboundReadings;
     };
@@ -1000,6 +1048,8 @@ private:
                 page.charts,
                 page.chosen,
                 trace_,
+                sweepGain_,
+                sweepFault_,
                 shownBins_,
                 page.unboundReadings};
     }
@@ -1018,6 +1068,8 @@ private:
         page.charts   = kept.charts;
         page.chosen   = kept.chosen;
         trace_        = kept.trace;
+        sweepGain_    = kept.gain;
+        sweepFault_   = kept.fault;
         shownBins_    = kept.bins;
     }
 
@@ -1415,6 +1467,18 @@ private:
                 }
                 what += " amplitude";
             }
+        } else if (std::holds_alternative<ms::SweepSpec>(node->payload)) {
+            if (how == Change::Unbind) {
+                nothing(what);
+                return;
+            }
+            if (how == Change::Refused) {
+                sweepFault_ = true;
+                what       += " sample=NaN";
+            } else {
+                sweepGain_ *= how == Change::Up ? 1.25F : 0.8F;
+                what       += " amplitude";
+            }
         } else if (std::holds_alternative<ms::VulkanViewportSpec>(node->payload) && how != Change::Unbind) {
             shownBins_ = how == Change::Refused ? waterfallBins + 1 : how == Change::Up ? shownBins_ * 2 : shownBins_ / 2;
             what      += std::format(" bins={}", shownBins_);
@@ -1485,6 +1549,9 @@ private:
         for (const mdux::medui::CompiledNode& node : info.screen.nodes) {
             if (std::holds_alternative<mdux::medui::SignalTraceSpec>(node.payload)) {
                 trace_ = initialTrace_;
+            } else if (std::holds_alternative<mdux::medui::SweepSpec>(node.payload)) {
+                sweepGain_  = 1.0F;
+                sweepFault_ = false;
             } else if (std::holds_alternative<mdux::medui::VulkanViewportSpec>(node.payload)) {
                 shownBins_ = waterfallBins;
             }
@@ -1685,6 +1752,8 @@ private:
     std::size_t                                         traceOldest_{0};
     std::size_t                                         shownBins_{waterfallBins};
     std::array<float, 200>                              initialTrace_{};
+    float                                               sweepGain_{1.0F};   ///< the synthetic sweeps' amplitude
+    bool                                                sweepFault_{false};  ///< a sample that is not a number is offered
     bool                                                selectionShown_{false};
     mdux::medui::CivilTime                              clock_{.year = 2026, .month = 12, .day = 8, .hour = 15, .minute = 4, .second = 9};
 };
