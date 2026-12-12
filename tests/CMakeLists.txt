@@ -804,6 +804,7 @@ add_executable(text_tools_spec
     text/IndicTests.cpp
     text/JoiningTests.cpp
     text/LineBreakTests.cpp
+    text/ThaiBreakTests.cpp
     text/BidiTests.cpp
     text/ComposeTests.cpp
     text/SubsetTests.cpp
