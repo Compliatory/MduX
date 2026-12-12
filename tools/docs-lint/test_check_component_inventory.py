@@ -98,6 +98,9 @@ class CheckComponentInventoryTests(unittest.TestCase):
             (root / "docs" / "adr").mkdir()
             (root / "docs" / "parity").mkdir()
             (root / "evidence.txt").write_text("", encoding="utf-8")
+            for cited in inventory.COST_EVIDENCE:
+                (root / cited).parent.mkdir(parents=True, exist_ok=True)
+                (root / cited).write_text("", encoding="utf-8")
             (root / "rule.md").write_text("", encoding="utf-8")
             (root / inventory.MANIFEST).write_text(manifest, encoding="utf-8")
             (root / inventory.REGISTER).write_text(register, encoding="utf-8")
@@ -150,6 +153,18 @@ class CheckComponentInventoryTests(unittest.TestCase):
     def test_rejects_a_planned_record(self) -> None:
         record = {"components": ["Label"], "state": "planned"}
         self.assertIn("delivered record", self.records_findings([inventory.RECORDS + "p.json"], record)[0])
+
+    def test_accepts_a_met_cost_citing_the_function_and_its_test(self) -> None:
+        self.assertEqual(inventory.check_cost("Label", {"status": "met", "evidence": list(inventory.COST_EVIDENCE)}), [])
+
+    def test_rejects_a_met_cost_without_the_function_or_its_test(self) -> None:
+        findings = inventory.check_cost("Label", {"status": "met", "evidence": ["include/mdux/medui/Cost.cppm"]})
+        self.assertEqual(len(findings), 1)
+        self.assertIn("tests/verify_ui/CostTests.cpp", findings[0])
+        self.assertEqual(len(inventory.check_cost("Label", {"status": "met", "evidence": ["docs/x.md"]})), 2)
+
+    def test_does_not_hold_an_unmet_cost_to_the_evidence_rule(self) -> None:
+        self.assertEqual(inventory.check_cost("Label", {"status": "partial", "closedBy": "A5", "note": "x"}), [])
 
     def test_rejects_a_component_with_no_data_quality_applicability(self) -> None:
         """ADR-063: a component showing a bound value cannot be silent about its data quality."""
@@ -249,7 +264,7 @@ class CheckComponentInventoryTests(unittest.TestCase):
         document = self.mutated(lambda d: d["components"][0].update(status="admitted"))
         self.assert_one_finding(document, "'admitted' but ['AC-03'] are not met")
         document = self.mutated(
-            lambda d: d["components"][0]["criteria"].update({"AC-03": {"status": "met", "evidence": ["evidence.txt"]}})
+            lambda d: d["components"][0]["criteria"].update({"AC-03": {"status": "met", "evidence": list(inventory.COST_EVIDENCE)}})
         )
         self.assert_one_finding(document, "'provisional' but records no shortfall")
         document["components"][0]["status"] = "admitted"
@@ -406,7 +421,7 @@ class CheckComponentInventoryTests(unittest.TestCase):
             as_local_extension(document)
             component = document["components"][0]
             component["status"] = "admitted"
-            component["criteria"]["AC-03"] = {"status": "met", "evidence": ["evidence.txt"]}
+            component["criteria"]["AC-03"] = {"status": "met", "evidence": list(inventory.COST_EVIDENCE)}
         self.assert_one_finding(
             self.mutated(change), "a local extension cannot be 'admitted'",
             manifest=LABELLED_MANIFEST, register=LABELLED_REGISTER,
@@ -472,7 +487,7 @@ class CheckComponentInventoryTests(unittest.TestCase):
             self.with_local_entry("Label.repeat")(document)
             component = document["components"][0]
             component["status"] = "admitted"
-            component["criteria"]["AC-03"] = {"status": "met", "evidence": ["evidence.txt"]}
+            component["criteria"]["AC-03"] = {"status": "met", "evidence": list(inventory.COST_EVIDENCE)}
         self.assert_one_finding(
             self.mutated(admitted), "Label: owns a local entry and cannot be 'admitted'",
             manifest=manifest, register=register,
