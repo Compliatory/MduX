@@ -201,7 +201,9 @@ needs are in [`dictionary-extension/`](dictionary-extension/README.md).
 | `MDUX-X040` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
 | `MDUX-X041` | [A2-DRAFT-D1](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D1 #532 |
 | `Menu` | [A2-DRAFT-D3](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D3 #534 |
+| `Drawer` | [A2-DRAFT-D3](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D3 #534 |
 | `MDUX-X042` | [A2-DRAFT-D3](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D3 #534 |
+| `MDUX-X043` | [A2-DRAFT-D3](dictionary-extension/A2-DRAFT-D-containers.md) | not filed | D3 #534 |
 
 The re-pin of #434 moved `medui-conformance.toml` to MedUI `0872dfa` (0.4.0), which defines `Column`, `Grid` and `Overlay`
 (MEDUI-DEC-011) and `MEDUI-E036` and `MEDUI-E055` (MEDUI-DEC-015), so their rows are gone; the rows above are the

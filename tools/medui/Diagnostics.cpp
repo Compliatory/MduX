@@ -31,7 +31,7 @@ using cli::Severity;
 // Numbers are assigned in blocks, with gaps left inside each block on purpose: a new grammar rule
 // should land next to the grammar rules rather than at the end of the table, and it can only do
 // that if its block has room. The blocks are documented on the enum in Diagnostics.cppm.
-constexpr std::array<CodeInfo, 73> table{
+constexpr std::array<CodeInfo, 74> table{
     {
      {Code::RecipeUnreadable,
          "MEDUI-E000",
@@ -249,8 +249,8 @@ constexpr std::array<CodeInfo, 73> table{
      {Code::PopupCovers,
          "MDUX-X010",
          Severity::Error,
-         "a Dropdown's open list would cover something that must stay visible",
-         "move the Dropdown, or show fewer rows: its list opens below it, or above where there is no room below, and may not "
+         "a Dropdown's open list or an open Drawer would cover something that must stay visible",
+         "move the Dropdown or narrow the Drawer; a list may also show fewer rows: its list opens below it, or above where there is no room below, and may not "
          "cover a CriticalButton, a node with a golden reference, a live value or a live picture. A local extension of this "
          "compiler (ADR-043), not part of the shared contract"},
      {Code::RepeatOnCriticalControl,
@@ -408,13 +408,13 @@ constexpr std::array<CodeInfo, 73> table{
      {Code::NodeMayNotBeHidden,
          "MDUX-X039",
          Severity::Error,
-         "a node that must stay on screen is inside a tab or a page, which can hide it",
-         "move the node outside the Tabs or Pager: a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract"},
+         "a node that must stay on screen is inside a tab, a page or a drawer, which can hide it",
+         "move the node outside the Tabs, Pager or Drawer (which also takes no Dropdown): a critical control, a live reading, trace, indicator, list or mark, a dialog and anything marked @safety_critical stay visible whatever page is shown. A local extension of this compiler (ADR-070), not part of the shared contract"},
      {Code::MultiplePagedContainers,
          "MDUX-X040",
          Severity::Error,
-         "a screen has a second Tabs or Pager, or one inside another",
-         "keep one Tabs or Pager per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract"},
+         "a screen has a second Tabs, Pager or Drawer, or one inside another",
+         "keep one Tabs, Pager or Drawer per screen and split the rest into screens joined by navigation. A local extension of this compiler (ADR-070), not part of the shared contract"},
      {Code::KeyboardTargetOnAnotherPage,
          "MDUX-X041",
          Severity::Error,
@@ -424,7 +424,12 @@ constexpr std::array<CodeInfo, 73> table{
          "MDUX-X042",
          Severity::Error,
          "a Menu item's target is not a screen of the product's navigation graph",
-         "list the screen under the product's `screens` or `layers`, or change the item's target (a Menu on a layer may only name screens). A local extension of this compiler (ADR-071), not part of the shared contract"}
+         "list the screen under the product's `screens` or `layers`, or change the item's target (a Menu on a layer may only name screens). A local extension of this compiler (ADR-071), not part of the shared contract"},
+     {Code::DrawerMisplaced,
+         "MDUX-X043",
+         Severity::Error,
+         "a Drawer is not at an edge of an Overlay, something is drawn over it, it is on a frame or a modal layer, or it lies over its product's frame",
+         "make the Drawer an unpositioned child of an Overlay, the last one wherever its siblings reach into its rectangle, keep it off a product's frame screen and modal layers, and clear of every node of the frame. A local extension of this compiler (ADR-072), not part of the shared contract"}
      }
 };
 

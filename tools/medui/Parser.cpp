@@ -344,7 +344,8 @@ private:
     /// `Row` is the pinned container; every other one is a local extension.
     [[nodiscard]] static bool isContainer(std::string_view component) noexcept {
         return component == "Row" || component == "Column" || component == "Grid" || component == "Overlay" || component == "Dialog"
-               || component == "Card" || component == "Tabs" || component == "Pager";
+               || component == "Card" || component == "Tabs" || component == "Pager"
+               || component == "Drawer";
     }
 
     bool parseNodeInto(std::vector<ast::Node>& into, std::vector<ast::Annotation> annotations,

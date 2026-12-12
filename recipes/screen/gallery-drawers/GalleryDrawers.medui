@@ -1,0 +1,62 @@
+// A drawer (#534, ADR-072) at the Start edge of an Overlay, holding a paged Menu. The host opens it; while it
+// is open it takes the screen's input, and a press outside it asks to close it.
+Screen GalleryDrawers {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `gallery-shell` draws over: the host records both screens into one frame.
+    Row {
+        id: shell-band;
+        height: 192px;
+    }
+
+    Label {
+        id: drawer-caption;
+        width: 400px;
+        height: 24px;
+        text: t("STR-GA-C-DRAWER");
+        color: Theme.Colors.Title;
+    }
+
+    Button {
+        id: open-drawer;
+        width: 240px;
+        height: 56px;
+        label: t("STR-GA-OPEN-DRAWER");
+        color: Theme.Colors.Title;
+        source: "gallery.drawer";
+    }
+
+    Overlay {
+        id: drawer-area;
+        width: 1264px;
+        height: 480px;
+
+        Label {
+            id: beneath;
+            width: 600px;
+            height: 24px;
+            text: t("STR-GA-FIRST-PAGE");
+            color: Theme.Colors.Title;
+        }
+
+        Drawer {
+            id: pages-drawer;
+            width: 336px;
+            height: 480px;
+            edge: Start;
+            source: "gallery.drawer";
+            transition: Fade;
+            duration: 200 ms;
+            easing: EaseInOut;
+
+            Menu {
+                id: drawer-menu;
+                width: 320px;
+                height: 224px;
+                items: [t("STR-GA-PAGE-LAYOUT"), t("STR-GA-PAGE-ACTIONS"), t("STR-GA-PAGE-CHOICE"), t("STR-GA-PAGE-SELECTION"), t("STR-GA-PAGE-RANGE")];
+                targets: [screen("gallery-layout"), screen("gallery-actions"), screen("gallery-choice"), screen("gallery-selection"), screen("gallery-range")];
+            }
+        }
+    }
+}

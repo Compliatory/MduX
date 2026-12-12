@@ -155,6 +155,11 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
         }
     };
 
+    // A drawer takes the input of what lies beneath it, except a critical control's, which keeps its spacing.
+    const auto together = [&screen](std::size_t one, std::size_t other) {
+        const auto isStop = [&screen](std::size_t node) { return std::holds_alternative<ms::CriticalButtonSpec>(screen.nodes[node].payload); };
+        return ms::shownTogether(screen.nodes[one], screen.nodes[other]) || isStop(one) || isStop(other);
+    };
     for (const TouchTarget& target : targets) {
         const std::int64_t least  = isCritical(target.node) ? minima.criticalSizeMicrometres : minima.sizeMicrometres;
         const std::int64_t width  = target.area.width * pitch;
@@ -177,7 +182,7 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             continue;
         }
         for (std::size_t later = target.node + 1; later < screen.nodes.size(); ++later) {
-            if (ms::shownTogether(screen.nodes[target.node], screen.nodes[later]) && ms::sharesPixel(target.area, screen.nodes[later].bounds)) {
+            if (together(target.node, later) && ms::sharesPixel(target.area, screen.nodes[later].bounds)) {
                 refuse(target.node,
                        later,
                        1,
@@ -195,8 +200,8 @@ std::vector<mdux::tools::cli::Diagnostic> checkTouchTargets(const ms::ScreenPack
             if (same && a.keys != b.keys) {
                 continue;
             }
-            // Nor are two pages of one Tabs or Pager (#532).
-            if (!ms::shownTogether(screen.nodes[a.node], screen.nodes[b.node])) {
+            // Nor are two pages of one Tabs or Pager (#532), or a drawer and what lies beneath it (#534).
+            if (!together(a.node, b.node)) {
                 continue;
             }
             // While a list is open only it and a CriticalButton are pressed: not another list, which

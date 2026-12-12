@@ -1,0 +1,284 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "0432b40ce78bc441d5869dd2796a06b3413bdb3fa9aa534deeca4fda0ff3e812"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "9658ad2ae110c1887b029a194d61bca0878da79f66d9c1100b4f0d6d07083631"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "cdae4fee8c5ded3fc03858d362180d53e1801fc260b267c2204ffcf2a321208c"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "b5a40c5b175adb1622bbc5b14bc66cec23fad2a98ee07d1b360ab5b731110b16"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "open",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          2,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 1
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "open",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "halt",
+        "part": 0,
+        "towards": [
+          -1,
+          3,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "apply",
+        "part": 0,
+        "towards": [
+          2,
+          -1,
+          -1,
+          -1
+        ],
+        "view": 1
+      }
+    ],
+    "order": []
+  },
+  "id": "drawer-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 64,
+        "width": 400,
+        "x": 8,
+        "y": 8
+      },
+      "glyphBound": 5,
+      "id": "halt",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 64,
+        "width": 400,
+        "x": 392,
+        "y": 8
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-GA-HALT",
+        "onPress": "TriggerHalt",
+        "requirement": "SRS-DR-HALT"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 240,
+        "x": 8,
+        "y": 80
+      },
+      "glyphBound": 7,
+      "id": "open",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 240,
+        "x": 552,
+        "y": 80
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-OPEN-DRAWER",
+        "source": "view.drawer"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 144
+      },
+      "glyphBound": 15,
+      "id": "beneath",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 192,
+        "y": 144
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-FIRST-PAGE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 320,
+        "width": 336,
+        "x": 456,
+        "y": 144
+      },
+      "id": "side",
+      "kind": "Drawer",
+      "mirroredBounds": {
+        "height": 320,
+        "width": 336,
+        "x": 8,
+        "y": 144
+      },
+      "page": {
+        "child": 255,
+        "owner": 4
+      },
+      "spec": {
+        "edge": "End",
+        "source": "view.drawer"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 320,
+        "x": 464,
+        "y": 152
+      },
+      "glyphBound": 6,
+      "id": "side-title",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 320,
+        "x": 16,
+        "y": 152
+      },
+      "page": {
+        "child": 255,
+        "owner": 4
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-DRAWER"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 320,
+        "x": 464,
+        "y": 184
+      },
+      "glyphBound": 9,
+      "id": "apply",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 320,
+        "x": 16,
+        "y": 184
+      },
+      "page": {
+        "child": 255,
+        "owner": 4
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-APPLY",
+        "source": "view.apply"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 480,
+  "surfaceWidth": 800
+}

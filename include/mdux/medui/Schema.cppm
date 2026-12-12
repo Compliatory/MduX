@@ -191,6 +191,7 @@ enum class SchemaError : std::uint8_t {
     PageGuardInconsistent,        ///< a node placed in a page that no Tabs or Pager has, or that may not be hidden
     MenuInconsistent,             ///< a Menu whose items, targets and rows do not agree (#534)
     MenuTooSmall,                 ///< a Menu too small for one row, or for its paging strip
+    DrawerInconsistent,           ///< a Drawer with no logical edge, no source or an inconsistent transition
     AlarmInconsistent,            ///< an alarm component whose kind, rows, messages and requirement do not agree
     AlarmTooSmall,                ///< an alarm component too small for its rows
     ParameterTileTooSmall,  ///< a tile's rectangle holds no label row, value and limit column (#538)
@@ -383,6 +384,8 @@ enum class SchemaError : std::uint8_t {
             return "a Menu's items, targets and rows do not agree";
         case SchemaError::MenuTooSmall:
             return "a Menu is too small for one row, or for its paging strip";
+        case SchemaError::DrawerInconsistent:
+            return "a Drawer's edge, source and transition are not consistent";
         case SchemaError::AlarmInconsistent:
             return "an alarm component's kind, rows, messages and requirement do not agree";
         case SchemaError::AlarmTooSmall:
@@ -4564,6 +4567,44 @@ struct MenuSpec {
     return !menuPaged(spec) || pagerTrack(bounds).width >= static_cast<std::int32_t>(4 * menuPages(spec));
 }
 
+// Drawers (#534, ADR-072). A `Drawer` is a panel at a logical edge of an `Overlay`, shown while the host binds it
+// open. It and its content are one popup layer: the compiler keeps it off everything `layerMayCover()` refuses.
+
+/// The closed `edge` set. `Start` and `End` are logical: the right-to-left arrangement reflects the rectangle (ADR-056).
+enum class DrawerEdge : std::uint8_t { Unspecified, Start, End };
+
+[[nodiscard]] constexpr std::string_view toWire(DrawerEdge edge) noexcept {
+    switch (edge) {
+        case DrawerEdge::Start:       return "Start";
+        case DrawerEdge::End:         return "End";
+        case DrawerEdge::Unspecified: break;
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr std::optional<DrawerEdge> drawerEdgeFromWire(std::string_view wire) noexcept {
+    for (const DrawerEdge edge : {DrawerEdge::Start, DrawerEdge::End}) {
+        if (wire == toWire(edge)) {
+            return edge;
+        }
+    }
+    return std::nullopt;
+}
+
+struct DrawerSpec {
+    DrawerEdge       edge{DrawerEdge::Unspecified};
+    std::string_view source{};        ///< the host's open or closed state
+    std::string_view requirement{};   ///< optional: opening a drawer changes no device state
+    TransitionSpec   transition{};    ///< undeclared: opening and closing are immediate
+
+    [[nodiscard]] constexpr bool operator==(const DrawerSpec&) const noexcept = default;
+};
+
+inline constexpr std::int32_t drawerInset = 8;  ///< between a drawer's outline and its content
+
+/// `PageRef::child` of a node held by a `Drawer`, the drawer's own node included: no pager has so many children.
+inline constexpr std::uint8_t drawerChild = 255;
+
 using NodePayload = std::variant<PanelSpec,
                                  LabelSpec,
                                  ClockSpec,
@@ -4597,7 +4638,8 @@ using NodePayload = std::variant<PanelSpec,
                                  ParameterTileSpec,
                                  CardSpec,
                                  PagedSpec,
-                                 MenuSpec>;
+                                 MenuSpec,
+                                 DrawerSpec>;
 
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
@@ -4756,15 +4798,19 @@ struct FaceLook {
 /// shows: what `layerMayCover()` admits to be covered, minus what takes input until answered and a nested
 /// pager. A `@safety_critical` node is refused too, which a package does not record (ADR-070).
 [[nodiscard]] constexpr bool mayBeHidden(NodePayload payload) noexcept {
-    return layerMayCover(payload) && !std::holds_alternative<DialogSpec>(payload) && !std::holds_alternative<PagedSpec>(payload);
+    return layerMayCover(payload) && !std::holds_alternative<DialogSpec>(payload) && !std::holds_alternative<PagedSpec>(payload)
+           && !std::holds_alternative<DrawerSpec>(payload);
 }
 
-/// Where a node sits when it is in a tab or page: 1 + the index of the `Tabs` or `Pager` node, and which of
-/// its children holds it. `owner` 0 is a node that is always shown.
+/// Where a node sits when something can hide it: 1 + the index of the `Tabs`, `Pager` or `Drawer` node, and which
+/// child of a pager holds it, or `drawerChild` for a drawer and its content. `owner` 0 is a node always shown.
 struct PageRef {
     std::uint16_t owner{0};
     std::uint8_t  child{0};
 
+    [[nodiscard]] constexpr bool inDrawer() const noexcept {
+        return owner != 0 && child == drawerChild;
+    }
     [[nodiscard]] constexpr bool operator==(const PageRef&) const noexcept = default;
 };
 
@@ -4798,8 +4844,12 @@ struct CompiledNode {
     [[nodiscard]] constexpr bool operator==(const CompiledNode&) const noexcept = default;
 };
 
-/// Whether two nodes of one screen can be on screen at once: unless they are in different pages of one pager.
+/// Whether two nodes of one screen are operated at once: unless they are in different pages of one pager, or one
+/// is in a drawer and the other beneath it. An open drawer lies over the screen and takes its input.
 [[nodiscard]] constexpr bool shownTogether(const CompiledNode& a, const CompiledNode& b) noexcept {
+    if (a.page.inDrawer() != b.page.inDrawer()) {
+        return false;
+    }
     return a.page.owner == 0 || b.page.owner == 0 || a.page.owner != b.page.owner || a.page.child == b.page.child;
 }
 
@@ -4820,7 +4870,8 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
            || std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<IconButtonSpec>(payload) || std::holds_alternative<ChoiceSpec>(payload)
            || std::holds_alternative<SelectionSpec>(payload) || std::holds_alternative<TableSpec>(payload) || std::holds_alternative<DialogSpec>(payload)
            || std::holds_alternative<AlarmSpec>(payload) || std::holds_alternative<ParameterTileSpec>(payload)
-           || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload);
+           || std::holds_alternative<CardSpec>(payload) || std::holds_alternative<PagedSpec>(payload) || std::holds_alternative<MenuSpec>(payload)
+           || std::holds_alternative<DrawerSpec>(payload);
 }
 
 /// `rect` reflected across a surface `width` pixels wide. Computed wide and narrowed, so a rectangle
@@ -4891,6 +4942,9 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
     }
     if (std::holds_alternative<MenuSpec>(node.payload)) {
         return "Menu";
+    }
+    if (std::holds_alternative<DrawerSpec>(node.payload)) {
+        return "Drawer";
     }
     if (const auto* paged = std::get_if<PagedSpec>(&node.payload)) {
         return toWire(paged->kind);
@@ -4970,7 +5024,7 @@ enum class LayoutDirection : std::uint8_t { LeftToRight, RightToLeft };
 // Adding an alternative to `NodePayload` without teaching `kindName()` and `validatePayload()` about
 // it would leave a node that names itself nothing and fails validation - which is fail-closed, but
 // only discovered at run time. This makes it a build failure at the point of the change instead.
-static_assert(std::variant_size_v<NodePayload> == 34, "an alternative was added or removed: update kindName() and validatePayload() to match");
+static_assert(std::variant_size_v<NodePayload> == 35, "an alternative was added or removed: update kindName() and validatePayload() to match");
 
 /**
  * @brief The requirement a node is traced to, or empty when it declares none.
@@ -5059,6 +5113,9 @@ static_assert(std::variant_size_v<NodePayload> == 34, "an alternative was added 
         return spec->requirement;
     }
     if (const auto* spec = std::get_if<MenuSpec>(&payload)) {
+        return spec->requirement;
+    }
+    if (const auto* spec = std::get_if<DrawerSpec>(&payload)) {
         return spec->requirement;
     }
     return {};
@@ -5573,6 +5630,12 @@ template <typename Member>
     if (const auto* spec = std::get_if<CardSpec>(&payload)) {
         return requireColor(spec->colorToken);
     }
+    if (const auto* spec = std::get_if<DrawerSpec>(&payload)) {
+        if (toWire(spec->edge).empty() || !transitionConsistent(spec->transition)) {
+            return mdux::core::err(SchemaError::DrawerInconsistent);
+        }
+        return require(spec->source);
+    }
     if (const auto* spec = std::get_if<MenuSpec>(&payload)) {
         if (spec->itemKeys.empty() || spec->itemKeys.size() > maxMenuItems || spec->targets.size() != spec->itemKeys.size() || spec->rows == 0
             || spec->rows > spec->itemKeys.size()) {
@@ -6084,6 +6147,10 @@ template <typename Member>
     if (const auto* card = std::get_if<CardSpec>(&payload)) {
         return card->colorToken;
     }
+    // A drawer fills its rectangle with the ground's own colour, over whatever is beneath it (#534).
+    if (std::holds_alternative<DrawerSpec>(payload)) {
+        return unshownTabToken;
+    }
     return {};
 }
 
@@ -6395,13 +6462,31 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
             }
             for (std::size_t earlier = 0; earlier < index; ++earlier) {
                 const NodePayload before = nodes[earlier].payload;
-                if (std::holds_alternative<PagedSpec>(before)) {
-                    return err(SchemaError::PagedInconsistent);  // one a screen (ADR-070)
+                if (std::holds_alternative<PagedSpec>(before) || std::holds_alternative<DrawerSpec>(before)) {
+                    return err(SchemaError::PagedInconsistent);  // one a screen (ADR-070, ADR-072)
                 }
             }
         }
-        // A node in a page names an earlier pager, lies in its body and may be hidden.
-        if (node.page.owner != 0) {
+        // A drawer names itself, and its content names it: each lies in its rectangle and may be hidden.
+        if (std::holds_alternative<DrawerSpec>(payload) && (node.page.owner != index + 1U || node.page.child != drawerChild)) {
+            return err(SchemaError::PageGuardInconsistent);
+        }
+        if (node.page.inDrawer()) {
+            if (node.page.owner > index + 1U) {
+                return err(SchemaError::PageGuardInconsistent);
+            }
+            const CompiledNode& holder  = nodes[node.page.owner - 1U];
+            const NodePayload   holding = holder.payload;
+            if (!std::holds_alternative<DrawerSpec>(holding) || node.bounds.x < holder.bounds.x || node.bounds.y < holder.bounds.y
+                || node.bounds.x + node.bounds.width > holder.bounds.x + holder.bounds.width
+                || node.bounds.y + node.bounds.height > holder.bounds.y + holder.bounds.height) {
+                return err(SchemaError::PageGuardInconsistent);
+            }
+            const auto* dropdown = std::get_if<SelectionSpec>(&payload);
+            if (node.page.owner != index + 1U && (!mayBeHidden(payload) || (dropdown != nullptr && dropdown->kind == SelectionKind::Dropdown))) {
+                return err(SchemaError::PageGuardInconsistent);
+            }
+        } else if (node.page.owner != 0) {
             if (node.page.owner > index) {
                 return err(SchemaError::PageGuardInconsistent);
             }
@@ -6442,6 +6527,22 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
 
         // Only a payload `validatePayload()` accepts is measured: the geometry assumes its bounded values,
         // and any other is refused by that function below.
+        // One switcher a screen, a drawer counted among them (ADR-072); nothing painted after a drawer's content
+        // may lie over it, since a drawer is drawn where it stands in the order.
+        if (std::holds_alternative<DrawerSpec>(payload)) {
+            for (std::size_t other = 0; other < nodes.size(); ++other) {
+                const NodePayload beside = nodes[other].payload;
+                if (other != index && (std::holds_alternative<PagedSpec>(beside) || std::holds_alternative<DrawerSpec>(beside))) {
+                    return err(SchemaError::PagedInconsistent);
+                }
+                if (other != index && !layerMayCover(beside) && sharesPixel(node.bounds, nodes[other].bounds)) {
+                    return err(SchemaError::PageGuardInconsistent);
+                }
+                if (other > index && nodes[other].page.owner != index + 1U && sharesPixel(node.bounds, nodes[other].bounds)) {
+                    return err(SchemaError::PageGuardInconsistent);
+                }
+            }
+        }
         const bool measurable = (std::holds_alternative<ScalarSpec>(payload) || std::holds_alternative<ScaleSpec>(payload)) && validatePayload(payload).has_value();
         if (const auto* scalar = std::get_if<ScalarSpec>(&payload); scalar != nullptr && measurable && !scalarFits(*scalar, node.bounds)) {
             return err(SchemaError::ScalarTooSmall);

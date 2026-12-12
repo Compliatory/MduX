@@ -118,7 +118,9 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 # local-extension: MDUX-X040 A2-DRAFT-D1
 # local-extension: MDUX-X041 A2-DRAFT-D1
 # local-extension: Menu A2-DRAFT-D3
+# local-extension: Drawer A2-DRAFT-D3
 # local-extension: MDUX-X042 A2-DRAFT-D3
+# local-extension: MDUX-X043 A2-DRAFT-D3
 # local-extension: ParameterTile A2-DRAFT-E2
 # local-extension: MDUX-X022 A2-DRAFT-A7
 # local-extension: MDUX-X023 A2-DRAFT-A7

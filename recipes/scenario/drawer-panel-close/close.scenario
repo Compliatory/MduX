@@ -1,0 +1,43 @@
+# An open drawer takes the screen's input (#534, ADR-072): a press outside it closes it and reaches nothing
+# beneath, except the critical control, which still resolves.
+
+scenario drawer-panel-close
+screen drawer-panel
+version 1
+clock 2026-12-11 08:00:00
+requirement SRS-DR-HALT
+
+# Closed: the drawer's button is not there to be pressed.
+pointer down apply
+pointer up apply
+advance
+expect activations apply 0
+
+pointer down open
+pointer up open
+advance
+expect value side 0
+pointer down apply
+pointer up apply
+advance
+expect activations apply 1
+capture open
+
+# The critical control beneath still resolves, and the drawer stays open.
+pointer down halt
+pointer up halt
+advance
+expect action halt TriggerHalt SRS-DR-HALT
+expect value side 0
+
+# A press on the button beneath only closes the drawer.
+pointer down open
+pointer up open
+advance
+expect value side none
+expect activations open 1
+pointer down apply
+pointer up apply
+advance
+expect activations apply 1
+capture closed

@@ -263,7 +263,7 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
  * node's own compiled bounds, so it needs no golden at all.
  *
  * For a screen of controls that is every control whose value or view the scenario binds or presses,
- * and, for a `Dropdown` it presses, every node its list covers.
+ * and, for a `Dropdown` it presses, every node its list covers; on a screen with a `Drawer`, every node under it.
  */
 [[nodiscard]] std::vector<std::string_view> sceneDrivenNodes(const ms::CompiledScenario& scenario, const ms::ScreenPackage& screen) {
     const auto driven = [&](const ms::CompiledNode& node) {
@@ -277,6 +277,12 @@ void recordFrame(VkCommandBuffer commandBuffer, void* context) {
         }
         // A date control (#489) shows only what the scenario bound: its words and digits are the scene's.
         if (std::holds_alternative<ms::DateTimeSpec>(node.payload)) {
+            return true;
+        }
+        // A capture may show a `Drawer` open over this node (#534): which capture does is the host's state.
+        if (std::ranges::any_of(screen.nodes, [&](const ms::CompiledNode& holder) {
+                return std::holds_alternative<ms::DrawerSpec>(holder.payload) && ms::sharesPixel(holder.bounds, node.bounds);
+            })) {
             return true;
         }
         return std::ranges::any_of(scenario.steps, [&](const ms::ScenarioStep& step) {

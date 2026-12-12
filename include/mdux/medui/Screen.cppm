@@ -461,7 +461,7 @@ enum class ScreenError : std::uint8_t {
     ChartAbscissaOutOfRange,      ///< a point's x lies outside the x axis
     ChartAbscissaNotIncreasing,   ///< a `LineChart` series goes back, or stands still, along x
     UnknownTableNode,             ///< a table slot names no `Table` or `List` on this screen
-    UnknownPageNode,              ///< a page slot names no `Tabs` or `Pager` on this screen
+    UnknownPageNode,              ///< a page slot names no `Tabs`, `Pager`, `Menu` or `Drawer` on this screen
     DuplicatePageSlot,            ///< two page slots name the same node
     PageOutOfRange,               ///< a page index outside the node's children
     PagerAtEnd,                   ///< a step past the first or the last page
@@ -1829,7 +1829,7 @@ private:
 static_assert(!std::is_aggregate_v<TableBinding>, "a TableBinding must only be obtainable through create()");
 
 /**
- * @brief The page one `Tabs` or `Pager` shows (#532, ADR-070), held by the host.
+ * @brief The page one `Tabs`, `Pager` or paged `Menu` shows (#532, #534), or a `Drawer` bound open, held by the host.
  *
  * `page` is a child index. A node nobody bound shows no page at all, which is not "the first page".
  */
@@ -1897,8 +1897,12 @@ static_assert(!std::is_aggregate_v<PageBinding>, "a PageBinding must only be obt
         return false;
     }
     const PageSlot* slot = pages.find(screen.nodes[node.page.owner - 1U].id);
-    return slot != nullptr && slot->page == node.page.child;
+    // A drawer is open when the host binds it, whose one page is 0 (ADR-072).
+    return slot != nullptr && (node.page.inDrawer() || slot->page == node.page.child);
 }
+
+/// The `Drawer` the host binds open, or null. A screen has at most one.
+[[nodiscard]] const CompiledNode* openDrawer(const ScreenPackage& screen, const PageBinding& pages) noexcept;
 
 /**
  * @brief What one selection control shows (#486): the chosen options and where the list stands.
@@ -2487,6 +2491,9 @@ keyStroke(const ScreenPackage& screen, std::string_view nodeId, const KeyboardVi
 
 /// A transition the host started (#531): which node, when, and the first row or entry it left. The one arrived
 /// at is the node's own slot. The host starts one when it changes a page and drops it once elapsed.
+///
+/// A `Drawer` (ADR-072) has one page, 0, bound while it is open: the host starts a transition when it opens or
+/// closes one, with `fromFirst` 0. The state left is the one not now bound, so the value is not read.
 struct ActiveTransition {
     std::string_view nodeId{};
     std::uint64_t    startMs{0};

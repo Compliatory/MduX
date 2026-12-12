@@ -405,6 +405,14 @@ constexpr std::array pagerFields{field("id", true, Identifier),       field("wid
                                  field("height", true, Size),         field("pages", true, Number),
                                  field("source", true, String),       field("requirement", false, String)};
 
+// A drawer at a logical edge of an Overlay (#534, A2-DRAFT-D3). Whether it is open is the host's.
+constexpr std::array drawerFields{field("id", true, Identifier),       field("width", true, Size),
+                                  field("height", true, Size),         field("edge", true, DrawerEdgeName),
+                                  field("source", true, String),       field("spacing", false, Size),
+                                  field("requirement", false, String), field("transition", false, TransitionName),
+                                  field("duration", false, FieldDomain::Duration),
+                                  field("easing", false, EasingName)};
+
 // Alarm presentation (#537, A2-DRAFT-E1). The priority is bound by the host, never authored.
 constexpr std::array alarmBannerFields{field("id", true, Identifier),     field("width", true, Size),
                                        field("height", true, Size),       field("source", true, String),
@@ -565,7 +573,7 @@ constexpr std::array listFields{field("id", true, Identifier),
                                  field("easing", false, EasingName),
                                  field("animation_requirement", false, String)};
 
-constexpr std::array<ComponentRule, 58> componentRules{
+constexpr std::array<ComponentRule, 59> componentRules{
     {
      {"Row", rowFields},
      {"Column", columnFields},
@@ -625,6 +633,7 @@ constexpr std::array<ComponentRule, 58> componentRules{
      {"Tabs", tabsFields},
      {"Pager", pagerFields},
      {"Menu", menuFields},
+     {"Drawer", drawerFields},
      }
 };
 
@@ -726,6 +735,7 @@ constexpr std::int64_t maxWritten = 65535;
         case KeypadKeysName:
         case MaskName:
         case DialogButtonsName:
+        case DrawerEdgeName:
         case StrokeToken:
             return value.kind == ast::ValueKind::Identifier;
         case NavigationName:
@@ -773,6 +783,8 @@ constexpr std::int64_t maxWritten = 65535;
             return mdux::medui::labelPlacementFromWire(text).has_value();
         case DialogButtonsName:
             return mdux::medui::dialogButtonsFromWire(text).has_value();
+        case DrawerEdgeName:
+            return mdux::medui::drawerEdgeFromWire(text).has_value();
         case RepeatName:
             return text == "None" || text == "Repeat";
         case ScaleShapeName:
@@ -840,6 +852,8 @@ constexpr std::int64_t maxWritten = 65535;
             return "Below, End";
         case DialogButtonsName:
             return "Ok, OkCancel, YesNo, ConfirmCancel";
+        case DrawerEdgeName:
+            return "Start, End";
         case RepeatName:
             return "None, Repeat";
         case ScaleShapeName:
@@ -926,6 +940,7 @@ constexpr std::int64_t maxWritten = 65535;
         case KeypadKeysName:
         case MaskName:
         case DialogButtonsName:
+        case DrawerEdgeName:
         case TransitionName:
         case EasingName:
             return "a named value";
@@ -1032,16 +1047,19 @@ private:
     /// The rules of `Tabs` and `Pager` (#532, ADR-070): one a screen, one container per page, and nothing in a
     /// page that must stay on screen. `holder` is the switcher around `node`, or empty.
     void analyzePaged(const ast::Node& node, std::size_t& switchers, std::string_view holder) {
-        const bool paged = mdux::medui::pagedKindFromWire(node.component).has_value();
+        const bool paged  = mdux::medui::pagedKindFromWire(node.component).has_value();
+        const bool drawer = node.component == "Drawer";  // hides its content while closed (ADR-072)
         if (!holder.empty()) {
             analyzeHidden(node, holder);
         }
-        if (paged) {
+        if (paged || drawer) {
             if (!holder.empty() || ++switchers > 1) {
                 report(Code::MultiplePagedContainers,
                        node.position,
-                       std::format("'{}' is the screen's second Tabs or Pager, or is inside one", node.component));
+                       std::format("'{}' is the screen's second Tabs, Pager or Drawer, or is inside one", node.component));
             }
+        }
+        if (paged) {
             analyzePageCount(node);
         }
         for (const ast::Node& child : node.children) {
@@ -1050,7 +1068,7 @@ private:
                        child.position,
                        std::format("a page of '{}' is a Column, Grid, Overlay or Card, not '{}'", node.component, child.component));
             }
-            analyzePaged(child, switchers, paged ? std::string_view{node.component} : holder);
+            analyzePaged(child, switchers, paged || drawer ? std::string_view{node.component} : holder);
         }
     }
 
@@ -1062,10 +1080,12 @@ private:
             "Table",          "List",        "QrCode",         "Barcode",        "AlarmBanner", "AlarmList",       "ParameterTile",
             "Dialog",         "MessageBox",  "Message",        "Tabs",           "Pager"};
         const bool critical = std::ranges::any_of(node.annotations, [](const ast::Annotation& annotation) { return annotation.name == "safety_critical"; });
-        if (!critical && std::ranges::find(visibleAlways, std::string_view{node.component}) == visibleAlways.end()) {
+        // A drawer is itself a popup, so it holds no list that would open over it.
+        const bool dropdown = holder == "Drawer" && node.component == "Dropdown";
+        if (!critical && !dropdown && std::ranges::find(visibleAlways, std::string_view{node.component}) == visibleAlways.end()) {
             return;
         }
-        if (mdux::medui::pagedKindFromWire(node.component).has_value()) {
+        if (mdux::medui::pagedKindFromWire(node.component).has_value() || node.component == "Drawer") {
             return;  // reported as a second switcher
         }
         report(Code::NodeMayNotBeHidden,

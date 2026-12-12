@@ -118,6 +118,46 @@
       "traceOptional": true
     },
     {
+      "action": "Show",
+      "from": "gallery-drawers",
+      "nodeId": "drawer-menu",
+      "requirement": "",
+      "target": "gallery-layout",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-drawers",
+      "nodeId": "drawer-menu",
+      "requirement": "",
+      "target": "gallery-actions",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-drawers",
+      "nodeId": "drawer-menu",
+      "requirement": "",
+      "target": "gallery-choice",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-drawers",
+      "nodeId": "drawer-menu",
+      "requirement": "",
+      "target": "gallery-selection",
+      "traceOptional": true
+    },
+    {
+      "action": "Show",
+      "from": "gallery-drawers",
+      "nodeId": "drawer-menu",
+      "requirement": "",
+      "target": "gallery-range",
+      "traceOptional": true
+    },
+    {
       "action": "Previous",
       "from": "gallery-shell",
       "nodeId": "page-previous",
@@ -171,7 +211,7 @@
         "x": 32,
         "y": 320
       },
-      "sha256": "7d37f83ac4795a9d15494c7204ab619a7a416504149a5d40203aed904aa384bd"
+      "sha256": "554f1dbcf628529d1d0fed7d83d2be64c8c5c8e04e43e8ee7184312594401343"
     },
     {
       "extent": {
@@ -187,7 +227,7 @@
         "x": 32,
         "y": 320
       },
-      "sha256": "eb248970f10fbd4b8cb8631870ee26babb05cc0598022d7dc1efd45418f36ce2"
+      "sha256": "166e2008f3ab21b48bf7525571b3c2027ebdd4a06315e154f2a5ce16f9bdcec8"
     },
     {
       "extent": {
@@ -203,7 +243,7 @@
         "x": 32,
         "y": 320
       },
-      "sha256": "28bce2827b42eef8d25e70d2dd2f6dcb4dd9eb305f0e6fb5673691d6a6328639"
+      "sha256": "c4d7db2477bc6520de8c96b5fb015f996dbeab930e3c685207ea89189751663d"
     }
   ],
   "menus": [
@@ -216,6 +256,7 @@
         "gallery-choice",
         "gallery-content",
         "gallery-date",
+        "gallery-drawers",
         "gallery-entry",
         "gallery-indicators",
         "gallery-layout",
@@ -244,6 +285,7 @@
         "gallery-choice",
         "gallery-content",
         "gallery-date",
+        "gallery-drawers",
         "gallery-entry",
         "gallery-indicators",
         "gallery-layout",
@@ -264,6 +306,35 @@
         "gallery-tables",
         "gallery-content"
       ]
+    },
+    {
+      "from": "gallery-drawers",
+      "nodeId": "drawer-menu",
+      "reachable": [
+        "gallery-actions",
+        "gallery-charts",
+        "gallery-choice",
+        "gallery-content",
+        "gallery-date",
+        "gallery-drawers",
+        "gallery-entry",
+        "gallery-indicators",
+        "gallery-layout",
+        "gallery-marks",
+        "gallery-menus",
+        "gallery-range",
+        "gallery-readings",
+        "gallery-selection",
+        "gallery-streaming",
+        "gallery-tables"
+      ],
+      "targets": [
+        "gallery-layout",
+        "gallery-actions",
+        "gallery-choice",
+        "gallery-selection",
+        "gallery-range"
+      ]
     }
   ],
   "pagers": [
@@ -282,23 +353,23 @@
   "screens": [
     {
       "id": "gallery-layout",
-      "sha256": "aeb2518579a37c6a76586a1936f112dcc76079349d377432e2a806b9a2286d08"
+      "sha256": "9ed59c1177b3ef513f5b2301a6a9fa99e36333728b43ba6de14e626b64137f13"
     },
     {
       "id": "gallery-actions",
-      "sha256": "e0a929cd529620e531fbb1b1452305c84a2cf82a533d9ef3ff4372b9899883e8"
+      "sha256": "f6ac33393484857f62feb8e34735ee1a028819b3fefe9425a3ef6514249871f0"
     },
     {
       "id": "gallery-choice",
-      "sha256": "2a7689732eb34115f3f701e3443fb8c8d969066419943b467ce7a9dc8da21db0"
+      "sha256": "f31a4f686a9546f24fdcda164b37c34b7b2fb6964d1d69c1b35a96f3dc1671e3"
     },
     {
       "id": "gallery-selection",
-      "sha256": "554b0c35f4bb34e94891c2eda1bbf50bfa8a9e22f126e4ca10d4afd1073d0250"
+      "sha256": "32345877cde8acd3f0dd766917a9eb26b1b38044b423bb4c22c556f095969739"
     },
     {
       "id": "gallery-range",
-      "sha256": "d5eeb7fe7382e85804204d6224a37043ebe897f81f7e1ddd14ea282e3df3bf42"
+      "sha256": "cacfee231d86c7b84766de919989ed862da930d2987f094724a50fc096932598"
     },
     {
       "id": "gallery-entry",
@@ -306,23 +377,23 @@
     },
     {
       "id": "gallery-date",
-      "sha256": "299c2ad2f9365cc5d199054217728496817d3ca3ddb72a362d4b444df83a4250"
+      "sha256": "5877382f059477502b375958ba488445530f8fa5ae82410d716ed79e6823ea7a"
     },
     {
       "id": "gallery-readings",
-      "sha256": "52fcbc478b8dccc8d774bb332e47a538017cacb651f5629946694eb81689f89c"
+      "sha256": "88bcaee02f0c20f067b2a6853566045eda4da602739c4657b2e493f2f5f62c7a"
     },
     {
       "id": "gallery-indicators",
-      "sha256": "85443eca086099e1e3d2fcbdef134e870e51fb17f70bff8503896ad9172b6284"
+      "sha256": "94df9e2653705dfd53b29d13a312e623cd41deaef35b103dfc86d7fbedfa4013"
     },
     {
       "id": "gallery-charts",
-      "sha256": "74662e2ba57a1773471dda3ea8e0d836f5fa2f6f55dc4a9fec0e82bd9c20dbe9"
+      "sha256": "1826003f6edb9eae2267311375c450f84eaffcb846697fd9a5e01e42a9a03d13"
     },
     {
       "id": "gallery-tables",
-      "sha256": "c13fde71908f64d29f9af3f5923caa9664e10e939e35d933e497f1ad4e2ce8a1"
+      "sha256": "10011af249b6b2260b47ae4d8802b1cf6dfe311a7f795a6a41290526970ea0c8"
     },
     {
       "id": "gallery-content",
@@ -330,19 +401,23 @@
     },
     {
       "id": "gallery-marks",
-      "sha256": "bd0cbe84ce55d51566ec6816ec47805fc6710e7ad0a1914a1d1047e202a01def"
+      "sha256": "5b44ac280496f9e0e5c774ab9275a2d920cc6c14f19de4d9007a8e77f7d6cecf"
     },
     {
       "id": "gallery-streaming",
-      "sha256": "ba2640a9fe078515eb657262e9f57d0797323c7abc93a955ef6f53d9e22153a8"
+      "sha256": "5482f4d77ae877b0c12cfbcf691e9402e8f830504ddfc4d4bf9750bd2b391635"
     },
     {
       "id": "gallery-menus",
-      "sha256": "824d851b7a7d0fdc63cef5730d6495038767569c5e7927a26b39e53f6bd5712c"
+      "sha256": "069b3046f9fc86436ba5903ef1fd298b041c46cf1d02e6d66529ed232f6ca531"
+    },
+    {
+      "id": "gallery-drawers",
+      "sha256": "89e64432a5fe2889be03f15eaccecc3d7639e8598df28c29ef3819f6ca08063e"
     },
     {
       "id": "gallery-shell",
-      "sha256": "e09a254176ca09c840ced9804ce002365530de609b22cc69e182c30fa53957bc"
+      "sha256": "b933ac4083ced065cd2a7bfd5a037bee026b29d27bdbdd3f2d74a2f7db02291c"
     }
   ],
   "start": "gallery-layout",

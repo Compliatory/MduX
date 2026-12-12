@@ -13,6 +13,7 @@
 import std;
 import speclab;
 import mdux.medui.navigation;
+import mdux.core.units;
 import mdux.medui.schema;
 import mdux.medui.screen;
 
@@ -69,6 +70,36 @@ const mdux::spec::Register walking{
             checks.expect(back.has_value() && *back == "home", "Back returns");
             const auto next = navigator.follow(press("next", ms::NavigationAction::Next), true, 600);
             checks.expect(next.has_value() && *next == "detail", "a frame's Next follows the declared order");
+        });
+    }};
+
+const mdux::spec::Register drawerBesideAFrame{
+    "A press on the frame's critical control is not taken for closing the screen's drawer",
+    "unit",
+    [] {
+        return scenario("medui-navigation-drawer-frame", [](mdux::spec::Checks& checks) {
+            static constexpr std::array<ms::CompiledNode, 1> home{ms::CompiledNode{.id      = "side",
+                                                                                   .bounds  = {300, 0, 200, 300},
+                                                                                   .payload = ms::DrawerSpec{.edge = ms::DrawerEdge::End, .source = "view.drawer"},
+                                                                                   .page    = {.owner = 1, .child = ms::drawerChild}}};
+            static constexpr std::array<ms::CompiledNode, 1> shell{ms::CompiledNode{
+                .id      = "halt",
+                .bounds  = {0, 0, 96, 48},
+                .payload = ms::CriticalButtonSpec{.requirement = "REQ-1", .labelKey = "STR-H", .onPress = ms::SystemEvent::TriggerHalt}}};
+            const ms::ScreenPackage                          screen{.id = "home", .surfaceWidth = 500, .surfaceHeight = 300, .nodes = home};
+            const ms::ScreenPackage                          frame{.id = "shell", .surfaceWidth = 500, .surfaceHeight = 300, .nodes = shell};
+            const std::array<ms::PageSlot, 1>                open{ms::PageSlot{.nodeId = "side", .page = 0}};
+            const auto                                       pages = ms::PageBinding::create(screen, open);
+            checks.expect(pages.has_value(), "the drawer binds open");
+            const ms::Navigator navigator{product};
+            const auto          at = [&](mdux::core::Px x, mdux::core::Px y) {
+                return ms::resolveProductPress(navigator, &frame, screen, nullptr, x, y, false, 0, false, pages.value_or(ms::PageBinding{}));
+            };
+            const auto halt = at(mdux::core::Px{10}, mdux::core::Px{10});
+            checks.expect(halt.has_value() && halt->has_value() && (*halt)->frame && (*halt)->press.nodeId == "halt", "the critical control resolves");
+            const auto elsewhere = at(mdux::core::Px{10}, mdux::core::Px{200});
+            checks.expect(elsewhere.has_value() && elsewhere->has_value() && !(*elsewhere)->frame && (*elsewhere)->press.nodeId == "side",
+                          "a press elsewhere asks to close the drawer");
         });
     }};
 

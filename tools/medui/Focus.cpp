@@ -56,7 +56,14 @@ void measureView(const ms::ScreenPackage&           package,
     std::vector<ms::NodeRect> places;
     for (const ms::FocusStop& stop : order) {
         const std::size_t index = nodeIndex(package, stop.nodeId);
-        if (index == package.nodes.size() || (package.nodes[index].page.owner != 0 && package.nodes[index].page.child + 1U != view)) {
+        if (index == package.nodes.size()) {
+            continue;
+        }
+        const ms::PageRef page = package.nodes[index].page;
+        // View 1 of a drawer's screen is it open: its own stops and the critical ones.
+        const bool underDrawer = view != 0 && !page.inDrawer() && !std::holds_alternative<ms::CriticalButtonSpec>(package.nodes[index].payload)
+                                 && std::ranges::any_of(package.nodes, [](const ms::CompiledNode& node) { return node.page.inDrawer(); });
+        if (underDrawer || (page.owner != 0 && (page.inDrawer() ? view != 1U : page.child + 1U != view))) {
             continue;
         }
         for (std::size_t part = 0; part < ms::focusStopCount(package.nodes[index]); ++part) {
@@ -99,6 +106,8 @@ void measureView(const ms::ScreenPackage&           package,
     for (const ms::CompiledNode& node : package.nodes) {
         if (const auto* paged = std::get_if<ms::PagedSpec>(&node.payload)) {
             pages = ms::pageCount(*paged);
+        } else if (std::holds_alternative<ms::DrawerSpec>(node.payload)) {
+            pages = 1;
         }
     }
     std::vector<ms::FocusNeighbours> table;

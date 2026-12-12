@@ -633,6 +633,18 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         appendName(out, first, "colorToken", card->colorToken);
         out += std::format("{}.stroke = {}", first ? "" : ", ", unsigned{card->stroke});
         first = false;
+    } else if (const auto* drawer = std::get_if<ms::DrawerSpec>(&node.payload)) {
+        out = "mdux::medui::DrawerSpec{";
+        out += std::format(".edge = mdux::medui::DrawerEdge::{}", ms::toWire(drawer->edge));
+        first = false;
+        appendName(out, first, "source", drawer->source);
+        appendName(out, first, "requirement", drawer->requirement);
+        if (drawer->transition.declared()) {
+            out += std::format(", .transition = {{.kind = mdux::medui::TransitionKind::{}, .durationMs = {}, .easing = mdux::medui::Easing::{}}}",
+                               ms::toWire(drawer->transition.kind),
+                               drawer->transition.durationMs,
+                               ms::toWire(drawer->transition.easing));
+        }
     } else if (const auto* menu = std::get_if<ms::MenuSpec>(&node.payload)) {
         out = "mdux::medui::MenuSpec{";
         appendSpan(out, first, "itemKeys", arrayName("menuKeys", index));

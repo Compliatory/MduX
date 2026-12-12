@@ -205,7 +205,8 @@ V requirements(const ms::ScreenPackage& screen) {
                  && !std::holds_alternative<ms::ChoiceSpec>(n.payload) && !std::holds_alternative<ms::RangeSpec>(n.payload)
                  && !std::holds_alternative<ms::SelectionSpec>(n.payload) && !std::holds_alternative<ms::ScalarSpec>(n.payload) && !std::holds_alternative<ms::ChartSpec>(n.payload) && !std::holds_alternative<ms::TableSpec>(n.payload) && !std::holds_alternative<ms::DateTimeSpec>(n.payload)
                  && !std::holds_alternative<ms::ParameterTileSpec>(n.payload) && !std::holds_alternative<ms::AlarmSpec>(n.payload)
-                 && !std::holds_alternative<ms::PagedSpec>(n.payload) && !std::holds_alternative<ms::MenuSpec>(n.payload))
+                 && !std::holds_alternative<ms::PagedSpec>(n.payload) && !std::holds_alternative<ms::MenuSpec>(n.payload)
+                 && !std::holds_alternative<ms::DrawerSpec>(n.payload))
             continue;
         V item = V::emptyObject();
         put(item, "kind", V::string(std::string(kind)));
@@ -461,7 +462,8 @@ struct Fixtures {
                 if (v.find("first"))
                     slot.first = static_cast<std::uint32_t>(number(v, "first", ms::maxTableRows));
                 tables.push_back(slot);
-            } else if (std::holds_alternative<ms::PagedSpec>(n.payload) || std::holds_alternative<ms::MenuSpec>(n.payload)) {
+            } else if (std::holds_alternative<ms::PagedSpec>(n.payload) || std::holds_alternative<ms::MenuSpec>(n.payload)
+                       || std::holds_alternative<ms::DrawerSpec>(n.payload)) {
                 // The tab or page shown, from zero, or null for none. `PageBinding` refuses one past the children.
                 const auto& v = lookup("pages", n.id);
                 if (v.kind() == V::Kind::Null)

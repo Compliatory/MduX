@@ -1,0 +1,53 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/scenario/drawer-panel-close/close.scenario",
+      "sha256": "ff000e6b41e59bf91c8d110ac8059759189d5152545e6fa66e69f7374ef4a37e"
+    },
+    {
+      "path": "generated/screen/drawer-panel/package.json",
+      "sha256": "febce075a8fcb138b418d42462dca9c76d10eb2b462218f6547f7fdcc3f7da8d"
+    }
+  ],
+  "options": {
+    "id": "drawer-panel-close",
+    "screen": "drawer-panel",
+    "source": "recipes/scenario/drawer-panel-close/close.scenario",
+    "verification": {
+      "captures": [
+        "open",
+        "closed"
+      ],
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "path": "scenario.json",
+      "sha256": "49cddd6671c55236c0e2a327b8158c17f92f684d4f120f0063f7b04c14626edc"
+    },
+    {
+      "path": "scenario-verification.json",
+      "sha256": "a74b1ad4df7b4445f65392f8e1c2113657ee1288f1564bc82441eb27439e78f4"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/scenario/drawer-panel-close.toml",
+    "sha256": "9cf958d83a1e2d9eb069324988100ca2c8ee5daa0f2abeeb51993cd034f18b07"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "scenario-verification.json",
+      "tool": "mdux-verify-scenario-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-scenariobake",
+  "toolVersion": "0.9.0"
+}

@@ -423,9 +423,11 @@ namespace {
 
 /// The components whose pixels are live, which a popup may never lie over (`layerMayCover()`).
 [[nodiscard]] bool isLive(std::string_view component) noexcept {
-    return component == "CriticalButton" || component == "SignalTrace" || component == "VulkanViewport" || component == "NumericDisplay" || component == "Clock"
-           || component == "StatusIndicator" || component == "Message" || component == "AlarmBanner" || component == "AlarmList"
-           || component == "ParameterTile";
+    static constexpr std::array<std::string_view, 21> live{
+        "CriticalButton", "SignalTrace",       "VulkanViewport", "NumericDisplay", "Clock",    "StatusIndicator", "ProgressBar",
+        "Bar",            "ArcGauge",          "ActivityIndicator", "LineChart",   "BarChart", "ScatterChart",    "Table",
+        "List",           "QrCode",            "Barcode",        "Message",        "AlarmBanner", "AlarmList",    "ParameterTile"};
+    return std::ranges::find(live, component) != live.end();
 }
 
 }  // namespace
@@ -434,6 +436,23 @@ SafetyResult checkPopups(const LayoutResult& layout, std::string file) {
     SafetyResult result;
     for (std::size_t index = 0; index < layout.nodes.size(); ++index) {
         const ResolvedNode& dropdown = layout.nodes[index];
+        // An open drawer is a popup too, over its whole rectangle, and answers to the same rule (ADR-072).
+        if (dropdown.component == "Drawer" && !dropdown.synthetic) {
+            for (const ResolvedNode& covered : layout.nodes) {
+                const bool background = covered.synthetic && !std::ranges::any_of(covered.source.annotations, isSafetyCritical);
+                if (covered.pageOf == dropdown.id || background || !sharePixel(dropdown.bounds, covered.bounds)
+                    || (!isVerified(covered) && !isLive(covered.component))) {
+                    continue;
+                }
+                result.diagnostics.push_back(
+                    diagnose(Code::PopupCovers,
+                             file,
+                             dropdown.source.position.line,
+                             dropdown.source.position.column,
+                             std::format("the open drawer '{}' would cover {} '{}', which must stay visible", dropdown.id, covered.component, covered.id)));
+            }
+            continue;
+        }
         if (dropdown.component != "Dropdown") {
             continue;
         }

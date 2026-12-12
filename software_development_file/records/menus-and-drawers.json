@@ -6,10 +6,12 @@
   "state": "delivered",
   "design": [
     "docs/adr/ADR-071-menus-over-the-navigation-graph.md",
+    "docs/adr/ADR-072-drawers-at-a-logical-edge.md",
     "docs/parity/dictionary-extension/A2-DRAFT-D-containers.md"
   ],
   "components": [
-    "Menu"
+    "Menu",
+    "Drawer"
   ],
   "issues": [
     "#534"
@@ -26,6 +28,18 @@
       "title": "A menu shall page by whole pages and refuse a step past either end, and a row with no item shall resolve nothing.",
       "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
       "verification_intent": "Binding and press cases."
+    },
+    {
+      "id": "REQ-IP-DRAWER-01",
+      "title": "A drawer that would lie over a node which must stay visible, or hold one, shall be refused at build time.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile refusals."
+    },
+    {
+      "id": "REQ-IP-DRAWER-02",
+      "title": "While a drawer is open, no press or focus shall reach a control beneath it other than a CriticalButton.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Press, focus and replayed scenario cases."
     }
   ],
   "hazards": [
@@ -42,12 +56,30 @@
       "controlled_by": [
         "REQ-IP-MENU-02"
       ]
+    },
+    {
+      "id": "HAZ-IP-DRAWER-01",
+      "description": "An open drawer hides a critical control or a live reading.",
+      "controlled_by": [
+        "REQ-IP-DRAWER-01"
+      ]
+    },
+    {
+      "id": "HAZ-IP-DRAWER-02",
+      "description": "A press meant for an open drawer activates a control hidden beneath it.",
+      "controlled_by": [
+        "REQ-IP-DRAWER-02"
+      ]
     }
   ],
   "open_hazards": [
     {
       "id": "HAZ-IP-MENU-02",
       "description": "An item leads to another screen than its label names. Open: nothing checks a label against its target."
+    },
+    {
+      "id": "HAZ-IP-DRAWER-03",
+      "description": "An open drawer hides content a use step needs that the compiler does not know to be required. Open: review of each screen."
     }
   ],
   "verification_cases": [
@@ -70,6 +102,30 @@
         "tests/medui/MenuTests.cpp",
         "tests/verify_ui/MenuViewTests.cpp",
         "generated/screen/gallery-menus"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-DRAWER-01",
+      "requirement_id": "REQ-IP-DRAWER-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DrawerCompileTests.cpp",
+        "tests/medui/ProductTests.cpp",
+        "generated/screen/drawer-panel"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-DRAWER-02",
+      "requirement_id": "REQ-IP-DRAWER-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/DrawerTests.cpp",
+        "tests/verify_ui/DrawerViewTests.cpp",
+        "tests/medui/NavigationTests.cpp",
+        "generated/scenario/drawer-panel-close",
+        "generated/screen/gallery-drawers"
       ],
       "passed": false
     }

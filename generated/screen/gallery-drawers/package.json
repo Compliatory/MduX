@@ -1,0 +1,318 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "gallery-en-us",
+      "packageSha256": "0432b40ce78bc441d5869dd2796a06b3413bdb3fa9aa534deeca4fda0ff3e812"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "gallery-fr-fr",
+      "packageSha256": "9658ad2ae110c1887b029a194d61bca0878da79f66d9c1100b4f0d6d07083631"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "gallery-ru-ru",
+      "packageSha256": "cdae4fee8c5ded3fc03858d362180d53e1801fc260b267c2204ffcf2a321208c"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "gallery-vi-vn",
+      "packageSha256": "b5a40c5b175adb1622bbc5b14bc66cec23fad2a98ee07d1b360ab5b731110b16"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "open-drawer",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "drawer-menu",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 1,
+        "towards": [
+          1,
+          3,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 2,
+        "towards": [
+          2,
+          4,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 3,
+        "towards": [
+          3,
+          -1,
+          5,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 4,
+        "towards": [
+          3,
+          -1,
+          -1,
+          4
+        ],
+        "view": 1
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "open-drawer",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "node": "drawer-menu",
+        "part": 0,
+        "towards": [
+          -1,
+          2,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 1,
+        "towards": [
+          1,
+          3,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 2,
+        "towards": [
+          2,
+          4,
+          -1,
+          -1
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 3,
+        "towards": [
+          3,
+          -1,
+          -1,
+          5
+        ],
+        "view": 1
+      },
+      {
+        "node": "drawer-menu",
+        "part": 4,
+        "towards": [
+          3,
+          -1,
+          4,
+          -1
+        ],
+        "view": 1
+      }
+    ],
+    "order": []
+  },
+  "id": "gallery-drawers",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 400,
+        "x": 8,
+        "y": 208
+      },
+      "glyphBound": 6,
+      "id": "drawer-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 400,
+        "x": 872,
+        "y": 208
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-C-DRAWER"
+      }
+    },
+    {
+      "bounds": {
+        "height": 56,
+        "width": 240,
+        "x": 8,
+        "y": 240
+      },
+      "glyphBound": 7,
+      "id": "open-drawer",
+      "kind": "Button",
+      "mirroredBounds": {
+        "height": 56,
+        "width": 240,
+        "x": 1032,
+        "y": 240
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "labelKey": "STR-GA-OPEN-DRAWER",
+        "source": "gallery.drawer"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 600,
+        "x": 8,
+        "y": 304
+      },
+      "glyphBound": 15,
+      "id": "beneath",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 600,
+        "x": 672,
+        "y": 304
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-GA-FIRST-PAGE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 480,
+        "width": 336,
+        "x": 8,
+        "y": 304
+      },
+      "id": "pages-drawer",
+      "kind": "Drawer",
+      "mirroredBounds": {
+        "height": 480,
+        "width": 336,
+        "x": 936,
+        "y": 304
+      },
+      "page": {
+        "child": 255,
+        "owner": 4
+      },
+      "spec": {
+        "edge": "Start",
+        "source": "gallery.drawer",
+        "transitionDurationMs": 200,
+        "transitionEasing": "EaseInOut",
+        "transitionKind": "Fade"
+      }
+    },
+    {
+      "bounds": {
+        "height": 224,
+        "width": 320,
+        "x": 16,
+        "y": 312
+      },
+      "glyphBound": 33,
+      "id": "drawer-menu",
+      "kind": "Menu",
+      "mirroredBounds": {
+        "height": 224,
+        "width": 320,
+        "x": 944,
+        "y": 312
+      },
+      "page": {
+        "child": 255,
+        "owner": 4
+      },
+      "spec": {
+        "itemKeys": [
+          "STR-GA-PAGE-LAYOUT",
+          "STR-GA-PAGE-ACTIONS",
+          "STR-GA-PAGE-CHOICE",
+          "STR-GA-PAGE-SELECTION",
+          "STR-GA-PAGE-RANGE"
+        ],
+        "rows": 3,
+        "targets": [
+          "gallery-layout",
+          "gallery-actions",
+          "gallery-choice",
+          "gallery-selection",
+          "gallery-range"
+        ]
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}
