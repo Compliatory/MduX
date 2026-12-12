@@ -1077,6 +1077,11 @@ public:
         }
     }
 
+    /// Whether the screen's `ScreenLock` is engaged: the state this host holds for it, true for a screen with none to hold.
+    [[nodiscard]] bool isLocked() const noexcept {
+        return std::ranges::any_of(lockSlots_, [](const mdux::medui::LockSlot& slot) { return slot.locked; });
+    }
+
     [[nodiscard]] mdux::medui::LockBinding lockBinding() const noexcept {
         const auto made = mdux::medui::LockBinding::create(*screen_, lockSlots_);
         return (made ? *made : mdux::medui::LockBinding{}).speaking(locales_.key());

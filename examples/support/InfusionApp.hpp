@@ -1,0 +1,448 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-12
+//
+// MduX — examples/support
+// Role: The host of the illustrative infusion controller: it binds values, carries events and records what the compiled screens draw (#562).
+// Zone: example | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (examples zone)
+// Compliance: ADR-059 Screens, layers and navigation
+// Compliance: ADR-083 Screen lock and cleaning mode
+// Compliance: ADR-093 The illustrative infusion controller
+// LLM: This file must never draw. Every rectangle, glyph and mark of a frame is recorded by `ms::render()` or by
+//      `PanelHost::record()` over a compiled screen; `tests/examples/check_host_draws_nothing.py` refuses a
+//      `DrawList::add*` call or a `draw::` primitive in this file and in the example. A control the dictionary lacks is
+//      a finding in `docs/medui/infusion-controller-sufficiency.md`, never a host drawing.
+//
+// **Illustrative only.** The identity, the values, the drug names, the limits and the alarms are fictional
+// demonstration data; none is clinical, and nothing here is validated, certified or production-ready.
+//
+// ## Include order
+//
+// After `import std;` and the imports `ComponentGalleryExample.cpp` makes, then `MonitorFrame.hpp` and
+// `PanelReplay.hpp`.
+
+#pragma once
+
+namespace mdux::examples {
+
+inline constexpr std::array<std::string_view, 4> infusionLocales{"en-US", "fr-FR", "ru-RU", "vi-VN"};
+inline constexpr std::array<std::string_view, 3> infusionThemes{"light", "dark", "high-contrast"};
+
+struct InfusionText {
+    mdux::text::TextPackage    package{};
+    std::span<const std::byte> json{};
+    std::span<const std::byte> runs{};
+};
+
+/// Every committed package the product joins its screens to, parsed once and never moved.
+struct InfusionAssets {
+    mdux::font::FontPackage                           font{};
+    std::span<const std::byte>                        atlas{};
+    std::array<InfusionText, infusionLocales.size()>  texts{};
+    std::vector<mdux::theme::ThemePackage>            themes{};
+
+    InfusionAssets()                                 = default;
+    InfusionAssets(const InfusionAssets&)            = delete;
+    InfusionAssets& operator=(const InfusionAssets&) = delete;
+
+    [[nodiscard]] static std::string_view asText(std::span<const std::byte> bytes) noexcept {
+        return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+    }
+
+    [[nodiscard]] static std::unique_ptr<InfusionAssets> load() {
+        auto assets = std::make_unique<InfusionAssets>();
+        bool good   = true;
+        auto font   = mdux::font::FontPackage::parse(asText(infusion_font_json()));
+        good        = good && font.has_value();
+        if (font) {
+            assets->font  = std::move(*font);
+            assets->atlas = infusion_font_atlas();
+        }
+        const auto text = [&](std::size_t at, std::span<const std::byte> json, std::span<const std::byte> runs) {
+            auto parsed = mdux::text::TextPackage::parse(asText(json));
+            good        = good && parsed.has_value();
+            if (parsed) {
+                assets->texts[at] = {std::move(*parsed), json, runs};
+            }
+        };
+        text(0, infusion_text_en_json(), infusion_text_en_runs());
+        text(1, infusion_text_fr_json(), infusion_text_fr_runs());
+        text(2, infusion_text_ru_json(), infusion_text_ru_runs());
+        text(3, infusion_text_vi_json(), infusion_text_vi_runs());
+        for (const auto json : {infusion_theme_light_json(), infusion_theme_dark_json(), infusion_theme_contrast_json()}) {
+            auto parsed = mdux::theme::ThemePackage::parse(asText(json));
+            good        = good && parsed.has_value();
+            if (parsed) {
+                assets->themes.push_back(std::move(*parsed));
+            }
+        }
+        if (!good) {
+            std::cerr << "infusion: a committed package did not parse\n";
+            return nullptr;
+        }
+        return assets;
+    }
+};
+
+/// The product as a host runs it: the frame, seven pages, the drug dialog over the drug page, the navigator that
+/// follows the compiled graph, and the frame's lock. The host holds state and records; the screens draw.
+class InfusionApp {
+public:
+    static constexpr std::size_t pageCount = 7;
+
+    explicit InfusionApp(const InfusionAssets& assets) : assets_{&assets}, navigator_{product_} {}
+
+    /// Presents the product in a locale, theme and arrangement. Everything an operator had begun ends; the lock is kept.
+    [[nodiscard]] bool show(std::size_t locale, std::size_t theme, bool rightToLeft) {
+        namespace ms = mdux::medui;
+        locale_      = locale;
+        theme_       = theme;
+        direction_   = rightToLeft ? ms::LayoutDirection::RightToLeft : ms::LayoutDirection::LeftToRight;
+        if (!build(frame_, frameBase()) || !build(dialog_, dialogBase())) {
+            return false;
+        }
+        const auto bases = pageBases();
+        for (std::size_t index = 0; index < pageCount; ++index) {
+            if (!build(pages_[index], bases[index])) {
+                return false;
+            }
+        }
+        frame_.host->setLocked(locked_);
+        if (!navigator_.open(product_.start)) {
+            return false;
+        }
+        seed();
+        return true;
+    }
+
+    [[nodiscard]] std::string_view screen() const noexcept {
+        return navigator_.screen();
+    }
+    [[nodiscard]] std::string_view layer() const noexcept {
+        return navigator_.layer();
+    }
+    [[nodiscard]] bool locked() const noexcept {
+        return locked_;
+    }
+    [[nodiscard]] std::size_t pageIndex() const noexcept {
+        return product_.indexOf(navigator_.screen());
+    }
+    [[nodiscard]] mdux::core::ColorRgba8 ground() const noexcept {
+        return frame_.theme.ground();
+    }
+    [[nodiscard]] const mdux::medui::ScreenPackage& frameScreen() const noexcept {
+        return frame_.screen;
+    }
+    [[nodiscard]] const mdux::medui::ScreenPackage& pageScreen() const noexcept {
+        return pages_[std::min(pageIndex(), pageCount - 1)].screen;
+    }
+    [[nodiscard]] const mdux::medui::ScreenPackage& dialogScreen() const noexcept {
+        return dialog_.screen;
+    }
+    [[nodiscard]] mdux::medui::ProductPackage product() const noexcept {
+        return product_;
+    }
+    [[nodiscard]] std::string_view lastAction() const noexcept {
+        return lastAction_;
+    }
+
+    /// Shows the page the product names, as a host's own choice and not an operator's move.
+    [[nodiscard]] bool open(std::string_view screenId) {
+        return navigator_.open(screenId).has_value();
+    }
+
+    /// The operator's press, delivered in two events. While the screen is locked nothing but the lock sees them.
+    void pointer(mdux::medui::PointerKind kind, mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
+        namespace ms = mdux::medui;
+        now_         = nowMs;
+        if (locked_) {
+            toFrame(ms::PointerEvent{.kind = kind, .x = x, .y = y});
+            return;
+        }
+        Panel& page = pages_[std::min(pageIndex(), pageCount - 1)];
+        if (kind == ms::PointerKind::Cancel) {
+            latch_.cancel();
+            toPage(page, ms::PointerEvent{.kind = kind, .x = x, .y = y});
+            return;
+        }
+        const ms::ScreenPackage* const layerScreen = navigator_.layer().empty() ? nullptr : &dialog_.screen;
+        const auto routed = ms::resolveProductPress(navigator_, &frame_.screen, page.screen, layerScreen, x, y, rightToLeft(), nowMs, frame_.host->lockBinding());
+        const bool hit    = routed.has_value() && routed->has_value();
+        if (hit && ((*routed)->frame || layerScreen != nullptr || (*routed)->press.navigation.declared())) {
+            // A control of the frame, of the open layer or one that declares a way: the compiled graph says where it leads.
+            if (kind == ms::PointerKind::Down) {
+                latch_.arm((*routed)->press.nodeId, 0);
+            } else if (kind == ms::PointerKind::Up && latch_.release((*routed)->press.nodeId, 0) && (*routed)->press.navigation.declared()) {
+                const auto next = navigator_.follow((*routed)->press, (*routed)->frame, nowMs);
+                lastAction_     = next.has_value() ? "navigate" : ms::describe(next.error());
+            }
+            return;
+        }
+        if (layerScreen != nullptr) {
+            return;  // nothing beneath an open layer resolves
+        }
+        toPage(page, ms::PointerEvent{.kind = kind, .x = x, .y = y});
+    }
+
+    void tap(mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
+        pointer(mdux::medui::PointerKind::Down, x, y, nowMs);
+        pointer(mdux::medui::PointerKind::Up, x, y, nowMs);
+    }
+
+    /// Time passes for the frame's lock and the page's durations, with no input.
+    void advance(std::uint64_t nowMs) {
+        now_ = nowMs;
+        toFrame(std::nullopt);
+        toPage(pages_[std::min(pageIndex(), pageCount - 1)], std::nullopt);
+    }
+
+    /// The centre of a node of a screen, for a press on it.
+    [[nodiscard]] static std::optional<mdux::medui::SurfacePoint> centre(const mdux::medui::ScreenPackage& screen, std::string_view nodeId) {
+        const mdux::medui::CompiledNode* const node = screen.find(nodeId);
+        if (node == nullptr) {
+            return std::nullopt;
+        }
+        return mdux::medui::SurfacePoint{.x = node->bounds.x + node->bounds.width / 2, .y = node->bounds.y + node->bounds.height / 2};
+    }
+
+    /// The centre of a part of one of the frame's controls, such as the lock's handle.
+    [[nodiscard]] std::optional<mdux::medui::SurfacePoint> framePart(std::string_view node, std::string_view part) {
+        return frame_.host->locate(node, part);
+    }
+
+    /// The centre of a part of the drug dialog (its answers are parts 0 and 1), for a press on it.
+    [[nodiscard]] std::optional<mdux::medui::SurfacePoint> dialogPart(std::string_view part) {
+        return dialog_.host->locate("dialog", part);
+    }
+
+    [[nodiscard]] mdux::draw::DrawBudget budget() const noexcept {
+        mdux::draw::DrawBudget largest = frame_.screen.budget;
+        for (const Panel& page : pages_) {
+            largest.maxVertices = std::max(largest.maxVertices, page.screen.budget.maxVertices);
+            largest.maxIndices  = std::max(largest.maxIndices, page.screen.budget.maxIndices);
+            largest.maxCommands = std::max(largest.maxCommands, page.screen.budget.maxCommands);
+        }
+        return largest;
+    }
+
+    [[nodiscard]] mdux::draw::DrawBudget layerBudget() const noexcept {
+        return mdux::medui::layerBudget(dialog_.screen.budget);
+    }
+
+    /// The frame: identity, alarm region, device status, lock and the navigation controls.
+    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordFrame(FrameStorage& storage) const {
+        namespace ms = mdux::medui;
+        static constexpr std::u32string_view name = U"DOE TEST, Jane";
+        static constexpr std::u32string_view id   = U"TEST-00000";
+        const std::array<ms::PatientSlot, 1> identities{
+            {{.nodeId = "identity", .name = name, .identifier = id, .dateOfBirth = ms::CivilDate{.year = 2000, .month = 1, .day = 1}, .confirmed = true}}
+        };
+        static constexpr std::array<ms::AlarmEntry, 1> entries{{{.priority = ms::AlarmPriority::Medium, .message = 2, .acknowledged = false}}};
+        const std::array<ms::AlarmSlot, 1>  alarms{{{.nodeId = "banner", .entries = entries}}};
+        const std::array<ms::StatusSlot, 2> statuses{{{.nodeId = "battery", .state = 0}, {.nodeId = "mains", .state = 0}}};
+        PanelExtras                         extras;
+        extras.theme = frame_.theme;
+        if (!take(ms::PatientBinding::create(frame_.screen, identities), extras.patients) || !take(ms::AlarmBinding::create(frame_.screen, alarms), extras.alarms)
+            || !take(ms::StatusBinding::create(frame_.screen, statuses), extras.status)) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        return frame_.host->record({}, storage, armed(frame_), nullptr, extras);
+    }
+
+    /// The page shown, over the frame's band.
+    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordPage(FrameStorage& storage) const {
+        namespace ms      = mdux::medui;
+        const Panel& page = pages_[std::min(pageIndex(), pageCount - 1)];
+        PanelExtras  extras;
+        extras.theme = page.theme;
+
+        static constexpr std::array<ms::AlarmEntry, 3> entries{
+            {{.priority = ms::AlarmPriority::High, .message = 0, .acknowledged = false},
+             {.priority = ms::AlarmPriority::Medium, .message = 2, .acknowledged = false},
+             {.priority = ms::AlarmPriority::Low, .message = 3, .acknowledged = true}}
+        };
+        std::vector<ms::AlarmSlot>     alarms;
+        std::vector<ms::ParameterSlot> parameters;
+        std::vector<ms::StatusSlot>    statuses;
+        const std::string_view         id = page.screen.id;
+        if (id == "infusion-alarms") {
+            alarms.push_back({.nodeId = "active", .entries = entries});
+        } else if (id == "infusion-home") {
+            parameters.push_back({.nodeId = "tile-rate", .rendering = "###.# mL/h", .value = 125, .low = 10, .high = 250});
+            parameters.push_back({.nodeId = "tile-infused", .rendering = "###.# mL", .value = 453, .low = 0, .high = 5000});
+            parameters.push_back({.nodeId = "tile-pressure", .rendering = "### mmHg", .value = 120, .low = 40, .high = 300});
+            statuses.push_back({.nodeId = "run-state", .state = 1});
+            statuses.push_back({.nodeId = "drug-in-force", .state = 0});
+        } else if (id == "infusion-device") {
+            statuses.push_back({.nodeId = "device-battery", .state = 0});
+            statuses.push_back({.nodeId = "device-mains", .state = 0});
+            statuses.push_back({.nodeId = "device-link", .state = 0});
+            statuses.push_back({.nodeId = "device-line", .state = 0});
+            statuses.push_back({.nodeId = "device-storage", .state = 0});
+        }
+        if (!take(ms::AlarmBinding::create(page.screen, alarms), extras.alarms) || !take(ms::ParameterBinding::create(page.screen, parameters), extras.parameters)
+            || !take(ms::StatusBinding::create(page.screen, statuses), extras.status)) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        return page.host->record({}, storage, armed(page), nullptr, extras);
+    }
+
+    /// The modal layer's opaque ground and then its screen; empty with no layer open.
+    [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordLayer(FrameStorage& storage) const {
+        namespace ms = mdux::medui;
+        auto list    = mdux::draw::DrawList::create(storage.vertices, storage.indices, storage.commands, layerBudget());
+        if (!list) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        const ms::ModalLayer* const modal = navigator_.layer().empty() ? nullptr : product_.layer(navigator_.layer());
+        if (modal == nullptr) {
+            return std::move(*list);
+        }
+        const mdux::core::ColorRgba8 under = ground();
+        const mdux::core::ColorRgba8 edge{.r = static_cast<std::uint8_t>(255 - under.r),
+                                          .g = static_cast<std::uint8_t>(255 - under.g),
+                                          .b = static_cast<std::uint8_t>(255 - under.b),
+                                          .a = 255};
+        if (!ms::recordLayerGround(*list, rightToLeft() ? modal->mirroredExtent : modal->extent, under, edge)) {
+            return mdux::core::err(ms::ScreenError::BudgetExhausted);
+        }
+        const auto states = ms::StateBinding::create(dialog_.screen, {});
+        if (!states) {
+            return mdux::core::err(states.error());
+        }
+        const auto recorded = ms::render(dialog_.screen, *list, dialog_.text, {}, {}, {}, {}, {}, {}, dialog_.theme, *states);
+        if (!recorded) {
+            return mdux::core::err(recorded.error());
+        }
+        return std::move(*list);
+    }
+
+private:
+    struct Panel {
+        mdux::medui::ScreenPackage          screen{};
+        std::unique_ptr<PanelHost>          host{};
+        mdux::medui::LocaleBinding          text{};
+        mdux::medui::ThemeBinding           theme{};
+    };
+
+    template <class T>
+    [[nodiscard]] static bool take(mdux::core::Result<T, mdux::medui::ScreenError> made, T& into) {
+        if (!made) {
+            std::cerr << "infusion: a binding was refused: " << mdux::medui::describe(made.error()) << '\n';
+            return false;
+        }
+        into = *made;
+        return true;
+    }
+
+    [[nodiscard]] bool rightToLeft() const noexcept {
+        return direction_ == mdux::medui::LayoutDirection::RightToLeft;
+    }
+
+    [[nodiscard]] static mdux::medui::ScreenPackage frameBase() {
+        return mdux::medui::generated::screen_infusion_frame::package();
+    }
+    [[nodiscard]] static mdux::medui::ScreenPackage dialogBase() {
+        return mdux::medui::generated::screen_infusion_drug_dialog::package();
+    }
+    [[nodiscard]] static std::array<mdux::medui::ScreenPackage, pageCount> pageBases() {
+        namespace gen = mdux::medui::generated;
+        return {gen::screen_infusion_home::package(),
+                gen::screen_infusion_drug::package(),
+                gen::screen_infusion_rate::package(),
+                gen::screen_infusion_bolus::package(),
+                gen::screen_infusion_limits::package(),
+                gen::screen_infusion_alarms::package(),
+                gen::screen_infusion_device::package()};
+    }
+
+    /// One screen, arranged, joined to its words and its theme, and given a host for its controls.
+    [[nodiscard]] bool build(Panel& panel, const mdux::medui::ScreenPackage& base) {
+        namespace ms = mdux::medui;
+        const auto arranged = base.variant(direction_);
+        if (!arranged) {
+            std::cerr << "infusion: " << base.id << " has no such arrangement\n";
+            return false;
+        }
+        panel.screen = *arranged;
+        std::array<ms::LocalePackages, infusionLocales.size()> members{};
+        for (std::size_t index = 0; index < members.size(); ++index) {
+            const InfusionText& text = assets_->texts[index];
+            members[index]           = {.font = &assets_->font, .text = &text.package, .packageJson = text.json, .runs = text.runs, .roleFonts = {}};
+        }
+        const auto locales = ms::LocaleBinding::create(panel.screen, members, static_cast<std::uint32_t>(locale_));
+        if (!locales) {
+            std::cerr << std::format("infusion: the {} text of '{}' was refused: {}\n", infusionLocales[locale_], base.id, ms::describe(locales.error()));
+            return false;
+        }
+        panel.text        = *locales;
+        const auto theme  = ms::ThemeBinding::create(panel.screen, assets_->themes, static_cast<std::uint32_t>(theme_));
+        if (!theme) {
+            std::cerr << "infusion: a theme was refused\n";
+            return false;
+        }
+        panel.theme = *theme;
+        // The host keeps pointing at `panel.screen`, which is held in place for as long as the host lives.
+        panel.host = std::make_unique<PanelHost>(panel.screen, assets_->font, panel.text);
+        return true;
+    }
+
+    /// The demonstration values every page opens with: fictional, and bound only through the host's own `bind()`.
+    void seed() {
+        const auto bind = [&](Panel& panel, std::string_view node, std::int64_t value, std::optional<std::int64_t> upper = std::nullopt) {
+            if (!panel.host->bind({.nodeId = node, .hasValue = true, .value = value, .upper = upper})) {
+                std::cerr << "infusion: " << node << " refused its demonstration value\n";
+            }
+        };
+        bind(pages_[0], "remaining", 5'400'000);
+        bind(pages_[1], "drug-list", 1);
+        bind(pages_[1], "concentration", 1);
+        bind(pages_[2], "rate", 125);
+        bind(pages_[2], "volume", 250);
+        bind(pages_[3], "dose", 100);
+        bind(pages_[4], "pressure-limits", 80, 300);
+        bind(pages_[4], "rate-limits", 10, 250);
+    }
+
+    [[nodiscard]] static std::vector<mdux::medui::StateSlot> armed(const Panel& panel) {
+        std::vector<mdux::medui::StateSlot> none;
+        static_cast<void>(panel);
+        return none;
+    }
+
+    void toFrame(std::optional<mdux::medui::PointerEvent> event) {
+        std::array<mdux::medui::InputEvent, mdux::medui::maxInputEvents> storage{};
+        mdux::medui::EventQueue                                          queue{storage};
+        if (event) {
+            static_cast<void>(queue.push(*event));
+        }
+        static_cast<void>(frame_.host->update(queue, false, now_));
+        locked_ = frame_.host->isLocked();
+    }
+
+    void toPage(Panel& page, std::optional<mdux::medui::PointerEvent> event) {
+        std::array<mdux::medui::InputEvent, mdux::medui::maxInputEvents> storage{};
+        mdux::medui::EventQueue                                          queue{storage};
+        if (event) {
+            static_cast<void>(queue.push(*event));
+        }
+        static_cast<void>(page.host->update(queue, false, now_));
+    }
+
+    const InfusionAssets*          assets_;
+    mdux::medui::ProductPackage    product_{mdux::medui::generated::product_infusion_controller::package()};
+    mdux::medui::Navigator         navigator_;
+    mdux::medui::LayoutDirection   direction_{mdux::medui::LayoutDirection::LeftToRight};
+    std::size_t                    locale_{0};
+    std::size_t                    theme_{0};
+    bool                           locked_{true};
+    std::uint64_t                  now_{0};
+    std::string_view               lastAction_{};
+    mdux::medui::PressLatch        latch_{};
+    Panel                          frame_{};
+    Panel                          dialog_{};
+    std::array<Panel, pageCount>   pages_{};
+};
+
+}  // namespace mdux::examples

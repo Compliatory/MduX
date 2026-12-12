@@ -1576,9 +1576,9 @@ target_sources(medui_noheap_spec
         FILE_SET generated_screen_modules
             TYPE CXX_MODULES
             BASE_DIRS ${MDUX_SCHEDULE_PANEL_SCREEN_DIR} ${MDUX_TREND_PANEL_SCREEN_DIR} ${MDUX_TIMER_PANEL_SCREEN_DIR} ${MDUX_PATIENT_PANEL_SCREEN_DIR} ${CMAKE_BINARY_DIR}/mdux_generated/screen
-            FILES ${MDUX_PATIENT_PANEL_SCREEN_MODULE} ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE} ${MDUX_GALLERY_LAYOUT_SCREEN_MODULE} ${MDUX_CONTAINER_LAYOUT_SCREEN_MODULE}
+            FILES ${MDUX_PATIENT_PANEL_SCREEN_MODULE} ${MDUX_SCHEDULE_PANEL_SCREEN_MODULE} ${MDUX_TREND_PANEL_SCREEN_MODULE} ${MDUX_TIMER_PANEL_SCREEN_MODULE} ${MDUX_GALLERY_READINGS_SCREEN_MODULE} ${MDUX_GALLERY_LAYOUT_SCREEN_MODULE} ${MDUX_CONTAINER_LAYOUT_SCREEN_MODULE} ${MDUX_INFUSION_MODULES}
 )
-add_dependencies(medui_noheap_spec emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings emit-screen-patient-panel emit-screen-gallery-layout)
+add_dependencies(medui_noheap_spec ${MDUX_INFUSION_EMIT_TARGETS} emit-screen-schedule-panel emit-screen-trend-panel emit-screen-timer-panel emit-screen-gallery-readings emit-screen-patient-panel emit-screen-gallery-layout)
 target_compile_definitions(medui_noheap_spec PRIVATE MDUX_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 
 target_link_libraries(medui_noheap_spec PRIVATE MduX::Core speclab::speclab)
@@ -2061,6 +2061,24 @@ if(MDUX_BUILD_EXAMPLES AND TARGET ComponentGalleryExample)
 
     add_test(NAME example.gallery.smoke COMMAND ComponentGalleryExample --smoke-test)
     set_tests_properties(example.gallery.smoke PROPERTIES TIMEOUT 180)
+endif()
+
+# The illustrative infusion controller (#562, ADR-093). `check` drives the product by pointer with no window and no
+# device; `render` writes every page in every locale and theme as images; `nohostdraw` refuses a draw primitive in
+# the host's own source, which is the half of "every pixel comes from compiled screens" a run cannot see.
+if(MDUX_BUILD_EXAMPLES AND TARGET InfusionControllerExample)
+    add_test(NAME example.infusion.check COMMAND InfusionControllerExample --check)
+    set_tests_properties(example.infusion.check PROPERTIES TIMEOUT 300)
+
+    add_test(NAME example.infusion.render
+             COMMAND InfusionControllerExample --render=${CMAKE_BINARY_DIR}/infusion-images)
+    set_tests_properties(example.infusion.render PROPERTIES LABELS "pixel" TIMEOUT 600)
+
+    find_package(Python3 3.11 COMPONENTS Interpreter)
+    if(Python3_FOUND)
+        add_test(NAME example.infusion.nohostdraw
+                 COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tests/examples/check_host_draws_nothing.py ${CMAKE_SOURCE_DIR})
+    endif()
 endif()
 
 if(MDUX_BUILD_PREVIEW)

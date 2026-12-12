@@ -3478,6 +3478,32 @@ mdux_bake_artifact(
 )
 mdux_bake_artifact(
     KIND scenario
+    ID infusion-home-keys
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/infusion-home-keys.toml
+    SOURCES
+        recipes/scenario/infusion-home-keys/keys.scenario
+        generated/screen/infusion-home/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-infusion/package.json
+        generated/font/dejavu-infusion/atlas.bin
+        generated/text/infusion-en-us/package.json
+        generated/text/infusion-en-us/runs.bin
+        generated/text/infusion-fr-fr/package.json
+        generated/text/infusion-fr-fr/runs.bin
+        generated/text/infusion-ru-ru/package.json
+        generated/text/infusion-ru-ru/runs.bin
+        generated/text/infusion-vi-vn/package.json
+        generated/text/infusion-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+mdux_bake_artifact(
+    KIND scenario
     ID infusion-bolus-confirm
     TOOL mdux-scenariobake
     THEN_TOOLS mdux-verify-scenario-bake
@@ -3694,6 +3720,30 @@ mdux_emit_screen_package(ID gallery-dialog OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
 mdux_emit_screen_package(ID gallery-message OUT_MODULE MDUX_GALLERY_MODULE)
 list(APPEND MDUX_GALLERY_SCREEN_MODULES ${MDUX_GALLERY_MODULE})
+# The illustrative infusion controller's screens and product graph as generated C++ (#562), for InfusionControllerExample
+# and the no-allocation case.
+set(MDUX_INFUSION_MODULES "")
+mdux_emit_screen_package(ID infusion-frame OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-home OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-drug OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-drug-dialog OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-rate OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-bolus OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-limits OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-alarms OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_screen_package(ID infusion-device OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+mdux_emit_product_package(ID infusion-controller OUT_MODULE MDUX_INFUSION_MODULE)
+list(APPEND MDUX_INFUSION_MODULES ${MDUX_INFUSION_MODULE})
+set(MDUX_INFUSION_EMIT_TARGETS emit-product-infusion-controller emit-screen-infusion-frame emit-screen-infusion-home emit-screen-infusion-drug emit-screen-infusion-drug-dialog emit-screen-infusion-rate emit-screen-infusion-bolus emit-screen-infusion-limits emit-screen-infusion-alarms emit-screen-infusion-device)
 mdux_emit_screen_package(
     ID paragraph-panel
     OUT_MODULE MDUX_PARAGRAPH_SCREEN_MODULE

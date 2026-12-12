@@ -1,0 +1,348 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Author: Ambroise Leclerc
+// Created: 2026-12-12
+//
+// MduX — examples
+// Role: The illustrative infusion controller run as a host: every pixel comes from compiled screens (#562, ADR-093).
+// Zone: example | Alloc: unrestricted | Throws: allowed
+// Compliance: ADR-004 Trust zones in C++ (examples zone)
+// Compliance: ADR-059 Screens, layers and navigation
+// Compliance: ADR-093 The illustrative infusion controller
+// LLM: Read support/InfusionApp.hpp first; this file only owns the devices and the checks. It draws nothing:
+//      `tests/examples/check_host_draws_nothing.py` refuses a draw primitive here, and `--check` proves the product's
+//      frame, page and layer are the only lists a frame is made of.
+//
+// **Illustrative only.** The product is fictional: no drug, quantity, limit or workflow here is clinical, and nothing
+// establishes a certification, usability-validation or production-readiness claim.
+//
+// Modes:
+//   --check          drive the product by pointer with no window and no device, in every locale, theme and arrangement
+//   --render=<dir>   render every page in every locale and theme to PNG files in <dir> (a headless Vulkan device)
+//
+// There is no interactive window mode: a host that wants one reuses `InfusionApp` with `GlfwPresentationAdapter.hpp`
+// as `ComponentGalleryExample` does (recorded as a limitation in the sufficiency report).
+
+import std;
+import mdux;
+import mdux.core.result;
+import mdux.core.units;
+import mdux.draw;
+import mdux.font.schema;
+import mdux.text.schema;
+import mdux.theme.schema;
+import mdux.medui.field;
+import mdux.medui.input;
+import mdux.medui.navigation;
+import mdux.medui.reading;
+import mdux.medui.schema;
+import mdux.medui.confirm;
+import mdux.medui.limits;
+import mdux.medui.lock;
+import mdux.medui.quantity;
+import mdux.medui.screen;
+import mdux.medui.scenario;
+import mdux.medui.trace;
+import mdux.medui.viewport;
+import mdux.medui.generated.screen_infusion_frame;
+import mdux.medui.generated.screen_infusion_home;
+import mdux.medui.generated.screen_infusion_drug;
+import mdux.medui.generated.screen_infusion_drug_dialog;
+import mdux.medui.generated.screen_infusion_rate;
+import mdux.medui.generated.screen_infusion_bolus;
+import mdux.medui.generated.screen_infusion_limits;
+import mdux.medui.generated.screen_infusion_alarms;
+import mdux.medui.generated.screen_infusion_device;
+import mdux.medui.generated.product_infusion_controller;
+import mdux.render.vulkan;
+import mdux.render.offscreen;
+import mdux.shader.generated.mdux_ui;
+
+#include "infusion_font_atlas.hpp"
+#include "infusion_font_json.hpp"
+#include "infusion_text_en_json.hpp"
+#include "infusion_text_en_runs.hpp"
+#include "infusion_text_fr_json.hpp"
+#include "infusion_text_fr_runs.hpp"
+#include "infusion_text_ru_json.hpp"
+#include "infusion_text_ru_runs.hpp"
+#include "infusion_text_vi_json.hpp"
+#include "infusion_text_vi_runs.hpp"
+#include "infusion_theme_contrast_json.hpp"
+#include "infusion_theme_dark_json.hpp"
+#include "infusion_theme_light_json.hpp"
+// clang-format off
+#include "support/GlfwPresentationAdapter.hpp"
+#include "support/MonitorApp.hpp"
+#include "support/MonitorFrame.hpp"
+#include "support/PanelReplay.hpp"
+#include "support/InfusionApp.hpp"
+#include "support/PngWriter.hpp"
+// clang-format on
+
+namespace {
+
+namespace core = mdux::core;
+namespace draw = mdux::draw;
+namespace ms   = mdux::medui;
+namespace mx   = mdux::examples;
+namespace rnd  = mdux::render;
+
+bool passed = true;
+
+void expect(bool condition, std::string_view what) {
+    if (!condition) {
+        std::cerr << "infusion check failed: " << what << '\n';
+        passed = false;
+    }
+}
+
+/// The three lists of one frame, and the storage they view.
+struct Frame {
+    mx::FrameStorage              frameStorage;
+    mx::FrameStorage              pageStorage;
+    mx::FrameStorage              layerStorage;
+    std::optional<draw::DrawList> frame;
+    std::optional<draw::DrawList> page;
+    std::optional<draw::DrawList> layer;
+
+    explicit Frame(const mx::InfusionApp& app) : frameStorage{app.budget()}, pageStorage{app.budget()}, layerStorage{app.layerBudget()} {}
+
+    [[nodiscard]] bool record(const mx::InfusionApp& app) {
+        frame.reset();
+        page.reset();
+        layer.reset();
+        auto layerList = app.recordLayer(layerStorage);
+        auto frameList = app.recordFrame(frameStorage);
+        auto pageList  = app.recordPage(pageStorage);
+        if (!layerList || !frameList || !pageList) {
+            std::cerr << std::format("infusion: '{}' refused its frame: {}\n",
+                                     app.screen(),
+                                     ms::describe(!layerList ? layerList.error() : !frameList ? frameList.error() : pageList.error()));
+            return false;
+        }
+        layer.emplace(std::move(*layerList));
+        frame.emplace(std::move(*frameList));
+        page.emplace(std::move(*pageList));
+        return true;
+    }
+};
+
+constexpr std::array<std::string_view, 7> pageIds{"infusion-home", "infusion-drug", "infusion-rate", "infusion-bolus", "infusion-limits", "infusion-alarms", "infusion-device"};
+
+[[nodiscard]] std::unique_ptr<mx::InfusionApp> makeApp(const mx::InfusionAssets& assets) {
+    return std::make_unique<mx::InfusionApp>(assets);
+}
+
+/// Every page, locale, theme and arrangement records a frame whose lists all come from compiled screens.
+int runCheck(const mx::InfusionAssets& assets) {
+    auto app = makeApp(assets);
+    std::size_t frames = 0;
+    for (std::size_t locale = 0; locale < mx::infusionLocales.size(); ++locale) {
+        for (std::size_t theme = 0; theme < mx::infusionThemes.size(); ++theme) {
+            for (const bool rtl : {false, true}) {
+                if (rtl && theme != 0) {
+                    continue;
+                }
+                if (!app->show(locale, theme, rtl)) {
+                    return 1;
+                }
+                Frame frame{*app};
+                for (const std::string_view id : pageIds) {
+                    expect(app->open(id), "the product opens each of its pages");
+                    if (!frame.record(*app)) {
+                        return 1;
+                    }
+                    ++frames;
+                    // A list the host did not record from a compiled screen could not be here: the frame is the two
+                    // lists the screens drew, and each paints.
+                    expect(!frame.frame->commands().empty(), "the frame paints");
+                    expect(!frame.page->commands().empty() || id == "infusion-alarms", "a page paints");
+                    expect(frame.frame->vertices().size() <= app->frameScreen().budget.maxVertices, "the frame stays within its compiled budget");
+                    expect(frame.page->vertices().size() <= app->pageScreen().budget.maxVertices, "a page stays within its compiled budget");
+                    expect(frame.layer->commands().empty(), "no layer is open on a page");
+                }
+            }
+        }
+    }
+
+    // The operator's path: locked at the start, unlocked by a hold, then by pointer through the compiled graph.
+    if (!app->show(0, 0, false)) {
+        return 1;
+    }
+    expect(app->locked(), "the screen starts locked");
+    std::uint64_t now = 0;
+    const auto    nav = [&](std::string_view node) {
+        const auto point = mx::InfusionApp::centre(app->frameScreen(), node);
+        expect(point.has_value(), "the frame has the navigation control");
+        if (point) {
+            now += 100;
+            app->tap(point->x, point->y, now);
+        }
+    };
+    nav("nav-drug");
+    expect(app->screen() == "infusion-home", "nothing resolves while the screen is locked");
+    if (const auto guard = app->framePart("guard", "handle")) {
+        now += 1000;  // a press soon after a release is taken for bounce
+        app->pointer(ms::PointerKind::Down, guard->x, guard->y, now);
+        now += 500;
+        app->advance(now);
+        expect(app->locked(), "a short hold does not unlock");
+        now += 1600;  // the hold is 2000 ms, and one held far past it is abandoned
+        app->advance(now);
+        app->pointer(ms::PointerKind::Up, guard->x, guard->y, now);
+        app->advance(now + 10);
+    }
+    expect(!app->locked(), "the full hold unlocks");
+    for (const std::string_view node : {"nav-drug", "nav-rate", "nav-bolus", "nav-limits", "nav-alarms", "nav-device", "nav-home"}) {
+        nav(node);
+    }
+    expect(app->screen() == "infusion-home", "the frame's buttons walk the compiled graph back home");
+    nav("nav-drug");
+    expect(app->screen() == "infusion-drug", "the drug button leads to the drug page");
+    if (const auto apply = mx::InfusionApp::centre(app->pageScreen(), "apply")) {
+        now += 100;
+        app->tap(apply->x, apply->y, now);
+    }
+    expect(app->layer() == "infusion-drug-dialog", "apply opens the dialog over the drug page");
+    Frame layered{*app};
+    expect(layered.record(*app) && !layered.layer->commands().empty(), "the open layer is drawn by its compiled screen");
+    nav("nav-home");
+    expect(app->screen() == "infusion-drug", "nothing beneath a layer resolves");
+    if (const auto cancel = app->dialogPart("1")) {
+        now += 1000;
+        app->advance(now);
+        app->tap(cancel->x, cancel->y, now);
+        now += 1000;
+        app->advance(now);
+    }
+    expect(app->layer().empty(), "an answer closes the dialog");
+
+    if (passed) {
+        std::println("infusion check: {} frames recorded from compiled screens in every locale, theme and arrangement; the lock, the "
+                     "graph and the layer behaved",
+                     frames);
+    }
+    return passed ? 0 : 1;
+}
+
+/// Headless images of every page, for a person to review.
+int runRender(const mx::InfusionAssets& assets, const std::filesystem::path& directory) {
+    auto app = makeApp(assets);
+    std::error_code error;
+    std::filesystem::create_directories(directory, error);
+    if (error) {
+        std::cerr << "infusion: cannot create " << directory.string() << ": " << error.message() << '\n';
+        return 1;
+    }
+    if (!app->show(0, 0, false)) {
+        return 1;
+    }
+    const core::Extent2D surface{app->frameScreen().surfaceWidth, app->frameScreen().surfaceHeight};
+    auto                 boot = mx::VulkanBoot::headless();
+    if (!boot) {
+        std::cerr << "infusion: headless Vulkan boot failed: " << boot.error().what << '\n';
+        return 1;
+    }
+    auto target = rnd::OffscreenTarget::create(boot->device(), boot->physicalDevice(), surface, boot->graphicsFamily());
+    if (!target) {
+        std::cerr << "infusion: offscreen target failed: " << rnd::describe(target.error()) << '\n';
+        return 1;
+    }
+    rnd::VulkanRenderContext context{};
+    context.device           = boot->device();
+    context.physicalDevice   = boot->physicalDevice();
+    context.renderPass       = target->renderPass();
+    context.queue            = boot->graphicsQueue();
+    context.queueFamilyIndex = boot->graphicsFamily();
+    context.viewport         = surface;
+    const auto shader        = mdux::shader::generated::mdux_ui::package();
+    const auto make          = [&](const draw::DrawBudget& room) {
+        return rnd::UiRenderer::createWithCoverageAtlas(
+            context, shader, room, assets.atlas, assets.font.atlas.width, assets.font.atlas.height * assets.font.atlas.pageCount);
+    };
+    auto frameRenderer = make(app->budget());
+    auto pageRenderer  = make(app->budget());
+    auto layerRenderer = make(app->layerBudget());
+    if (!frameRenderer || !pageRenderer || !layerRenderer) {
+        std::cerr << "infusion: could not create a renderer\n";
+        return 1;
+    }
+    Frame       frame{*app};
+    std::size_t written = 0;
+    for (std::size_t locale = 0; locale < mx::infusionLocales.size(); ++locale) {
+        for (std::size_t theme = 0; theme < mx::infusionThemes.size(); ++theme) {
+            if (!app->show(locale, theme, false)) {
+                return 1;
+            }
+            for (const std::string_view id : pageIds) {
+                if (!app->open(id) || !frame.record(*app)) {
+                    return 1;
+                }
+                struct Recording {
+                    const Frame* frame;
+                    rnd::UiRenderer* frameRenderer;
+                    rnd::UiRenderer* pageRenderer;
+                    rnd::UiRenderer* layerRenderer;
+                    bool recorded;
+                } recording{&frame, &*frameRenderer, &*pageRenderer, &*layerRenderer, false};
+                const auto pixels = target->renderAndRead(
+                    boot->graphicsQueue(),
+                    app->ground(),
+                    [](VkCommandBuffer commands, void* state) {
+                        auto* held     = static_cast<Recording*>(state);
+                        const auto first  = held->frameRenderer->record(commands, *held->frame->frame);
+                        const auto second = held->pageRenderer->record(commands, *held->frame->page);
+                        const bool third  = held->frame->layer->commands().empty() || held->layerRenderer->record(commands, *held->frame->layer).has_value();
+                        held->recorded    = first.has_value() && second.has_value() && third;
+                    },
+                    &recording);
+                if (!pixels || !recording.recorded) {
+                    std::cerr << std::format("infusion: '{}' did not render\n", id);
+                    return 1;
+                }
+                if (std::ranges::all_of(*pixels, [&](core::ColorRgba8 pixel) { return pixel == app->ground(); })) {
+                    std::cerr << std::format("infusion: '{}' painted nothing\n", id);
+                    return 1;
+                }
+                const std::string name = std::format("{}-{}-{}.png", id, mx::infusionLocales[locale], mx::infusionThemes[theme]);
+                if (!mx::writePng(directory / name, *pixels, static_cast<std::uint32_t>(surface.width), static_cast<std::uint32_t>(surface.height))) {
+                    std::cerr << "infusion: cannot write " << name << '\n';
+                    return 1;
+                }
+                ++written;
+            }
+        }
+    }
+    std::println("infusion: wrote {} images to {}", written, directory.string());
+    return 0;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    auto assets = mx::InfusionAssets::load();
+    if (!assets) {
+        return 1;
+    }
+    std::optional<std::filesystem::path> render;
+    bool                                 check = false;
+    for (int index = 1; index < argc; ++index) {
+        const std::string_view argument = argv[index];
+        if (argument == "--check") {
+            check = true;
+        } else if (argument.starts_with("--render=")) {
+            render = std::filesystem::path{std::string{argument.substr(9)}};
+        } else {
+            std::cerr << "usage: InfusionControllerExample --check | --render=<dir>\n";
+            return 2;
+        }
+    }
+    if (check) {
+        return runCheck(*assets);
+    }
+    if (render) {
+        return runRender(*assets, *render);
+    }
+    std::cerr << "usage: InfusionControllerExample --check | --render=<dir>\n";
+    return 2;
+}
