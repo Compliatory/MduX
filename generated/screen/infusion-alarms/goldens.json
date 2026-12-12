@@ -1,0 +1,44 @@
+[
+  {
+    "bounds": {
+      "height": 256,
+      "width": 1264,
+      "x": 8,
+      "y": 280
+    },
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "active"
+  },
+  {
+    "bounds": {
+      "height": 96,
+      "width": 400,
+      "x": 8,
+      "y": 544
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "acknowledge",
+    "textKey": "STR-IC-ACK"
+  },
+  {
+    "bounds": {
+      "height": 96,
+      "width": 400,
+      "x": 424,
+      "y": 544
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "pause-audio",
+    "textKey": "STR-IC-PAUSE"
+  }
+]

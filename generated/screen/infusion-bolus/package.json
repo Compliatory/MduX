@@ -1,0 +1,519 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "infusion-en-us",
+      "packageSha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "infusion-fr-fr",
+      "packageSha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "infusion-ru-ru",
+      "packageSha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "infusion-vi-vn",
+      "packageSha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "dose",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "give-bolus",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "dose",
+        "part": 0,
+        "towards": [
+          -1,
+          1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "give-bolus",
+        "part": 0,
+        "towards": [
+          0,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": [
+      {
+        "group": 0,
+        "node": "dose"
+      },
+      {
+        "group": 0,
+        "node": "give-bolus"
+      }
+    ]
+  },
+  "id": "infusion-bolus",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 24,
+        "width": 368,
+        "x": 8,
+        "y": 280
+      },
+      "glyphBound": 13,
+      "id": "dose-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 368,
+        "x": 904,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-IC-BOLUS-DOSE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 160,
+        "width": 368,
+        "x": 8,
+        "y": 312
+      },
+      "glyphBound": 45,
+      "id": "dose",
+      "kind": "QuantityInput",
+      "mirroredBounds": {
+        "height": 160,
+        "width": 368,
+        "x": 904,
+        "y": 312
+      },
+      "spec": {
+        "confirm": "ReadBack",
+        "fractionDigits": 0,
+        "hardMax": 500,
+        "hardMin": 1,
+        "pattern": "### µg",
+        "requirement": "SRS-IC-ENTRY-DOSE",
+        "softMax": 200,
+        "source": "infusion.bolus.entry",
+        "templateId": "TPL-IC-DOSE",
+        "unit": "µg",
+        "unitId": "ug"
+      }
+    },
+    {
+      "bounds": {
+        "height": 208,
+        "width": 288,
+        "x": 8,
+        "y": 480
+      },
+      "id": "dose-keys",
+      "kind": "NumericKeypad",
+      "mirroredBounds": {
+        "height": 208,
+        "width": 288,
+        "x": 984,
+        "y": 480
+      },
+      "spec": {
+        "keys": "Digits",
+        "locales": [
+          {
+            "locale": "en-US",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "fr-FR",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "ru-RU",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          },
+          {
+            "locale": "vi-VN",
+            "rows": [
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 49,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 50,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 51,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 52,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 53,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 54,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "Scalar",
+                  "scalar": 55,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 56,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 57,
+                  "shifted": 0
+                }
+              ],
+              [
+                {
+                  "command": "DeleteBack",
+                  "scalar": 0,
+                  "shifted": 0
+                },
+                {
+                  "command": "Scalar",
+                  "scalar": 48,
+                  "shifted": 0
+                },
+                {
+                  "command": "Commit",
+                  "scalar": 0,
+                  "shifted": 0
+                }
+              ]
+            ]
+          }
+        ],
+        "target": "dose"
+      }
+    },
+    {
+      "bounds": {
+        "height": 24,
+        "width": 368,
+        "x": 416,
+        "y": 280
+      },
+      "glyphBound": 20,
+      "id": "give-caption",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 24,
+        "width": 368,
+        "x": 496,
+        "y": 280
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-IC-BOLUS-GIVE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 120,
+        "width": 368,
+        "x": 416,
+        "y": 312
+      },
+      "glyphBound": 20,
+      "id": "give-bolus",
+      "kind": "ConfirmAction",
+      "mirroredBounds": {
+        "height": 120,
+        "width": 368,
+        "x": 496,
+        "y": 312
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "holdMs": 2000,
+        "labelKey": "STR-IC-BOLUS-GIVE",
+        "mode": "HoldToConfirm",
+        "onPress": "NoOp",
+        "requirement": "SRS-IC-BOLUS"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

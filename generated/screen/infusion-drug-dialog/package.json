@@ -1,0 +1,143 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "infusion-en-us",
+      "packageSha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "infusion-fr-fr",
+      "packageSha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "infusion-ru-ru",
+      "packageSha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "infusion-vi-vn",
+      "packageSha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "dialog",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "dialog",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "dialog",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "dialog",
+        "part": 1,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": []
+  },
+  "id": "infusion-drug-dialog",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 184,
+        "width": 600,
+        "x": 640,
+        "y": 328
+      },
+      "glyphBound": 34,
+      "id": "dialog",
+      "kind": "Dialog",
+      "mirroredBounds": {
+        "height": 184,
+        "width": 600,
+        "x": 40,
+        "y": 328
+      },
+      "spec": {
+        "buttons": "ConfirmCancel",
+        "requirement": "SRS-IC-DRUG-DIALOG",
+        "source": "infusion.drug.answer",
+        "titleKey": "STR-IC-DIALOG-TITLE"
+      }
+    },
+    {
+      "bounds": {
+        "height": 32,
+        "width": 584,
+        "x": 648,
+        "y": 368
+      },
+      "glyphBound": 50,
+      "id": "dialog-question",
+      "kind": "Label",
+      "mirroredBounds": {
+        "height": 32,
+        "width": 584,
+        "x": 48,
+        "y": 368
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Title",
+        "textKey": "STR-IC-DIALOG-QUESTION"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

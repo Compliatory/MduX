@@ -1,0 +1,79 @@
+{
+  "id": "infusion-device",
+  "kind": "screen",
+  "runs": [
+    {
+      "direction": "ltr",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "rtl",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": ""
+    },
+    {
+      "direction": "ltr",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "rtl",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": "light"
+    },
+    {
+      "direction": "ltr",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "rtl",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": "dark"
+    },
+    {
+      "direction": "ltr",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": "high-contrast"
+    },
+    {
+      "direction": "rtl",
+      "held": 156,
+      "locale": "(locale-free)",
+      "obligations": 156,
+      "outcomesSha256": "48858d79f1cd47ee4ba4ecf371e55316f6480cbb4e8363e31a891d86c4161cca",
+      "passed": true,
+      "theme": "high-contrast"
+    }
+  ],
+  "schemaVersion": 1
+}

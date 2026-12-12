@@ -1,0 +1,31 @@
+[
+  {
+    "bounds": {
+      "height": 96,
+      "width": 400,
+      "x": 8,
+      "y": 472
+    },
+    "colorToken": "Theme.Colors.PrimaryAction",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "start"
+  },
+  {
+    "bounds": {
+      "height": 96,
+      "width": 400,
+      "x": 416,
+      "y": 472
+    },
+    "colorToken": "Theme.Colors.Fault",
+    "cvChecks": [
+      "Bounds",
+      "ColorHash"
+    ],
+    "nodeId": "stop",
+    "textKey": "STR-IC-STOP"
+  }
+]

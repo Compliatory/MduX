@@ -1,0 +1,89 @@
+// Bolus dose entry and delivery of the illustrative infusion controller (#562, ADR-093): a dose typed, read back and
+// confirmed, and a bolus that is given only by a hold the operator keeps for its whole length.
+//
+// **Illustrative only.** The dose, its ranges and the hold are invented. No clinical intent may be inferred. The
+// dictionary's closed event set has no "give bolus": the confirmed action is a `NoOp` the host recognises by its
+// requirement (sufficiency report, gap G-01).
+Screen InfusionBolus {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+    focus_order: [[dose, give-bolus]];
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    Row {
+        id: entries;
+        height: 408px;
+        spacing: 16px;
+
+        Column {
+            id: dose-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: dose-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-IC-BOLUS-DOSE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds])
+            QuantityInput {
+                id: dose;
+                width: 368px;
+                height: 160px;
+                source: "infusion.bolus.entry";
+                requirement: "SRS-IC-ENTRY-DOSE";
+                template: "TPL-IC-DOSE";
+                unit: unit("ug");
+                hard_min: 1;
+                hard_max: 500;
+                soft_max: 200;
+                confirm: ReadBack;
+            }
+
+            NumericKeypad {
+                id: dose-keys;
+                width: 288px;
+                height: 208px;
+                keys: Digits;
+                target: dose;
+            }
+        }
+
+        Column {
+            id: give-column;
+            width: 392px;
+            height: Fill;
+            spacing: 8px;
+
+            Label {
+                id: give-caption;
+                width: 368px;
+                height: 24px;
+                text: t("STR-IC-BOLUS-GIVE");
+                color: Theme.Colors.Title;
+            }
+
+            @safety_critical(cv_check: [Bounds, ColorHash])
+            ConfirmAction {
+                id: give-bolus;
+                width: 368px;
+                height: 120px;
+                label: t("STR-IC-BOLUS-GIVE");
+                color: Theme.Colors.PrimaryAction;
+                mode: HoldToConfirm;
+                hold: 2000 ms;
+                on_press: NoOp;
+                requirement: "SRS-IC-BOLUS";
+            }
+        }
+    }
+}

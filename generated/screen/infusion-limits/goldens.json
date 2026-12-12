@@ -1,0 +1,28 @@
+[
+  {
+    "bounds": {
+      "height": 264,
+      "width": 612,
+      "x": 8,
+      "y": 312
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "pressure-limits"
+  },
+  {
+    "bounds": {
+      "height": 264,
+      "width": 612,
+      "x": 636,
+      "y": 312
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "rate-limits"
+  }
+]

@@ -1,0 +1,159 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/infusion-drug/InfusionDrug.medui",
+      "sha256": "0b14162a8ece45e75f060aa486ce3c58eff9d4e58ea46c77b87d8cf220b71fa9"
+    },
+    {
+      "path": "generated/font/dejavu-infusion/package.json",
+      "sha256": "d2d606c1b9c638f50f4505faed549cdd2a23d1266dad647b543c3f94c155853f"
+    },
+    {
+      "path": "generated/text/infusion-en-us/package.json",
+      "sha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "path": "generated/text/infusion-en-us/runs.bin",
+      "sha256": "f5af08d3a6a8facd3eb4c633175f43d5e70caf8e55b91181ea1cd27ad3c0380a"
+    },
+    {
+      "path": "generated/text/infusion-fr-fr/package.json",
+      "sha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "path": "generated/text/infusion-fr-fr/runs.bin",
+      "sha256": "aa4fa1e1fb010af7c13c86bdea1fa2a024dde29cea0dab0404888fccc6a335c4"
+    },
+    {
+      "path": "generated/text/infusion-ru-ru/package.json",
+      "sha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "path": "generated/text/infusion-ru-ru/runs.bin",
+      "sha256": "25346bc58715ba066d2002d93a8f905bfc05224b77302b11bbc5a21bbb4bde61"
+    },
+    {
+      "path": "generated/text/infusion-vi-vn/package.json",
+      "sha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    },
+    {
+      "path": "generated/text/infusion-vi-vn/runs.bin",
+      "sha256": "0ef7d2e63b8f668c80b835921920e6d671ee3124870a6f394056c740d2076192"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 1024,
+      "maxIndices": 24576,
+      "maxVertices": 16384
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [
+        "drug-list",
+        "concentration"
+      ],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-infusion/package.json",
+    "id": "infusion-drug",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "source": "recipes/screen/infusion-drug/InfusionDrug.medui",
+    "surfaceHeight": 800,
+    "surfaceWidth": 1280,
+    "textPackages": [
+      "generated/text/infusion-en-us/package.json",
+      "generated/text/infusion-fr-fr/package.json",
+      "generated/text/infusion-ru-ru/package.json",
+      "generated/text/infusion-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "touch": {
+      "criticalMinSizeMicrometres": 10000,
+      "criticalMinSpacingMicrometres": 2000,
+      "minSizeMicrometres": 9000,
+      "minSpacingMicrometres": 1000,
+      "profile": "standard"
+    },
+    "verification": {
+      "locales": [
+        "en-US",
+        "fr-FR",
+        "ru-RU",
+        "vi-VN"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "b402402b940fc147f4887c10a6165abd6854c36e329a977fef4b80e1a9cb2a4e"
+    },
+    {
+      "path": "package.json",
+      "sha256": "ac5a5e160fd0be50fc628356fd8acb242942473059efeefb3c5ca7afc5191f66"
+    },
+    {
+      "path": "states.json",
+      "sha256": "8dcb63d62182289b6cf30a2a4282416e224f79c27536e6515bdb822149b89f45"
+    },
+    {
+      "path": "appearances.json",
+      "sha256": "4db4d3c616d01403b8ea749941b1ccb47a19d63037a9cd0fea76ba60be99d1de"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "ed628c18fad2475cb5aabf5ce5cd90977c6112bc0024c9aca4973a00ffe6a96f"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/infusion-drug.toml",
+    "sha256": "3db93d15396743d81c6bf2b9a2a3206745cf36350e528946f92faa030d14f1ef"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "appearances.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

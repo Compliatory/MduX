@@ -1,0 +1,28 @@
+[
+  {
+    "bounds": {
+      "height": 168,
+      "width": 400,
+      "x": 8,
+      "y": 312
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "drug-list"
+  },
+  {
+    "bounds": {
+      "height": 40,
+      "width": 400,
+      "x": 432,
+      "y": 312
+    },
+    "colorToken": "Theme.Colors.Title",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "concentration"
+  }
+]

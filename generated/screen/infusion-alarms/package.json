@@ -1,0 +1,182 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "infusion-en-us",
+      "packageSha256": "45ac25d01cc3832b184669cdba780ffdf9140577038f6ff953cbbc337c15afd6"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "infusion-fr-fr",
+      "packageSha256": "3d635c8ad7ee754dd1a489d0c8d1edd4a634c3856928c6ce16dd8866501c5bd4"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "infusion-ru-ru",
+      "packageSha256": "664b60167ee333ceb2432dc87c22269f5115698c656551af5398477ae91de8d0"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "infusion-vi-vn",
+      "packageSha256": "1fdc2c052b868321d06109361b67f3c1d8cd012da1a058fd91e84091c384e335"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 1024,
+    "maxIndices": 24576,
+    "maxVertices": 16384
+  },
+  "focus": {
+    "initial": "",
+    "mirroredNeighbours": [
+      {
+        "node": "acknowledge",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "node": "pause-audio",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          0
+        ]
+      }
+    ],
+    "neighbours": [
+      {
+        "node": "acknowledge",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "node": "pause-audio",
+        "part": 0,
+        "towards": [
+          -1,
+          -1,
+          0,
+          -1
+        ]
+      }
+    ],
+    "order": [
+      {
+        "group": 0,
+        "node": "acknowledge"
+      },
+      {
+        "group": 0,
+        "node": "pause-audio"
+      }
+    ]
+  },
+  "id": "infusion-alarms",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 256,
+        "width": 1264,
+        "x": 8,
+        "y": 280
+      },
+      "glyphBound": 140,
+      "id": "active",
+      "kind": "AlarmList",
+      "mirroredBounds": {
+        "height": 256,
+        "width": 1264,
+        "x": 8,
+        "y": 280
+      },
+      "spec": {
+        "maxRows": 4,
+        "messageKeys": [
+          "STR-IC-MSG-OCCLUSION",
+          "STR-IC-MSG-AIR",
+          "STR-IC-MSG-NEAR-END",
+          "STR-IC-MSG-BATTERY"
+        ],
+        "requirement": "SRS-IC-ALARM-LIST",
+        "source": "alarms.active"
+      }
+    },
+    {
+      "bounds": {
+        "height": 96,
+        "width": 400,
+        "x": 8,
+        "y": 544
+      },
+      "glyphBound": 11,
+      "id": "acknowledge",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 96,
+        "width": 400,
+        "x": 872,
+        "y": 544
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-IC-ACK",
+        "onPress": "AcknowledgeAlarm",
+        "requirement": "SRS-IC-ALARM-ACK"
+      }
+    },
+    {
+      "bounds": {
+        "height": 96,
+        "width": 400,
+        "x": 424,
+        "y": 544
+      },
+      "glyphBound": 14,
+      "id": "pause-audio",
+      "kind": "CriticalButton",
+      "mirroredBounds": {
+        "height": 96,
+        "width": 400,
+        "x": 456,
+        "y": 544
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.PrimaryAction",
+        "labelKey": "STR-IC-PAUSE",
+        "onPress": "PauseAudio",
+        "requirement": "SRS-IC-ALARM-PAUSE"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 800,
+  "surfaceWidth": 1280
+}

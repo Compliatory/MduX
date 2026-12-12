@@ -1,0 +1,88 @@
+// Device status of the illustrative infusion controller (#562, ADR-093): the battery and mains of the frame again, with the
+// link, the line signal and the storage. A status the host does not bind, or states not valid, shows an empty face and
+// never a state (ADR-081).
+//
+// **Illustrative only.** Fictional states and wording.
+Screen InfusionDevice {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    Row {
+        id: power;
+        height: 56px;
+        spacing: 16px;
+
+        @safety_critical(cv_check: [Bounds])
+        DeviceStatus {
+            id: device-battery;
+            width: 400px;
+            height: 56px;
+            kind: Battery;
+            requirement: "SRS-IC-DEVICE-BATTERY-DETAIL";
+            source: "device.battery";
+            states: [t("STR-IC-BATTERY-FULL"), t("STR-IC-BATTERY-CHARGING"), t("STR-IC-BATTERY-LOW")];
+            icons: [icon("battery-full"), icon("battery-charging"), icon("battery-low")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Neutral, Theme.Colors.Alert];
+        }
+
+        @safety_critical(cv_check: [Bounds])
+        DeviceStatus {
+            id: device-mains;
+            width: 400px;
+            height: 56px;
+            kind: Mains;
+            requirement: "SRS-IC-DEVICE-MAINS-DETAIL";
+            source: "device.mains";
+            states: [t("STR-IC-MAINS-ON"), t("STR-IC-MAINS-OFF")];
+            icons: [icon("mains-on"), icon("mains-off")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Alert];
+        }
+    }
+
+    Row {
+        id: links;
+        height: 56px;
+        spacing: 16px;
+
+        DeviceStatus {
+            id: device-link;
+            width: 400px;
+            height: 56px;
+            kind: Connectivity;
+            requirement: "SRS-IC-DEVICE-LINK";
+            source: "device.link";
+            states: [t("STR-IC-LINK-UP"), t("STR-IC-LINK-DOWN")];
+            icons: [icon("link-up"), icon("link-down")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Fault];
+        }
+
+        DeviceStatus {
+            id: device-line;
+            width: 400px;
+            height: 56px;
+            kind: SignalQuality;
+            requirement: "SRS-IC-DEVICE-LINE";
+            source: "device.line";
+            states: [t("STR-IC-LINE-GOOD"), t("STR-IC-LINE-WEAK"), t("STR-IC-LINE-NONE")];
+            icons: [icon("signal-good"), icon("signal-weak"), icon("signal-none")];
+            colors: [Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Fault];
+        }
+
+        DeviceStatus {
+            id: device-storage;
+            width: 400px;
+            height: 56px;
+            kind: Storage;
+            requirement: "SRS-IC-DEVICE-STORAGE";
+            source: "device.storage";
+            states: [t("STR-IC-STORAGE-FREE"), t("STR-IC-STORAGE-FULL")];
+            icons: [icon("storage-free"), icon("storage-full")];
+        }
+    }
+}

@@ -1,0 +1,86 @@
+// Drug and concentration selection of the illustrative infusion controller (#562, ADR-093): each from a closed list, the
+// drug on a paged list and the concentration on a dropdown, and the change applied only once a dialog is answered.
+//
+// **Illustrative only.** The four "drugs" and the concentrations are invented names and figures. No clinical intent may
+// be inferred from them. A selection the host does not bind shows no mark, which is not "the first entry".
+Screen InfusionDrug {
+    layout: Vertical { spacing: 8px; padding: 8px; }
+    surface: 1280px, 800px;
+    focus_order: [[drug-list, concentration], [apply]];
+
+    // The band `infusion-frame` draws over: the host records both screens into one frame.
+    Row {
+        id: frame-band;
+        height: 264px;
+    }
+
+    Row {
+        id: captions;
+        height: 24px;
+        spacing: 24px;
+
+        Label {
+            id: drug-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-IC-DRUG-CAPTION");
+            color: Theme.Colors.Title;
+        }
+
+        Label {
+            id: concentration-caption;
+            width: 400px;
+            height: 24px;
+            text: t("STR-IC-CONCENTRATION-CAPTION");
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: lists;
+        height: 168px;
+        spacing: 24px;
+
+        @safety_critical(cv_check: [Bounds])
+        OptionList {
+            id: drug-list;
+            width: 400px;
+            height: 168px;
+            options: [t("STR-IC-DRUG-1"), t("STR-IC-DRUG-2"), t("STR-IC-DRUG-3"), t("STR-IC-DRUG-4")];
+            source: "infusion.drug.selection";
+            requirement: "SRS-IC-DRUG";
+            visible_rows: 4;
+            selection: Single;
+            color: Theme.Colors.Title;
+        }
+
+        @safety_critical(cv_check: [Bounds])
+        Dropdown {
+            id: concentration;
+            width: 400px;
+            height: 40px;
+            options: [t("STR-IC-CONC-1"), t("STR-IC-CONC-2"), t("STR-IC-CONC-3")];
+            source: "infusion.concentration.selection";
+            requirement: "SRS-IC-CONCENTRATION";
+            visible_rows: 3;
+            color: Theme.Colors.Title;
+        }
+    }
+
+    Row {
+        id: apply-row;
+        height: 72px;
+        spacing: 24px;
+
+        Button {
+            id: apply;
+            width: 400px;
+            height: 72px;
+            label: t("STR-IC-APPLY");
+            color: Theme.Colors.PrimaryAction;
+            source: "ui.drug.apply";
+            navigate: screen("infusion-drug-dialog");
+            requirement: "SRS-IC-DRUG-APPLY";
+        }
+    }
+}
