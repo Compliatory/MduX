@@ -471,6 +471,12 @@ LocaleBinding::from(const ScreenPackage& screen, std::span<const TextBinding> me
     if (selected >= members.size()) {
         return mdux::core::err(ScreenError::UnknownLocale);
     }
+    // A screen id is at most 64 characters (`validate()`); a longer one cannot be retained, so it is refused.
+    if (screen.id.empty() || screen.id.size() > binding.screenId_.size()) {
+        return mdux::core::err(ScreenError::LocaleSetMismatch);
+    }
+    std::ranges::copy(screen.id, binding.screenId_.begin());
+    binding.screenIdLength_ = static_cast<std::uint8_t>(screen.id.size());
     binding.count_    = members.size();
     binding.selected_ = selected;
     binding.set_      = localeSetDigest(screen, members, std::span{binding.approved_}.first(members.size()));

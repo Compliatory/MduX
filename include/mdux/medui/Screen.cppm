@@ -916,6 +916,11 @@ public:
         if (!bound()) {
             return true;
         }
+        // The screen's identity, copied at create(): two screens may approve the same packages over the same font sheet,
+        // and a set proved for one is no proof for the other. The set's digest (and so a gesture's key) names it too.
+        if (screen.id.size() != screenIdLength_ || !std::ranges::equal(screen.id, std::span{screenId_}.first(screenIdLength_))) {
+            return false;
+        }
         if (screen.approvedTextPackages.size() != count_) {
             return false;
         }
@@ -931,6 +936,8 @@ public:
 private:
     std::size_t                                                 count_{0};
     std::uint32_t                                               selected_{0};
+    std::array<char, 64>                                        screenId_{};
+    std::uint8_t                                                screenIdLength_{0};
     mdux::evidence::Digest                                      set_{};
     std::array<mdux::evidence::Digest, maxApprovedLocales>      approved_{};
     std::array<TextBinding, maxApprovedLocales>                 members_{};

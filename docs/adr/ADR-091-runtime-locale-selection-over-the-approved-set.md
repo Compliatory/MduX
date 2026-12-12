@@ -26,6 +26,7 @@ what the verifier owes.
 | Failure mode | Control |
 |---|---|
 | A selection names a locale the screen does not approve, or none | `LocaleBinding::select()` returns `UnknownLocale` for an index past the set; nothing is clamped, wrapped or defaulted, and the binding is unchanged. |
+| A set proved for one screen is offered to another approving the same packages | The binding copies the screen's id (at most 64 characters) at `create()`; `approvedBy()`, and so `select()`, `render()` and `PanelHost`, refuse another id, and the set's digest, hence a gesture's key, names the screen. |
 | A package is substituted, or belongs to another screen | `create()` proves each member with `TextBinding::create()` against the screen's approvals; `select()` and `render()` refuse a screen whose approvals are not the set that was proved (`PackageNotApproved`). |
 | The set is partial, reordered, empty or too large | `LocaleSetMismatch` for a different size or order, `LocalePackageMissing` for a null package, `TooManyLocales` above `maxApprovedLocales` (8). |
 | One locale needs another font | Every member must share one font and role-font set (`LocaleFontMismatch`), so a switch moves an index and the renderer's atlas is never replaced. |
@@ -68,7 +69,7 @@ what the verifier owes.
    only a stated key that disagrees is refused. This is compatibility, not safety: a host that wants the gates to
    cancel at a switch must state it, and `PanelHost` does. **A maintainer may want this to be mandatory** (the same shape
    as ADR-083's `LockBinding`, which has no default), at the cost of every existing call site.
-8. **A scenario selects a locale with `locale <tag>`**, first in its batch (so the switch precedes the batch's events),
+8. **A scenario selects a locale with `locale <tag>`**, first in its batch (so the switch precedes the batch's events, and a named key or date part in the batch is located in the new locale's layout and field order, `keyboard-panel-locale` and `schedule-panel-locale`),
    and checks it with `expect locale <tag>`. The tag must be one the screen approves (`SCN005`), and a step after an
    event of its batch is `SCN008`. The replay asks the host to select it; a host that cannot fails the run
    (`ReplayFault::LocaleRefused`). A scenario with a locale step is replayed **once**, from the first approved locale,

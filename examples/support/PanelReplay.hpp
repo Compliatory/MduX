@@ -64,7 +64,7 @@ public:
               const mdux::font::FontPackage&    font,
               const mdux::medui::LocaleBinding& locales = {},
               const mdux::medui::ImageBinding&  images  = {})
-        : screen_{&screen}, locales_{locales}, images_{images} {
+        : screen_{&screen}, locales_{locales.approvedBy(screen) ? locales : mdux::medui::LocaleBinding{}}, images_{images} {
         for (const mdux::medui::CompiledNode& node : screen.nodes) {
             controls_.push_back(mdux::medui::NamedControl{.nodeId = node.id});
             if (std::holds_alternative<mdux::medui::SelectionSpec>(node.payload)) {
@@ -302,7 +302,7 @@ public:
     /// in force, and every gesture ends exactly as at a switch.
     void replaceLocales(const mdux::medui::LocaleBinding& locales) {
         namespace ms = mdux::medui;
-        locales_ = locales;
+        locales_ = locales.approvedBy(*screen_) ? locales : ms::LocaleBinding{};  // another screen's set shows no words
         shifted_ = {};
         lockGate_.cancel();
         quantity_.cancel();
@@ -1865,12 +1865,28 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
     bool                                           refusedBind = false;
 
     while (!runner.finished()) {
-        const ms::ScenarioRunner::BatchLoad load =
-            runner.loadNextBatch(queue, [&](std::string_view node, std::string_view part) { return host.locate(node, part); });
-        // A `locale` step is the first of its batch: the switch is made, and every gesture ends, before any of its events.
-        if (const auto wanted = runner.localeIndex(); wanted.has_value() && (!host.selectLocale(*wanted) || host.locale() != runner.localeTag())) {
-            runner.refuseLocale();
-        }
+        // A `locale` step is the first of its batch, and the switch is made, ending every gesture, before any of its
+        // events. It is made before a named key or date part is *located* as well: the layout and the field order are
+        // the new locale's, so a coordinate resolved first would be the previous one's (found in review of #609).
+        bool localeApplied = false;
+        const auto applyLocale = [&] {
+            if (localeApplied) {
+                return;
+            }
+            const auto wanted = runner.localeIndex();
+            if (!wanted.has_value()) {
+                return;
+            }
+            localeApplied = true;
+            if (!host.selectLocale(*wanted) || host.locale() != runner.localeTag()) {
+                runner.refuseLocale();
+            }
+        };
+        const ms::ScenarioRunner::BatchLoad load = runner.loadNextBatch(queue, [&](std::string_view node, std::string_view part) {
+            applyLocale();
+            return host.locate(node, part);
+        });
+        applyLocale();
         for (const ms::ScenarioBind& bound : runner.binds()) {
             refusedBind = !host.bind(bound) || refusedBind;
         }

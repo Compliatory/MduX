@@ -1,0 +1,236 @@
+{
+  "captures": [
+    "fr-FR",
+    "ru-RU"
+  ],
+  "id": "keyboard-panel-locale",
+  "inputs": [
+    {
+      "id": "keyboard-panel-locale",
+      "role": "scenarioPackage",
+      "sha256": "e60c3fdaf9eb4bf2a27e2c452415391f627cc008f15835a243091415a8947bc8"
+    },
+    {
+      "id": "keyboard-panel",
+      "role": "screenPackage",
+      "sha256": "124cbb276b3f34267a42285e4bbdd01f98a6bac53ef5c390d2b7eb55081678c3"
+    },
+    {
+      "id": "keyboard-panel",
+      "role": "goldens",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "id": "mdux-ui",
+      "role": "shaderPackage",
+      "sha256": "5389d2cdffeff9f971b925607a9be82d18cec559336fd420d8a440bd993cfb71"
+    },
+    {
+      "id": "keyboard-panel-en-us",
+      "locale": "en-US",
+      "role": "textPackage",
+      "sha256": "c71bf44d8bf9141df4e9b03903b183ce3284e1d39255392d03e4ad20ad724af6"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "en-US",
+      "role": "fontPackage",
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
+    },
+    {
+      "id": "keyboard-panel-fr-fr",
+      "locale": "fr-FR",
+      "role": "textPackage",
+      "sha256": "6efe83a29ca95cb937a780b864cd576a1846202b70ca0debff196a5f488aa272"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "fr-FR",
+      "role": "fontPackage",
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
+    },
+    {
+      "id": "keyboard-panel-ru-ru",
+      "locale": "ru-RU",
+      "role": "textPackage",
+      "sha256": "a413b65bf6746b6019fbb25be8b44422bc9f407449626e465336f199dda51a59"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "ru-RU",
+      "role": "fontPackage",
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
+    },
+    {
+      "id": "keyboard-panel-vi-vn",
+      "locale": "vi-VN",
+      "role": "textPackage",
+      "sha256": "fbead5f414768dec0613c17699194ab674a2bfa4dc6372d69581f2c0ef2d0445"
+    },
+    {
+      "id": "dejavu-entry",
+      "locale": "vi-VN",
+      "role": "fontPackage",
+      "sha256": "21a609f46d94a53478efcefacad2624b87d19f39bc2f01daf6f4f8fcaa4e7bcb"
+    }
+  ],
+  "kind": "scenario",
+  "outcomes": [
+    {
+      "capture": "ru-RU",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "access-code",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "ru-RU",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "note",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "InkContainment",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-containment",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "LocalizedTextPresence",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "title",
+      "observationProfile": {
+        "id": "mdux.local/ink-coverage",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "access-code",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "capture": "fr-FR",
+      "check": "RegionPainted",
+      "finding": "Held",
+      "kind": "rendered",
+      "nodeId": "note",
+      "observationProfile": {
+        "id": "mdux.local/region-painted",
+        "version": 1
+      },
+      "scope": "fr-FR"
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 3
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "en-US",
+      "step": 4
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 9
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "ru-RU",
+      "step": 10
+    },
+    {
+      "expectKind": "locale",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 16
+    },
+    {
+      "expectKind": "field",
+      "finding": "Held",
+      "kind": "binding",
+      "scope": "fr-FR",
+      "step": 17
+    },
+    {
+      "capture": "ru-RU",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "ru-RU"
+    },
+    {
+      "capture": "fr-FR",
+      "finding": "Held",
+      "kind": "capture",
+      "scope": "fr-FR"
+    }
+  ],
+  "renderScopes": [
+    "en-US",
+    "fr-FR",
+    "ru-RU"
+  ],
+  "schemaVersion": 1
+}

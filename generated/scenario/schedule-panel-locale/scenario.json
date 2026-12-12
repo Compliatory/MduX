@@ -1,0 +1,154 @@
+{
+  "captureNames": [
+    "en-US",
+    "fr-FR",
+    "ru-RU"
+  ],
+  "id": "schedule-panel-locale",
+  "kind": "scenario",
+  "pinnedClock": {
+    "day": 8,
+    "hour": 8,
+    "minute": 0,
+    "month": 12,
+    "second": 0,
+    "year": 2026
+  },
+  "requirements": [
+    "SRS-SP-DATE"
+  ],
+  "sampleSeed": {
+    "beatPeriod": 60,
+    "warmupFrames": 0
+  },
+  "schemaVersion": 1,
+  "screenId": "schedule-panel",
+  "steps": [
+    {
+      "kind": "bind",
+      "node": "appointment",
+      "value": 20261110
+    },
+    {
+      "kind": "bind",
+      "node": "start-time",
+      "value": 2345
+    },
+    {
+      "kind": "bind",
+      "node": "month-view",
+      "value": 20261120
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "en-US"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20261110
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "en-US"
+    },
+    {
+      "index": 1,
+      "kind": "locale",
+      "locale": "fr-FR"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "day-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "fr-FR"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20261111
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "fr-FR"
+    },
+    {
+      "index": 2,
+      "kind": "locale",
+      "locale": "ru-RU"
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Down"
+      }
+    },
+    {
+      "kind": "pointer",
+      "pointer": {
+        "node": "appointment",
+        "part": "month-up",
+        "transition": "Up"
+      }
+    },
+    {
+      "frames": 1,
+      "kind": "advance"
+    },
+    {
+      "expect": {
+        "kind": "locale",
+        "locale": "ru-RU"
+      },
+      "kind": "expect"
+    },
+    {
+      "expect": {
+        "kind": "value",
+        "node": "appointment",
+        "value": 20261211
+      },
+      "kind": "expect"
+    },
+    {
+      "kind": "capture",
+      "name": "ru-RU"
+    }
+  ]
+}

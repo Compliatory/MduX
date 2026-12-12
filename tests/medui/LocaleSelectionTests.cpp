@@ -268,6 +268,39 @@ const mdux::spec::Register aSelectionStaysInTheSet{
         });
     }};
 
+const mdux::spec::Register aSetIsForTheScreenItWasProvedFor{
+    "A set proved for one screen is refused on another that approves the same packages",
+    "evidence-unit",
+    [] {
+        return scenario("medui-locale-twin", "two screens approving the same four packages over one font sheet", "the set of one is offered to the other",
+                        "select, render and the host's gesture key all refuse it", [](mdux::spec::Checks& checks) {
+            const Four four;
+            const ms::ScreenPackage twin = screenOf("twin", four.approvals);
+            const auto joined = ms::LocaleBinding::create(four.screen, four.packages(), 0);
+            Assertions::require(joined.has_value(), "the set joins");
+            checks.expect(joined->approvedBy(four.screen), "it is the first screen's");
+            checks.expect(!joined->approvedBy(twin), "and not the twin's, though the approvals and the sheet are the same");
+            checks.expect(errorOf(joined->select(twin, 1)) == ms::ScreenError::PackageNotApproved, "select() refuses the twin");
+            Scratch scratch;
+            auto    list  = scratch.list();
+            const auto frame = ms::render(twin, list, *joined);
+            checks.expect(!frame.has_value() && frame.error() == ms::ScreenError::PackageNotApproved && list.vertices().empty(), "render() refuses it and records nothing");
+            // Its own set, proved for the twin, is a different one: the key names the screen as well.
+            const auto own = ms::LocaleBinding::create(twin, four.packages(), 0);
+            Assertions::require(own.has_value(), "the twin joins its own set");
+            checks.expect(own->key() != joined->key(), "a gesture begun on one screen is not the other's");
+            checks.expect(own->approvedBy(twin) && !own->approvedBy(four.screen), "and each refuses the other's screen");
+            // The identity is copied: it outlives the id string it was read from.
+            std::string transient{"set"};
+            ms::ScreenPackage named = four.screen;
+            named.id                = transient;
+            const auto copied       = ms::LocaleBinding::create(named, four.packages(), 0);
+            Assertions::require(copied.has_value(), "joins");
+            transient.assign("zzz");
+            checks.expect(copied->approvedBy(four.screen) && !copied->approvedBy(twin), "a copy of the id, not a view of it");
+        });
+    }};
+
 const mdux::spec::Register eachMemberDrawsItsOwnWords{
     "Each member draws its own words, and a frame is the member selected, not a fallback",
     "evidence-unit",

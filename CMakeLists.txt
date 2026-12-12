@@ -3781,6 +3781,78 @@ add_test(NAME "verify.scenario.entry-panel-locale"
 )
 set_tests_properties("verify.scenario.entry-panel-locale" PROPERTIES LABELS "verify")
 
+# A key or date part pressed in the batch that switches the locale is located in the new locale (#557).
+mdux_bake_artifact(
+    KIND scenario
+    ID schedule-panel-locale
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/schedule-panel-locale.toml
+    SOURCES
+        recipes/scenario/schedule-panel-locale/switch.scenario
+        generated/screen/schedule-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/schedule-panel-en-us/package.json
+        generated/text/schedule-panel-en-us/runs.bin
+        generated/text/schedule-panel-fr-fr/package.json
+        generated/text/schedule-panel-fr-fr/runs.bin
+        generated/text/schedule-panel-ru-ru/package.json
+        generated/text/schedule-panel-ru-ru/runs.bin
+        generated/text/schedule-panel-vi-vn/package.json
+        generated/text/schedule-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.schedule-panel-locale"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/schedule-panel-locale"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.schedule-panel-locale" PROPERTIES LABELS "verify")
+
+# A key or date part pressed in the batch that switches the locale is located in the new locale (#557).
+mdux_bake_artifact(
+    KIND scenario
+    ID keyboard-panel-locale
+    TOOL mdux-scenariobake
+    THEN_TOOLS mdux-verify-scenario-bake
+    RECIPE recipes/scenario/keyboard-panel-locale.toml
+    SOURCES
+        recipes/scenario/keyboard-panel-locale/switch.scenario
+        generated/screen/keyboard-panel/package.json
+        generated/shader/mdux-ui/package.json
+        generated/shader/mdux-ui/shaders.spv
+        generated/font/dejavu-entry/package.json
+        generated/font/dejavu-entry/atlas.bin
+        generated/text/keyboard-panel-en-us/package.json
+        generated/text/keyboard-panel-en-us/runs.bin
+        generated/text/keyboard-panel-fr-fr/package.json
+        generated/text/keyboard-panel-fr-fr/runs.bin
+        generated/text/keyboard-panel-ru-ru/package.json
+        generated/text/keyboard-panel-ru-ru/runs.bin
+        generated/text/keyboard-panel-vi-vn/package.json
+        generated/text/keyboard-panel-vi-vn/runs.bin
+    OUTPUTS
+        scenario.json
+        report.json
+        scenario-verification.json
+)
+
+add_test(NAME "verify.scenario.keyboard-panel-locale"
+    COMMAND mdux-verify-scenario
+        "--scenario=${CMAKE_SOURCE_DIR}/generated/scenario/keyboard-panel-locale"
+        "--locales=all"
+        "--frame-image-dir=${CMAKE_BINARY_DIR}/verify-scenario-frames"
+)
+set_tests_properties("verify.scenario.keyboard-panel-locale" PROPERTIES LABELS "verify")
+
 # On-screen keys: one press, one scalar, into the keyboard's own field only (#488).
 mdux_bake_artifact(
     KIND scenario

@@ -1,0 +1,30 @@
+# A key pressed in the same batch that switches the locale (#557, ADR-091). Layouts differ between locales, so a key named
+# by what it does is located in the layout of the locale just selected, not the one shown before the batch.
+
+scenario keyboard-panel-locale
+screen keyboard-panel
+version 1
+clock 2026-12-09 08:00:00
+requirement SRS-EN-ENTRY
+
+pointer down note-keys 2
+pointer up note-keys 2
+advance
+expect locale en-US
+expect field "3" caret 1
+
+locale ru-RU
+pointer down note-keys delete
+pointer up note-keys delete
+advance
+expect locale ru-RU
+expect field "" caret 0
+capture ru-RU
+
+locale fr-FR
+pointer down note-keys 2
+pointer up note-keys 2
+advance
+expect locale fr-FR
+expect field "3" caret 1
+capture fr-FR
