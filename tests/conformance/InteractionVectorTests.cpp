@@ -72,7 +72,7 @@ inline constexpr std::string_view noSnapshot  = "no snapshot identity: bindings 
 inline constexpr std::string_view noKeyboardOrder =
     "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
 
-inline constexpr std::array<KnownGap, 21> knownGaps{{
+inline constexpr std::array<KnownGap, 19> knownGaps{{
     {"edit-selection", "#437", noSelection},
     {"edit-selection-backspace", "#437", noSelection},
     {"edit-selection-delete", "#437", noSelection},
@@ -88,8 +88,6 @@ inline constexpr std::array<KnownGap, 21> knownGaps{{
     {"focus-press", "#437", "a field remembers no caret while unfocused (FieldEditor::focus(Enter) puts it at the end), so the vector's remembered caret past an empty text cannot be given"},
     {"focus-initial", "#437", noKeyboardOrder},
     {"focus-traversal", "#437", noKeyboardOrder},
-    {"queue-saturate", "#437", "EventQueue's dropped counter saturates at the width of its type; the vector's limit and starting count cannot be given"},
-    {"queue-invalid-capacity", "#437", "EventQueue accepts an empty storage span as a zero-capacity queue (every push drops) instead of refusing it"},
     {"snapshot-boundary", "#437", noSnapshot},
     {"snapshot-missing", "#437", noSnapshot},
     {"snapshot-mixed", "#437", noSnapshot},
@@ -343,10 +341,11 @@ public:
         return unsupported;
     }
 
-    void setQueue(std::size_t capacity, std::uint32_t initialDropped) {
+    /// Whether the queue could be made: `EventQueue::create()` refuses no storage, a zero limit and a count past it.
+    [[nodiscard]] bool setQueue(std::size_t capacity, std::uint32_t droppedLimit, std::uint32_t initialDropped) {
         queueStorage_.assign(capacity, ms::InputEvent{});
-        queue_.emplace(std::span<ms::InputEvent>{queueStorage_});
-        initialDropped_ = initialDropped;
+        queue_ = ms::EventQueue::create(std::span<ms::InputEvent>{queueStorage_}, droppedLimit, initialDropped);
+        return queue_.has_value();
     }
 
     [[nodiscard]] Observed finish(Observed seen) {
@@ -673,7 +672,6 @@ private:
     ms::PressLatch                         latch_;
     std::vector<ms::InputEvent>            queueStorage_;
     std::optional<ms::EventQueue>          queue_;
-    std::uint32_t                          initialDropped_{0};
 };
 
 [[nodiscard]] std::vector<VectorEvent> eventsOf(const json::Value& array, const std::filesystem::path& path) {
@@ -750,7 +748,13 @@ private:
 
     // `events` and `edit`: a host queue of the stated capacity, plain default otherwise.
     const std::size_t capacity = inputs.find("capacity") != nullptr ? static_cast<std::size_t>(intOf(*inputs.find("capacity"), path)) : ms::maxInputEvents;
-    harness.setQueue(capacity, inputs.find("initialDropped") != nullptr ? static_cast<std::uint32_t>(intOf(*inputs.find("initialDropped"), path)) : 0);
+    const auto optionalCount = [&](std::string_view key, std::uint32_t fallback) {
+        return inputs.find(key) != nullptr ? static_cast<std::uint32_t>(intOf(*inputs.find(key), path)) : fallback;
+    };
+    if (!harness.setQueue(capacity, optionalCount("droppedLimit", std::numeric_limits<std::uint32_t>::max()), optionalCount("initialDropped", 0))) {
+        seen.valid = false;
+        return seen;
+    }
 
     if (const json::Value* batches = inputs.find("batches")) {
         for (const json::Value& batch : batches->elements()) {
