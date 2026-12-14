@@ -622,6 +622,34 @@ const mdux::spec::Register zeroCapacityQueueDropsEverything{
             .Execute();
     }};
 
+const mdux::spec::Register createdQueueRefusesWhatCannotWork{
+    "EventQueue::create refuses no storage, a zero limit and a count past it, and saturates at the limit it was given",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-input-queue-create")
+            .Given("storage for one event", [] {})
+            .When("create is called with bad and good arguments, and the queue is overfilled", [] {})
+            .Then("the bad ones are nullopt and the count stops at the limit",
+                  [] {
+                      mdux::spec::Checks                 checks;
+                      std::array<ms::InputEvent, 1>      storage{};
+                      checks.expect(!ms::EventQueue::create(std::span<ms::InputEvent>{}).has_value(), "no storage is refused");
+                      checks.expect(!ms::EventQueue::create(storage, 0).has_value(), "a zero limit is refused");
+                      checks.expect(!ms::EventQueue::create(storage, 2, 3).has_value(), "a count past its limit is refused");
+                      auto queue = ms::EventQueue::create(storage, 2, 1);
+                      checks.expect(queue.has_value() && queue->droppedCount() == 1, "the count starts where it was told");
+                      if (queue) {
+                          checks.expect(queue->push(down(1)) == ms::PushOutcome::Accepted, "the first push is stored");
+                          for (int more = 0; more < 4; ++more) {
+                              checks.expect(queue->push(down(2)) == ms::PushOutcome::DroppedNewest, "each later one is dropped");
+                          }
+                          checks.expect(queue->droppedCount() == 2, "and the count saturates at the limit");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 // ---------------------------------------------------------------------------
 // Clause 5 — the FieldEditor (#316)
 // ---------------------------------------------------------------------------

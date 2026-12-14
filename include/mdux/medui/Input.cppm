@@ -480,11 +480,31 @@ public:
     /// A queue over `storage`. An empty span is a zero-capacity queue: every `push()` drops.
     constexpr explicit EventQueue(std::span<InputEvent> storage) noexcept : storage_{storage} {}
 
+    /**
+     * @brief A queue that refuses what cannot work: no storage, a zero limit, or a count already past its limit.
+     *
+     * `droppedLimit` is the value `droppedCount()` saturates at, and `initialDropped` the count the queue starts
+     * from, for a host that carries the count across a restart of the queue. The result is `nullopt` when
+     * `storage` is empty, `droppedLimit` is zero, or `initialDropped` exceeds `droppedLimit` (#437). The
+     * constructor above stays for a caller that wants the zero-capacity queue.
+     */
+    [[nodiscard]] static constexpr std::optional<EventQueue> create(std::span<InputEvent> storage,
+                                                                    std::uint32_t         droppedLimit   = std::numeric_limits<std::uint32_t>::max(),
+                                                                    std::uint32_t         initialDropped = 0) noexcept {
+        if (storage.empty() || droppedLimit == 0 || initialDropped > droppedLimit) {
+            return std::nullopt;
+        }
+        EventQueue queue{storage};
+        queue.droppedLimit_ = droppedLimit;
+        queue.droppedCount_ = initialDropped;
+        return queue;
+    }
+
     /// Offers `event`. Stored (`Accepted`) unless the queue is `full()`, in which case `event` is
     /// discarded, `droppedCount()` advances (saturating), and `DroppedNewest` is returned.
     [[nodiscard]] constexpr PushOutcome push(const InputEvent& event) noexcept {
         if (count_ >= storage_.size()) {
-            if (droppedCount_ != std::numeric_limits<std::uint32_t>::max()) {
+            if (droppedCount_ < droppedLimit_) {
                 ++droppedCount_;
             }
             return PushOutcome::DroppedNewest;
@@ -523,6 +543,7 @@ private:
     std::size_t           head_{0};
     std::size_t           count_{0};
     std::uint32_t         droppedCount_{0};
+    std::uint32_t         droppedLimit_{std::numeric_limits<std::uint32_t>::max()};
 };
 
 // ===========================================================================

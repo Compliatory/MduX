@@ -133,6 +133,12 @@ release must not be allowed to activate against an incomplete stream. One applic
 `push()` / `pop()` / `clear()` and `size` / `capacity` / `empty` / `full` / `droppedCount`
 accessors.
 
+**#437 added `EventQueue::create()`**, the factory a host uses when the queue's shape comes from outside:
+it returns no queue for empty storage, a zero `droppedLimit` or an `initialDropped` past the limit, and
+`droppedCount` then saturates at that limit rather than at the width of its type. The constructor remains for
+the zero-capacity queue that drops everything, which a unit test pins. The pinned INTERACTION vectors
+`queue-saturate` and `queue-invalid-capacity` run against `create()`.
+
 Dropping the newest rather than the oldest is deliberate and matches TrustSC: the oldest events
 are the ones whose consequences (an arm, a caret move) the application has the best chance of
 having already acted on, and discarding them would desynchronise application state from what the
