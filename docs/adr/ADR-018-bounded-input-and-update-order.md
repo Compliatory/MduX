@@ -110,6 +110,8 @@ dead-key composition and no shaping (ADR-010). A `KeyEvent` is for non-text keys
 delete, focus traversal — and a `TextEvent` for the character itself; a platform that delivers
 both for one keystroke is expected and each is handled on its own terms.
 
+**#437 adds `PasteEvent`**, a block of UTF-8 bytes; clause 2 says how it is taken.
+
 **Explicitly deferred**, each to be added as a new member or type under this module's own
 versioning when a consumer needs it: IME composition strings and candidate lists, scroll and
 wheel, multi-touch and gestures, hover / pointer-enter styling, and host key-repeat synthesis
@@ -146,6 +148,15 @@ An insertion replaces the span (the field must hold the scalar once the span is 
 and a caret key ends it, left at its start and right at its end; a combining mark typed over it is refused. Focus entering
 or leaving drops it. **Nothing draws a selection and no gesture makes one yet**, so a host that selects must also show it
 before it lets an operator delete over it: this is the model the pinned vectors ask for, not a selection feature.
+
+**#437 added `PasteEvent` to the vocabulary.** It carries a view of UTF-8 bytes the adapter owns and keeps unchanged until
+the event is consumed: the queue stores the view, so its bound stays a count of events. `FieldEditor::handlePaste()`
+reads the bytes with `nextUtf8Scalar()`, a strict reader that refuses truncated, stray, overlong, surrogate and
+out-of-range forms, and takes the block whole or not at all, at the caret or over a selection. It refuses a repeat, a
+multi-line field, a scalar NFC would not hold alone or the font or charset excludes, an empty block and a result past
+`max_length`; nothing is normalised for the sender. This is the one place governed code reads encoded text, and it reads
+UTF-8 only. A paste goes through `LockGate` like any input and reaches nothing while locked. **No adapter in this
+repository produces one**, so a host that enables pasting owns where the bytes come from.
 
 Dropping the newest rather than the oldest is deliberate and matches TrustSC: the oldest events
 are the ones whose consequences (an arm, a caret move) the application has the best chance of

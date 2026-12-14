@@ -792,6 +792,101 @@ const mdux::spec::Register editorSelectionIsReplacedOrRemovedWhole{
             .Execute();
     }};
 
+const mdux::spec::Register utf8IsReadStrictly{
+    "nextUtf8Scalar reads well-formed UTF-8 and refuses truncated, stray, overlong, surrogate and out-of-range bytes",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-input-utf8-strict")
+            .Given("good and bad byte sequences", [] {})
+            .When("each is read from its start", [] {})
+            .Then("the good ones give their scalar and the bad ones give nothing and do not advance",
+                  [] {
+                      mdux::spec::Checks checks;
+                      const auto read = [](std::initializer_list<std::uint8_t> bytes) {
+                          const std::vector<std::uint8_t> held{bytes};
+                          std::size_t                     at = 0;
+                          const auto                      scalar = ms::nextUtf8Scalar(held, at);
+                          return std::pair{scalar, at};
+                      };
+                      const auto gives = [&](std::initializer_list<std::uint8_t> bytes, char32_t scalar) {
+                          const auto [got, at] = read(bytes);
+                          return got == scalar && at == bytes.size();
+                      };
+                      const auto refused = [&](std::initializer_list<std::uint8_t> bytes) {
+                          const auto [got, at] = read(bytes);
+                          return !got.has_value() && at == 0;
+                      };
+                      checks.expect(gives({0x41}, U'A') && gives({0xC3, 0xA9}, U'\u00e9') && gives({0xE2, 0x82, 0xAC}, U'\u20ac') && gives({0xF0, 0x9F, 0x98, 0x80}, U'\U0001F600'),
+                                    "one scalar of each length");
+                      checks.expect(gives({0xF4, 0x8F, 0xBF, 0xBF}, U'\U0010FFFF') && gives({0xED, 0x9F, 0xBF}, U'\uD7FF'), "the edges of the range");
+                      checks.expect(refused({0xC3}) && refused({0x80}) && refused({0xC3, 0x28}) && refused({0xF8, 0x80, 0x80, 0x80}), "truncated, stray, bad continuation and a five-byte lead");
+                      checks.expect(refused({0xC0, 0xAF}) && refused({0xE0, 0x80, 0xAF}) && refused({0xF0, 0x80, 0x80, 0xAF}), "overlong forms of each length");
+                      checks.expect(refused({0xED, 0xA0, 0x80}) && refused({0xF4, 0x90, 0x80, 0x80}), "a surrogate and a value past U+10FFFF");
+                      checks.expect(refused({}), "and the end");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
+const mdux::spec::Register editorPasteIsWholeOrNothing{
+    "A paste is taken whole at the caret or over a selection, and refused without change otherwise",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-input-editor-paste")
+            .Given("a focused editor over \"ab\" with room for four", [] {})
+            .When("blocks of bytes are pasted", [] {})
+            .Then("a good block lands whole and every bad one leaves the field as it was",
+                  [] {
+                      mdux::spec::Checks      checks;
+                      std::array<char32_t, 4> storage{};
+                      static constexpr std::array<char32_t, 2> ab{U'a', U'b'};
+                      static constexpr std::array<font::CharsetRange, 2> glyphs{font::CharsetRange{.first = U' ', .last = U'~'}, font::CharsetRange{.first = U'\u00e9', .last = U'\u00e9'}};
+                      const auto value = [](const ms::FieldEditor& editor) {
+                          return std::u32string{editor.value().begin(), editor.value().end()};
+                      };
+                      auto made = ms::FieldEditor::create("id", storage, ab, glyphs, {}, 4);
+                      checks.expect(made.has_value(), "the field is made");
+                      if (!made.has_value()) {
+                          checks.raise();
+                          return;
+                      }
+                      auto&      editor = *made;
+                      const auto paste  = [&](const std::vector<std::uint8_t>& bytes, bool repeat = false) {
+                          return editor.handlePaste(ms::PasteEvent{.utf8 = bytes, .repeat = repeat});
+                      };
+                      checks.expect(!paste({'x'}).value_or(true), "an unfocused field takes nothing");
+                      editor.focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
+                      (void)editor.apply(ms::EditOp{.kind = ms::EditKind::MoveCaret, .caretTo = 1});
+
+                      const auto refusedAs = [&](const auto& result, ms::InputError error) {
+                          return !result.has_value() && result.error() == error && value(editor) == U"ab" && editor.caret() == 1U;
+                      };
+                      checks.expect(refusedAs(paste({0xC3, 0x28}), ms::InputError::MalformedUtf8), "bad bytes");
+                      checks.expect(refusedAs(paste({'x', 0xC0, 0xAF}), ms::InputError::MalformedUtf8), "a bad tail after a good scalar");
+                      checks.expect(refusedAs(paste({'x', 'x', 'x'}), ms::InputError::FieldAtCapacity), "past max_length");
+                      checks.expect(refusedAs(paste({'x', 0xCC, 0x81}), ms::InputError::NotNormalised), "a combining mark");
+                      checks.expect(refusedAs(paste({'x', 0xE2, 0x82, 0xAC}), ms::InputError::ScalarNotInFont), "a scalar the font lacks");
+                      checks.expect(refusedAs(paste({'x'}, true), ms::InputError::RepeatedText), "a repeat");
+                      checks.expect(refusedAs(paste({}), ms::InputError::EmptyEdit), "an empty block");
+
+                      checks.expect(paste({0xC3, 0xA9, 'z'}).value_or(false) && value(editor) == U"a\u00e9zb" && editor.caret() == 3U, "a good block lands at the caret");
+                      (void)editor.select(0, 4);
+                      checks.expect(paste({'1', '2'}).value_or(false) && value(editor) == U"12" && editor.caret() == 2U && !editor.selection().has_value(), "over a selection it replaces the span");
+
+                      std::array<char32_t, 5> lines{};
+                      auto area = ms::FieldEditor::create("id", lines, ab, glyphs, {}, 5, 2);
+                      checks.expect(area.has_value(), "a two-line field is made");
+                      if (area.has_value()) {
+                          area->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
+                          const std::vector<std::uint8_t> one{'x'};
+                          const auto multi = area->handlePaste(ms::PasteEvent{.utf8 = one});
+                          checks.expect(!multi.has_value() && multi.error() == ms::InputError::PasteNotAllowed, "a multi-line field takes no paste");
+                      }
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register editorCreateNeverWritesOnRejection{
     "A rejected FieldEditor::create leaves the caller's buffer exactly as it found it",
     "evidence-unit",

@@ -23,7 +23,7 @@
 //
 // ## What is here
 //
-// - clause 1: the closed event vocabulary and its wire spellings;
+// - clause 1: the closed event vocabulary and its wire spellings, and the strict UTF-8 reading a paste needs;
 // - clause 2: `maxInputEvents` and the caller-owned bounded `EventQueue` (#316);
 // - clause 3: the pure `normalizeSurfacePoint()`, fail-closed on overflow, and `SurfaceMapping` —
 //   the value an adapter (#317) recomputes on every resize/scale change and asks each window-space
@@ -192,6 +192,22 @@ struct TextEvent {
     [[nodiscard]] constexpr bool operator==(const TextEvent&) const noexcept = default;
 };
 
+/**
+ * @brief A block of text to insert at once, as UTF-8 bytes (#437).
+ *
+ * `utf8` is a view into storage the platform adapter owns and must keep unchanged until the event has been consumed;
+ * an event queue stores the view, not the bytes. The bytes are untrusted: `FieldEditor::handlePaste()` decodes them
+ * strictly and takes all of them or none.
+ */
+struct PasteEvent {
+    std::span<const std::uint8_t> utf8{};
+    bool                          repeat{false};  ///< generated from a held key; a field refuses it (ADR-060)
+
+    [[nodiscard]] constexpr bool operator==(const PasteEvent& other) const noexcept {
+        return repeat == other.repeat && std::ranges::equal(utf8, other.utf8);
+    }
+};
+
 /// A focus transition. `nodeId` is a view into the caller's screen storage.
 struct FocusEvent {
     FocusKind        kind{FocusKind::Unspecified};
@@ -277,7 +293,7 @@ private:
 
 /// One entry in the bounded queue (clause 2). A variant, not a fat struct, so an "unspecified"
 /// event is not representable: every alternative is a real event kind.
-using InputEvent = std::variant<PointerEvent, KeyEvent, TextEvent, FocusEvent, RotaryEvent, WheelEvent>;
+using InputEvent = std::variant<PointerEvent, KeyEvent, TextEvent, FocusEvent, RotaryEvent, WheelEvent, PasteEvent>;
 
 // ---------------------------------------------------------------------------
 // Contract spellings, under the same rule `toWire(SystemEvent)` follows: an out-of-set spelling,
@@ -435,6 +451,8 @@ enum class InputError : std::uint8_t {
     EmptyEdit,             ///< a delete with nothing on the side it would remove from
     RepeatedText,          ///< a `TextEvent` marked as a key repeat (ADR-060)
     SelectionNotAllowed,   ///< a selection offered to a multi-line field, where a removed range could join lines past their width (#437)
+    MalformedUtf8,         ///< pasted bytes that are not well-formed UTF-8 (#437)
+    PasteNotAllowed,       ///< a paste offered to a multi-line field, which takes none (#437)
 };
 
 [[nodiscard]] constexpr std::string_view describe(InputError error) noexcept {
@@ -453,8 +471,59 @@ enum class InputError : std::uint8_t {
         case InputError::EmptyEdit:            return "the delete has nothing to remove";
         case InputError::RepeatedText:         return "a held key does not enter text again";
         case InputError::SelectionNotAllowed:  return "a multi-line field holds no selection";
+        case InputError::MalformedUtf8:        return "the pasted bytes are not well-formed UTF-8";
+        case InputError::PasteNotAllowed:      return "a multi-line field takes no paste";
     }
     return {};
+}
+
+/**
+ * @brief Reads one scalar of well-formed UTF-8 at `at` and advances `at` past it.
+ *
+ * `nullopt`, with `at` unchanged, for anything else: a truncated sequence, a stray continuation byte, an overlong
+ * form, a surrogate, a value past U+10FFFF, or `at` at the end.
+ */
+[[nodiscard]] constexpr std::optional<char32_t> nextUtf8Scalar(std::span<const std::uint8_t> bytes, std::size_t& at) noexcept {
+    if (at >= bytes.size()) {
+        return std::nullopt;
+    }
+    const std::uint8_t lead = bytes[at];
+    std::size_t        length{};
+    char32_t           value{};
+    char32_t           least{};  // the smallest value this length may encode; below it the form is overlong
+    if (lead < 0x80U) {
+        length = 1;
+        value  = lead;
+    } else if ((lead & 0xE0U) == 0xC0U) {
+        length = 2;
+        value  = lead & 0x1FU;
+        least  = 0x80;
+    } else if ((lead & 0xF0U) == 0xE0U) {
+        length = 3;
+        value  = lead & 0x0FU;
+        least  = 0x800;
+    } else if ((lead & 0xF8U) == 0xF0U) {
+        length = 4;
+        value  = lead & 0x07U;
+        least  = 0x10000;
+    } else {
+        return std::nullopt;
+    }
+    if (bytes.size() - at < length) {
+        return std::nullopt;
+    }
+    for (std::size_t i = 1; i < length; ++i) {
+        const std::uint8_t next = bytes[at + i];
+        if ((next & 0xC0U) != 0x80U) {
+            return std::nullopt;
+        }
+        value = (value << 6U) | (next & 0x3FU);
+    }
+    if (value < least || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF)) {
+        return std::nullopt;
+    }
+    at += length;
+    return value;
 }
 
 /// The outcome of offering an event to an `EventQueue`.
@@ -1159,6 +1228,60 @@ public:
         if (auto r = apply(EditOp{.kind = EditKind::InsertScalar, .scalar = event.scalar}); !r) {
             return mdux::core::err(r.error());
         }
+        return true;
+    }
+
+    /**
+     * @brief Pastes a block at the caret, replacing a selection: all of it, or nothing.
+     *
+     * `false` when the field is not being edited. Refused without change: a repeat (`RepeatedText`), a multi-line
+     * field (`PasteNotAllowed`), bytes that are not UTF-8 (`MalformedUtf8`), a scalar NFC would not hold alone
+     * (`NotNormalised`, so no combining mark) or the field or font excludes, no bytes (`EmptyEdit`), and a result past
+     * `max_length` (`FieldAtCapacity`). Nothing is normalised for the sender.
+     */
+    [[nodiscard]] constexpr mdux::core::Result<bool, InputError> handlePaste(const PasteEvent& event) noexcept {
+        if (!caret_.has_value()) {
+            return false;
+        }
+        baseOpen_ = false;
+        if (event.repeat) {
+            return mdux::core::err(InputError::RepeatedText);
+        }
+        if (lines_ > 0) {
+            return mdux::core::err(InputError::PasteNotAllowed);
+        }
+        // Read it all first, writing nothing: a refusal at any scalar leaves the field as it was.
+        std::size_t count = 0;
+        for (std::size_t at = 0; at < event.utf8.size(); ++count) {
+            const auto scalar = nextUtf8Scalar(event.utf8, at);
+            if (!scalar) {
+                return mdux::core::err(InputError::MalformedUtf8);
+            }
+            if (!isNormalisedScalar(*scalar)) {
+                return mdux::core::err(InputError::NotNormalised);
+            }
+            if (auto ok = editWouldBeAccepted(*scalar, fontCharset_, nodeCharset_, 0, maxLength_); !ok) {
+                return mdux::core::err(ok.error());
+            }
+        }
+        if (count == 0) {
+            return mdux::core::err(InputError::EmptyEdit);
+        }
+        const auto [first, last] = selection_.value_or(std::pair{*caret_, *caret_});
+        const std::size_t kept   = length_ - (last - first);
+        if (count > maxLength_ - kept) {
+            return mdux::core::err(InputError::FieldAtCapacity);
+        }
+        eraseRange(first, last);
+        for (std::size_t i = length_; i > first; --i) {
+            storage_[i - 1 + count] = storage_[i - 1];
+        }
+        for (std::size_t at = 0, i = first; at < event.utf8.size(); ++i) {
+            storage_[i] = *nextUtf8Scalar(event.utf8, at);
+        }
+        length_ += count;
+        caret_ = first + count;
+        selection_.reset();
         return true;
     }
 
