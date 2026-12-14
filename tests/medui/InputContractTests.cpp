@@ -718,6 +718,9 @@ const mdux::spec::Register editorSelectionIsReplacedOrRemovedWhole{
                       };
                       const auto fresh = [&] {
                           auto made = ms::FieldEditor::create("id", storage, abcd, fixture::asciiFont, {}, 5);
+                          if (!made.has_value()) {
+                              std::abort();  // the fixture is fixed text; a failure here is a defect in this test
+                          }
                           made->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
                           return *made;
                       };
@@ -764,14 +767,21 @@ const mdux::spec::Register editorSelectionIsReplacedOrRemovedWhole{
                       const auto marked = mark.handleText(ms::TextEvent{.scalar = U'\u0301'});
                       checks.expect(!marked.has_value() && text(mark) == U"abcd" && mark.selection().has_value(), "a combining mark over a selection is refused and leaves it");
 
-                      auto area = ms::FieldEditor::create("id", storage, abcd, fixture::asciiFont, {}, 5, 2);
-                      area->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
-                      const auto multi = area->select(0, 2);
-                      checks.expect(!multi.has_value() && multi.error() == ms::InputError::SelectionNotAllowed, "a multi-line field holds no selection");
+                      static constexpr std::array<char32_t, 2> ab{U'a', U'b'};
+                      auto area = ms::FieldEditor::create("id", storage, ab, fixture::asciiFont, {}, 5, 2);
+                      checks.expect(area.has_value(), "a two-line field over a short value is made");
+                      if (area.has_value()) {
+                          area->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
+                          const auto multi = area->select(0, 2);
+                          checks.expect(!multi.has_value() && multi.error() == ms::InputError::SelectionNotAllowed, "a multi-line field holds no selection");
+                      }
 
                       auto unfocused = ms::FieldEditor::create("id", storage, abcd, fixture::asciiFont, {}, 5);
-                      const auto idle = unfocused->select(0, 1);
-                      checks.expect(!idle.has_value() && idle.error() == ms::InputError::NotFocused, "and an unfocused one cannot select");
+                      checks.expect(unfocused.has_value(), "an unfocused field is made");
+                      if (unfocused.has_value()) {
+                          const auto idle = unfocused->select(0, 1);
+                          checks.expect(!idle.has_value() && idle.error() == ms::InputError::NotFocused, "and an unfocused one cannot select");
+                      }
 
                       auto leaves = fresh();
                       (void)leaves.select(0, 2);

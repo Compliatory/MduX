@@ -71,7 +71,8 @@ inline constexpr std::string_view noSnapshot  = "no snapshot identity: bindings 
 inline constexpr std::string_view noKeyboardOrder =
     "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
 
-inline constexpr std::array<KnownGap, 12> knownGaps{{
+inline constexpr std::array<KnownGap, 13> knownGaps{{
+    {"edit-reject-selection", "#437", "FieldEditor::select() refuses an out-of-bounds span and holds nothing; the vector has the editor hold it, refuse the edit and report the span unchanged"},
     {"edit-paste", "#437", noPaste},
     {"edit-reject-encoding", "#437", noPaste},
     {"edit-reject-overlong", "#437", noPaste},
@@ -305,7 +306,8 @@ public:
                         const auto held = range[0] >= 0 && range[1] >= range[0] ? at->second.editor->select(static_cast<std::size_t>(range[0]), static_cast<std::size_t>(range[1]))
                                                                                : mdux::core::Result<void, ms::InputError>{mdux::core::err(ms::InputError::CaretOutOfRange)};
                         if (!held) {
-                            at->second.refusedSelection = std::pair{range[0], range[1]};
+                            // `select()` refuses the span and holds nothing, so the vector's refused-edit-over-a-bad-selection is not expressible.
+                            unsupported = unsupported.empty() ? "a selection outside the text, which select() refuses where the vector has the editor hold it and refuse the edit" : unsupported;
                         } else if (range[0] != range[1] && at->second.editor->caret() != static_cast<std::size_t>(intOf(*caret, path_))) {
                             unsupported = unsupported.empty() ? "a caret that is not the start of the selection" : unsupported;
                         }
@@ -430,7 +432,7 @@ public:
             return {};
         }
         caret     = at->second.editor->caret().value_or(at->second.heldCaret);
-        selection = at->second.refusedSelection.value_or(std::pair{static_cast<std::int64_t>(caret), static_cast<std::int64_t>(caret)});
+        selection = {static_cast<std::int64_t>(caret), static_cast<std::int64_t>(caret)};
         if (const auto held = at->second.editor->selection()) {
             selection = {static_cast<std::int64_t>(held->first), static_cast<std::int64_t>(held->second)};
         }
@@ -446,9 +448,6 @@ private:
         std::vector<char32_t>         storage;
         std::optional<ms::FieldEditor> editor;
         std::size_t                    heldCaret{0};  ///< what the vector says an unfocused field remembers
-        /// A selection the vector gave that the editor refused (`select()` is `CaretOutOfRange`). The editor never
-        /// holds it, so it can never be edited over; every edit the vector then offers is refused, as the vector wants.
-        std::optional<std::pair<std::int64_t, std::int64_t>> refusedSelection;
     };
 
     [[nodiscard]] std::string_view retain(std::string text) {
@@ -649,9 +648,7 @@ private:
             }
             for (auto& [id, field] : fields_) {
                 if (field.editor && field.editor->editing()) {
-                    if (field.refusedSelection) {
-                        rejected.push_back(index);
-                    } else if (const auto handled = field.editor->handleKey(*keyEvent); !handled) {
+                    if (const auto handled = field.editor->handleKey(*keyEvent); !handled) {
                         rejected.push_back(index);
                     }
                 }
@@ -659,9 +656,7 @@ private:
         } else if (const auto* text = std::get_if<ms::TextEvent>(&event)) {
             for (auto& [id, field] : fields_) {
                 if (field.editor && field.editor->editing()) {
-                    if (field.refusedSelection) {
-                        rejected.push_back(index);
-                    } else if (const auto handled = field.editor->handleText(*text); !handled) {
+                    if (const auto handled = field.editor->handleText(*text); !handled) {
                         rejected.push_back(index);
                     }
                 }
