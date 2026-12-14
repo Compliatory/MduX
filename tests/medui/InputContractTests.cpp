@@ -697,6 +697,101 @@ const mdux::spec::Register editorCreateEnforcesItsBounds{
             .Execute();
     }};
 
+const mdux::spec::Register editorSelectionIsReplacedOrRemovedWhole{
+    "A selected span is replaced by an insertion, removed by a delete, ended by a caret key, and refused when out of bounds",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-input-editor-selection")
+            .Given("a focused editor over \"abcd\" with room for five", [] {})
+            .When("a span is selected and each kind of edit is offered", [] {})
+            .Then("the span goes as a whole, the caret ends at its start, and a bad span changes nothing",
+                  [] {
+                      mdux::spec::Checks      checks;
+                      std::array<char32_t, 5> storage{};
+                      static constexpr std::array<char32_t, 4> abcd{U'a', U'b', U'c', U'd'};
+                      const auto text = [&](const ms::FieldEditor& editor) {
+                          std::u32string out;
+                          for (const char32_t scalar : editor.value()) {
+                              out.push_back(scalar);
+                          }
+                          return out;
+                      };
+                      const auto fresh = [&] {
+                          auto made = ms::FieldEditor::create("id", storage, abcd, fixture::asciiFont, {}, 5);
+                          if (!made.has_value()) {
+                              std::abort();  // the fixture is fixed text; a failure here is a defect in this test
+                          }
+                          made->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
+                          return *made;
+                      };
+
+                      auto replace = fresh();
+                      checks.expect(replace.select(1, 3).has_value() && replace.caret() == 1U, "selecting puts the caret at the start");
+                      checks.expect(replace.selection() == std::pair<std::size_t, std::size_t>{1, 3}, "and holds the span");
+                      checks.expect(replace.handleText(ms::TextEvent{.scalar = U'x'}).value_or(false), "an insertion is taken");
+                      checks.expect(text(replace) == U"axd" && replace.caret() == 2U && !replace.selection().has_value(), "it replaced the span and the caret follows the new scalar");
+
+                      auto back = fresh();
+                      (void)back.select(0, 4);
+                      checks.expect(back.apply(ms::EditOp{.kind = ms::EditKind::DeleteBack}).has_value(), "a backspace over a selection is taken");
+                      checks.expect(text(back).empty() && back.caret() == 0U && !back.selection().has_value(), "it removed the whole span");
+
+                      auto forward = fresh();
+                      (void)forward.select(1, 2);
+                      checks.expect(forward.apply(ms::EditOp{.kind = ms::EditKind::DeleteForward}).has_value() && text(forward) == U"acd", "a forward delete removes the span, not the next scalar");
+
+                      auto left = fresh();
+                      (void)left.select(1, 3);
+                      checks.expect(left.handleKey(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::CaretLeft}).value_or(false) && left.caret() == 1U && !left.selection().has_value(),
+                                    "left ends the selection at its start");
+                      auto right = fresh();
+                      (void)right.select(1, 3);
+                      checks.expect(right.handleKey(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::CaretRight}).value_or(false) && right.caret() == 3U && !right.selection().has_value(),
+                                    "right ends it at its end");
+
+                      auto full = fresh();
+                      (void)full.apply(ms::EditOp{.kind = ms::EditKind::InsertScalar, .scalar = U'e'});
+                      (void)full.select(0, 2);
+                      checks.expect(full.handleText(ms::TextEvent{.scalar = U'z'}).value_or(false) && text(full) == U"zcde", "a full field takes a replacement, since the span leaves room");
+
+                      auto bad = fresh();
+                      const auto beyond = bad.select(1, 9);
+                      checks.expect(!beyond.has_value() && beyond.error() == ms::InputError::CaretOutOfRange && !bad.selection().has_value() && bad.caret() == 4U,
+                                    "a span past the value is refused and changes nothing");
+                      const auto backwards = bad.select(3, 1);
+                      checks.expect(!backwards.has_value() && backwards.error() == ms::InputError::CaretOutOfRange, "so is one that runs backwards");
+                      checks.expect(bad.select(2, 2).has_value() && bad.caret() == 2U && !bad.selection().has_value(), "an empty span is only a caret");
+
+                      auto mark = fresh();
+                      (void)mark.select(0, 2);
+                      const auto marked = mark.handleText(ms::TextEvent{.scalar = U'\u0301'});
+                      checks.expect(!marked.has_value() && text(mark) == U"abcd" && mark.selection().has_value(), "a combining mark over a selection is refused and leaves it");
+
+                      static constexpr std::array<char32_t, 2> ab{U'a', U'b'};
+                      auto area = ms::FieldEditor::create("id", storage, ab, fixture::asciiFont, {}, 5, 2);
+                      checks.expect(area.has_value(), "a two-line field over a short value is made");
+                      if (area.has_value()) {
+                          area->focus(ms::FocusEvent{.kind = ms::FocusKind::Enter, .nodeId = "id"});
+                          const auto multi = area->select(0, 2);
+                          checks.expect(!multi.has_value() && multi.error() == ms::InputError::SelectionNotAllowed, "a multi-line field holds no selection");
+                      }
+
+                      auto unfocused = ms::FieldEditor::create("id", storage, abcd, fixture::asciiFont, {}, 5);
+                      checks.expect(unfocused.has_value(), "an unfocused field is made");
+                      if (unfocused.has_value()) {
+                          const auto idle = unfocused->select(0, 1);
+                          checks.expect(!idle.has_value() && idle.error() == ms::InputError::NotFocused, "and an unfocused one cannot select");
+                      }
+
+                      auto leaves = fresh();
+                      (void)leaves.select(0, 2);
+                      leaves.focus(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = "id"});
+                      checks.expect(!leaves.selection().has_value(), "leaving the field drops its selection");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register editorCreateNeverWritesOnRejection{
     "A rejected FieldEditor::create leaves the caller's buffer exactly as it found it",
     "evidence-unit",

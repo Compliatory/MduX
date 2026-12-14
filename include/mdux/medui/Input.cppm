@@ -425,7 +425,7 @@ enum class InputError : std::uint8_t {
     CoordinateOutOfRange,  ///< a normalized coordinate that does not fit in `core::Px`
     NotFocused,            ///< an edit offered to a field that is not being edited (`caret()` is `nullopt`)
     MalformedEditOp,       ///< an `EditOp` whose `kind` is `EditKind::Unspecified`
-    CaretOutOfRange,       ///< a caret position outside `[0, length]`
+    CaretOutOfRange,       ///< a caret position, or a selection bound, outside `[0, length]` (a selection also when it runs backwards)
     ScalarNotInFont,       ///< the font package has no glyph for the scalar — the physical limit
     ScalarNotPermitted,    ///< the font can draw it, but the node's `charset:` excludes it — the policy limit
     MarkWithoutBase,       ///< a combining mark with no letter just entered to receive it (ADR-053)
@@ -434,6 +434,7 @@ enum class InputError : std::uint8_t {
     FieldAtCapacity,       ///< an insertion into a field already holding `max_length` scalars
     EmptyEdit,             ///< a delete with nothing on the side it would remove from
     RepeatedText,          ///< a `TextEvent` marked as a key repeat (ADR-060)
+    SelectionNotAllowed,   ///< a selection offered to a multi-line field, where a removed range could join lines past their width (#437)
 };
 
 [[nodiscard]] constexpr std::string_view describe(InputError error) noexcept {
@@ -442,7 +443,7 @@ enum class InputError : std::uint8_t {
         case InputError::CoordinateOutOfRange: return "the normalized coordinate does not fit in a surface pixel";
         case InputError::NotFocused:           return "the field is not being edited";
         case InputError::MalformedEditOp:      return "the edit operation has no kind";
-        case InputError::CaretOutOfRange:      return "the caret is outside [0, length]";
+        case InputError::CaretOutOfRange:      return "the caret or selection is outside [0, length]";
         case InputError::ScalarNotInFont:      return "the font package has no glyph for the scalar";
         case InputError::ScalarNotPermitted:   return "the scalar is outside the node's charset";
         case InputError::MarkWithoutBase:      return "a combining mark has no letter just entered before it";
@@ -451,6 +452,7 @@ enum class InputError : std::uint8_t {
         case InputError::FieldAtCapacity:      return "the field already holds max_length scalars";
         case InputError::EmptyEdit:            return "the delete has nothing to remove";
         case InputError::RepeatedText:         return "a held key does not enter text again";
+        case InputError::SelectionNotAllowed:  return "a multi-line field holds no selection";
     }
     return {};
 }
@@ -912,6 +914,10 @@ public:
     [[nodiscard]] constexpr std::size_t                 maxLength() const noexcept { return maxLength_; }
     [[nodiscard]] constexpr bool                        editing() const noexcept { return caret_.has_value(); }
 
+    /// A selected span `[first, last)` of the value, never empty; `nullopt` when nothing is selected. While one is
+    /// held, `caret()` is its first position. Nothing draws a selection yet and no gesture makes one (#437).
+    [[nodiscard]] constexpr std::optional<std::pair<std::size_t, std::size_t>> selection() const noexcept { return selection_; }
+
     /**
      * @brief A focus transition. `FocusKind::Enter` starts editing with the caret after the last
      *        scalar, `Leave` ends it (`caret()` -> `nullopt`). Returns whether this editor changed
@@ -926,11 +932,13 @@ public:
         if (event.kind == FocusKind::Enter) {
             caret_    = length_;
             baseOpen_ = false;
+            selection_.reset();
             return true;
         }
         if (event.kind == FocusKind::Leave) {
             caret_    = std::nullopt;
             baseOpen_ = false;
+            selection_.reset();
             return true;
         }
         return false;
@@ -943,6 +951,33 @@ public:
      */
     constexpr void interrupt() noexcept {
         baseOpen_ = false;
+    }
+
+    /**
+     * @brief Selects `[first, last)` and puts the caret at `first`, or refuses without changing anything.
+     *
+     * `NotFocused` when the field is not being edited, `SelectionNotAllowed` in a multi-line field, and
+     * `CaretOutOfRange` when `first > last` or `last > length()`. An empty range is a caret at `first`, no selection.
+     * A held selection ends the letter a mark could join (ADR-053), so a mark typed over a selection is refused.
+     */
+    [[nodiscard]] constexpr mdux::core::Result<void, InputError> select(std::size_t first, std::size_t last) noexcept {
+        if (!caret_.has_value()) {
+            return mdux::core::err(InputError::NotFocused);
+        }
+        if (lines_ > 0) {
+            return mdux::core::err(InputError::SelectionNotAllowed);
+        }
+        if (first > last || last > length_) {
+            return mdux::core::err(InputError::CaretOutOfRange);
+        }
+        caret_    = first;
+        baseOpen_ = false;
+        if (first == last) {
+            selection_.reset();
+        } else {
+            selection_ = std::pair{first, last};
+        }
+        return {};
     }
 
     /**
@@ -993,18 +1028,35 @@ public:
                 if (!isNormalisedScalar(scalar)) {
                     return mdux::core::err(InputError::NotNormalised);
                 }
-                if (auto ok = editWouldBeAccepted(scalar, fontCharset_, nodeCharset_, length_, maxLength_); !ok) {
+                const std::size_t selected = selection_.has_value() ? selection_->second - selection_->first : 0;
+                if (auto ok = editWouldBeAccepted(scalar, fontCharset_, nodeCharset_, length_ - selected, maxLength_); !ok) {
                     return mdux::core::err(ok.error());
                 }
                 // A full line takes no more, however much room the others have: nothing wraps.
                 if (lines_ > 0 && lineStartAfter(caret) - lineStartBefore(caret) >= columns_) {
                     return mdux::core::err(InputError::FieldAtCapacity);
                 }
+                if (selection_.has_value()) {
+                    // The span is replaced: the field must hold the scalar once the span is gone.
+                    const auto [first, last] = *selection_;
+                    if (auto ok = editWouldBeAccepted(scalar, fontCharset_, nodeCharset_, length_ - (last - first), maxLength_); !ok) {
+                        return mdux::core::err(ok.error());
+                    }
+                    eraseRange(first, last);
+                    selection_.reset();
+                    insertAt(first, scalar);
+                    baseOpen_ = true;
+                    return {};
+                }
                 insertAt(caret, scalar);
                 baseOpen_ = true;
                 return {};
             }
             case EditKind::DeleteBack: {
+                if (selection_.has_value()) {
+                    eraseSelection();
+                    return {};
+                }
                 if (caret == 0) {
                     return mdux::core::err(InputError::EmptyEdit);
                 }
@@ -1019,6 +1071,10 @@ public:
                 return {};
             }
             case EditKind::DeleteForward: {
+                if (selection_.has_value()) {
+                    eraseSelection();
+                    return {};
+                }
                 if (caret >= length_) {
                     return mdux::core::err(InputError::EmptyEdit);
                 }
@@ -1036,6 +1092,7 @@ public:
                     return mdux::core::err(InputError::CaretOutOfRange);
                 }
                 caret_ = op.caretTo;
+                selection_.reset();
                 return {};
             }
             case EditKind::Unspecified:
@@ -1062,8 +1119,13 @@ public:
         switch (event.key) {
             case KeyCode::DeleteBack:    op = {.kind = EditKind::DeleteBack}; break;
             case KeyCode::DeleteForward: op = {.kind = EditKind::DeleteForward}; break;
-            case KeyCode::CaretLeft:     op = {.kind = EditKind::MoveCaret, .caretTo = caret == 0 ? 0 : caret - 1}; break;
-            case KeyCode::CaretRight:    op = {.kind = EditKind::MoveCaret, .caretTo = caret + 1 > length_ ? length_ : caret + 1}; break;
+            // A held selection ends at the edge on the side the key points to, as text fields do.
+            case KeyCode::CaretLeft:
+                op = {.kind = EditKind::MoveCaret, .caretTo = selection_ ? selection_->first : (caret == 0 ? 0 : caret - 1)};
+                break;
+            case KeyCode::CaretRight:
+                op = {.kind = EditKind::MoveCaret, .caretTo = selection_ ? selection_->second : (caret + 1 > length_ ? length_ : caret + 1)};
+                break;
             case KeyCode::CaretHome:     op = {.kind = EditKind::MoveCaret, .caretTo = 0}; break;
             case KeyCode::CaretEnd:      op = {.kind = EditKind::MoveCaret, .caretTo = length_}; break;
             case KeyCode::Commit:
@@ -1108,6 +1170,23 @@ private:
         : nodeId_{nodeId}, storage_{storage}, fontCharset_{fontCharset}, nodeCharset_{nodeCharset},
           length_{length}, maxLength_{maxLength}, lines_{lines}, columns_{columns} {}
 
+    /// Removes `[first, last)`; the caret and the selection are the caller's to set.
+    constexpr void eraseRange(std::size_t first, std::size_t last) noexcept {
+        const std::size_t span = last - first;
+        for (std::size_t i = first; i + span < length_; ++i) {
+            storage_[i] = storage_[i + span];
+        }
+        length_ -= span;
+    }
+
+    /// Removes the selected span and leaves the caret where it began.
+    constexpr void eraseSelection() noexcept {
+        const auto [first, last] = *selection_;
+        eraseRange(first, last);
+        caret_ = first;
+        selection_.reset();
+    }
+
     constexpr void insertAt(std::size_t at, char32_t scalar) noexcept {
         for (std::size_t i = length_; i > at; --i) {
             storage_[i] = storage_[i - 1];
@@ -1148,6 +1227,7 @@ private:
     std::size_t                              lines_{0};
     std::size_t                              columns_{0};
     std::optional<std::size_t>               caret_{};
+    std::optional<std::pair<std::size_t, std::size_t>> selection_{};  ///< `[first, last)`, `first < last <= length_`, never in a multi-line field
     bool                                     baseOpen_{false};  ///< the last edit entered the letter before the caret
 };
 
