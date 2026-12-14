@@ -6435,25 +6435,25 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
     const auto         drawerShown = [&](const CompiledNode& node) noexcept -> std::pair<bool, std::uint8_t> {
         const bool open = nodeShown(screen, node, pages);
         if (node.page.owner == 0 || node.page.owner > screen.nodes.size()) {
-            return {open, 255};
+            return {open, std::uint8_t{255}};
         }
         const CompiledNode& holder  = screen.nodes[node.page.owner - 1U];
         const NodePayload   holding = holder.payload;
         if (const auto* paged = std::get_if<PagedSpec>(&holding); paged != nullptr && paged->transition.declared()) {
             const auto [frame, from] = transitionAt(holder.id, paged->transition);
             if (!frame.running || !from.has_value()) {
-                return {open, 255};
+                return {open, std::uint8_t{255}};
             }
             // The first half shows the step left, the second the one now bound.
             return {frame.outgoing ? node.page.child == *from : open, frame.opacity};
         }
         const auto* drawer = std::get_if<DrawerSpec>(&holding);
         if (drawer == nullptr || !node.page.inDrawer()) {
-            return {open, 255};
+            return {open, std::uint8_t{255}};
         }
         const auto [frame, from] = transitionAt(holder.id, drawer->transition);
         if (!frame.running || !from.has_value()) {
-            return {open, 255};
+            return {open, std::uint8_t{255}};
         }
         // A drawer has two states, so the one left is the one not bound; `fromFirst` says nothing more (ADR-072).
         return {frame.outgoing ? !open : open, frame.opacity};

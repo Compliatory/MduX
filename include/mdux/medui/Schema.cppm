@@ -1599,6 +1599,14 @@ struct SweepCaption {
 
 namespace detail {
 
+/// Appends one character, dropping it once the pattern is full. A function rather than a lambda: MSVC 19.52 raised an
+/// internal compiler error (C1001) in the backend on the capturing `constexpr` lambda this replaced (#613).
+constexpr void placeCaptionCharacter(SweepCaption& caption, char character) noexcept {
+    if (caption.length < caption.pattern.size()) {
+        caption.pattern[caption.length++] = character;
+    }
+}
+
 [[nodiscard]] constexpr SweepCaption sweepCaption(std::int64_t value, std::uint8_t fractionDigits, std::string_view unit) noexcept {
     SweepCaption caption{.value = value};
     std::size_t  digits = 1;
@@ -1606,20 +1614,15 @@ namespace detail {
         ++digits;
     }
     digits           = std::max<std::size_t>(digits, std::size_t{fractionDigits} + 1U);
-    const auto place = [&caption](char character) constexpr noexcept {
-        if (caption.length < caption.pattern.size()) {
-            caption.pattern[caption.length++] = character;
-        }
-    };
     for (std::size_t digit = 0; digit < digits; ++digit) {
         if (fractionDigits != 0 && digit + fractionDigits == digits) {
-            place('.');
+            placeCaptionCharacter(caption, '.');
         }
-        place('#');
+        placeCaptionCharacter(caption, '#');
     }
-    place(' ');
+    placeCaptionCharacter(caption, ' ');
     for (const char character : unit) {
-        place(character);
+        placeCaptionCharacter(caption, character);
     }
     return caption;
 }
