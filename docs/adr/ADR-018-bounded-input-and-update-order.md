@@ -139,6 +139,14 @@ it returns no queue for empty storage, a zero `droppedLimit` or an `initialDropp
 the zero-capacity queue that drops everything, which a unit test pins. The pinned INTERACTION vectors
 `queue-saturate` and `queue-invalid-capacity` run against `create()`.
 
+**#437 gave `FieldEditor` a selection.** `select(first, last)` holds a span of a single-line field and puts the caret at
+`first`; it refuses an unfocused field (`NotFocused`), a multi-line one (`SelectionNotAllowed`, because a removed range
+could join lines past their width) and a span that is backwards or past the value (`CaretOutOfRange`), changing nothing.
+An insertion replaces the span (the field must hold the scalar once the span is gone), a backspace or delete removes it,
+and a caret key ends it, left at its start and right at its end; a combining mark typed over it is refused. Focus entering
+or leaving drops it. **Nothing draws a selection and no gesture makes one yet**, so a host that selects must also show it
+before it lets an operator delete over it: this is the model the pinned vectors ask for, not a selection feature.
+
 Dropping the newest rather than the oldest is deliberate and matches TrustSC: the oldest events
 are the ones whose consequences (an arm, a caret move) the application has the best chance of
 having already acted on, and discarding them would desynchronise application state from what the

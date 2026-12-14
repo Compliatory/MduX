@@ -10,7 +10,7 @@
 // Compliance: ADR-018 Bounded input, application update order and action policy
 // LLM: Runs INTERACTION I01-I06 and KEYBOARD K01-K03 through EventQueue, PressLatch, KeyboardOperator, FieldEditor,
 //      resolvePress and normalizeSurfacePoint. A vector MduX cannot satisfy goes in knownGaps and must keep failing;
-//      never make the harness compensate for a missing capability (selection, paste, snapshot identity), or the gap
+//      never make the harness compensate for a missing capability (paste, snapshot identity), or the gap
 //      list stops being true and a claim could be added on a harness-only pass.
 //
 // `spec/profiles.md` rules I01-I06 and K01-K03. A vector names a surface, a back-to-front node list, an
@@ -65,20 +65,13 @@ struct KnownGap {
     std::string_view reason;
 };
 
-inline constexpr std::string_view noSelection = "FieldEditor has a caret and no selection range; a selected span cannot be set, replaced or collapsed";
 inline constexpr std::string_view noPaste     = "no paste event: TextEvent carries one scalar, and no admission step decodes UTF-8 or replaces atomically";
 inline constexpr std::string_view noSnapshot  = "no snapshot identity: bindings are validated one by one, and nothing names, orders or compares a snapshot";
 
 inline constexpr std::string_view noKeyboardOrder =
     "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
 
-inline constexpr std::array<KnownGap, 19> knownGaps{{
-    {"edit-selection", "#437", noSelection},
-    {"edit-selection-backspace", "#437", noSelection},
-    {"edit-selection-delete", "#437", noSelection},
-    {"edit-selection-left", "#437", noSelection},
-    {"edit-selection-right", "#437", noSelection},
-    {"edit-reject-selection", "#437", "FieldEditor has no selection range, so an out-of-bounds one cannot be given and refused"},
+inline constexpr std::array<KnownGap, 12> knownGaps{{
     {"edit-paste", "#437", noPaste},
     {"edit-reject-encoding", "#437", noPaste},
     {"edit-reject-overlong", "#437", noPaste},
@@ -91,7 +84,6 @@ inline constexpr std::array<KnownGap, 19> knownGaps{{
     {"snapshot-boundary", "#437", noSnapshot},
     {"snapshot-missing", "#437", noSnapshot},
     {"snapshot-mixed", "#437", noSnapshot},
-    {"keyboard-commit-preserves", "#437", noSelection},
 }};
 
 [[nodiscard]] const KnownGap* gapFor(std::string_view vector) {
@@ -231,6 +223,7 @@ struct Observed {
     std::string                           armed;        ///< empty = none
     std::string                           text;
     std::size_t                           caret{0};
+    std::pair<std::int64_t, std::int64_t> selection{0, 0};  ///< the span the field holds, or the collapsed caret
     std::vector<std::size_t>              rejected;
     std::uint32_t                         dropped{0};
     bool                                  valid{true};
@@ -277,12 +270,6 @@ public:
         std::ranges::sort(charset_, {}, &mdux::font::CharsetRange::first);
 
         std::string unsupported;
-        if (const json::Value* selection = inputs.find("selection")) {
-            const std::vector<std::int64_t> range = intsOf(*selection, 2, path_);
-            if (range[0] != range[1]) {
-                unsupported = "a non-collapsed selection";
-            }
-        }
 
         const std::size_t maxLength = inputs.find("maxLength") != nullptr ? static_cast<std::size_t>(intOf(*inputs.find("maxLength"), path_)) : 32;
         const std::u32string initial = inputs.find("text") != nullptr ? scalarsOf(optString(inputs, "text").value_or(""), path_) : std::u32string{};
@@ -311,6 +298,17 @@ public:
                     const auto moved = at->second.editor->apply(ms::EditOp{.kind = ms::EditKind::MoveCaret, .caretTo = static_cast<std::size_t>(intOf(*caret, path_))});
                     if (!moved) {
                         unsupported = unsupported.empty() ? "a caret outside the text" : unsupported;
+                    }
+                    if (const json::Value* selection = inputs.find("selection"); selection != nullptr && moved) {
+                        const std::vector<std::int64_t> range = intsOf(*selection, 2, path_);
+                        // The editor puts the caret at the start of a span it holds, so a vector whose caret is elsewhere is not expressible.
+                        const auto held = range[0] >= 0 && range[1] >= range[0] ? at->second.editor->select(static_cast<std::size_t>(range[0]), static_cast<std::size_t>(range[1]))
+                                                                               : mdux::core::Result<void, ms::InputError>{mdux::core::err(ms::InputError::CaretOutOfRange)};
+                        if (!held) {
+                            at->second.refusedSelection = std::pair{range[0], range[1]};
+                        } else if (range[0] != range[1] && at->second.editor->caret() != static_cast<std::size_t>(intOf(*caret, path_))) {
+                            unsupported = unsupported.empty() ? "a caret that is not the start of the selection" : unsupported;
+                        }
                     }
                 }
             }
@@ -426,12 +424,16 @@ public:
         return std::string{(*press)->nodeId};
     }
 
-    [[nodiscard]] std::string fieldText(std::string_view id, std::size_t& caret) {
+    [[nodiscard]] std::string fieldText(std::string_view id, std::size_t& caret, std::pair<std::int64_t, std::int64_t>& selection) {
         const auto at = fields_.find(std::string{id});
         if (at == fields_.end() || !at->second.editor) {
             return {};
         }
-        caret = at->second.editor->caret().value_or(at->second.heldCaret);
+        caret     = at->second.editor->caret().value_or(at->second.heldCaret);
+        selection = at->second.refusedSelection.value_or(std::pair{static_cast<std::int64_t>(caret), static_cast<std::int64_t>(caret)});
+        if (const auto held = at->second.editor->selection()) {
+            selection = {static_cast<std::int64_t>(held->first), static_cast<std::int64_t>(held->second)};
+        }
         return utf8Of(at->second.editor->value());
     }
 
@@ -444,6 +446,9 @@ private:
         std::vector<char32_t>         storage;
         std::optional<ms::FieldEditor> editor;
         std::size_t                    heldCaret{0};  ///< what the vector says an unfocused field remembers
+        /// A selection the vector gave that the editor refused (`select()` is `CaretOutOfRange`). The editor never
+        /// holds it, so it can never be edited over; every edit the vector then offers is refused, as the vector wants.
+        std::optional<std::pair<std::int64_t, std::int64_t>> refusedSelection;
     };
 
     [[nodiscard]] std::string_view retain(std::string text) {
@@ -644,7 +649,9 @@ private:
             }
             for (auto& [id, field] : fields_) {
                 if (field.editor && field.editor->editing()) {
-                    if (const auto handled = field.editor->handleKey(*keyEvent); !handled) {
+                    if (field.refusedSelection) {
+                        rejected.push_back(index);
+                    } else if (const auto handled = field.editor->handleKey(*keyEvent); !handled) {
                         rejected.push_back(index);
                     }
                 }
@@ -652,7 +659,9 @@ private:
         } else if (const auto* text = std::get_if<ms::TextEvent>(&event)) {
             for (auto& [id, field] : fields_) {
                 if (field.editor && field.editor->editing()) {
-                    if (const auto handled = field.editor->handleText(*text); !handled) {
+                    if (field.refusedSelection) {
+                        rejected.push_back(index);
+                    } else if (const auto handled = field.editor->handleText(*text); !handled) {
                         rejected.push_back(index);
                     }
                 }
@@ -770,7 +779,7 @@ private:
     const std::string fieldId = inputs.find("focused") != nullptr && inputs.find("focused")->kind() == json::Value::Kind::String
                                     ? std::string{inputs.find("focused")->asString().value_or("")}
                                     : harness.firstFieldId();
-    seen.text = harness.fieldText(fieldId, seen.caret);
+    seen.text = harness.fieldText(fieldId, seen.caret, seen.selection);
     return seen;
 }
 
@@ -855,8 +864,8 @@ private:
             }
         } else if (key == "selection") {
             const std::vector<std::int64_t> range = intsOf(want, 2, path);
-            if (range[0] != static_cast<std::int64_t>(seen.caret) || range[1] != static_cast<std::int64_t>(seen.caret)) {
-                mismatches.push_back("selection is not the collapsed caret MduX holds");
+            if (range[0] != seen.selection.first || range[1] != seen.selection.second) {
+                mismatches.push_back(std::format("selection [{}, {}] but MduX held [{}, {}]", range[0], range[1], seen.selection.first, seen.selection.second));
             }
         } else if (key == "rejectedEvents") {
             std::vector<std::size_t> have;
