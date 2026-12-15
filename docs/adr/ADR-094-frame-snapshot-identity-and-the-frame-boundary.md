@@ -20,7 +20,7 @@ state what a conforming implementation does with it:
 MduX binds typed slots by node id (`ReadingBinding`, `TextBinding`, `LockBinding` and the others), validates
 each on its own, and treats a node with no slot as a normal, drawn state. Nothing names a snapshot, orders
 the boundary or compares one value's snapshot with another's (`docs/parity/behavior-matrix.md`, BINDING).
-[ADR-018](ADR-018-bounded-input-update-order-and-action-policy.md) fixes the input, update, render order but
+[ADR-018](ADR-018-bounded-input-and-update-order.md) fixes the input, update, render order but
 not the identity of what is bound.
 
 ## Medical Device Considerations
@@ -79,7 +79,7 @@ Not started. Order of work once accepted: `SnapshotId` and `FrameSnapshot` with 
 each binding, then `FrameBoundary`, then the four vectors out of `knownGaps`.
 
 ## References
-- [ADR-018](ADR-018-bounded-input-update-order-and-action-policy.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.
+- [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.
 
 ## Approval
 - **Decision Date**: pending maintainer acceptance
