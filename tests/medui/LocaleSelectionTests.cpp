@@ -258,7 +258,10 @@ const mdux::spec::Register aSelectionStaysInTheSet{
             // (Identity is the approved packages', as a `TextBinding`'s is: a screen approving others refuses it.)
             Four elsewhere;
             elsewhere.members[1]     = Member{"fr-FR", "ltr", 5};
-            elsewhere.approvals[1]   = elsewhere.members[1].approval;
+            // The approval views its own member's strings, so it is made again where they now live.
+            Member& moved            = elsewhere.members[1];
+            moved.approval           = {.locale = moved.package.locale, .packageId = moved.package.header.id, .packageSha256 = moved.approval.packageSha256};
+            elsewhere.approvals[1]   = moved.approval;
             checks.expect(errorOf(joined->select(elsewhere.screen, 1)) == ms::ScreenError::PackageNotApproved, "another screen's approvals are refused");
             Scratch scratch;
             auto    list = scratch.list();

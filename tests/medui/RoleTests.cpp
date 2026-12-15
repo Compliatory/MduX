@@ -333,9 +333,11 @@ const mdux::spec::Register lockGate{
                                                                      .y = static_cast<mdux::core::Px>(handle.y + handle.height / 2)};
                       auto                  upAt   = at;
                       upAt.kind                    = ms::PointerKind::Up;
+                      // A binding views its slots, so both states are held here for as long as any binding is.
+                      const std::array<ms::LockSlot, 1> lockedSlots{{{.nodeId = "guard", .locked = true}}};
+                      const std::array<ms::LockSlot, 1> openSlots{{{.nodeId = "guard", .locked = false}}};
                       const auto binding = [&](bool locked, std::string_view stated) {
-                          const std::array<ms::LockSlot, 1> slots{{{.nodeId = "guard", .locked = locked}}};
-                          auto                              made = ms::LockBinding::create(guarded, slots).value();
+                          auto made = ms::LockBinding::create(guarded, locked ? lockedSlots : openSlots).value();
                           return stated.empty() ? made : made.operatingAs(stated);
                       };
                       // A complete hold at `from`; the roles stated at the press, the advance and the release.
