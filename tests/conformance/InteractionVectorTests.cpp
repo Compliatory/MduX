@@ -10,7 +10,7 @@
 // Compliance: ADR-018 Bounded input, application update order and action policy
 // LLM: Runs INTERACTION I01-I06 and KEYBOARD K01-K03 through EventQueue, PressLatch, KeyboardOperator, FieldEditor,
 //      resolvePress and normalizeSurfacePoint. A vector MduX cannot satisfy goes in knownGaps and must keep failing;
-//      never make the harness compensate for a missing capability (paste, snapshot identity), or the gap
+//      never make the harness compensate for a missing capability (snapshot identity), or the gap
 //      list stops being true and a claim could be added on a harness-only pass.
 //
 // `spec/profiles.md` rules I01-I06 and K01-K03. A vector names a surface, a back-to-front node list, an
@@ -65,20 +65,13 @@ struct KnownGap {
     std::string_view reason;
 };
 
-inline constexpr std::string_view noPaste     = "no paste event: TextEvent carries one scalar, and no admission step decodes UTF-8 or replaces atomically";
 inline constexpr std::string_view noSnapshot  = "no snapshot identity: bindings are validated one by one, and nothing names, orders or compares a snapshot";
 
 inline constexpr std::string_view noKeyboardOrder =
     "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
 
-inline constexpr std::array<KnownGap, 13> knownGaps{{
+inline constexpr std::array<KnownGap, 7> knownGaps{{
     {"edit-reject-selection", "#437", "FieldEditor::select() refuses an out-of-bounds span and holds nothing; the vector has the editor hold it, refuse the edit and report the span unchanged"},
-    {"edit-paste", "#437", noPaste},
-    {"edit-reject-encoding", "#437", noPaste},
-    {"edit-reject-overlong", "#437", noPaste},
-    {"edit-reject-surrogate", "#437", noPaste},
-    {"edit-reject-oversize", "#437", noPaste},
-    {"edit-reject-repeat-paste", "#437", noPaste},
     {"focus-press", "#437", "a field remembers no caret while unfocused (FieldEditor::focus(Enter) puts it at the end), so the vector's remembered caret past an empty text cannot be given"},
     {"focus-initial", "#437", noKeyboardOrder},
     {"focus-traversal", "#437", noKeyboardOrder},
@@ -192,7 +185,7 @@ struct VectorEvent {
     bool                      repeat{false};
     bool                      modified{false};
     std::optional<std::string> text;
-    bool                      hasBytes{false};
+    std::vector<std::uint8_t>  bytes;  ///< a paste's UTF-8, as the vector gives it
 };
 
 [[nodiscard]] ms::NodeRect intersect(const ms::NodeRect& a, const ms::NodeRect& b) {
@@ -373,10 +366,6 @@ public:
                 admitted.push_back({std::nullopt, &event, index});
                 continue;
             }
-            if (event.type == "paste" || event.hasBytes) {
-                unsupported = "a paste";
-                return outputs;
-            }
             const std::optional<ms::InputEvent> translated = translate(event, unsupported);
             if (!unsupported.empty()) {
                 return outputs;
@@ -516,6 +505,9 @@ private:
             return ms::KeyEvent{.kind = kind, .key = code, .repeat = event.repeat, .modified = event.modified};
         };
 
+        if (event.type == "paste") {
+            return ms::PasteEvent{.utf8 = event.bytes, .repeat = event.repeat};
+        }
         if (event.type == "press") {
             return point(ms::PointerKind::Down);
         }
@@ -653,6 +645,14 @@ private:
                     }
                 }
             }
+        } else if (const auto* paste = std::get_if<ms::PasteEvent>(&event)) {
+            for (auto& [id, field] : fields_) {
+                if (field.editor && field.editor->editing()) {
+                    if (const auto handled = field.editor->handlePaste(*paste); !handled) {
+                        rejected.push_back(index);
+                    }
+                }
+            }
         } else if (const auto* text = std::get_if<ms::TextEvent>(&event)) {
             for (auto& [id, field] : fields_) {
                 if (field.editor && field.editor->editing()) {
@@ -696,7 +696,13 @@ private:
             event.modified = !modifiers->elements().empty();
         }
         event.text     = optString(entry, "text");
-        event.hasBytes = entry.find("utf8") != nullptr;
+        if (const json::Value* bytes = entry.find("utf8")) {
+            for (const json::Value& byte : bytes->elements()) {
+                event.bytes.push_back(static_cast<std::uint8_t>(intOf(byte, path)));
+            }
+        } else if (event.type == "paste" && event.text) {
+            event.bytes.assign(event.text->begin(), event.text->end());
+        }
         events.push_back(std::move(event));
     }
     return events;

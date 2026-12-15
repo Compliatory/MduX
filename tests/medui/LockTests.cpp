@@ -353,6 +353,10 @@ const mdux::spec::Register lockHolds{
                           h.send(ms::KeyEvent{.kind = ms::KeyKind::Down, .key = ms::KeyCode::Commit, .repeat = true}, 200);
                       });
                       during("text", [](Host& h) { h.send(ms::TextEvent{.scalar = U'a'}, 200); });
+                      during("a paste", [](Host& h) {
+                          static constexpr std::array<std::uint8_t, 1> bytes{'a'};
+                          h.send(ms::PasteEvent{.utf8 = bytes}, 200);
+                      });
                       during("the commit key", [](Host& h) { h.key(ms::KeyKind::Down, 200); h.key(ms::KeyKind::Up, 300); });
                       during("focus lost", [](Host& h) { h.gate.focusLost(); });
                       during("a storage rebuild", [](Host& h) { h.gate.cancel(); });
