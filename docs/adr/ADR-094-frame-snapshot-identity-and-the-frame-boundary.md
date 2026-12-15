@@ -36,14 +36,18 @@ not the identity of what is bound.
 1. **A snapshot has an identity**: a `SnapshotId` (a bounded token) and a frame number that rises by one per
    frame. It is host-supplied and never inferred.
 2. **A `FrameSnapshot` joins the existing bindings, it does not replace them.** It holds the id and the
-   frame number, and each typed binding offered with it carries the id it was made for. `FrameSnapshot::join()`
-   refuses (`SnapshotError`) an absent snapshot, a binding of another id, a frame number that does not
-   follow the last, and a binding set that is partial for the screen's declared slots.
+   frame number, and each typed binding offered with it carries the *complete* identity it was made for - the id and the frame number - so a stale binding of the previous frame fails even when the host reuses a token. `FrameSnapshot::join()`
+   refuses (`SnapshotError`) an absent snapshot, a binding of another id or frame, a frame number that does
+   not follow the last, and a binding set that is partial for the screen's required slots.
 3. **Whole or nothing.** A refused join yields no frame: `render()` takes a joined snapshot, so there is
    nothing to draw from a refused one, and no partial frame is recorded.
-4. **A node with no slot stays a normal drawn state** (unbound controls show no mark, ADR-037 and others).
-   "Missing" in B01 means a *declared slot* with no entry, which MduX can state because a screen declares
-   its slots; it does not mean every node.
+4. **Required slots are declared, which MduX does not do today.** `docs/parity/behavior-matrix.md` records that
+   no screen declares binding sources. This ADR therefore adds one: the compiler emits, per screen, the closed
+   list of slots a host must bind (node id and slot kind), taken from the nodes that read a bound value, and
+   `join()` matches entries against that list. A declared slot with no entry fails the join. A node that reads
+   no bound value, and an unbound control that a component's own ADR defines as a normal drawn state (no mark,
+   ADR-037 and others), is not in the list, so "unbound" stays distinct from "missing". The declaration is a
+   compiled-screen change and a new committed artifact field, to be specified when this ADR is accepted.
 5. **The boundary order is a type, not a convention.** `FrameBoundary` exposes `consume`, `update`, `bind`,
    `render`, `capture` as steps that can only be taken in that order, and `capture` returns the snapshot id it
    captured so the verifier compares it with the rendered one. Time text (for example a `Clock`) is read from
@@ -75,7 +79,7 @@ not the identity of what is bound.
 
 ## Implementation Notes
 
-Not started. Order of work once accepted: `SnapshotId` and `FrameSnapshot` with unit tests, then the id on
+Not started. Order of work once accepted: the compiler's required-slot list, `SnapshotId` and `FrameSnapshot` with unit tests, then the id on
 each binding, then `FrameBoundary`, then the four vectors out of `knownGaps`.
 
 ## References
