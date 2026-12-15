@@ -451,6 +451,8 @@ struct Spec {
 [[nodiscard]] mdux::core::Result<cff::Font, CffError> parseBuilt(const Built& built, bool cff2 = false, std::uint16_t glyphs = 1, std::uint16_t upem = 1000) {
     return cff::parse(asBytes(built.bytes), cff2 ? cff::Flavour::Cff2 : cff::Flavour::Cff, glyphs, upem);
 }
+/// A font holds views into the bytes it was parsed from, so the bytes must outlive it: no temporary.
+[[nodiscard]] mdux::core::Result<cff::Font, CffError> parseBuilt(Built&& built, bool cff2 = false, std::uint16_t glyphs = 1, std::uint16_t upem = 1000) = delete;
 
 using Points = std::vector<std::pair<int, int>>;
 
@@ -1588,7 +1590,8 @@ struct Refusal {
 
     // ---- structure: the glyph and its charstring ----
     add("a glyph index past the glyphs", CffError::GlyphIndexOutOfRange, [] {
-        const auto font = parseBuilt(build(basic()));
+        const Built built = build(basic());
+        const auto font = parseBuilt(built);
         const auto got  = cff::glyph(*font, 7);
         return got.has_value() ? std::nullopt : std::optional{got.error()};
     });
@@ -1777,7 +1780,8 @@ const mdux::spec::Register indexForms{
                       for (const unsigned width : {1u, 2u, 3u, 4u}) {
                           Spec spec = basic();
                           spec.offSize = width;
-                          const auto font = parseBuilt(build(spec));
+                          const Built built = build(spec);
+                          const auto font = parseBuilt(built);
                           Assertions::require(font.has_value(), "offSize {} parses", width);
                           const auto drawn = cff::glyph(*font, 0);
                           checks.expect(drawn.has_value() && pointsOf(*drawn) == wanted, std::format("offSize {} draws the square", width));
@@ -2249,7 +2253,8 @@ const mdux::spec::Register cff2Review{
                           }
                           deep.op(rlineto);  // 102 operands
                           spec.glyphs = {deep};
-                          const auto font = parseBuilt(build(spec), true);
+                          const Built built = build(spec);
+                          const auto font = parseBuilt(built, true);
                           Assertions::require(font.has_value(), "the font with maxstack 100 parses");
                           const auto drawn = cff::glyph(*font, 0);
                           checks.expect(!drawn.has_value() && drawn.error() == CffError::StackOverflow, "a glyph deeper than the declared maxstack is refused");
