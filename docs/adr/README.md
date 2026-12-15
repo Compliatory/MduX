@@ -96,7 +96,7 @@ in the index below, numbers contiguous from ADR-001.
 | [ADR-091](ADR-091-runtime-locale-selection-over-the-approved-set.md) | Runtime locale selection over the screen's approved set | **Proposed** | 2026-12-12 |
 | [ADR-092](ADR-092-gallery-coverage-matrix-and-review-catalogue.md) | The component gallery's coverage matrix and review catalogue | **Proposed** | 2026-12-12 |
 | [ADR-093](ADR-093-illustrative-infusion-controller-reference-product.md) | An illustrative infusion controller as the second reference product | **Proposed** | 2026-12-12 |
-| [ADR-094](ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) | Frame snapshot identity and the frame boundary | **Proposed** | 2026-12-15 |
+| [ADR-094](ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) | Frame snapshot identity and the frame boundary | **Accepted** | 2026-12-15 |
 | [ADR-054](ADR-054-text-entry-components.md) | Text entry components over baked keyboard layouts | **Proposed** (maintainer acceptance) | 2026-12-09 |
 | [ADR-055](ADR-055-date-and-time-entry.md) | Date and time entry resolved per locale | **Proposed** (maintainer acceptance) | 2026-12-08 |
 | [ADR-056](ADR-056-right-to-left-layout-variant.md) | Right-to-left layout as a second compiled arrangement | **Proposed** (maintainer acceptance) | 2026-12-08 |

@@ -2,8 +2,8 @@
 
 ## Status
 
-**Proposed**, 2026-12-15, for #437. Nothing here is implemented. It changes no runtime behavior, no
-compiled artifact and no shared pin until accepted.
+**Accepted**, 2026-12-15, for #437, by maintainer instruction. Nothing here is implemented yet: acceptance
+changes no runtime behavior, no compiled artifact and no shared pin; the implementation follows in later pull requests.
 
 ## Context
 
@@ -79,11 +79,11 @@ not the identity of what is bound.
 
 ## Implementation Notes
 
-Not started. Order of work once accepted: the compiler's required-slot list, `SnapshotId` and `FrameSnapshot` with unit tests, then the id on
+Not started. Order of work: the compiler's required-slot list, `SnapshotId` and `FrameSnapshot` with unit tests, then the id on
 each binding, then `FrameBoundary`, then the four vectors out of `knownGaps`.
 
 ## References
 - [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.
 
 ## Approval
-- **Decision Date**: pending maintainer acceptance
+- **Decision Date**: 2026-12-15
