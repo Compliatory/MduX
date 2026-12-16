@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Compiler cache: cppmcache 0.7.0 (#625)
+
+- CI moves from cppmcache 0.5.1 to 0.7.0: the setup action's commit, the version and the three digests. The archives'
+  build provenance attestations were verified.
+- Since 0.6.0 a damaged blob of the local cache is removed instead of served, and a cache directory that cannot be used
+  no longer fails a build: the compiler runs without the cache.
+
 ### An illustrative infusion controller as the second reference product (#562)
 
 - `infusion-controller` is a fictional product of nine `.medui` screens (a frame, seven pages and a drug dialog), a navigation graph,
