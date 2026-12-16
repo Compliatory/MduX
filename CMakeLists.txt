@@ -5017,7 +5017,13 @@ if(MDUX_BUILD_TESTS)
     )
 endif()
 if(MDUX_BUILD_DOCS)
-    enable_doxygen($<IF:$<BOOL:${MDUX_ENABLE_REGULATORY_DOCS}>,"awesome-sidebar","awesome">)
+    # Chosen here, at configure time: enable_doxygen() compares the name, so a generator expression
+    # would never match and no theme would be applied.
+    if(MDUX_ENABLE_REGULATORY_DOCS)
+        enable_doxygen("awesome-sidebar")
+    else()
+        enable_doxygen("awesome")
+    endif()
 endif()
 
 # Trust zone check (ADR-004) - run last, after every add_subdirectory() above, so
