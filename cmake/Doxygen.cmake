@@ -45,11 +45,12 @@ function(enable_doxygen DOXYGEN_THEME)
 
   if("${DOXYGEN_THEME}" STREQUAL "awesome" OR "${DOXYGEN_THEME}" STREQUAL "awesome-sidebar")
     # use a modern doxygen theme
-    # https://github.com/jothepro/doxygen-awesome-css v1.6.1
+    # https://github.com/jothepro/doxygen-awesome-css v2.5.0, pinned by the digest of its archive
     FetchContent_Declare(_doxygen_theme
-                         URL https://github.com/jothepro/doxygen-awesome-css/archive/refs/tags/v1.6.1.zip)
+                         URL https://github.com/jothepro/doxygen-awesome-css/archive/refs/tags/v2.5.0.zip
+                         URL_HASH SHA256=853d5939f724fd3b388b8a33f5459ba8a50a7972df3e721d7d66da05d82eea33)
     FetchContent_MakeAvailable(_doxygen_theme)
-    set(DOXYGEN_HTML_COLORSTYLE "light")
+    set(DOXYGEN_HTML_COLORSTYLE "LIGHT")
     if("${DOXYGEN_THEME}" STREQUAL "awesome" OR "${DOXYGEN_THEME}" STREQUAL "awesome-sidebar")
       set(DOXYGEN_HTML_EXTRA_STYLESHEET "${_doxygen_theme_SOURCE_DIR}/doxygen-awesome.css")
     endif()

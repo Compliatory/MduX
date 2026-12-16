@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Documentation theme and CodeQL (#625)
+
+- The `doxygen-docs` target now applies the doxygen-awesome theme. The theme name was passed as a generator expression,
+  which never matched, so the documentation was built unthemed. The theme moves from 1.6.1 to 2.5.0 and its archive is
+  pinned by SHA-256.
+- `github/codeql-action` moves from 4.39.5 to 4.39.7.
+
 ### Compiler cache: cppmcache 0.7.0 (#625)
 
 - CI moves from cppmcache 0.5.1 to 0.7.0: the setup action's commit, the version and the three digests. The archives'
