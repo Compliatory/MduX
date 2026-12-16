@@ -101,7 +101,9 @@ jobs:
     # some Windows runner images do not have in Git's bash (the defect cppmcache's action had, #585).
     # A cache hit never reaches that line, so it shows only when the SDK version changes or the cache
     # is evicted. Where `unzip` is missing, this provides the one form the action calls,
-    # `unzip -d <directory> <archive>`, over Windows' own tar, which reads a zip archive.
+    # `unzip -d <directory> <archive>`, over Windows' own tar, which reads a zip archive. It is removed
+    # right after that action: a later step that finds `unzip` on PATH, as cppmcache's does, would call
+    # forms it does not provide.
     - name: Provide unzip where the runner image lacks it
       shell: bash
       run: |
@@ -130,6 +132,10 @@ jobs:
         vulkan-query-version: 1.4.370.0
         vulkan-components: Vulkan-Headers, Vulkan-Loader
         vulkan-use-cache: true
+
+    - name: Remove the unzip stand-in
+      shell: bash
+      run: rm -f "${RUNNER_TEMP}/unzip-shim/unzip"
 
     - name: Verify Vulkan installation
       run: |
