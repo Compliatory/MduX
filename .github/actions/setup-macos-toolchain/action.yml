@@ -154,7 +154,11 @@ runs:
       test "$(uname -m)" = "arm64"
       test "$VULKAN_SDK_VERSION" = "1.4.363.1"
       icd="$VULKAN_SDK/share/vulkan/icd.d/MoltenVK_icd.json"
-      test -f "$icd"
+      if [ ! -f "$icd" ]; then
+        echo "::error::No MoltenVK ICD manifest at $icd. The SDK holds:"
+        find "$VULKAN_SDK" \( -iname '*MoltenVK*' -o -iname '*_icd*.json' \) -print
+        exit 1
+      fi
       export DYLD_LIBRARY_PATH="$VULKAN_SDK/lib:${DYLD_LIBRARY_PATH:-}"
       export VK_LAYER_PATH="$VULKAN_SDK/share/vulkan/explicit_layer.d"
       export VK_DRIVER_FILES="$icd"

@@ -39,6 +39,10 @@ Homebrew published for arm64 Tahoe, fetched by its SHA-256 and checked before in
 stays on the 4.3 series because 4.4 and 4.5 were reviewed and refused for this project (see the root
 `CMakeLists.txt` and the SOUP register's `cmake-4.0` entry).
 
+**Note, 16 December 2026 (#625).** The SDK 1.4.370.0 was tried and not adopted. Its unattended default install, as the
+pinned install action runs it, held one driver manifest, `libkosmickrisp_icd.json`, and no MoltenVK. The tuple stays on
+1.4.363.1; moving to another driver, or selecting MoltenVK in a later SDK, is a change to this decision.
+
 `cmake/toolchains/macos-arm64-llvm.cmake` and `ninja-macos-clang` encode that tuple. Configure fails
 closed for AppleClang, GCC on macOS, Intel Macs, a different Clang/CMake version, missing libc++
 module metadata, or non-LLVM archive tools. CMake's rotating experimental `import std` UUID is
