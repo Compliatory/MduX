@@ -25,7 +25,7 @@ this high.
 | **Vulkan SDK** | 1.3+ | `find_package(Vulkan REQUIRED)` |
 
 On macOS the supported tuple is exact rather than a minimum: Apple Silicon, upstream LLVM/Clang
-23.1.6, libc++, CMake 4.3.6, Ninja, and LunarG Vulkan SDK 1.4.370.0 with MoltenVK. AppleClang,
+23.1.6, libc++, CMake 4.3.6, Ninja, and LunarG Vulkan SDK 1.4.363.1 with MoltenVK. AppleClang,
 Homebrew GCC, Intel Macs, and other macOS toolchain versions are intentionally unsupported.
 
 A version below the floor fails at configure with a message naming the version it found.

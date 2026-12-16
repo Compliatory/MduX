@@ -1,7 +1,7 @@
 name: Set up the verified macOS toolchain
 description: >
   The one verified macOS tuple (ADR-013): arm64, upstream LLVM/Clang 23.1.6 with libc++, CMake 4.3.6,
-  Ninja, and the LunarG Vulkan SDK 1.4.370.0 with MoltenVK selected and verified. Also checks
+  Ninja, and the LunarG Vulkan SDK 1.4.363.1 with MoltenVK selected and verified. Also checks
   out the pinned MedUI conformance corpus. Shared by the Release and the ASan/UBSan jobs of
   macos-arm64-build.yml so that the two cannot drift onto different toolchains (#386).
 
@@ -101,18 +101,18 @@ runs:
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
     with:
       path: ${{ github.workspace }}/VULKAN_SDK
-      key: vulkan-sdk-macos-arm64-1.4.370.0-pruned-v1
+      key: vulkan-sdk-macos-arm64-1.4.363.1-pruned-v1
 
   # Pinned to an untagged commit, one past v1.2. LunarG renamed the macOS installer inside the SDK
   # zip (vulkansdk-macOS-<version>.app), and v1.2 - still the latest tag - exits 7 with
-  # "unrecognized zip/layout" on every SDK that uses it, 1.4.370.0 included. e7d6e7b adds that
+  # "unrecognized zip/layout" on every SDK that uses it, 1.4.363.1 included. e7d6e7b adds that
   # layout and nothing else of consequence (the rest of the commit is the action's own CI); move
   # back to a tag once one carries it.
   - name: Install pinned LunarG SDK with MoltenVK
     if: steps.vulkan-sdk.outputs.cache-hit != 'true'
     uses: humbletim/install-vulkan-sdk@e7d6e7b937bde4503c7ba5c9584c9dc68f44c4b8 # v1.2 + macOS layout fix (untagged)
     with:
-      version: 1.4.370.0
+      version: 1.4.363.1
       cache: true
 
   - name: Prune the installed Vulkan SDK
@@ -132,7 +132,7 @@ runs:
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
     with:
       path: ${{ github.workspace }}/VULKAN_SDK
-      key: vulkan-sdk-macos-arm64-1.4.370.0-pruned-v1
+      key: vulkan-sdk-macos-arm64-1.4.363.1-pruned-v1
 
   # What the install action exports, exported by hand when it did not run.
   - name: Export the restored Vulkan SDK
@@ -142,7 +142,7 @@ runs:
       set -euo pipefail
       {
         echo "VULKAN_SDK=$GITHUB_WORKSPACE/VULKAN_SDK"
-        echo "VULKAN_SDK_VERSION=1.4.370.0"
+        echo "VULKAN_SDK_VERSION=1.4.363.1"
         echo "VULKAN_SDK_PLATFORM=mac"
       } >> "$GITHUB_ENV"
       echo "$GITHUB_WORKSPACE/VULKAN_SDK/bin" >> "$GITHUB_PATH"
@@ -152,7 +152,7 @@ runs:
     run: |
       set -euo pipefail
       test "$(uname -m)" = "arm64"
-      test "$VULKAN_SDK_VERSION" = "1.4.370.0"
+      test "$VULKAN_SDK_VERSION" = "1.4.363.1"
       icd="$VULKAN_SDK/share/vulkan/icd.d/MoltenVK_icd.json"
       if [ ! -f "$icd" ]; then
         echo "::error::No MoltenVK ICD manifest at $icd. The SDK holds:"

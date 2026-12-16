@@ -25,10 +25,11 @@ because the history is unavailable.
 
 ## Unreleased
 
-### Vulkan SDK 1.4.370.0 in CI (#625)
+### Vulkan SDK 1.4.370.0 on Windows (#625)
 
-- macOS moves from the LunarG SDK 1.4.363.1 to 1.4.370.0, and Windows from the 1.4.363.0 headers and loader to
-  1.4.370.0. ADR-013 is amended. The floor MduX requires is unchanged.
+- The Windows leg moves from the 1.4.363.0 headers and loader to 1.4.370.0. The floor MduX requires is unchanged.
+- macOS stays on the LunarG SDK 1.4.363.1: the default install of 1.4.370.0 holds the KosmicKrisp driver and no
+  MoltenVK, which ADR-013 qualifies.
 - The Windows job provides `unzip` when the runner image has none. The SDK install action needs it whenever its cache
   is empty, which the unchanged version had hidden.
 

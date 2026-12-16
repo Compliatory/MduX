@@ -7,7 +7,7 @@ scoping_policy = "The trust-zone split (ADR-004) confines every entry below to t
 [[entries]]
 component_id = "vulkan-sdk"
 name = "Vulkan SDK / loader"
-version = "1.3 floor (see README.md Prerequisites; no upper bound). CI installs the 1.4.370.0 headers and loader on Windows and the LunarG 1.4.370.0 SDK with MoltenVK on macOS; the Linux legs use their distribution's packages (#382)."
+version = "1.3 floor (see README.md Prerequisites; no upper bound). CI installs the 1.4.370.0 headers and loader on Windows and the LunarG 1.4.363.1 SDK with MoltenVK on macOS; the Linux legs use their distribution's packages (#382)."
 classification = "SOUP"
 supplier = "Khronos Group / platform vendor"
 repository = "https://github.com/KhronosGroup/Vulkan-Loader"
