@@ -25,6 +25,11 @@ because the history is unavailable.
 
 ## Unreleased
 
+### cpp-httplib 0.71.0 in `mdux-preview` (#625)
+
+- The optional preview service moves from cpp-httplib 0.67.0 to 0.71.0. Its API and its request deadline are
+  unchanged. Upstream's experimental keep-alive parking stays off.
+
 ### Documentation theme and CodeQL (#625)
 
 - The `doxygen-docs` target now applies the doxygen-awesome theme. The theme name was passed as a generator expression,
