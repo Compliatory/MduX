@@ -29,6 +29,8 @@ because the history is unavailable.
 
 - macOS moves from the LunarG SDK 1.4.363.1 to 1.4.370.0, and Windows from the 1.4.363.0 headers and loader to
   1.4.370.0. ADR-013 is amended. The floor MduX requires is unchanged.
+- The Windows job provides `unzip` when the runner image has none. The SDK install action needs it whenever its cache
+  is empty, which the unchanged version had hidden.
 
 ### cpp-httplib 0.71.0 in `mdux-preview` (#625)
 

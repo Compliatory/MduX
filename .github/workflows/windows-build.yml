@@ -97,6 +97,33 @@ jobs:
       with:
         cmake-version: '4.3.6'
 
+    # On a cache miss the action below builds the SDK components and unpacks Ninja with `unzip`, which
+    # some Windows runner images do not have in Git's bash (the defect cppmcache's action had, #585).
+    # A cache hit never reaches that line, so it shows only when the SDK version changes or the cache
+    # is evicted. Where `unzip` is missing, this provides the one form the action calls,
+    # `unzip -d <directory> <archive>`, over Windows' own tar, which reads a zip archive.
+    - name: Provide unzip where the runner image lacks it
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v unzip > /dev/null; then
+          exit 0
+        fi
+        shim="${RUNNER_TEMP}/unzip-shim"
+        mkdir -p "$shim"
+        cat > "$shim/unzip" <<'SHIM'
+        #!/bin/bash
+        set -euo pipefail
+        if [ $# -ne 3 ] || [ "$1" != "-d" ]; then
+          echo "unzip shim: only 'unzip -d <directory> <archive>' is provided, not: $*" >&2
+          exit 2
+        fi
+        mkdir -p "$2"
+        "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$3")" -C "$(cygpath -w "$2")"
+        SHIM
+        chmod +x "$shim/unzip"
+        cygpath -w "$shim" >> "$GITHUB_PATH"
+
     - name: Setup Vulkan SDK
       uses: humbletim/setup-vulkan-sdk@c25f41106918cde0bf347e6f201277392b3a9e9d # v1.2.1
       with:
