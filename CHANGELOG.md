@@ -25,6 +25,11 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Vulkan SDK 1.4.370.0 in CI (#625)
+
+- macOS moves from the LunarG SDK 1.4.363.1 to 1.4.370.0, and Windows from the 1.4.363.0 headers and loader to
+  1.4.370.0. ADR-013 is amended. The floor MduX requires is unchanged.
+
 ### cpp-httplib 0.71.0 in `mdux-preview` (#625)
 
 - The optional preview service moves from cpp-httplib 0.67.0 to 0.71.0. Its API and its request deadline are

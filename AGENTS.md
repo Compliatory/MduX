@@ -469,7 +469,7 @@ in `include/` or `src/`.
 
 **Platforms**: Windows 10+, Linux, and Apple Silicon macOS are supported and tested. macOS has one
 verified tuple: upstream LLVM/Clang 23.1.6 with libc++, CMake 4.3.6, Ninja, and LunarG Vulkan SDK
-1.4.363.1/MoltenVK. `cmake --preset ninja-macos-clang` selects the repository toolchain file, which
+1.4.370.0/MoltenVK. `cmake --preset ninja-macos-clang` selects the repository toolchain file, which
 also supplies `llvm-ar`, `llvm-ranlib`, the libc++ modules manifest and the active macOS SDK.
 AppleClang, GCC on macOS, Intel Macs, and version drift are rejected deliberately. Do not generalise
 a result from that tuple into support for an untested macOS configuration.

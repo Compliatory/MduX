@@ -28,7 +28,7 @@ Support one macOS configuration:
 - upstream LLVM/Clang 23.1.6 and its libc++ standard-library modules;
 - CMake 4.3.6 and Ninja;
 - LLVM's `llvm-ar` and `llvm-ranlib`;
-- LunarG Vulkan SDK 1.4.363.1 with MoltenVK in automatic CI.
+- LunarG Vulkan SDK 1.4.370.0 with MoltenVK in automatic CI.
 
 **Amendment, 26 November 2026 (#382).** The tuple was 21.1.8 / 4.3.1 / 1.4.309.0 on a `macos-15`
 image when accepted; it is now the list above on `macos-26`. The decision itself is unchanged: one
@@ -38,6 +38,9 @@ installing it by name cannot hold an exact version. CI therefore installs the `l
 Homebrew published for arm64 Tahoe, fetched by its SHA-256 and checked before installation. CMake
 stays on the 4.3 series because 4.4 and 4.5 were reviewed and refused for this project (see the root
 `CMakeLists.txt` and the SOUP register's `cmake-4.0` entry).
+
+**Amendment, 16 December 2026 (#625).** The Vulkan SDK moved from 1.4.363.1 to 1.4.370.0. The compiler, the standard
+library, CMake and the decision are unchanged.
 
 `cmake/toolchains/macos-arm64-llvm.cmake` and `ninja-macos-clang` encode that tuple. Configure fails
 closed for AppleClang, GCC on macOS, Intel Macs, a different Clang/CMake version, missing libc++

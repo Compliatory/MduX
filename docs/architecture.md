@@ -20,7 +20,7 @@ implemented interaction/verification APIs or accepted shared-contract capabiliti
 
 Windows and Linux use native Vulkan implementations. Apple Silicon macOS is also a verified target
 through one pinned configuration: upstream Clang 23.1.6/libc++, CMake 4.3.6, Ninja, and LunarG
-Vulkan SDK 1.4.363.1 with MoltenVK. The preset and toolchain file reject AppleClang, macOS GCC,
+Vulkan SDK 1.4.370.0 with MoltenVK. The preset and toolchain file reject AppleClang, macOS GCC,
 Intel Macs, and version drift. MoltenVK is an adapter over Metal, so this adds a distinct driver
 path rather than claiming native-Vulkan equivalence; automatic CI must execute both pixel tests and
 a three-frame presentation smoke test on that path.
