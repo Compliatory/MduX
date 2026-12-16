@@ -211,9 +211,9 @@ IndicPositionalCategory cbb9e2193e26c9b3d595a8f0ff4fd2ad956482309143ceb4ce5469c1
 """
 
 [[entries]]
-component_id = "cpp-httplib-0.67.0"
+component_id = "cpp-httplib-0.71.0"
 name = "cpp-httplib"
-version = "0.67.0 (7800c3dc5b33285cbb18baa5998de4ff7ef63515)"
+version = "0.71.0 (82d0e2ba0960a0dca6c419d5ca532247c0ce5c07)"
 classification = "SOUP"
 supplier = "Yuji Hirose and contributors"
 repository = "https://github.com/yhirose/cpp-httplib"
@@ -225,8 +225,8 @@ pinned_by = ["tools/CMakeLists.txt"]
 runtime_deployment = false
 support_model = "Community maintained; no medical-device qualification or support agreement."
 boundary_rationale = "Transport is linked only into an optional host executable, never device targets."
-risk_controls = ["Pinned release commit", "Loopback-only bearer authentication and Host/Origin checks", "Bounded body size, worker count and connection queue"]
-known_anomaly_tracking = "Track dependency findings against cpp-httplib-0.67.0; no qualification claim."
+risk_controls = ["Pinned release commit", "Loopback-only bearer authentication and Host/Origin checks", "Bounded body size, worker count and connection queue", "Keep-alive parking, added experimentally in 0.68.0, stays off: it would bypass the override of process_and_close_socket that holds the request deadline"]
+known_anomaly_tracking = "Track dependency findings against cpp-httplib-0.71.0; no qualification claim."
 
 [[entries]]
 component_id = "git-cli"
