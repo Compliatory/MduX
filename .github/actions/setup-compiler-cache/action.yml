@@ -60,7 +60,7 @@ runs:
     # - cppmcache evicts the entries used least recently beyond `max-size`. The restored cache is
     #   brought within it before the build and each compilation that stores something evicts as
     #   needed, so what develop saves stays within the limit: 1 GiB by default, as the Clang and
-    #   macOS jobs gave ccache, and 2 GiB for the ASan/UBSan jobs, whose objects are larger. A hit
+    #   macOS jobs gave ccache, and more for the two ASan/UBSan jobs, whose objects are larger. A hit
     #   counts as a use: what develop still builds survives, what it no longer builds goes, instead
     #   of the whole cache being dropped once it grew past the limit.
     # - The save is actions/cache's post step, which runs at the end of the job and only when the

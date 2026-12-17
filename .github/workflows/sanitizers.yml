@@ -142,8 +142,9 @@ jobs:
 
     # The compiler cache (#392, #408, #632), as in linux-gcc16-build.yml. A coverage build is cached
     # with the .gcno file of each object. It shortens the compilation only: most of the build step is
-    # sanitized baking and verification, which always runs. 2 GiB, since instrumented objects with
-    # debug information outgrow the default. The key does not begin with "ninja-gcc", the Release
+    # sanitized baking and verification, which always runs. 5 GiB:
+    # with --coverage these objects are large - 3129 MiB for the same units with Clang, where a 2 GiB
+    # limit left no hit at all - and the limit must exceed what one build stores. The key does not begin with "ninja-gcc", the Release
     # job's: the action restores by prefix, so that job could then restore this cache.
     - name: Set up the compiler cache
       uses: ./.github/actions/setup-compiler-cache
