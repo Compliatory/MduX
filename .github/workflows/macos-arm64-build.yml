@@ -216,13 +216,15 @@ jobs:
       uses: ./.github/actions/setup-macos-toolchain
 
     # The compiler cache (#392, #408): cppmcache, installed from a digest pinned in the action, which
-    # restores the newest cache develop saved, keeps it within 1 GiB, and saves it at the end of a
+    # restores the newest cache develop saved, keeps it within `max-size`, and saves it at the end of a
     # successful develop job. Its key names the compiler; `key` tells apart jobs that share one.
+    # 2 GiB: this build stores 1135 MiB, and under the default 1 GiB it hit nothing (#632).
     - name: Set up the compiler cache
       uses: ./.github/actions/setup-compiler-cache
       with:
         compiler: ${{ env.MDUX_LLVM_ROOT }}/bin/clang++
         key: ninja-macos-clang-debug-asan-ubsan
+        max-size: 2G
 
     # -O1, not Debug's -O0, as in sanitizers.yml (ADR-069): it is what makes the sanitized tests affordable.
     - name: Configure ASan and UBSan

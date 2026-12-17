@@ -25,6 +25,15 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Compiler cache: three settings that kept CI from using it (#632)
+
+- `MDUX_BUILD_DIAGNOSTIC_SHA` is given to `tools/verify/MeduiEvidence.cpp` alone. On `MduX::BuildInfo` it changed the
+  command line of 279 of 698 units at every commit, so each of them was recompiled whatever the commit contained.
+- The macOS ASan/UBSan job keeps 2 GiB of cache instead of 1. Its build stores 1135 MiB, and evicting the least recently
+  used entries below that left nothing to hit.
+- The Linux ASan/UBSan job uses the compiler cache. This shortens its compilation only, not the sanitized baking and
+  verification that take most of its build step.
+
 ### Vulkan SDK 1.4.370.0 on Windows (#625)
 
 - The Windows leg moves from the 1.4.363.0 headers and loader to 1.4.370.0. The floor MduX requires is unchanged.

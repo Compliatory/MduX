@@ -20,6 +20,13 @@ inputs:
       job's key may be a prefix of another's: ninja-macos-clang would also match
       ninja-macos-clang-debug-asan-ubsan, which is why the Release job's says "release".
     required: true
+  max-size:
+    description: >
+      The size the cache is kept within, in cppmcache's notation (1G, 500M). It must exceed what one
+      whole build stores: eviction is least recently used, so a build slightly larger than the limit
+      evicts each entry shortly before the next run needs it and hits almost nothing (#632).
+    required: false
+    default: 1G
 
 outputs:
   cache-key:
@@ -52,9 +59,10 @@ runs:
     #   objects. Each develop run saves a new entry; prune-compiler-cache.yml deletes the older ones.
     # - cppmcache evicts the entries used least recently beyond `max-size`. The restored cache is
     #   brought within it before the build and each compilation that stores something evicts as
-    #   needed, so what develop saves stays within 1 GiB, the limit the Clang and macOS jobs gave
-    #   ccache. A hit counts as a use: what develop still builds survives, what it no longer builds
-    #   goes, instead of the whole cache being dropped once it grew past the limit.
+    #   needed, so what develop saves stays within the limit: 1 GiB by default, as the Clang and
+    #   macOS jobs gave ccache, and 2 GiB for the ASan/UBSan jobs, whose objects are larger. A hit
+    #   counts as a use: what develop still builds survives, what it no longer builds goes, instead
+    #   of the whole cache being dropped once it grew past the limit.
     # - The save is actions/cache's post step, which runs at the end of the job and only when the
     #   job succeeded. A develop run whose tests fail therefore saves nothing, where the save used to
     #   follow the build directly; the next green develop run saves, and a failing develop run is the
@@ -70,6 +78,6 @@ runs:
           b7a8cb85865400378341a37bcef311b9b2e3719962f713ee54771965857eac93  cppmcache-0.7.0-macos-arm64.tar.gz
           2b1bbc95f151979542857624bcff0f3ad476421c16ef0e340bbd5aeb0cc8f943  cppmcache-0.7.0-windows-x86_64.zip
         save: develop
-        max-size: 1G
+        max-size: ${{ inputs.max-size }}
         compiler: ${{ inputs.compiler }}
         cache-key: ${{ inputs.key }}
