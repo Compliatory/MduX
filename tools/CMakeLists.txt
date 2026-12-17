@@ -843,6 +843,11 @@ target_sources(MduXVerifyUiLib
         verify/Composite.cpp
 )
 
+# The commit SHA goes to the one file that reads it and to no target: a definition that changes with
+# every commit makes each unit that carries it miss the compiler cache (#632, MduXBuildInfo.cmake).
+set_property(SOURCE verify/MeduiEvidence.cpp APPEND PROPERTY
+    COMPILE_DEFINITIONS "MDUX_BUILD_DIAGNOSTIC_SHA=\"${MDUX_BUILD_DIAGNOSTIC_SHA}\"")
+
 target_compile_features(MduXVerifyUiLib PUBLIC cxx_std_23)
 target_link_libraries(MduXVerifyUiLib PUBLIC MduX::MeduiLib MduX::ToolsCommon)
 target_link_libraries(MduXVerifyUiLib PRIVATE MduX::MduX Vulkan::Vulkan MduX_warnings)

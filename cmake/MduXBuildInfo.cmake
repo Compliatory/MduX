@@ -29,6 +29,11 @@
 # (ADR-014 decision 4, ADR-016). It is a placeholder of forty zeros when HEAD cannot be read (a
 # tarball build, a shallow checkout with no `.git`). Never plumb it into BakeReport.
 #
+# It is not on MduX::BuildInfo but a variable set in the caller's scope, which tools/CMakeLists.txt
+# gives to the one source file that reads it (#632). On the interface target, every translation unit
+# of every host tool carried the SHA on its command line, so each commit changed the compiler cache
+# key of 279 of 698 units and recompiled them, whatever the commit contained.
+#
 # Usage:
 #   include(cmake/MduXBuildInfo.cmake)
 #   mdux_define_build_info()
@@ -56,8 +61,8 @@ function(mdux_define_build_info)
 
     target_compile_definitions(MduX_buildinfo INTERFACE
         MDUX_TOOL_VERSION="${PROJECT_VERSION}"
-        MDUX_BUILD_DIAGNOSTIC_SHA="${_mdux_diagnostic_sha}"
     )
+    set(MDUX_BUILD_DIAGNOSTIC_SHA "${_mdux_diagnostic_sha}" PARENT_SCOPE)
 
     message(STATUS "MduX build info: version ${PROJECT_VERSION}, diagnostic SHA ${_mdux_diagnostic_sha}")
 endfunction()

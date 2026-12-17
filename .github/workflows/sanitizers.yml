@@ -140,6 +140,19 @@ jobs:
         ln -sf /opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin/ctest /usr/bin/ctest
         cmake --version
 
+    # The compiler cache (#392, #408, #632), as in linux-gcc16-build.yml. A coverage build is cached
+    # with the .gcno file of each object. It shortens the compilation only: most of the build step is
+    # sanitized baking and verification, which always runs. 5 GiB:
+    # with --coverage these objects are large - 3129 MiB for the same units with Clang, where a 2 GiB
+    # limit left no hit at all - and the limit must exceed what one build stores. The key does not begin with "ninja-gcc", the Release
+    # job's: the action restores by prefix, so that job could then restore this cache.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: g++
+        key: sanitizers-gcc
+        max-size: 5G
+
     # Not through a preset: the sanitizer build is deliberately not one of the configurations
     # CMakePresets.json describes, because it is not a configuration anything ships. Debug, since
     # ASan's reports are unreadable without frame pointers and line numbers, and examples off
@@ -168,6 +181,7 @@ jobs:
           -DMDUX_BUILD_EXAMPLES=OFF \
           -DENABLE_SANITIZER_ADDRESS=ON \
           -DENABLE_SANITIZER_UNDEFINED_BEHAVIOR=ON \
+          -DCACHE_OPTION=cppmcache \
           "-DCMAKE_CXX_FLAGS=--coverage" \
           "-DCMAKE_C_FLAGS=--coverage" \
           "-DCMAKE_EXE_LINKER_FLAGS=--coverage" \
@@ -187,6 +201,10 @@ jobs:
         ASAN_OPTIONS: detect_leaks=0
         UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
       run: cmake --build build-asan
+
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
 
     # Before anything runs: a green result below is evidence only about code that was instrumented.
     # This job once passed for months with 0 of MduXCore's 46 translation units compiled with
@@ -220,7 +238,9 @@ jobs:
         # --no-tests=error: a filter that matched nothing would otherwise be a pass. The whole
         # point of this job is that it ran.
         # `conformance` and `sanitizer-coverage` are excluded too: a named step runs each (#386).
-        ctest --test-dir build-asan -LE 'pixel|verify|conformance|sanitizer-coverage' --output-on-failure --no-tests=error
+        # So is the compiler cache integrity check, a build property that the four Release jobs assert.
+        ctest --test-dir build-asan -LE 'pixel|verify|conformance|sanitizer-coverage' \
+          -E '^build\.cache\.namedModuleIntegrity$' --output-on-failure --no-tests=error
 
     # Shared MedUI observation-profile conformance (#314), broken out with -V so the vector count and
     # pinned SHA are visible, and run under the sanitizers because the R04 ROI slicing and the JSON
