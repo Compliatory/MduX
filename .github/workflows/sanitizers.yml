@@ -150,7 +150,7 @@ jobs:
       with:
         compiler: g++
         key: sanitizers-gcc
-        max-size: 2G
+        max-size: 5G
 
     # Not through a preset: the sanitizer build is deliberately not one of the configurations
     # CMakePresets.json describes, because it is not a configuration anything ships. Debug, since
