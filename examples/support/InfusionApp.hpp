@@ -104,6 +104,7 @@ public:
         if (locale >= infusionLocales.size() || theme >= infusionThemes.size()) {
             return false;
         }
+        abandon();  // what the host holds is about to change: a snapshot settled before this is no longer one (ADR-094)
         owner_ = Owner::None;
         if (started_) {
             tickAll();
@@ -214,6 +215,7 @@ public:
 
     /// Shows the page the product names, as a host's own choice and not an operator's move.
     [[nodiscard]] bool open(std::string_view screenId) {
+        abandon();  // what the host holds is about to change: a snapshot settled before this is no longer one (ADR-094)
         return goTo(screenId);
     }
 
@@ -224,6 +226,7 @@ public:
     /// cancels a hold. While the screen is locked nothing but the lock sees any event.
     void pointer(mdux::medui::PointerKind kind, mdux::core::Px x, mdux::core::Px y, std::uint64_t nowMs) {
         namespace ms = mdux::medui;
+        abandon();  // what the host holds is about to change: a snapshot settled before this is no longer one (ADR-094)
         now_         = nowMs;
         tickAll();
         const ms::PointerEvent event{.kind = kind, .x = x, .y = y};
@@ -293,6 +296,7 @@ public:
 
     /// The host lost input focus: nothing begun survives it (the library's rule is that every doubt cancels).
     void loseFocus(std::uint64_t nowMs) {
+        abandon();  // what the host holds is about to change: a snapshot settled before this is no longer one (ADR-094)
         now_ = nowMs;
         releaseGestures();
         std::array<mdux::medui::InputEvent, mdux::medui::maxInputEvents> storage{};
@@ -305,6 +309,7 @@ public:
 
     /// Time passes for the frame's lock and the page's durations, with no input.
     void advance(std::uint64_t nowMs) {
+        abandon();  // what the host holds is about to change: a snapshot settled before this is no longer one (ADR-094)
         now_ = nowMs;
         toFrame(std::nullopt);
         toPage(pages_[std::min(pageIndex(), pageCount - 1)], std::nullopt);
@@ -350,8 +355,9 @@ public:
     }
 
     /// Ends a frame's input and update and names what the host now holds as one snapshot (#437, ADR-094): the one for
-    /// the frame after the last captured. `pointer()`, `advance()` and `show()` are this host's consume and update
-    /// steps; nothing they change afterwards belongs to this snapshot, so a host settles again before it records again.
+    /// the frame after the last captured. `pointer()`, `advance()`, `loseFocus()`, `open()` and `show()` are this host's
+    /// consume and update steps. Each of them gives up a snapshot settled before it, so that values read after a change
+    /// are never recorded under the identity of the ones read before: a host settles again before it records again.
     /// A frame settled earlier and never captured is given up. Every value recorded until `captured()` is stamped with
     /// this identity, and `infusion-device`, which requires a snapshot, draws from nothing else.
     [[nodiscard]] bool settle() noexcept {

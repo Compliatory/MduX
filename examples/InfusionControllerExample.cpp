@@ -600,6 +600,12 @@ int runCheck(const mx::InfusionAssets& assets) {
         expect(app->settle() && app->recordPage(storage).has_value(), "the next frame takes a snapshot of its own");
         const auto second = app->captured();
         expect(first && second && *second == *first + 1, "each captured frame follows the last");
+        // An update after the snapshot was settled ends it: values read after a change never carry its identity.
+        expect(app->settle(), "the host settles a snapshot");
+        now += 10;
+        app->advance(now);
+        const auto changed = app->recordPage(storage);
+        expect(!changed && changed.error() == ms::ScreenError::SnapshotRequired, "a snapshot settled before an update draws nothing after it");
     }
 
     // A presentation change away from home keeps the page and closes an open layer.

@@ -131,8 +131,9 @@ the frame, since an unbound `DeviceStatus` shows an empty face. No screen replay
   leaves a required value out is refused as a host's frame would be. The scenario replay binds no snapshot, so it
   refuses a screen that declares one.
 - **A host.** `InfusionApp` (`examples/support/InfusionApp.hpp`) records its frame, page and layer from one snapshot.
-  `settle()` takes the boundary's consume and update steps, which `pointer()`, `advance()` and `show()` did, and names
-  the snapshot of the frame after the last captured. `recordFrame()` and `recordPage()` stamp their bindings with it
+  `settle()` takes the boundary's consume and update steps, which `pointer()`, `advance()`, `loseFocus()`, `open()` and
+  `show()` did, and names the snapshot of the frame after the last captured. Each of those gives up a snapshot settled
+  before it, since the join compares identities and cannot tell when a value was read. `recordFrame()` and `recordPage()` stamp their bindings with it
   and hand it to `PanelHost::record()` (`PanelExtras::snapshot`, `lastFrame`), which stamps the tables, durations and
   quantities it holds, joins and renders. `captured()` takes bind, render and capture once the lists are recorded.
   The boundary's bind and render steps are therefore taken after the recording they name, in one call: the host has
