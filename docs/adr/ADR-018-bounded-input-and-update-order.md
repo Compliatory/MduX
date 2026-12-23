@@ -323,6 +323,7 @@ interaction profile it extends. The maintainer accepted these rules on 2026-12-0
   overlapping vectors no longer overlap, a caret or selection outside the text is a malformed scenario, which
   `FieldEditor` already refused, and a field's caret across a focus change is the host's to keep and to give back
   through `FieldEditor::enterAt()`, which refuses one outside the text. The editor still remembers no caret itself.
+  With every vector passing, `medui-conformance.toml` claims both profiles at that commit (2026-12-23).
 
 The operator lives beside `resolvePress()` because traversal needs the screen's occlusion rule;
 eligibility is passed by the host, as a compiled screen has no such state. How focus is shown, and

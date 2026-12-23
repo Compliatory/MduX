@@ -34,7 +34,8 @@ because the history is unavailable.
 - The conformance harness reads `texts`, gives a remembered caret back through `enterAt()`, and reports a caret or
   selection `FieldEditor` refuses as `valid:false`.
 - `MEDUI-PROFILE-INTERACTION` has 71 vectors and `MEDUI-PROFILE-KEYBOARD` 32; all pass and `knownGaps` is empty.
-  Neither profile is claimed: the evidence a claim needs was not published.
+- `medui-conformance.toml` claims both profiles, at that commit. They are `candidate` profiles in MedUI's registry.
+  `conformance_spec` fails if a vector of either becomes a known gap while the claim stands.
 
 ### A screen can declare the values every frame must bind (#437)
 

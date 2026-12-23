@@ -374,7 +374,7 @@ const mdux::spec::Register aClaimedProfileWithoutAnAdapterIsRejected{
         return speclab::Test("medui-profile-runnable-guard")
             .Given("the profiles medui-conformance.toml actually claims and the ones with adapters here", [] {})
             .When("each claim is checked against the runnable set", [] {})
-            .Then("the real manifest is all-runnable, and adding an INTERACTION claim would be rejected",
+            .Then("the real manifest is all-runnable, and adding a BINDING claim would be rejected",
                   [] {
                       mdux::spec::Checks checks;
 
@@ -385,13 +385,13 @@ const mdux::spec::Register aClaimedProfileWithoutAnAdapterIsRejected{
                       checks.expect(unrunnableProfiles(asShipped).empty(),
                                     "every profile medui-conformance.toml claims has an adapter in conformance_spec");
 
-                      const std::array<std::string, 2> withInteraction{"MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-INTERACTION"};
-                      checks.expect(unrunnableProfiles(withInteraction) == std::vector<std::string>{"MEDUI-PROFILE-INTERACTION"},
-                                    "an added INTERACTION claim is flagged as unsupported here (#314 stops at RENDERED and EVIDENCE)");
+                      const std::array<std::string, 2> withBinding{"MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-BINDING"};
+                      checks.expect(unrunnableProfiles(withBinding) == std::vector<std::string>{"MEDUI-PROFILE-BINDING"},
+                                    "an added BINDING claim is flagged as unsupported here (docs/parity/behavior-matrix.md says what stops it)");
 
-                      // INTERACTION is a real contract profile - it is a missing adapter, not a typo.
-                      checks.expect(std::ranges::find(knownProfileIds, "MEDUI-PROFILE-INTERACTION") != knownProfileIds.end(),
-                                    "INTERACTION is a profile the contract defines");
+                      // BINDING is a real contract profile - it is a missing adapter, not a typo.
+                      checks.expect(std::ranges::find(knownProfileIds, "MEDUI-PROFILE-BINDING") != knownProfileIds.end(),
+                                    "BINDING is a profile the contract defines");
                       for (std::string_view id : runnableProfiles) {
                           checks.expect(std::ranges::find(knownProfileIds, id) != knownProfileIds.end(),
                                         std::format("runnable profile '{}' is in the contract's set", id));

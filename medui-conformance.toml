@@ -10,12 +10,12 @@ positions = "full"
 # RENDERED (R01-R04) is gated against `mdux.verify`'s own arithmetic; EVIDENCE (E01-E03) is gated as
 # aggregate list logic over the 31 aggregate-evidence vectors and the 29 evidence contract cases.
 #
-# MEDUI-PROFILE-INTERACTION and MEDUI-PROFILE-KEYBOARD are not listed (#437). Their 103 vectors run in
-# `conformance_spec` and, at this pin (MEDUI-DEC-019), all of them pass: `knownGaps` in
-# tests/conformance/InteractionVectorTests.cpp is empty, so the suite no longer rejects a claim. The claim is still
-# not made here: the issue asks for the evidence to be published at the exact commit first, and that step was not
-# taken. KEYBOARD can only be claimed together with INTERACTION.
-profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
+# INTERACTION (I01-I06, 71 vectors) and KEYBOARD (K01-K03, 32 vectors) are gated against MduX's own input types
+# (#437): `conformance_spec` runs every vector and rejects either claim while one of its vectors is listed in
+# `knownGaps` (tests/conformance/InteractionVectorTests.cpp). KEYBOARD is claimed only together with INTERACTION.
+# Both are `candidate` profiles: the claim says that MduX passes the vectors of the commit pinned above, and nothing
+# about a later revision of them.
+profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE", "MEDUI-PROFILE-INTERACTION", "MEDUI-PROFILE-KEYBOARD"]
 
 # Local dictionary extensions (ADR-027 D3). One line per entry MduX accepts that the release pinned
 # above does not define, in the form `# local-extension: <Entry> <draft-id>`, where <Entry> is a

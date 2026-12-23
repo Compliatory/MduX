@@ -23,15 +23,15 @@
 // `FieldEditor`. Eligibility and removal are the host's state (ADR-018 keyboard amendment), so the harness
 // holds them; nothing else in the harness decides an outcome.
 //
-// ## The claim, and why it is not made
+// ## The claim, and what withdraws it
 //
-// `medui-conformance.toml` claims neither profile (#437). Since the pin of MEDUI-DEC-019 `knownGaps` is empty and
+// `medui-conformance.toml` claims both profiles (#437). Since the pin of MEDUI-DEC-019 `knownGaps` is empty and
 // every vector passes; what follows is the mechanism, which stays for a vector a later pin adds. The result is split in two:
 // every vector not in `knownGaps` must pass, and every vector in it must still fail. A gap that starts to pass
 // fails the suite until it is removed, so the list can only shrink; a gap is a returned mismatch, so a vector
 // that throws fails the suite instead of satisfying its gap; and `medui-conformance.toml` may claim a
-// profile only once no gap of that profile remains, which `claimBlockedBy()` checks. The publication of the
-// evidence at the exact commit is a separate step that remains for a human.
+// profile only once no gap of that profile remains, which `claimBlockedBy()` checks. So a gap added here
+// withdraws the claim in the same change.
 
 import std;
 import speclab;
@@ -1063,18 +1063,19 @@ private:
     return requireString(member(document, "profile", path), "id", path);
 }
 
-/// The vectors that keep a claim of any of `claimed` from being made: the gaps of its profiles. KEYBOARD is claimed
-/// only together with INTERACTION (`spec/profiles.md`), so claiming it also demands INTERACTION's.
-[[nodiscard]] std::vector<std::string> claimBlockedBy(std::span<const std::string> claimed, std::span<const std::pair<std::string, std::string>> vectorProfiles) {
+/// The vectors that keep a claim of any of `claimed` from being made: those of `gaps`, each a vector with its profile,
+/// that belong to a claimed one. KEYBOARD is claimed only together with INTERACTION (`spec/profiles.md`), so claiming
+/// it also demands INTERACTION's. The gaps are passed in so that the refusal is tested while `knownGaps` is empty.
+[[nodiscard]] std::vector<std::string> claimBlockedBy(std::span<const std::string> claimed, std::span<const std::pair<std::string, std::string>> gaps) {
     const bool interaction = std::ranges::find(claimed, std::string{interactionProfile}) != claimed.end();
     const bool keyboard    = std::ranges::find(claimed, std::string{keyboardProfile}) != claimed.end();
     std::vector<std::string> blocked;
     if (keyboard && !interaction) {
         blocked.emplace_back("MEDUI-PROFILE-KEYBOARD is claimed only together with MEDUI-PROFILE-INTERACTION");
     }
-    for (const auto& [vector, profile] : vectorProfiles) {
+    for (const auto& [vector, profile] : gaps) {
         const bool inClaim = (interaction && profile == interactionProfile) || (keyboard && profile == keyboardProfile);
-        if (inClaim && gapFor(vector) != nullptr) {
+        if (inClaim) {
             blocked.push_back(vector);
         }
     }
@@ -1239,7 +1240,7 @@ const mdux::spec::Register claimConsistency{
         return speclab::Test("medui-profile-interaction-claim")
             .Given("medui-conformance.toml and the list of vectors MduX does not satisfy", [] {})
             .When("the claim is checked against the list", [] {})
-            .Then("a claim is made only when the list is empty, and an added claim is rejected while it is not",
+            .Then("both are claimed with the list empty, and the same claim is rejected over a list that is not",
                   [] {
                       mdux::spec::Checks checks;
 
@@ -1249,28 +1250,23 @@ const mdux::spec::Register claimConsistency{
                           vectorProfiles.emplace_back(std::string{gap.vector}, std::string{keyboard ? keyboardProfile : interactionProfile});
                       }
 
-                      // Expected counts come from the profile each gap belongs to, so the test holds whatever the list
-                      // holds: an emptied KEYBOARD side (the gap fixed) and a fully empty list alike.
-                      const auto interactionGaps = static_cast<std::size_t>(std::ranges::count_if(vectorProfiles, [](const auto& entry) {
-                          return entry.second == interactionProfile;
-                      }));
-                      const auto keyboardGaps    = static_cast<std::size_t>(std::ranges::count_if(vectorProfiles, [](const auto& entry) {
-                          return entry.second == keyboardProfile;
-                      }));
-
                       const std::vector<std::string> claimed = manifest().profiles;
+                      checks.expect(std::ranges::find(claimed, std::string{interactionProfile}) != claimed.end() && std::ranges::find(claimed, std::string{keyboardProfile}) != claimed.end(),
+                                    "medui-conformance.toml claims INTERACTION and KEYBOARD");
                       checks.expect(claimBlockedBy(claimed, vectorProfiles).empty(),
                                     "medui-conformance.toml claims no INTERACTION or KEYBOARD profile while a vector of either is a known gap");
 
                       const std::array<std::string, 1> keyboardAlone{std::string{keyboardProfile}};
                       checks.expect(!claimBlockedBy(keyboardAlone, vectorProfiles).empty(), "KEYBOARD alone is rejected, it is claimed only with INTERACTION");
 
-                      const std::array<std::string, 2> both{std::string{interactionProfile}, std::string{keyboardProfile}};
-                      checks.expect(claimBlockedBy(both, vectorProfiles).size() == interactionGaps + keyboardGaps,
-                                    "claiming both is rejected once for every vector in knownGaps");
+                      // The refusal itself, over gaps made up for it: with `knownGaps` empty nothing above exercises it.
+                      const std::vector<std::pair<std::string, std::string>> madeUp{{"focus-made-up", std::string{interactionProfile}},
+                                                                                    {"keyboard-made-up", std::string{keyboardProfile}}};
+                      checks.expect(claimBlockedBy(claimed, madeUp) == std::vector<std::string>{"focus-made-up", "keyboard-made-up"},
+                                    "the claim as shipped is rejected once for every vector that becomes a gap");
 
                       const std::array<std::string, 1> interactionOnly{std::string{interactionProfile}};
-                      checks.expect(claimBlockedBy(interactionOnly, vectorProfiles).size() == interactionGaps,
+                      checks.expect(claimBlockedBy(interactionOnly, madeUp) == std::vector<std::string>{"focus-made-up"},
                                     "claiming INTERACTION alone is blocked by its own gaps (a KEYBOARD gap does not count)");
 
                       for (const KnownGap& gap : knownGaps) {
