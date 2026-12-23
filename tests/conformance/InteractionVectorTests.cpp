@@ -8,10 +8,12 @@
 // Compliance: ADR-004 Trust zones in C++ (host tools zone)
 // Compliance: ADR-016 Locally versioned observation profiles
 // Compliance: ADR-018 Bounded input, application update order and action policy
+// Compliance: ADR-094 Frame snapshot identity and the frame boundary
 // LLM: Runs INTERACTION I01-I06 and KEYBOARD K01-K03 through EventQueue, PressLatch, KeyboardOperator, FieldEditor,
 //      resolvePress and normalizeSurfacePoint. A vector MduX cannot satisfy goes in knownGaps and must keep failing;
-//      never make the harness compensate for a missing capability (snapshot identity), or the gap
-//      list stops being true and a claim could be added on a harness-only pass.
+//      never make the harness compensate for a missing capability, or the gap list stops being true and a claim
+//      could be added on a harness-only pass. A `boundary` runs through FrameBoundary, FrameSnapshot::join and
+//      clockScalars (ADR-094): keep every observation of it one of theirs.
 //
 // `spec/profiles.md` rules I01-I06 and K01-K03. A vector names a surface, a back-to-front node list, an
 // operation (`normalize`, `hit`, `events`, `edit`, `boundary`) and the observable outcome. `Harness` below is
@@ -37,6 +39,7 @@ import mdux.core.units;
 import mdux.evidence.json;
 import mdux.font.schema;
 import mdux.medui.input;
+import mdux.medui.reading;
 import mdux.medui.schema;
 import mdux.medui.screen;
 import mdux.tools.schema;
@@ -65,19 +68,14 @@ struct KnownGap {
     std::string_view reason;
 };
 
-inline constexpr std::string_view noSnapshot  = "no snapshot identity: bindings are validated one by one, and nothing names, orders or compares a snapshot";
-
 inline constexpr std::string_view noKeyboardOrder =
     "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
 
-inline constexpr std::array<KnownGap, 7> knownGaps{{
+inline constexpr std::array<KnownGap, 4> knownGaps{{
     {"edit-reject-selection", "#437", "FieldEditor::select() refuses an out-of-bounds span and holds nothing; the vector has the editor hold it, refuse the edit and report the span unchanged"},
     {"focus-press", "#437", "a field remembers no caret while unfocused (FieldEditor::focus(Enter) puts it at the end), so the vector's remembered caret past an empty text cannot be given"},
     {"focus-initial", "#437", noKeyboardOrder},
     {"focus-traversal", "#437", noKeyboardOrder},
-    {"snapshot-boundary", "#437", noSnapshot},
-    {"snapshot-missing", "#437", noSnapshot},
-    {"snapshot-mixed", "#437", noSnapshot},
 }};
 
 [[nodiscard]] const KnownGap* gapFor(std::string_view vector) {
@@ -223,6 +221,10 @@ struct Observed {
     bool                                  valid{true};
     std::optional<std::pair<std::int64_t, std::int64_t>> point;
     std::string                           target;       ///< a hit's node id, empty = none
+    std::vector<std::string>              order;        ///< the steps a `boundary` took, as `FrameBoundary` accepted them
+    std::string                           binding;      ///< `ok` or `fail`: what `FrameSnapshot::join()` answered
+    std::optional<std::uint64_t>          capture;      ///< the frame `FrameBoundary::capture()` gave back
+    std::string                           timeText;     ///< the scalars the bound time draws
 };
 
 class Harness {
@@ -339,6 +341,11 @@ public:
         queueStorage_.assign(capacity, ms::InputEvent{});
         queue_ = ms::EventQueue::create(std::span<ms::InputEvent>{queueStorage_}, droppedLimit, initialDropped);
         return queue_.has_value();
+    }
+
+    /// The screen the vector describes, for a caller that joins a snapshot over it.
+    [[nodiscard]] ms::ScreenPackage package() const {
+        return screen();
     }
 
     [[nodiscard]] Observed finish(Observed seen) {
@@ -713,6 +720,106 @@ private:
 }
 
 /// Runs one vector and returns what MduX observed.
+/**
+ * @brief One frame taken through `FrameBoundary`, with its snapshot joined by `FrameSnapshot::join()` (I05, ADR-094).
+ *
+ * The harness decides nothing here. The order is the steps the boundary accepted, the binding is the join's answer,
+ * the capture is the stamp the boundary gave back, and the time text is the scalars `clockScalars()` gives for the
+ * time the joined binding holds. A value the vector says belongs to another snapshot is offered as a typed binding
+ * stamped with that snapshot, which is how a host would hold it.
+ */
+[[nodiscard]] Observed observeBoundary(const json::Value& inputs, const std::filesystem::path& path, Observed seen) {
+    Harness harness{inputs, path};
+    if (const std::string reason = harness.seed(inputs); !reason.empty()) {
+        seen.unsupported = reason;
+        return seen;
+    }
+    if (!harness.setQueue(ms::maxInputEvents, std::numeric_limits<std::uint32_t>::max(), 0)) {
+        seen.valid = false;
+        return seen;
+    }
+    const ms::ScreenPackage screen = harness.package();
+    ms::FrameBoundary       frame;
+
+    // Consume, then update: the outputs are what the application is updated from.
+    if (const json::Value* list = inputs.find("events")) {
+        const std::vector<VectorEvent> events = eventsOf(*list, path);
+        seen.outputs                          = harness.runBatch(events, seen.rejected, seen.unsupported);
+    }
+    if (frame.consume().has_value()) {
+        seen.order.emplace_back("consume");
+    }
+    if (frame.update().has_value()) {
+        seen.order.emplace_back("update");
+    }
+
+    // Bind: the identity is the vector's, or none.
+    const json::Value*               snapshot = inputs.find("snapshot");
+    std::optional<ms::SnapshotStamp> stamp;
+    std::optional<ms::CivilTime>     time;
+    std::vector<ms::SnapshotStamp>   others;  // the stamps of the values the vector says belong elsewhere
+    if (snapshot != nullptr && snapshot->kind() == json::Value::Kind::Object) {
+        const auto id = ms::SnapshotId::create(requireString(*snapshot, "id", path));
+        if (!id.has_value()) {
+            fail(std::format("{}: the snapshot id is not a token ({})", path.generic_string(), ms::describe(id.error())));
+        }
+        const auto frameNumber = static_cast<std::uint64_t>(intOf(member(*snapshot, "frame", path), path));
+        stamp                  = ms::SnapshotStamp{.id = *id, .frame = frameNumber};
+        if (const json::Value* at = snapshot->find("time")) {
+            const std::vector<std::int64_t> fields = intsOf(*at, 6, path);
+            time = ms::CivilTime{.year   = static_cast<std::int32_t>(fields[0]),
+                                 .month  = static_cast<std::uint8_t>(fields[1]),
+                                 .day    = static_cast<std::uint8_t>(fields[2]),
+                                 .hour   = static_cast<std::uint8_t>(fields[3]),
+                                 .minute = static_cast<std::uint8_t>(fields[4]),
+                                 .second = static_cast<std::uint8_t>(fields[5])};
+        }
+        if (const json::Value* values = snapshot->find("values")) {
+            for (const json::Value& value : values->elements()) {
+                const auto other = ms::SnapshotId::create(requireString(value, "snapshot", path));
+                if (!other.has_value()) {
+                    fail(std::format("{}: a value's snapshot id is not a token", path.generic_string()));
+                }
+                others.push_back(ms::SnapshotStamp{.id = *other, .frame = frameNumber});
+            }
+        }
+    }
+
+    const auto timeBinding = ms::ReadingBinding::create(screen, {}, time.has_value() ? &*time : nullptr, time.has_value() ? std::string_view{"Theme.Colors.Title"} : std::string_view{});
+    if (!timeBinding.has_value()) {
+        fail(std::format("{}: the snapshot's time does not bind ({})", path.generic_string(), ms::describe(timeBinding.error())));
+    }
+    const ms::ReadingBinding readings = stamp.has_value() ? timeBinding->stampedWith(*stamp) : *timeBinding;
+    bool                     whole    = ms::FrameSnapshot::join(screen, stamp.has_value() ? &*stamp : nullptr, {.readings = &readings}, frame.lastFrame()).has_value();
+    for (const ms::SnapshotStamp& other : others) {
+        const ms::StatusBinding value = ms::StatusBinding{}.stampedWith(other);
+        whole = ms::FrameSnapshot::join(screen, stamp.has_value() ? &*stamp : nullptr, {.readings = &readings, .status = &value}, frame.lastFrame()).has_value() && whole;
+    }
+    seen.binding = whole ? "ok" : "fail";
+    if (!whole) {
+        frame.abandon();
+    } else if (frame.bind(*stamp).has_value()) {
+        seen.order.push_back(std::format("bind:{}", stamp->id.view()));
+    }
+
+    // Render and capture: refused by the boundary itself when nothing was bound.
+    if (const auto rendered = frame.render(); rendered.has_value()) {
+        seen.order.push_back(std::format("render:{}", rendered->frame));
+        if (readings.now() != nullptr) {
+            std::array<char32_t, ms::maxPatternLength> scalars{};
+            const auto                                 count = ms::clockScalars(ms::ClockFormat::TimeSeconds, *readings.now(), scalars);
+            if (count.has_value()) {
+                seen.timeText = utf8Of(std::span<const char32_t>{scalars}.first(*count));
+            }
+        }
+    }
+    if (const auto captured = frame.capture(); captured.has_value()) {
+        seen.order.push_back(std::format("capture:{}", captured->frame));
+        seen.capture = captured->frame;
+    }
+    return seen;
+}
+
 [[nodiscard]] Observed run(const json::Value& document, const std::filesystem::path& path) {
     const json::Value& inputs    = member(document, "inputs", path);
     const std::string  operation = requireString(inputs, "operation", path);
@@ -740,8 +847,7 @@ private:
     }
 
     if (operation == "boundary") {
-        seen.unsupported = std::string{"a snapshot"};
-        return seen;
+        return observeBoundary(inputs, path, std::move(seen));
     }
 
     Harness harness{inputs, path};
@@ -889,6 +995,28 @@ private:
             if (!seen.point || seen.point->first != point[0] || seen.point->second != point[1]) {
                 mismatches.push_back(std::format("point {} but MduX gave {}", pointString(point[0], point[1]),
                                                  seen.point ? pointString(seen.point->first, seen.point->second) : std::string{"none"}));
+            }
+        } else if (key == "order") {
+            std::vector<std::string> have;
+            for (const json::Value& step : want.elements()) {
+                have.emplace_back(step.asString().value_or("?"));
+            }
+            if (have != seen.order) {
+                mismatches.push_back(std::format("order {} but MduX took {}", joined(have), joined(seen.order)));
+            }
+        } else if (key == "binding") {
+            if (want.asString().value_or("?") != seen.binding) {
+                mismatches.push_back(std::format("binding {} but MduX answered {}", want.asString().value_or("?"), seen.binding));
+            }
+        } else if (key == "capture") {
+            const bool none = want.kind() == json::Value::Kind::Null;
+            if (none ? seen.capture.has_value() : (!seen.capture.has_value() || static_cast<std::int64_t>(*seen.capture) != intOf(want, path))) {
+                mismatches.push_back(std::format("capture {} but MduX captured {}", none ? std::string{"none"} : std::to_string(intOf(want, path)),
+                                                 seen.capture.has_value() ? std::to_string(*seen.capture) : std::string{"none"}));
+            }
+        } else if (key == "timeText") {
+            if (want.asString().value_or("?") != seen.timeText) {
+                mismatches.push_back(std::format("timeText {} but MduX draws {}", want.asString().value_or("?"), seen.timeText));
             }
         } else {
             fail(std::format("{}: expected member '{}' is not one this adapter reads", path.generic_string(), key));

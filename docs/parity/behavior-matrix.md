@@ -282,6 +282,11 @@ snapshot identity, and two I06 vectors K01 contradicts). Each is listed in `know
 `tests/conformance/InteractionVectorTests.cpp` and must keep failing, and the suite rejects a claim while the
 list is not empty. Publishing evidence at the exact commit, which the issue asks before a claim, was not done.
 
+**Update (#437, 2026-12-23).** 4 vectors remain in `knownGaps`, all INTERACTION: `edit-reject-selection`, `focus-press`,
+`focus-initial` and `focus-traversal`. The three `snapshot-*` vectors now run through `FrameBoundary`,
+`FrameSnapshot::join()` and `clockScalars()` (ADR-094) and pass. Neither profile is claimed. The counts of 22 and 21
+in this section are the earlier ones.
+
 **Update (#561): the BINDING, PRESENTATION and PIXELS profiles are not claimed, and what stops each.** The pinned
 `0872dfa` corpus carries 65, 26 and 11 vectors for them (counted by `profile.id` in `conformance/profiles/`), and a
 claiming consumer must execute every one. MduX still claims none, because for each profile a vector family has no MduX type

@@ -38,6 +38,9 @@ because the history is unavailable.
   without it (`SnapshotRequired`) or when the bindings changed since the join (`SnapshotChanged`). Every other screen
   and every existing call draws as before.
 - `mdux-preview` and the scenario replay bind no snapshot yet, so they refuse a screen that declares the table.
+- `clockScalars()` in `mdux.medui.reading` gives the scalars `recordClock()` draws, through the same walk.
+- The three `snapshot-*` vectors of `MEDUI-PROFILE-INTERACTION` now pass and leave `knownGaps`, which holds 4.
+  Neither INTERACTION nor KEYBOARD is claimed.
 
 ### Compiler cache: three settings that kept CI from using it (#632)
 

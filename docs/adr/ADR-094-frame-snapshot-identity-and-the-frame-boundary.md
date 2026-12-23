@@ -129,8 +129,12 @@ No committed screen declares the table yet.
 
 ### Order of work
 
-Done: the required-slot list, the identity, the join, `render()`'s refusal and `FrameBoundary`. Remaining: the
-`snapshot-*` vectors out of `knownGaps`, and a host (preview, replay, an example) that binds a snapshot.
+Done: the required-slot list, the identity, the join, `render()`'s refusal, `FrameBoundary`, and the three
+INTERACTION `snapshot-*` vectors, which run through those types in `tests/conformance/InteractionVectorTests.cpp` and
+left `knownGaps`. The vectors' screens require nothing, so they exercise `Absent` and `Mixed`, the order and the
+capture; `MissingSlot` is covered by `tests/medui/SnapshotTests.cpp` only. The BINDING vector `mapping-snapshot` is not
+run: MduX has no adapter for that profile (`docs/parity/behavior-matrix.md`). Remaining: a host (preview, replay, an
+example) that binds a snapshot.
 
 ## References
 - [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.

@@ -330,6 +330,17 @@ struct CivilTime {
                                                                const mdux::text::NumberFormat& numbers = {}) noexcept;
 
 /**
+ * @brief The scalars `recordClock()` draws for `now` under `format`, in order, written to `out`.
+ *
+ * The same walk as `recordClock()`, stopped before a font is asked for a glyph, with the same refusals: what a
+ * verifier or a conformance adapter reads here is what the device would draw, not a second formatting of the time
+ * (#437). Returns the count written; `PatternTooLong` when `out` holds fewer than the pattern's positions
+ * (`maxPatternLength` always suffices), and nothing is written on any refusal. No font, no allocation.
+ */
+[[nodiscard]] mdux::core::Result<std::size_t, ReadingError>
+clockScalars(ClockFormat format, const CivilTime& now, std::span<char32_t> out, const mdux::text::NumberFormat& numbers = {}) noexcept;
+
+/**
  * @brief Records `seconds` into `node` as `format` writes a duration, through the same walk as a clock.
  *
  * `seconds` is what `durationShown()` gave: a minutes field of up to 99 under `MinutesSeconds`, an hours field
