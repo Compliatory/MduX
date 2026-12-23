@@ -3028,6 +3028,9 @@ RunResult runView(const std::filesystem::path& requestedScreenDirectory, const R
     // The verifier checks pixels, which ADR-063's rule does not change, and renders most frames with no state
     // bound. So it holds the rule off here, in its own copy, rather than stating `Valid` at every render.
     compiled.requiresStatedQuality = false;
+    // Likewise a required snapshot (ADR-094): it changes what is refused, never what is drawn, and the frames
+    // rendered here bind what each check needs, under no host's snapshot.
+    compiled.requiredSlots = {};
     // A paged screen is verified one page at a time: the nodes of the other pages are left out and the page's own
     // are ordinary nodes, drawn with the switcher showing that page (ADR-070).
     std::vector<mdux::medui::CompiledNode> pageNodes;

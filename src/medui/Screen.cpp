@@ -2291,6 +2291,10 @@ std::string_view describe(ScreenError error) noexcept {
             return "a sweep sample is not later than the one before it";
         case ScreenError::UnstatedDataQuality:
             return "this screen requires every bound value to state its data quality, and one states none";
+        case ScreenError::SnapshotRequired:
+            return "this screen requires a snapshot of its values, and the frame was given none that joined for it";
+        case ScreenError::SnapshotChanged:
+            return "the bindings of the frame are not the ones its snapshot was joined over";
         case ScreenError::StateNotApplicable:
             return "a state is offered to a node of a kind that cannot show it";
         case ScreenError::StateNodeTooSmall:
@@ -5955,6 +5959,144 @@ bool motionRunning(const ScreenPackage& screen, const MotionView& motion) noexce
     return false;
 }
 
+namespace {
+
+/// Whether `binding`, if offered, may stand in a snapshot stamped `stamp` for `screen`.
+template <typename Binding>
+[[nodiscard]] std::optional<SnapshotError> offeredAgrees(const Binding* binding, const ScreenPackage& screen, const SnapshotStamp& stamp) noexcept {
+    if (binding == nullptr) {
+        return std::nullopt;
+    }
+    if (!binding->approvedBy(screen)) {
+        return SnapshotError::ForeignBinding;
+    }
+    if (binding->stamp() != nullptr && *binding->stamp() != stamp) {
+        return SnapshotError::Mixed;
+    }
+    return std::nullopt;
+}
+
+/// Whether `binding` holds the value `held` finds, and says it is of the snapshot.
+template <typename Binding, typename Held>
+[[nodiscard]] std::optional<SnapshotError> requiredHeld(const Binding* binding, Held held) noexcept {
+    if (binding == nullptr || !held(*binding)) {
+        return SnapshotError::MissingSlot;
+    }
+    // A stamp that is present was compared with the snapshot's before any slot was asked for.
+    return binding->stamp() != nullptr ? std::nullopt : std::optional{SnapshotError::Unstamped};
+}
+
+}  // namespace
+
+mdux::core::Result<FrameSnapshot, SnapshotError>
+FrameSnapshot::join(const ScreenPackage& screen, const SnapshotStamp* identity, const FrameValues& values, std::optional<std::uint64_t> lastFrame) noexcept {
+    if (identity == nullptr) {
+        return mdux::core::err(SnapshotError::Absent);
+    }
+    const SnapshotStamp& stamp = *identity;
+    // The frame after the last, and no other: a repeated or skipped number is a frame the host cannot account for.
+    if (lastFrame.has_value() && (*lastFrame == std::numeric_limits<std::uint64_t>::max() || stamp.frame != *lastFrame + 1)) {
+        return mdux::core::err(SnapshotError::FrameOutOfOrder);
+    }
+    for (const std::optional<SnapshotError> refused :
+         {offeredAgrees(values.readings, screen, stamp),   offeredAgrees(values.status, screen, stamp),     offeredAgrees(values.signals, screen, stamp),
+          offeredAgrees(values.viewports, screen, stamp),  offeredAgrees(values.scalars, screen, stamp),    offeredAgrees(values.charts, screen, stamp),
+          offeredAgrees(values.trends, screen, stamp),     offeredAgrees(values.tables, screen, stamp),     offeredAgrees(values.alarms, screen, stamp),
+          offeredAgrees(values.parameters, screen, stamp), offeredAgrees(values.quantities, screen, stamp), offeredAgrees(values.sweeps, screen, stamp),
+          offeredAgrees(values.durations, screen, stamp),  offeredAgrees(values.patients, screen, stamp)}) {
+        if (refused.has_value()) {
+            return mdux::core::err(*refused);
+        }
+    }
+    for (const RequiredSlot& slot : screen.requiredSlots) {
+        const CompiledNode* node = screen.find(slot.nodeId);
+        // `validate()` holds the list to the nodes; a package that skipped it requires a value nothing can hold.
+        if (node == nullptr || slotKindOf(node->payload) != slot.kind) {
+            return mdux::core::err(SnapshotError::MissingSlot);
+        }
+        const std::string_view       id = node->id;
+        std::optional<SnapshotError> refused;
+        switch (slot.kind) {
+            case SlotKind::Reading:
+                refused = requiredHeld(values.readings, [id](const ReadingBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Time:
+                refused = requiredHeld(values.readings, [](const ReadingBinding& b) { return b.now() != nullptr; });
+                break;
+            case SlotKind::Status:
+                refused = requiredHeld(values.status, [id](const StatusBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Signal: {
+                // `slotKindOf()` gave this kind for this payload, so the alternative is held; asked without a throwing get.
+                const auto* const      spec   = std::get_if<SignalTraceSpec>(&node->payload);
+                const std::string_view stream = spec != nullptr ? spec->streamSource : std::string_view{};
+                refused = requiredHeld(values.signals, [stream](const SignalBinding& b) { return b.find(stream) != nullptr; });
+                break;
+            }
+            case SlotKind::Viewport: {
+                const auto* const      spec   = std::get_if<VulkanViewportSpec>(&node->payload);
+                const std::string_view stream = spec != nullptr ? spec->streamSource : std::string_view{};
+                refused = requiredHeld(values.viewports, [stream](const ViewportBinding& b) { return b.find(stream) != nullptr; });
+                break;
+            }
+            case SlotKind::Scalar:
+                refused = requiredHeld(values.scalars, [id](const ScalarBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Chart: {
+                const auto* const spec   = std::get_if<ChartSpec>(&node->payload);
+                const std::size_t series = spec != nullptr ? spec->series : 0;
+                refused = requiredHeld(values.charts, [id, series](const ChartBinding& b) {
+                    for (std::size_t index = 0; index < series; ++index) {
+                        if (b.find(id, index) == nullptr) {
+                            return false;
+                        }
+                    }
+                    return series > 0;
+                });
+                break;
+            }
+            case SlotKind::Trend:
+                refused = requiredHeld(values.trends, [id](const TrendBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Table:
+                refused = requiredHeld(values.tables, [id](const TableBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Alarm:
+                refused = requiredHeld(values.alarms, [id](const AlarmBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Parameter:
+                refused = requiredHeld(values.parameters, [id](const ParameterBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Quantity:
+                refused = requiredHeld(values.quantities, [id](const QuantityBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Sweep: {
+                const auto* const                       spec    = std::get_if<SweepSpec>(&node->payload);
+                const std::span<const std::string_view> streams = spec != nullptr ? spec->streamSources : std::span<const std::string_view>{};
+                refused = requiredHeld(values.sweeps, [streams](const SweepBinding& b) {
+                    for (const std::string_view stream : streams) {
+                        if (b.find(stream) == nullptr) {
+                            return false;
+                        }
+                    }
+                    return !streams.empty();
+                });
+                break;
+            }
+            case SlotKind::Duration:
+                refused = requiredHeld(values.durations, [id](const DurationBinding& b) { return b.find(id) != nullptr; });
+                break;
+            case SlotKind::Patient:
+                refused = requiredHeld(values.patients, [id](const PatientBinding& b) { return b.find(id) != nullptr; });
+                break;
+        }
+        if (refused.has_value()) {
+            return mdux::core::err(*refused);
+        }
+    }
+    return FrameSnapshot{screen.id, stamp};
+}
+
 mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                    mdux::draw::DrawList&   list,
                                                    const LocaleBinding&    languages,
@@ -5989,7 +6131,8 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
                                                    const DurationBinding&  durations,
                                                    const PatientBinding&   patients,
                                                    const LockBinding&      locks,
-                                                   const LockView&         unlocking) noexcept {
+                                                   const LockView&         unlocking,
+                                                   const FrameSnapshot&    snapshot) noexcept {
     // Taken before anything is recorded: every refusal below rolls back to here, so a frame is
     // whole or absent. A half-drawn frame on a medical display is the worst outcome available,
     // because it looks like a reading.
@@ -6311,6 +6454,33 @@ mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    scree
         || !statesAgain->sameTargetsAs(states) || !signalsAgain->sameTargetsAs(signals) || !readingsAgain->sameTargetsAs(readings)
         || !statusAgain->sameTargetsAs(status) || !inputsAgain->sameTargetsAs(inputs) || !viewportsAgain->sameTargetsAs(viewports)) {
         return refuse(ScreenError::SlotRetargeted);
+    }
+
+    // A screen that requires a snapshot draws from one that joined for it, and from nothing else (#437, ADR-094). The
+    // join is proved again over the bindings this call was given: a slot or a stamp changed since is another frame.
+    // Asked before anything is drawn, so the frame is whole or absent.
+    if (!screen.requiredSlots.empty()) {
+        if (!snapshot.approvedBy(screen)) {
+            return refuse(ScreenError::SnapshotRequired);
+        }
+        if (!FrameSnapshot::join(screen, &*snapshot.stamp(),
+                                 FrameValues{.readings   = &readings,
+                                             .status     = &status,
+                                             .signals    = &signals,
+                                             .viewports  = &viewports,
+                                             .scalars    = &scalars,
+                                             .charts     = &charts,
+                                             .trends     = &trends,
+                                             .tables     = &tables,
+                                             .alarms     = &alarms,
+                                             .parameters = &parameters,
+                                             .quantities = &quantities,
+                                             .sweeps     = &sweeps,
+                                             .durations  = &durations,
+                                             .patients   = &patients})
+                 .has_value()) {
+            return refuse(ScreenError::SnapshotChanged);
+        }
     }
 
     // A screen that asks for it takes no unstated quality (#539, ADR-063): every node that can show one has a

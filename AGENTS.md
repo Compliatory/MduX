@@ -104,8 +104,11 @@ refuses a render with an unstated one, and every component declares its applicab
 [ADR-063](docs/adr/ADR-063-stated-data-quality.md) before adding a component that shows a bound value.
 `#437` lets a screen declare the values every frame must bind (`[snapshot] required = true`): the package then carries
 `requiredSlots`, derived by `slotKindOf()` and held to `hasQuality()` by a test, so a component that starts to show a bound
-value reaches both. Nothing at run time reads the list yet; read
-[ADR-094](docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) before touching it.
+value reaches both. On such a screen `render()` draws only from a `FrameSnapshot` joined over the bindings it is given: each
+typed binding is stamped by the host (`stampedWith()`, a view of the host's `SnapshotStamp`), and an absent, mixed, stale or
+partial snapshot draws nothing. A new binding that carries a required value joins `FrameValues` and `join()`. The verifier
+holds the rule off in its own copy; `mdux-preview` and the scenario replay bind no snapshot, so no committed screen declares
+it. Read [ADR-094](docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) before touching it.
 `#447` has since added `Paragraph` and `Divider`, both local extensions. Line breaks and truncation are
 decided by `mdux-textbake`, never on the device, and a run it shortened is marked in its text package and
 refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored the truncation; read
@@ -362,6 +365,7 @@ code*; treat this subsection as the direction that code is moving in.
 | `mdux.medui.motion` (governed) | `include/mdux/medui/Motion.cppm` | header-only |
 | `mdux.medui.cost` (governed) | `include/mdux/medui/Cost.cppm` | header-only |
 | `mdux.medui.notice` (governed) | `include/mdux/medui/Notice.cppm` | header-only |
+| `mdux.medui.snapshot` (governed) | `include/mdux/medui/Snapshot.cppm` | header-only |
 | `mdux.medui.confirm` (governed) | `include/mdux/medui/Confirm.cppm` | header-only |
 | `mdux.medui.quantity` (governed) | `include/mdux/medui/Quantity.cppm` | header-only |
 | `mdux.medui.limits` (governed) | `include/mdux/medui/Limits.cppm` | header-only |

@@ -283,6 +283,7 @@ target_sources(MduXCore
             include/mdux/medui/Input.cppm
             include/mdux/medui/Motion.cppm
             include/mdux/medui/Notice.cppm
+            include/mdux/medui/Snapshot.cppm
             include/mdux/medui/Confirm.cppm
             include/mdux/medui/Lock.cppm
             include/mdux/medui/Quantity.cppm

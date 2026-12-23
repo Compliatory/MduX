@@ -4,7 +4,8 @@
 
 **Accepted**, 2026-12-15, for #437, by maintainer instruction. Acceptance changed no runtime behavior, no compiled
 artifact and no shared pin. The implementation follows in steps, recorded under Implementation Notes: the compiler's
-required-slot list (decision 4) exists, and nothing at run time reads it yet.
+required-slot list (decision 4), the snapshot identity, the join and `render()`'s refusal (decisions 1 to 3 and 6) and
+`FrameBoundary` (decision 5) exist. No committed screen declares a required snapshot, and no profile is claimed.
 
 ## Context
 
@@ -103,12 +104,33 @@ Decision 4 left the declaration "to be specified". This is what was built, for t
 - **Not decided here.** B01's "missing fails" for a screen that does not opt in (the Risk above) is unchanged: such a
   screen still draws an unbound value as its component defines.
 
-No committed screen declares the table yet, and `render()` does not read the list until the join below exists.
+No committed screen declares the table yet.
+
+### Decisions 1 to 3, 5 and 6 as built (#437, 2026-12-23)
+
+- **Identity** (`mdux.medui.snapshot`): `SnapshotId` is a token of 1 to 32 letters, digits, `.`, `_` and `-`, held by
+  value; `SnapshotStamp` is the id with the frame number. Both are host-supplied.
+- **The identity on each binding.** The fourteen typed bindings that can hold a required value derive from
+  `SnapshotStamped` and gain `stampedWith(stamp)`. The stamp is a view of the host's `SnapshotStamp`, not a copy
+  (decision 6, and a temporary is refused at compile time). Held by value it grew `render()`'s stack frame past the
+  4096-byte determinism limit, which is not raised.
+- **The join** (`FrameSnapshot::join()`, in `mdux.medui.screen`, where the bindings are): refuses `Absent`,
+  `FrameOutOfOrder`, `ForeignBinding`, `Mixed`, `MissingSlot` and `Unstamped`. A stamped binding of another snapshot is
+  a mix even when the screen requires nothing of it and even when it holds nothing. A chart needs every series, a
+  sweep every channel, and a clock the binding's time.
+- **Whole or nothing.** `render()` takes the joined snapshot as its last argument. On a screen with `requiredSlots` it
+  refuses `SnapshotRequired` without one joined for that screen, and proves the join again over the bindings it was
+  given (`SnapshotChanged`), before anything is recorded. A screen without the list ignores the argument.
+- **The boundary.** `FrameBoundary` takes `consume`, `update`, `bind`, `render`, `capture` in that order only;
+  `capture()` returns the stamp that was bound, and `lastFrame()` feeds the next `join()`. `abandon()` ends a frame
+  whose snapshot was refused. It orders steps and does nothing else: a host that does not call it is not stopped.
+- **Tools.** `mdux-verify-ui` and its product composite clear the list in their own copy, as they do for ADR-063
+  decision 6. `mdux-preview` and the scenario replay bind no snapshot, so they refuse a screen that declares one.
 
 ### Order of work
 
-The compiler's required-slot list is done (above). Remaining: `SnapshotId` and `FrameSnapshot` with unit tests, then
-the id on each binding, then `FrameBoundary`, then the vectors out of `knownGaps`.
+Done: the required-slot list, the identity, the join, `render()`'s refusal and `FrameBoundary`. Remaining: the
+`snapshot-*` vectors out of `knownGaps`, and a host (preview, replay, an example) that binds a snapshot.
 
 ## References
 - [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.
