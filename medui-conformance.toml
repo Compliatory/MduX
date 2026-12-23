@@ -11,9 +11,8 @@ positions = "full"
 # aggregate list logic over the 31 aggregate-evidence vectors and the 29 evidence contract cases.
 #
 # MEDUI-PROFILE-INTERACTION and MEDUI-PROFILE-KEYBOARD are deliberately not listed (#437). Their 100 vectors run
-# in `conformance_spec`, and 21 of them fail against MduX (selection, paste, the dropped-counter
-# limit, snapshot identity, a field's caret across focus, and two vectors that K01 contradicts), so the
-# claim would be false. The failing vectors are listed in tests/conformance/InteractionVectorTests.cpp `knownGaps`
+# in `conformance_spec`, and 4 of them fail against MduX (a held selection outside the text, a field's
+# caret across focus, and two vectors that K01 contradicts), so the claim would be false. The failing vectors are listed in tests/conformance/InteractionVectorTests.cpp `knownGaps`
 # and the suite rejects a claim of either profile while that list is not empty. KEYBOARD can only be claimed
 # together with INTERACTION.
 profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]

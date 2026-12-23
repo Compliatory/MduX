@@ -317,7 +317,8 @@ interaction profile it extends. The maintainer accepted these rules on 2026-12-0
   dropped-counter limit or starting count, and accepts a zero capacity; a field does not keep its
   caret across a focus change; there is no snapshot identity (I05). Two I06 vectors that overlap
   their nodes contradict K01, which replaces I06's order. These are open, not decided against; the
-  list is in `knownGaps` and may only shrink. The same work made traversal withdraw the pointer
+  list is in `knownGaps` and may only shrink. Since 2026-12-23 it holds 4: the selection, paste, repeat and queue
+  gaps were closed earlier, and the snapshot identity is [ADR-094](ADR-094-frame-snapshot-identity-and-the-frame-boundary.md). The same work made traversal withdraw the pointer
   latch as well as the key arm, which I06 requires.
 
 The operator lives beside `resolvePress()` because traversal needs the screen's occlusion rule;

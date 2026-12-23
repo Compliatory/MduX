@@ -1334,4 +1334,49 @@ const mdux::spec::Register whatAGoldenPinsDoesNotVaryWithTheValue{
             .Execute();
     }};
 
+const mdux::spec::Register clockScalarsAreWhatIsDrawn{
+    "The scalars of a clock are the ones its pattern draws, with a clock's own refusals",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-reading-clock-scalars")
+            .Given("a time, a date, a field that overflows, a time that does not exist and a buffer too short", [] {})
+            .When("the scalars of each are asked for", [] {})
+            .Then("a valid time gives its pattern filled in, and each refusal is recordClock's and writes nothing",
+                  [] {
+                      mdux::spec::Checks                         checks;
+                      const ms::CivilTime                        now{.year = 2026, .month = 9, .day = 7, .hour = 12, .minute = 34, .second = 56};
+                      std::array<char32_t, ms::maxPatternLength> out{};
+                      const auto textOf = [&](ms::ClockFormat format, const ms::CivilTime& at) {
+                          const auto count = ms::clockScalars(format, at, out);
+                          return count.has_value() ? std::optional{std::u32string{out.data(), *count}} : std::nullopt;
+                      };
+                      checks.expect(textOf(ms::ClockFormat::TimeSeconds, now) == U"12:34:56", "a time is its three fields");
+                      checks.expect(textOf(ms::ClockFormat::DateTimeSeconds, now) == U"2026-09-07 12:34:56", "a date and time is its six fields");
+                      const ms::CivilTime early{.year = 2026, .month = 1, .day = 2, .hour = 3, .minute = 4, .second = 5};
+                      checks.expect(textOf(ms::ClockFormat::TimeSeconds, early) == U"03:04:05", "a field is padded with zeros");
+
+                      const auto errorOf = [&](ms::ClockFormat format, const ms::CivilTime& at, std::span<char32_t> into) {
+                          const auto count = ms::clockScalars(format, at, into);
+                          return count.has_value() ? std::optional<ms::ReadingError>{} : std::optional{count.error()};
+                      };
+                      ms::CivilTime late = now;
+                      late.hour          = 24;
+                      checks.expect(errorOf(ms::ClockFormat::TimeSeconds, late, out) == ms::ReadingError::FieldOutOfRange, "an hour of 24 is refused");
+                      ms::CivilTime wide = now;
+                      wide.hour          = 123;
+                      checks.expect(errorOf(ms::ClockFormat::TimeSeconds, wide, out) == ms::ReadingError::ValueTooLarge, "a field wider than its slots is refused");
+                      ms::CivilTime absent = now;
+                      absent.month         = 2;
+                      absent.day           = 30;
+                      checks.expect(errorOf(ms::ClockFormat::DateTimeSeconds, absent, out) == ms::ReadingError::FieldOutOfRange, "a date that does not exist is refused");
+                      checks.expect(errorOf(ms::ClockFormat::Unspecified, now, out).has_value(), "an unspecified format is refused");
+
+                      std::array<char32_t, 7> few{U'x', U'x', U'x', U'x', U'x', U'x', U'x'};
+                      checks.expect(errorOf(ms::ClockFormat::TimeSeconds, now, few) == ms::ReadingError::PatternTooLong, "a buffer one short is refused");
+                      checks.expect(std::ranges::all_of(few, [](char32_t c) { return c == U'x'; }), "a refusal writes nothing");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 }  // namespace

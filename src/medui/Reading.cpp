@@ -422,14 +422,10 @@ mdux::core::ResultVoid<ReadingError> recordNumeric(mdux::draw::DrawList&        
     return recordRendered(list, font, node, rendered, color, window);
 }
 
-mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          list,
-                                                 const mdux::font::FontPackage& font,
-                                                 const mdux::core::Rect&        node,
-                                                 ClockFormat                    format,
-                                                 const CivilTime&               now,
-                                                 mdux::core::ColorRgba8          color,
-                                                 mdux::text::draw::SheetWindow   window,
-                                                 const mdux::text::NumberFormat& numbers) noexcept {
+namespace {
+
+/// The scalars `format` shows for `now`, one per pattern position: the one walk a clock is drawn and read back from.
+[[nodiscard]] mdux::core::Result<RenderedPattern, ReadingError> clockPattern(ClockFormat format, const CivilTime& now, const mdux::text::NumberFormat& numbers) noexcept {
     const std::string_view pattern = rendering(format);
     if (const auto checked = checkPattern(pattern); !checked.has_value()) {
         return mdux::core::err(checked.error());
@@ -528,8 +524,39 @@ mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          
             return mdux::core::err(ReadingError::PatternEmpty);
     }
 
-    const RenderedPattern rendered = render(pattern, PatternKind::Clock, std::span{digits}.first(count), numbers);
-    return recordRendered(list, font, node, rendered, color, window);
+    return render(pattern, PatternKind::Clock, std::span{digits}.first(count), numbers);
+}
+
+}  // namespace
+
+mdux::core::ResultVoid<ReadingError> recordClock(mdux::draw::DrawList&          list,
+                                                 const mdux::font::FontPackage& font,
+                                                 const mdux::core::Rect&        node,
+                                                 ClockFormat                    format,
+                                                 const CivilTime&               now,
+                                                 mdux::core::ColorRgba8          color,
+                                                 mdux::text::draw::SheetWindow   window,
+                                                 const mdux::text::NumberFormat& numbers) noexcept {
+    const auto rendered = clockPattern(format, now, numbers);
+    if (!rendered.has_value()) {
+        return mdux::core::err(rendered.error());
+    }
+    return recordRendered(list, font, node, *rendered, color, window);
+}
+
+mdux::core::Result<std::size_t, ReadingError>
+clockScalars(ClockFormat format, const CivilTime& now, std::span<char32_t> out, const mdux::text::NumberFormat& numbers) noexcept {
+    const auto rendered = clockPattern(format, now, numbers);
+    if (!rendered.has_value()) {
+        return mdux::core::err(rendered.error());
+    }
+    if (out.size() < rendered->count) {
+        return mdux::core::err(ReadingError::PatternTooLong);
+    }
+    for (std::size_t index = 0; index < rendered->count; ++index) {
+        out[index] = rendered->points[index];
+    }
+    return rendered->count;
 }
 
 mdux::core::ResultVoid<ReadingError> recordDuration(mdux::draw::DrawList&           list,
