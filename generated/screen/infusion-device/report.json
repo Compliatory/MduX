@@ -82,6 +82,9 @@
     "panel": {
       "pixelPitchMicrometres": 420
     },
+    "snapshot": {
+      "required": true
+    },
     "source": "recipes/screen/infusion-device/InfusionDevice.medui",
     "surfaceHeight": 800,
     "surfaceWidth": 1280,
@@ -121,7 +124,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "1d9da5c473a050ae66d7044a29ed611fd1a73999323b1b086bae238c2eea5ad9"
+      "sha256": "78efcd5863c542edefd5e6507583c65c06548fe610db6e70e49678f134ed1407"
     },
     {
       "path": "states.json",
@@ -133,12 +136,12 @@
     },
     {
       "path": "verification.json",
-      "sha256": "12e6c8b80379502e2f7ed5ea132c5ee5088e893d65975e041b080a4ff80e3040"
+      "sha256": "a1ca5577a85b762bddfc12fe5d6ec4efcfff2bfc9386ddb0e623dd484a54951d"
     }
   ],
   "recipe": {
     "path": "recipes/screen/infusion-device.toml",
-    "sha256": "5bb19cbfa7011e0f06c312f9f60e5e74efbdddfdb5a22f456b404fdebfe67088"
+    "sha256": "deb70480e41afb1ce550b21d7d9a1aabd87930908ae2d3c477dc0ccd843b22c2"
   },
   "schemaVersion": 1,
   "stages": [

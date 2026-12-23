@@ -26,7 +26,7 @@
     },
     {
       "path": "generated/screen/infusion-device/package.json",
-      "sha256": "1d9da5c473a050ae66d7044a29ed611fd1a73999323b1b086bae238c2eea5ad9"
+      "sha256": "78efcd5863c542edefd5e6507583c65c06548fe610db6e70e49678f134ed1407"
     },
     {
       "path": "generated/screen/infusion-frame/package.json",
@@ -58,7 +58,7 @@
   "outputs": [
     {
       "path": "product.json",
-      "sha256": "44183c574099b7d8f6c82417d03067cfa2ec76e4b580e0fa3bc2677c7c14a7e5"
+      "sha256": "9dcc48ca0be5628dcef46edf3e028b0f6d123eef146a0d6e3e574b782b901b3c"
     }
   ],
   "recipe": {

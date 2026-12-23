@@ -712,8 +712,12 @@ The compiled package then carries `requiredSlots`: one entry per node that reads
 the node and the binding it reads from (`Reading`, `Time`, `Status`, `Signal` and the others of `SlotKind`). The set of
 nodes is the one that shows a data quality, and a `Table` or `List`. A selection, a range value, an entry field, a page
 and a state are never in it. The table is refused on a screen where no node reads a bound value, and `required = false`
-is refused: leave the table out. A screen without the table keeps its bytes. The list is a declaration only until the
-runtime join of ADR-094 lands: `render()` does not read it yet.
+is refused: leave the table out. A screen without the table keeps its bytes.
+
+On such a screen `render()` draws only from a `FrameSnapshot` the host joined over stamped bindings, so every host of
+the screen must bind one: `infusion-device` is the committed example and `InfusionApp` its host. `mdux-preview` treats
+the fixture as the snapshot, so the fixture must bind every listed node. The scenario replay binds no snapshot: do not
+declare the table on a screen a scenario replays.
 
 ## Text contrast
 

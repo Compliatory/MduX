@@ -30,14 +30,21 @@ because the history is unavailable.
 - A screen recipe may state `[snapshot] required = true` (ADR-094 decision 4). `mdux-meduic` then writes
   `requiredSlots` into `package.json`, one entry per node that reads a bound value, in node order, and
   `mdux-screenemit` emits the same list. `ScreenPackage::validate()` refuses a list that is not exactly that set.
-- No committed screen declares it, so every committed package and emitted screen keeps its bytes.
+- `infusion-device` declares it, so its package now lists five `Status` slots and the product and navigation-scenario
+  reports that name its digest were re-baked. Every other committed package and emitted screen keeps its bytes.
 - `mdux.medui.snapshot` adds `SnapshotId`, `SnapshotStamp` and `FrameBoundary`, and `mdux.medui.screen` adds
   `FrameSnapshot`. A host stamps each typed binding with `stampedWith()`; `FrameSnapshot::join()` refuses an absent
   snapshot, a binding of another id or frame, a frame number out of order and a required value that is not bound.
 - On a screen that declares the table, `render()` takes the joined snapshot as its last argument and draws nothing
   without it (`SnapshotRequired`) or when the bindings changed since the join (`SnapshotChanged`). Every other screen
   and every existing call draws as before.
-- `mdux-preview` and the scenario replay bind no snapshot yet, so they refuse a screen that declares the table.
+- The infusion controller's host binds a snapshot: `InfusionApp::settle()` names what the host holds as the snapshot
+  of the next frame, every binding of the frame, the page and their `PanelHost` values is stamped with it,
+  `PanelHost::record()` joins them (`PanelExtras::snapshot`), and `captured()` makes the frame the last one.
+  `InfusionControllerExample --check` records the device page with no snapshot and with a spent one, and both are
+  refused.
+- `mdux-preview` renders a screen that declares the table from its fixture as one snapshot, and refuses a fixture
+  that leaves a required value out. The scenario replay binds no snapshot yet, so it refuses such a screen.
 - `clockScalars()` in `mdux.medui.reading` gives the scalars `recordClock()` draws, through the same walk.
 - The three `snapshot-*` vectors of `MEDUI-PROFILE-INTERACTION` now pass and leave `knownGaps`, which holds 4.
   Neither INTERACTION nor KEYBOARD is claimed.

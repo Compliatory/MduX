@@ -4723,6 +4723,12 @@ const mdux::spec::Register infusionControllerAllocatesNothing{
                 const std::array<ms::LimitSlot, 2>     limits{{{.nodeId = "pressure-limits", .low = 80, .high = 300}, {.nodeId = "rate-limits", .low = 10, .high = 250}}};
                 const std::array<ms::LockSlot, 1>      locked{{{.nodeId = "guard", .locked = true}}};
 
+                // The device page requires a snapshot (#437, ADR-094): its states are stamped and joined inside the window,
+                // so the join is counted with the frame it lets through.
+                const auto snapshotId = ms::SnapshotId::create("no-heap");
+                speclab::core::Assertions::require(snapshotId.has_value(), "the snapshot id is a token");
+                const ms::SnapshotStamp stamp{.id = *snapshotId, .frame = 1};
+
                 std::size_t              drawn    = 0;
                 std::size_t              expected = 0;
                 std::vector<std::string> refusals;
@@ -4774,13 +4780,18 @@ const mdux::spec::Register infusionControllerAllocatesNothing{
                             } else if (index == 8) {
                                 take(ms::StatusBinding::create(screen, deviceStatus), status);
                             }
+                            ms::FrameSnapshot snapshot;
+                            if (!screen.requiredSlots.empty()) {
+                                status = status.stampedWith(stamp);
+                                take(ms::FrameSnapshot::join(screen, &stamp, {.status = &status}), snapshot);
+                            }
                             ++expected;
                             if (!joined) {
                                 refusals.push_back(std::format("{} bindings", screen.id));
                                 continue;
                             }
                             const auto frame = ms::render(screen, *list, sets[index * textIds.size() + locale], {}, {}, {}, status, {}, {}, *made, {}, {}, {}, selections, {}, {}, {}, {}, {}, {},
-                                                          alarms, parameters, {}, {}, {}, quantity, {}, limit, {}, {}, {}, durations, patients, locks);
+                                                          alarms, parameters, {}, {}, {}, quantity, {}, limit, {}, {}, {}, durations, patients, locks, {}, snapshot);
                             drawn += frame.has_value() ? 1 : 0;
                             if (!frame.has_value()) {
                                 refusals.push_back(std::format("{} {}", screen.id, ms::describe(frame.error())));

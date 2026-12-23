@@ -51,6 +51,12 @@ struct PanelExtras {
     mdux::medui::TrendBinding     trends{};
     mdux::medui::PatientBinding   patients{};
     std::uint8_t                 opacity{255};  ///< below 255 while the screen fades in or out (#529)
+    /// The snapshot the host says every value of this frame belongs to (#437, ADR-094), or null when it states none.
+    /// The bindings above are offered as the host stamped them; `record()` stamps the values it holds itself with
+    /// this one, joins them all and draws from the join. A screen that requires a snapshot refuses a frame without.
+    const mdux::medui::SnapshotStamp* snapshot{nullptr};
+    /// The frame captured before this one (`FrameBoundary::lastFrame()`), for the join to refuse a stale snapshot.
+    std::optional<std::uint64_t> lastFrame{};
 };
 
 /// The controls of one screen, as a host holds them between frames.
@@ -1149,7 +1155,7 @@ public:
         if (!selections) {
             return mdux::core::err(selections.error());
         }
-        const auto tables = ms::TableBinding::create(*screen_, boundTables());
+        auto tables = ms::TableBinding::create(*screen_, boundTables());
         if (!tables) {
             return mdux::core::err(tables.error());
         }
@@ -1166,13 +1172,41 @@ public:
             return mdux::core::err(inputs.error());
         }
         const std::vector<ms::DurationSlot> timed     = durationSlots();
-        const auto                          durations = ms::DurationBinding::create(*screen_, timed);
+        auto                                durations = ms::DurationBinding::create(*screen_, timed);
         if (!durations) {
             return mdux::core::err(durations.error());
         }
-        const auto quantities = ms::QuantityBinding::create(*screen_, quantities_);
+        auto quantities = ms::QuantityBinding::create(*screen_, quantities_);
         if (!quantities) {
             return mdux::core::err(quantities.error());
+        }
+        // One snapshot for the frame (ADR-094): the values this host holds are stamped with the identity the caller
+        // states, and the join proves every offered binding carries it before anything is drawn. Nothing is stamped
+        // for a caller that states none, so a screen that requires a snapshot is refused by `render()`.
+        ms::FrameSnapshot snapshot{};
+        if (extras.snapshot != nullptr) {
+            *tables     = tables->stampedWith(*extras.snapshot);
+            *durations  = durations->stampedWith(*extras.snapshot);
+            *quantities = quantities->stampedWith(*extras.snapshot);
+            const ms::FrameValues offered{.readings   = &extras.readings,
+                                          .status     = &extras.status,
+                                          .signals    = &extras.signals,
+                                          .viewports  = &extras.viewports,
+                                          .scalars    = &extras.scalars,
+                                          .charts     = &extras.charts,
+                                          .trends     = &extras.trends,
+                                          .tables     = &*tables,
+                                          .alarms     = &extras.alarms,
+                                          .parameters = &extras.parameters,
+                                          .quantities = &*quantities,
+                                          .sweeps     = &extras.sweeps,
+                                          .durations  = &*durations,
+                                          .patients   = &extras.patients};
+            const auto joined = ms::FrameSnapshot::join(*screen_, extras.snapshot, offered, extras.lastFrame);
+            if (!joined) {
+                return mdux::core::err(ms::ScreenError::SnapshotRequired);
+            }
+            snapshot = *joined;
         }
         const auto limits = ms::LimitBinding::create(*screen_, limits_);
         if (!limits) {
@@ -1213,7 +1247,8 @@ public:
                        *durations,
                        extras.patients,
                        lockBinding(),
-                       lockGate_.view());
+                       lockGate_.view(),
+                       snapshot);
         if (!recorded) {
             return mdux::core::err(recorded.error());
         }

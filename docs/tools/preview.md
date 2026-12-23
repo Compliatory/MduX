@@ -154,6 +154,10 @@ apply: at most 256 trace samples, and 16 rows × 32 bins per waterfall. Empty sa
 explicit empty data, never automatically populated. Every returned frame represents fixtures,
 not live device readings or evidence that application event handling was replayed.
 
+A screen whose recipe declares `[snapshot] required = true` (ADR-094) is rendered from the fixture as one snapshot:
+the fixture must bind every node the package lists in `requiredSlots`, and one that leaves a value out is refused
+with `PRV002`, as a host's frame would be.
+
 ## Limits and failures
 
 Two HTTP workers accept at most eight queued connections. Only one request executes the backend
