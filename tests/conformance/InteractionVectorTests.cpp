@@ -322,6 +322,10 @@ public:
         } else if (const json::Value* caret = inputs.find("caret"); caret != nullptr) {
             for (auto& [id, field] : fields_) {
                 field.heldCaret = static_cast<std::size_t>(intOf(*caret, path_));
+                if (field.editor) {
+                    ms::FieldEditor probe = *field.editor;
+                    refused               = refused || !probe.enterAt(field.heldCaret).has_value();
+                }
             }
         }
         // The plural form: each field's own remembered caret, for a field that is not the focused one. The editor
@@ -338,8 +342,7 @@ public:
                     ms::FieldEditor probe = *at->second.editor;
                     refused               = refused || !probe.enterAt(held).has_value();
                 }
-                at->second.heldCaret  = held;
-                at->second.remembered = true;
+                at->second.heldCaret = held;
             }
         }
         if (const json::Value* armed = inputs.find("armed"); armed != nullptr && armed->kind() == json::Value::Kind::String) {
@@ -455,8 +458,7 @@ private:
     struct Field {
         std::vector<char32_t>         storage;
         std::optional<ms::FieldEditor> editor;
-        std::size_t                    heldCaret{0};  ///< what the vector says an unfocused field remembers
-        bool                           remembered{false};  ///< `carets` named this field: the host gives the caret back on entry
+        std::size_t                    heldCaret{0};  ///< the caret the host keeps for the field while it is not focused: 0 until supplied or left
     };
 
     [[nodiscard]] std::string_view retain(std::string text) {
@@ -510,15 +512,17 @@ private:
             if (focused == field.editor->caret().has_value()) {
                 continue;
             }
-            // I06: a field takes focus at its current caret. The editor keeps none while it is left, so a host that
-            // remembered one gives it back; `seed()` proved the editor takes it.
-            if (focused && field.remembered) {
+            // I06: a field takes focus at its current caret. The editor keeps none while it is left, so the host keeps
+            // it: the one the scenario supplied (0 when it supplied none), then the one the field had when it was left.
+            // `seed()` proved the editor takes a supplied one, and one it held itself is inside its text.
+            if (focused) {
                 if (!field.editor->enterAt(field.heldCaret)) {
-                    fail(std::format("{}: the field refused the caret its host remembered", path_.generic_string()));
+                    fail(std::format("{}: the field refused the caret its host kept for it", path_.generic_string()));
                 }
                 continue;
             }
-            field.editor->focus(ms::FocusEvent{.kind = focused ? ms::FocusKind::Enter : ms::FocusKind::Leave, .nodeId = field.editor->nodeId()});
+            field.heldCaret = field.editor->caret().value_or(field.heldCaret);
+            field.editor->focus(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = field.editor->nodeId()});
         }
     }
 
