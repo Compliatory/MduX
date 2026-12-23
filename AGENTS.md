@@ -102,6 +102,10 @@ states of different colours that draw the same text.
 `#539` lets a screen require every bound value to state its data quality (`[dataQuality]`, ADR-063): such a screen
 refuses a render with an unstated one, and every component declares its applicability in `grammar.json`; read
 [ADR-063](docs/adr/ADR-063-stated-data-quality.md) before adding a component that shows a bound value.
+`#437` lets a screen declare the values every frame must bind (`[snapshot] required = true`): the package then carries
+`requiredSlots`, derived by `slotKindOf()` and held to `hasQuality()` by a test, so a component that starts to show a bound
+value reaches both. Nothing at run time reads the list yet; read
+[ADR-094](docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) before touching it.
 `#447` has since added `Paragraph` and `Divider`, both local extensions. Line breaks and truncation are
 decided by `mdux-textbake`, never on the device, and a run it shortened is marked in its text package and
 refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored the truncation; read

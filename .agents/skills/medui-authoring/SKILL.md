@@ -698,6 +698,23 @@ stated = true
 (`grammar.json`, `dataQuality.applicability`) and every table cell holding a value. A scenario states `quality
 <node> Valid` before its first frame.
 
+## Required snapshot
+
+A recipe may declare that every frame of the screen needs a complete snapshot of its bound values
+([ADR-094](../../../docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) decision 4):
+
+```toml
+[snapshot]
+required = true
+```
+
+The compiled package then carries `requiredSlots`: one entry per node that reads a bound value, in node order, naming
+the node and the binding it reads from (`Reading`, `Time`, `Status`, `Signal` and the others of `SlotKind`). The set of
+nodes is the one that shows a data quality, and a `Table` or `List`. A selection, a range value, an entry field, a page
+and a state are never in it. The table is refused on a screen where no node reads a bound value, and `required = false`
+is refused: leave the table out. A screen without the table keeps its bytes. The list is a declaration only until the
+runtime join of ADR-094 lands: `render()` does not read it yet.
+
 ## Text contrast
 
 A screen that draws text declares its minima in its recipe, in hundredths; there is no default

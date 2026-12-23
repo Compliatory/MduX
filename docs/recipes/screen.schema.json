@@ -262,6 +262,19 @@
         }
       }
     },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required"
+      ],
+      "description": "Present when every frame of the screen needs a complete snapshot of its bound values (ADR-094): the package then lists them as requiredSlots. Absent leaves an unbound value a normal, drawn state.",
+      "properties": {
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
     "roles": {
       "type": "object",
       "additionalProperties": false,

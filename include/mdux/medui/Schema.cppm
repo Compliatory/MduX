@@ -243,6 +243,7 @@ enum class SchemaError : std::uint8_t {
     MarkGeometryOutsideGrid,      ///< a mark has no dark module, too many runs, or a run outside its grid
     MarkTooSmall,                 ///< a node is too small for its mark's grid and quiet zone
     RoleInconsistent,             ///< a role set, an active role or a node's role gate that the screen's own rules refuse (#550, ADR-085)
+    RequiredSlotsInconsistent,    ///< a required-slot list that is not the screen's own value-reading nodes, in node order (#437, ADR-094)
 };
 
 [[nodiscard]] constexpr std::string_view describe(SchemaError error) noexcept {
@@ -499,6 +500,8 @@ enum class SchemaError : std::uint8_t {
             return "a node is too small for its mark's grid and quiet zone at the recorded module size";
         case SchemaError::RoleInconsistent:
             return "a role set, an active role or a node's role gate disagree with the screen's own rules";
+        case SchemaError::RequiredSlotsInconsistent:
+            return "the required-slot list is not the screen's value-reading nodes, each once, in node order";
         case SchemaError::ScaleTicksInvalid:
             return "a scale's committed ticks are not the ones its range and steps put there";
     }
@@ -6326,6 +6329,141 @@ using NodePayload = std::variant<PanelSpec,
                                  ScreenLockSpec,
                                  RegionSelectorSpec>;
 
+/**
+ * @brief Which binding a node reads its bound value from (#437, ADR-094 decision 4).
+ *
+ * One member per typed binding that carries a value the host measured or was told: the bindings a frame
+ * snapshot joins. A selection, a range value, an entry field, a page or a state is not here: each has an
+ * unbound appearance its own ADR defines as a normal one (ADR-037, ADR-038, ADR-063 decision 4).
+ */
+enum class SlotKind : std::uint8_t {
+    Reading,    ///< `ReadingBinding`, by node id: a `NumericDisplay` or a `Message`
+    Time,       ///< `ReadingBinding::now()`: a `Clock`
+    Status,     ///< `StatusBinding`: a `StatusIndicator` or a `DeviceStatus`
+    Signal,     ///< `SignalBinding`, by stream source: a `SignalTrace`
+    Viewport,   ///< `ViewportBinding`, by stream source: a `VulkanViewport`
+    Scalar,     ///< `ScalarBinding`: a `ProgressBar`, `Bar` or `ArcGauge`
+    Chart,      ///< `ChartBinding`, every series: a `LineChart`, `BarChart` or `ScatterChart`
+    Trend,      ///< `TrendBinding`: a `TrendChart`
+    Table,      ///< `TableBinding`: a `Table` or a `List`
+    Alarm,      ///< `AlarmBinding`: an `AlarmBanner` or an `AlarmList`
+    Parameter,  ///< `ParameterBinding`: a `ParameterTile`
+    Quantity,   ///< `QuantityBinding`: the value in force of a `QuantityInput`
+    Sweep,      ///< `SweepBinding`, every channel: a `SweepWaveform`
+    Duration,   ///< `DurationBinding`: a `Timer`, `Countdown` or `Stopwatch`
+    Patient,    ///< `PatientBinding`: a `PatientBanner`
+};
+
+inline constexpr std::size_t slotKindCount = 15;
+
+[[nodiscard]] constexpr std::string_view toWire(SlotKind kind) noexcept {
+    switch (kind) {
+        case SlotKind::Reading:
+            return "Reading";
+        case SlotKind::Time:
+            return "Time";
+        case SlotKind::Status:
+            return "Status";
+        case SlotKind::Signal:
+            return "Signal";
+        case SlotKind::Viewport:
+            return "Viewport";
+        case SlotKind::Scalar:
+            return "Scalar";
+        case SlotKind::Chart:
+            return "Chart";
+        case SlotKind::Trend:
+            return "Trend";
+        case SlotKind::Table:
+            return "Table";
+        case SlotKind::Alarm:
+            return "Alarm";
+        case SlotKind::Parameter:
+            return "Parameter";
+        case SlotKind::Quantity:
+            return "Quantity";
+        case SlotKind::Sweep:
+            return "Sweep";
+        case SlotKind::Duration:
+            return "Duration";
+        case SlotKind::Patient:
+            return "Patient";
+    }
+    return {};
+}
+
+/// The member `text` spells, or nullopt. The inverse of `toWire(SlotKind)`, and case-sensitive like it.
+[[nodiscard]] constexpr std::optional<SlotKind> slotKindFromWire(std::string_view text) noexcept {
+    for (std::size_t index = 0; index < slotKindCount; ++index) {
+        const auto kind = static_cast<SlotKind>(index);
+        if (toWire(kind) == text) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief The binding a node of this payload reads a bound value from, or nullopt when it reads none.
+ *
+ * The set is `hasQuality()`'s (`mdux.medui.cost`), the nodes ADR-063 says show a bound value, and a `Table`, whose
+ * values are its cells. `tests/medui/SnapshotSlotTests.cpp` holds the two to each other, so a component that
+ * starts to show a bound value cannot be left out of one of them.
+ */
+[[nodiscard]] constexpr std::optional<SlotKind> slotKindOf(const NodePayload& payload) noexcept {
+    if (std::holds_alternative<NumericDisplaySpec>(payload) || std::holds_alternative<MessageSpec>(payload)) {
+        return SlotKind::Reading;
+    }
+    if (std::holds_alternative<ClockSpec>(payload)) {
+        return SlotKind::Time;
+    }
+    if (std::holds_alternative<StatusIndicatorSpec>(payload) || std::holds_alternative<DeviceStatusSpec>(payload)) {
+        return SlotKind::Status;
+    }
+    if (std::holds_alternative<SignalTraceSpec>(payload)) {
+        return SlotKind::Signal;
+    }
+    if (std::holds_alternative<VulkanViewportSpec>(payload)) {
+        return SlotKind::Viewport;
+    }
+    if (std::holds_alternative<ScalarSpec>(payload)) {
+        return SlotKind::Scalar;
+    }
+    if (const auto* chart = std::get_if<ChartSpec>(&payload); chart != nullptr) {
+        return chart->kind == ChartKind::TrendChart ? SlotKind::Trend : SlotKind::Chart;
+    }
+    if (std::holds_alternative<TableSpec>(payload)) {
+        return SlotKind::Table;
+    }
+    if (std::holds_alternative<AlarmSpec>(payload)) {
+        return SlotKind::Alarm;
+    }
+    if (std::holds_alternative<ParameterTileSpec>(payload)) {
+        return SlotKind::Parameter;
+    }
+    if (std::holds_alternative<QuantitySpec>(payload)) {
+        return SlotKind::Quantity;
+    }
+    if (std::holds_alternative<SweepSpec>(payload)) {
+        return SlotKind::Sweep;
+    }
+    if (std::holds_alternative<DurationSpec>(payload)) {
+        return SlotKind::Duration;
+    }
+    if (std::holds_alternative<PatientBannerSpec>(payload)) {
+        return SlotKind::Patient;
+    }
+    return std::nullopt;
+}
+
+/// One value a host must bind for a frame of the screen: the node that reads it and the binding it reads it from.
+struct RequiredSlot {
+    std::string_view nodeId{};
+    SlotKind         kind{SlotKind::Reading};
+
+    [[nodiscard]] constexpr bool operator==(const RequiredSlot&) const noexcept = default;
+};
+
 /// The token a face's border is drawn in (#524): the colour a theme draws its text in over its ground. It differs
 /// from the ground in every theme by the same rule that keeps the text legible, so a border is always seen against
 /// the ground, which the paired ink of a face is not (a dark theme's ink on a red face is its own ground).
@@ -7329,6 +7467,11 @@ struct ScreenPackage {
     /// only while it states this role (`LockBinding::operatingAs()`): a screen that is a role variant and is shown to a host
     /// that states nothing, or another role, takes no input and draws nothing. The artifact id ends in `-<role>`.
     std::string_view role{};
+    /// The closed list of values a host must bind for every frame (#437, ADR-094 decision 4): one entry per node that
+    /// reads a bound value, in node order. Declared by the screen's recipe (`[snapshot] required = true`); empty leaves
+    /// an unbound value a normal, drawn state, as before. `validate()` refuses a list that is not exactly that set, so
+    /// a package cannot require some of its values and stay silent about the others.
+    std::span<const RequiredSlot> requiredSlots{};
 
     /// The screen arranged for `wanted`: this package, or this package with its two node sets
     /// exchanged. Selection, never layout; nullopt when the other arrangement was not compiled. A host
@@ -9111,6 +9254,25 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
                     return err(SchemaError::FocusInconsistent);
                 }
             }
+        }
+    }
+
+    // A required-slot list is the screen's own value-reading nodes, each once and in node order (ADR-094): the
+    // list is derived, so one that names another node, another binding, or leaves a node out is not this screen's.
+    if (!requiredSlots.empty()) {
+        std::size_t next = 0;
+        for (const CompiledNode& node : nodes) {
+            const std::optional<SlotKind> kind = slotKindOf(node.payload);
+            if (!kind.has_value()) {
+                continue;
+            }
+            if (next >= requiredSlots.size() || requiredSlots[next].nodeId != node.id || requiredSlots[next].kind != *kind) {
+                return err(SchemaError::RequiredSlotsInconsistent);
+            }
+            ++next;
+        }
+        if (next != requiredSlots.size()) {
+            return err(SchemaError::RequiredSlotsInconsistent);
         }
     }
 

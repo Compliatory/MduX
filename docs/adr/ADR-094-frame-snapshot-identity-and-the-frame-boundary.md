@@ -2,8 +2,9 @@
 
 ## Status
 
-**Accepted**, 2026-12-15, for #437, by maintainer instruction. Nothing here is implemented yet: acceptance
-changes no runtime behavior, no compiled artifact and no shared pin; the implementation follows in later pull requests.
+**Accepted**, 2026-12-15, for #437, by maintainer instruction. Acceptance changed no runtime behavior, no compiled
+artifact and no shared pin. The implementation follows in steps, recorded under Implementation Notes: the compiler's
+required-slot list (decision 4) exists, and nothing at run time reads it yet.
 
 ## Context
 
@@ -79,8 +80,35 @@ not the identity of what is bound.
 
 ## Implementation Notes
 
-Not started. Order of work: the compiler's required-slot list, `SnapshotId` and `FrameSnapshot` with unit tests, then the id on
-each binding, then `FrameBoundary`, then the four vectors out of `knownGaps`.
+### Decision 4 as specified (#437, 2026-12-23)
+
+Decision 4 left the declaration "to be specified". This is what was built, for the maintainer to confirm or amend:
+
+- **Opt-in per screen.** A recipe states `[snapshot] required = true`; absent, the screen is compiled as before and
+  keeps its bytes. This follows [ADR-063](ADR-063-stated-data-quality.md) decision 1, where refusing everywhere was
+  rejected because every existing host would stop drawing. It narrows the Negative consequence above: only a host of
+  a screen that declares the table has to change.
+- **Which nodes.** `slotKindOf()` in `mdux.medui.schema` names the binding a node reads its value from, or none. Its
+  set is the one `hasQuality()` already gives for ADR-063 (the nodes that show a bound value) plus `Table` and
+  `List`, whose values are cells. `tests/medui/SnapshotSlotTests.cpp` holds the two functions to each other over
+  every committed screen. Selections, range values, entry fields, pages and states are not in it: each has an
+  unbound appearance that its own ADR defines as normal (ADR-037, ADR-038, ADR-063 decision 4).
+- **The artifact field.** `package.json` gains `requiredSlots`, an array of `{ "node", "slot" }` in node order,
+  written only when declared; `slot` is a member of `SlotKind` (`Reading`, `Time`, `Status`, `Signal`, `Viewport`,
+  `Scalar`, `Chart`, `Trend`, `Table`, `Alarm`, `Parameter`, `Quantity`, `Sweep`, `Duration`, `Patient`). The emitted
+  C++ carries the same list as `ScreenPackage::requiredSlots`.
+- **The list cannot be partial.** `ScreenPackage::validate()` refuses (`RequiredSlotsInconsistent`) a list that is not
+  exactly the screen's value-reading nodes, each once and in node order. The recipe table is refused on a screen where
+  no node reads a bound value, because an empty list is how "not declared" is written.
+- **Not decided here.** B01's "missing fails" for a screen that does not opt in (the Risk above) is unchanged: such a
+  screen still draws an unbound value as its component defines.
+
+No committed screen declares the table yet, and `render()` does not read the list until the join below exists.
+
+### Order of work
+
+The compiler's required-slot list is done (above). Remaining: `SnapshotId` and `FrameSnapshot` with unit tests, then
+the id on each binding, then `FrameBoundary`, then the vectors out of `knownGaps`.
 
 ## References
 - [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.
