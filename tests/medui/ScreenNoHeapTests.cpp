@@ -4565,6 +4565,76 @@ const mdux::spec::Register statesAllocateNothing{"Drawing a node in each data qu
                                                  }};
 
 
+const mdux::spec::Register snapshotAllocatesNothing{
+    "Joining a frame snapshot and drawing from it allocates nothing, and a refused snapshot allocates nothing",
+    "noheap",
+    [] {
+        return speclab::Test("medui-noheap-snapshot")
+            .Given("a screen that requires a snapshot of a trace, and a new stamp every frame", [] {})
+            .When("each frame is taken through the boundary, joined and drawn, and a frame of mixed stamps is offered", [] {})
+            .Then("the allocation counter does not move",
+                  [] {
+                      mdux::spec::Checks checks;
+                      static constexpr ms::SignalTraceSpec trace{.streamSource = "ECG_LEAD_II", .colorToken = "Theme.Colors.Nominal"};
+                      static constexpr std::array          snapshotNodes{ms::CompiledNode{.id = "trace", .bounds = {0, 0, 200, 60}, .payload = trace}};
+                      static constexpr std::array          required{ms::RequiredSlot{.nodeId = "trace", .kind = ms::SlotKind::Signal}};
+                      static constexpr mdux::draw::DrawBudget traceBudget{.maxVertices = 2048, .maxIndices = 3072, .maxCommands = 16};
+                      static constexpr ms::ScreenPackage   strict{.id            = "noheap-snapshot",
+                                                                  .schemaVersion = mdux::evidence::kSchemaVersion,
+                                                                  .surfaceWidth  = 200,
+                                                                  .surfaceHeight = 60,
+                                                                  .nodes         = snapshotNodes,
+                                                                  .budget        = traceBudget,
+                                                                  .requiredSlots = required};
+                      static std::array<mdux::draw::UiVertex, 2048>  vertices{};
+                      static std::array<mdux::draw::Index, 3072>     indices{};
+                      static std::array<mdux::draw::DrawCommand, 16> commands{};
+                      auto created = mdux::draw::DrawList::create(vertices, indices, commands, traceBudget);
+                      const auto id = ms::SnapshotId::create("s");
+                      static constexpr std::array<float, 4> samples{0.1F, 0.6F, 0.3F, 0.9F};
+                      static constexpr ms::SampleRing        ring{.storage = samples, .oldest = 0, .count = samples.size()};
+                      static constexpr std::array            slots{ms::SignalSlot{.streamSource = "ECG_LEAD_II", .ring = &ring, .style = {}}};
+                      const auto                             bound = ms::SignalBinding::create(strict, slots);
+                      if (!created.has_value() || !id.has_value() || !bound.has_value()) {
+                          checks.expect(false, "the storage, the id and the binding are made");
+                          checks.raise();
+                          return;
+                      }
+                      mdux::draw::DrawList list = std::move(*created);
+
+                      const std::size_t before  = allocations();
+                      std::size_t       drawn   = 0;
+                      std::size_t       refused = 0;
+                      ms::FrameBoundary boundary;
+                      for (std::uint64_t frame = 1; frame <= 16; ++frame) {
+                          const ms::SnapshotStamp stamp{.id = *id, .frame = frame};
+                          const ms::SnapshotStamp stale{.id = *id, .frame = frame + 1};
+                          const ms::SignalBinding signals = bound->stampedWith(stamp);
+                          const ms::SignalBinding mixed   = bound->stampedWith(stale);
+                          refused += ms::FrameSnapshot::join(strict, &stamp, {.signals = &mixed}, boundary.lastFrame()).has_value() ? 0U : 1U;
+                          const auto joined = ms::FrameSnapshot::join(strict, &stamp, {.signals = &signals}, boundary.lastFrame());
+                          if (!joined.has_value() || !boundary.consume().has_value() || !boundary.update().has_value() || !boundary.bind(stamp).has_value()) {
+                              continue;
+                          }
+                          list.reset();
+                          const bool none  = ms::render(strict, list, {}, {}, signals).has_value();
+                          const bool whole = boundary.render().has_value()
+                                             && ms::render(strict, list, {}, {}, signals, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                                                           {}, {}, {}, {}, {}, {}, {}, *joined)
+                                                    .has_value();
+                          const auto captured = boundary.capture();
+                          drawn += (!none && whole && captured.has_value() && *captured == stamp) ? 1U : 0U;
+                      }
+                      const std::size_t after = allocations();
+
+                      checks.expect(drawn == 16, std::format("every frame is joined, drawn and captured, and none is drawn without its snapshot, got {}", drawn));
+                      checks.expect(refused == 16, std::format("every mixed frame is refused, got {}", refused));
+                      checks.expect(after == before, std::format("no allocation, counter went {} to {}", before, after));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register infusionControllerAllocatesNothing{
     "Drawing every screen of the illustrative infusion controller in every locale, with its bindings, allocates nothing (#562)", "noheap", [] {
         return speclab::Test("screen-infusion-controller-no-allocation")

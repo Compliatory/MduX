@@ -202,6 +202,8 @@ CompositeResult runProduct(const std::filesystem::path& productDirectory, const 
         loaded->screen = *arranged;
         // ADR-063: pixels are what is checked here, and no state is bound.
         loaded->screen.requiresStatedQuality = false;
+        // ADR-094, for the same reason: no host's snapshot is bound here.
+        loaded->screen.requiredSlots = {};
         {
             auto assets = loadLocales(loaded->screen, root, result.diagnostics);
             if (!assets) {

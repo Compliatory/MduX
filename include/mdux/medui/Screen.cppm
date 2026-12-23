@@ -255,6 +255,7 @@ import mdux.image.schema;
 import mdux.medui.field;
 import mdux.medui.input;
 export import mdux.medui.notice;
+export import mdux.medui.snapshot;
 import mdux.medui.reading;
 import mdux.medui.schema;
 export import mdux.medui.sweep;
@@ -536,6 +537,8 @@ enum class ScreenError : std::uint8_t {
     ParameterAlarmOutOfRange,      ///< an alarm state that is not a member of the closed `AlarmPriority` set
     ParameterTextUnbound,          ///< a tile in alarm with no bound text: its label and alarm word cannot be shown
     UnstatedDataQuality,           ///< the screen requires every bound value to state its data quality, and one states none (#539)
+    SnapshotRequired,              ///< the screen requires a snapshot of its values and the frame was given none that joined (#437, ADR-094)
+    SnapshotChanged,               ///< the bindings of the frame are no longer the ones its snapshot was joined over
     UnknownSweepStream,            ///< a sweep slot names a stream no `SweepWaveform` on this screen carries (#543)
     DuplicateSweepSlot,            ///< two sweep slots name one stream
     MissingSweepRing,              ///< a sweep slot carries no ring
@@ -607,6 +610,28 @@ enum class ScreenError : std::uint8_t {
  * medical display reads as a whole one.
  */
 inline constexpr std::size_t maxGlyphsPerRun = 256;
+
+
+/**
+ * @brief What a typed binding says about the snapshot its values belong to (#437, ADR-094 decision 2).
+ *
+ * The base of every binding that carries a value a screen can require (`SlotKind`). A binding is made unstamped, and
+ * a host that binds a snapshot stamps each one with `stampedWith()`: the stamp is the host's statement, never
+ * inferred, and `FrameSnapshot::join()` refuses a frame whose bindings do not all state the same one.
+ */
+class SnapshotStamped {
+public:
+    /// The snapshot this binding's values were said to belong to, or null when the host said nothing. A view of the
+    /// caller's stamp, like every slot a binding holds (ADR-094 decision 6).
+    [[nodiscard]] constexpr const SnapshotStamp* stamp() const noexcept {
+        return stamp_;
+    }
+
+protected:
+    constexpr SnapshotStamped() noexcept = default;
+
+    const SnapshotStamp* stamp_{nullptr};
+};
 
 /**
  * @brief The packages a locale-independent screen layout is joined to, once consistency is proved.
@@ -1163,8 +1188,17 @@ struct SignalSlot {
  * Nothing here is owned, and the slot span is the caller's storage, so `render()` allocates nothing
  * by construction rather than by discipline.
  */
-class SignalBinding {
+class SignalBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr SignalBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        SignalBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    SignalBinding stampedWith(SnapshotStamp&&) const = delete;
+
     /// An unbound binding: no live signals, every trace drawing the field it reserves.
     constexpr SignalBinding() noexcept = default;
 
@@ -1259,8 +1293,17 @@ struct ViewportSlot {
  * is today - visited, counted and undrawn, because unlike every other live component it has no
  * governed colour token to reserve a field in (see the module comment on `fieldColorToken()`).
  */
-class ViewportBinding {
+class ViewportBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr ViewportBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        ViewportBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    ViewportBinding stampedWith(SnapshotStamp&&) const = delete;
+
     /// An unbound binding: no live waterfalls, every `VulkanViewport` node left undrawn.
     constexpr ViewportBinding() noexcept = default;
 
@@ -1398,8 +1441,17 @@ struct ReadingSlot {
  * Nothing here is owned, and the slot span is the caller's storage, so `render()` allocates nothing
  * by construction rather than by discipline.
  */
-class ReadingBinding {
+class ReadingBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr ReadingBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        ReadingBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    ReadingBinding stampedWith(SnapshotStamp&&) const = delete;
+
     /// An unbound binding: no readings, no time, every such node as it was before #258.
     constexpr ReadingBinding() noexcept = default;
 
@@ -1521,8 +1573,17 @@ struct PatientSlot {
  * the new patient's identity must not keep presenting the previous frame; with no slot the banner draws no
  * identity and says it is unavailable. `render()` proves the slots again. Nothing is owned or retained.
  */
-class PatientBinding {
+class PatientBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr PatientBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        PatientBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    PatientBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr PatientBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<PatientBinding, ScreenError> create(const ScreenPackage& screen, std::span<const PatientSlot> slots) noexcept;
@@ -1574,8 +1635,17 @@ struct AlarmSlot {
 };
 
 /// The alarms a frame draws, once the join with the screen is proved. `render()` proves them again.
-class AlarmBinding {
+class AlarmBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr AlarmBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        AlarmBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    AlarmBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr AlarmBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<AlarmBinding, ScreenError> create(const ScreenPackage& screen, std::span<const AlarmSlot> slots) noexcept;
@@ -1626,8 +1696,17 @@ struct ParameterSlot {
 };
 
 /// The parameters a frame draws, once the join with the screen is proved. `render()` proves them again.
-class ParameterBinding {
+class ParameterBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr ParameterBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        ParameterBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    ParameterBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr ParameterBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<ParameterBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ParameterSlot> slots) noexcept;
@@ -1711,8 +1790,17 @@ static_assert(!std::is_aggregate_v<ParameterBinding>, "a ParameterBinding must o
  * Nothing is owned, and the slot span is the caller's storage, so `render()` allocates nothing by
  * construction rather than by discipline.
  */
-class StatusBinding {
+class StatusBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr StatusBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        StatusBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    StatusBinding stampedWith(SnapshotStamp&&) const = delete;
+
     /// An unbound binding: no states, every `StatusIndicator` deferred as it was before #259.
     constexpr StatusBinding() noexcept = default;
 
@@ -1937,8 +2025,17 @@ struct ScalarSlot {
  * its frame and zones and neither fill nor marker, which is not its minimum: a bound minimum has the
  * marker.
  */
-class ScalarBinding {
+class ScalarBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr ScalarBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        ScalarBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    ScalarBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr ScalarBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<ScalarBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ScalarSlot> slots) noexcept;
@@ -2049,8 +2146,17 @@ struct ChartSlot {
  * The points stay the caller's, so `render()` runs `create()` again on every frame. A series with no
  * slot plots nothing; so does an empty one.
  */
-class ChartBinding {
+class ChartBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr ChartBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        ChartBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    ChartBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr ChartBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<ChartBinding, ScreenError> create(const ScreenPackage& screen, std::span<const ChartSlot> slots) noexcept;
@@ -2141,8 +2247,17 @@ struct TrendSlot {
 [[nodiscard]] mdux::core::ResultVoid<ScreenError> checkTrendSlot(const ChartSpec& spec, const TrendSlot& slot) noexcept;
 
 /// The trends a frame draws, once the join with the screen is proved. `render()` proves them again.
-class TrendBinding {
+class TrendBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr TrendBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        TrendBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    TrendBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr TrendBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<TrendBinding, ScreenError> create(const ScreenPackage& screen, std::span<const TrendSlot> slots) noexcept;
@@ -2194,8 +2309,17 @@ struct DurationSlot {
 };
 
 /// The durations a frame draws, once the join with the screen is proved. `render()` proves them again.
-class DurationBinding {
+class DurationBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr DurationBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        DurationBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    DurationBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr DurationBinding() noexcept = default;
 
     /// Refused: a slot naming no duration display or one named twice, and any value `durationShown()` refuses.
@@ -2275,8 +2399,17 @@ tablePage(const TableSpec& spec, std::uint32_t rows, std::uint32_t first, bool f
  * `render()` proves the slots again before it draws. A node with no slot draws nothing at all: an
  * empty grid would read as "no entries", which is not "not known yet".
  */
-class TableBinding {
+class TableBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr TableBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        TableBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    TableBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr TableBinding() noexcept = default;
 
     [[nodiscard]] static mdux::core::Result<TableBinding, ScreenError> create(const ScreenPackage& screen, std::span<const TableSlot> slots) noexcept;
@@ -3005,8 +3138,17 @@ struct QuantitySlot {
 };
 
 /// The quantities a frame draws, once the join with the screen is proved. `render()` proves them again.
-class QuantityBinding {
+class QuantityBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr QuantityBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        QuantityBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    QuantityBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr QuantityBinding() noexcept = default;
 
     /// Refused: an unknown or repeated node, and a value outside the node's hard range. Never clamped.
@@ -3149,8 +3291,17 @@ struct SweepSlot {
 };
 
 /// The channels a frame draws, once the join with the screen is proved. `render()` proves them again.
-class SweepBinding {
+class SweepBinding : public SnapshotStamped {
 public:
+    /// This binding, said to hold values of the snapshot `stamp` names (ADR-094). `FrameSnapshot::join()` compares it.
+    /// `stamp` is viewed, not copied: it is the caller's and outlives the frame, so a temporary is refused.
+    [[nodiscard]] constexpr SweepBinding stampedWith(const SnapshotStamp& stamp) const noexcept {
+        SweepBinding copy = *this;
+        copy.stamp_     = &stamp;
+        return copy;
+    }
+    SweepBinding stampedWith(SnapshotStamp&&) const = delete;
+
     constexpr SweepBinding() noexcept = default;
 
     /// Refused: a stream no waveform carries or named twice, a slot with no ring or no period, and a scale that
@@ -3421,6 +3572,80 @@ struct MotionView {
 /// `KeyboardOperator` activate nothing, a critical control included (ADR-058).
 [[nodiscard]] bool motionRunning(const ScreenPackage& screen, const MotionView& motion) noexcept;
 
+/**
+ * @brief The typed bindings a frame offers with its snapshot: every binding that carries a value a screen can require.
+ *
+ * Views of the caller's bindings; a null member offers nothing of that kind. `render()` builds the same view from its
+ * own arguments and proves the join again, so what is drawn is what was joined.
+ */
+struct FrameValues {
+    const ReadingBinding*   readings{nullptr};
+    const StatusBinding*    status{nullptr};
+    const SignalBinding*    signals{nullptr};
+    const ViewportBinding*  viewports{nullptr};
+    const ScalarBinding*    scalars{nullptr};
+    const ChartBinding*     charts{nullptr};
+    const TrendBinding*     trends{nullptr};
+    const TableBinding*     tables{nullptr};
+    const AlarmBinding*     alarms{nullptr};
+    const ParameterBinding* parameters{nullptr};
+    const QuantityBinding*  quantities{nullptr};
+    const SweepBinding*     sweeps{nullptr};
+    const DurationBinding*  durations{nullptr};
+    const PatientBinding*   patients{nullptr};
+};
+
+/**
+ * @brief The snapshot one frame is drawn from, once its bindings are proved to belong to it (#437, ADR-094).
+ *
+ * `join()` is whole or nothing. It refuses:
+ *
+ * - `Absent`: no identity was supplied. A snapshot is never inferred;
+ * - `FrameOutOfOrder`: `lastFrame` is given and the identity's frame is not the one after it;
+ * - `ForeignBinding`: an offered binding that is bound was made for another screen;
+ * - `Mixed`: an offered binding carries another stamp, whether another id or another frame of the same id. This
+ *   holds for every stamped binding, required or not, and for one that is stamped and holds nothing;
+ * - `MissingSlot`: the screen's `requiredSlots` names a value that no offered binding holds. A chart needs every
+ *   series, a sweep every channel, a clock the binding's time;
+ * - `Unstamped`: a binding that holds a required value carries no stamp.
+ *
+ * A screen with no `requiredSlots` joins with nothing offered; an unbound value is then a normal, drawn state, as its
+ * component defines. On a screen that has them, `render()` takes the joined snapshot and refuses the frame without one
+ * (`SnapshotRequired`), and proves the join again over the bindings it is given (`SnapshotChanged`).
+ *
+ * A default-constructed snapshot is not joined. Nothing is owned: the stamp is held by value and the screen by its id.
+ */
+class FrameSnapshot {
+public:
+    constexpr FrameSnapshot() noexcept = default;
+
+    /// @param identity  the snapshot the host bound, or null when it has none
+    /// @param values    the bindings offered with it
+    /// @param lastFrame `FrameBoundary::lastFrame()`: the frame before, or nullopt when there was none
+    [[nodiscard]] static mdux::core::Result<FrameSnapshot, SnapshotError>
+    join(const ScreenPackage& screen, const SnapshotStamp* identity, const FrameValues& values, std::optional<std::uint64_t> lastFrame = std::nullopt) noexcept;
+
+    [[nodiscard]] constexpr bool joined() const noexcept {
+        return stamp_.has_value();
+    }
+    /// The identity every offered binding was proved to carry. Only for a joined snapshot.
+    [[nodiscard]] constexpr const std::optional<SnapshotStamp>& stamp() const noexcept {
+        return stamp_;
+    }
+    /// Whether this snapshot was joined for `screen`.
+    [[nodiscard]] constexpr bool approvedBy(const ScreenPackage& screen) const noexcept {
+        return joined() && screen.id == screenId_;
+    }
+
+private:
+    constexpr FrameSnapshot(std::string_view screenId, const SnapshotStamp& stamp) noexcept : stamp_{stamp}, screenId_{screenId} {}
+
+    std::optional<SnapshotStamp> stamp_{};
+    std::string_view             screenId_{};
+};
+
+static_assert(!std::is_aggregate_v<FrameSnapshot>, "a FrameSnapshot must only be obtainable through join()");
+
 [[nodiscard]] mdux::core::Result<FrameStats, ScreenError> render(const ScreenPackage&    screen,
                                                                  mdux::draw::DrawList&   list,
                                                                  const LocaleBinding&    languages  = {},
@@ -3455,7 +3680,8 @@ struct MotionView {
                                                                  const DurationBinding&  durations  = {},
                                                                  const PatientBinding&   patients   = {},
                                                                  const LockBinding&      locks      = {},
-                                                                 const LockView&         unlocking  = {}) noexcept;
+                                                                 const LockView&         unlocking  = {},
+                                                                 const FrameSnapshot&    snapshot   = {}) noexcept;
 
 /**
  * @brief What a press on a control resolves to: which node, what it is traced to, and what to do.

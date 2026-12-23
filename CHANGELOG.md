@@ -31,7 +31,13 @@ because the history is unavailable.
   `requiredSlots` into `package.json`, one entry per node that reads a bound value, in node order, and
   `mdux-screenemit` emits the same list. `ScreenPackage::validate()` refuses a list that is not exactly that set.
 - No committed screen declares it, so every committed package and emitted screen keeps its bytes.
-- Nothing reads the list at run time yet: the join that refuses a missing or mixed snapshot follows.
+- `mdux.medui.snapshot` adds `SnapshotId`, `SnapshotStamp` and `FrameBoundary`, and `mdux.medui.screen` adds
+  `FrameSnapshot`. A host stamps each typed binding with `stampedWith()`; `FrameSnapshot::join()` refuses an absent
+  snapshot, a binding of another id or frame, a frame number out of order and a required value that is not bound.
+- On a screen that declares the table, `render()` takes the joined snapshot as its last argument and draws nothing
+  without it (`SnapshotRequired`) or when the bindings changed since the join (`SnapshotChanged`). Every other screen
+  and every existing call draws as before.
+- `mdux-preview` and the scenario replay bind no snapshot yet, so they refuse a screen that declares the table.
 
 ### Compiler cache: three settings that kept CI from using it (#632)
 

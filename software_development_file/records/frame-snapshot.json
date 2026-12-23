@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "pattern": "frame-snapshot",
+  "title": "A frame is drawn from one named snapshot of its bound values",
+  "registration": "prospective",
+  "state": "delivered",
+  "design": [
+    "docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md",
+    "docs/adr/ADR-018-bounded-input-and-update-order.md"
+  ],
+  "components": [],
+  "issues": [
+    "#437"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-IP-SNAPSHOT-01",
+      "title": "A screen shall be able to declare the closed list of values every frame must bind, derived from its own nodes.",
+      "source_clause": "IEC 62304:2006 §5.2 Software requirements analysis",
+      "verification_intent": "Compile cases for the declared list, its refusals and its round trip; a check of the list against the nodes that show a data quality."
+    },
+    {
+      "id": "REQ-IP-SNAPSHOT-02",
+      "title": "On a screen that declares it, a frame shall be drawn only from bindings that all state one snapshot and hold every declared value; otherwise nothing is drawn.",
+      "source_clause": "IEC 62304:2006 §7.2 Risk control measures",
+      "verification_intent": "Runtime refusal cases for an absent, mixed, stale, partial and unstamped snapshot, each recording nothing, and a no-allocation case."
+    },
+    {
+      "id": "REQ-IP-SNAPSHOT-03",
+      "title": "The steps of a frame shall be takeable only in the order consume, update, bind, render, capture, and the capture shall name the snapshot that was rendered.",
+      "source_clause": "IEC 62304:2006 §5.3 Software architectural design",
+      "verification_intent": "Unit cases for every step taken out of order and for an abandoned frame."
+    }
+  ],
+  "hazards": [
+    {
+      "id": "HAZ-IP-SNAPSHOT-01",
+      "description": "A frame shows values of two instants together, such as a number and an alarm state that never held at the same time.",
+      "controlled_by": [
+        "REQ-IP-SNAPSHOT-02"
+      ]
+    },
+    {
+      "id": "HAZ-IP-SNAPSHOT-02",
+      "description": "A value the host failed to bind is drawn as its component's empty appearance and taken for a state of the patient or the device.",
+      "controlled_by": [
+        "REQ-IP-SNAPSHOT-01",
+        "REQ-IP-SNAPSHOT-02"
+      ]
+    }
+  ],
+  "open_hazards": [],
+  "verification_cases": [
+    {
+      "id": "VER-IP-SNAPSHOT-01",
+      "requirement_id": "REQ-IP-SNAPSHOT-01",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SnapshotSlotTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SNAPSHOT-02",
+      "requirement_id": "REQ-IP-SNAPSHOT-02",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SnapshotTests.cpp",
+        "tests/medui/ScreenNoHeapTests.cpp"
+      ],
+      "passed": false
+    },
+    {
+      "id": "VER-IP-SNAPSHOT-03",
+      "requirement_id": "REQ-IP-SNAPSHOT-03",
+      "method": "test",
+      "evidence_refs": [
+        "tests/medui/SnapshotTests.cpp"
+      ],
+      "passed": false
+    }
+  ]
+}

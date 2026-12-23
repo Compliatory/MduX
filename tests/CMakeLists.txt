@@ -939,6 +939,7 @@ mdux_emit_screen_package(
 add_executable(medui_spec
     medui/MeduiSpecMain.cpp
     medui/SchemaTests.cpp
+    medui/SnapshotTests.cpp
     medui/DirectionTests.cpp
     medui/ButtonFamilyTests.cpp
     medui/ScalarTests.cpp
