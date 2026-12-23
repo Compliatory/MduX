@@ -1995,6 +1995,23 @@ void ScreenDocument::setFocus(std::span<const ms::FocusStop>       order,
     initialFocus_       = intern(initial);
 }
 
+void ScreenDocument::setRequiredSlots(std::span<const ms::RequiredSlot> slots) {
+    requiredSlots_.clear();
+    for (const ms::RequiredSlot& slot : slots) {
+        requiredSlots_.push_back({.nodeId = intern(slot.nodeId), .kind = slot.kind});
+    }
+}
+
+std::vector<ms::RequiredSlot> requiredSlotsOf(const ms::ScreenPackage& package) {
+    std::vector<ms::RequiredSlot> slots;
+    for (const ms::CompiledNode& node : package.nodes) {
+        if (const auto kind = ms::slotKindOf(node.payload); kind.has_value()) {
+            slots.push_back({.nodeId = node.id, .kind = *kind});
+        }
+    }
+    return slots;
+}
+
 ms::ScreenPackage ScreenDocument::package() const noexcept {
     return ms::ScreenPackage{
         .id                    = id_,
@@ -2016,7 +2033,8 @@ ms::ScreenPackage ScreenDocument::package() const noexcept {
         .requiresStatedQuality = requiresStatedQuality_,
         .showsPatientData      = showsPatientData_,
         .roles                 = roles_,
-        .role                  = role_
+        .role                  = role_,
+        .requiredSlots         = requiredSlots_
     };
 }
 
@@ -2222,6 +2240,17 @@ std::string writePackage(const ms::ScreenPackage& package) {
         }
         put(root, "role", json::Value::string(std::string{package.role}));
         put(root, "roles", json::Value::array(std::move(names)));
+    }
+    // Written only when declared (ADR-094), so a screen without it keeps its bytes.
+    if (!package.requiredSlots.empty()) {
+        std::vector<json::Value> slots;
+        for (const ms::RequiredSlot& slot : package.requiredSlots) {
+            json::Value entry = json::Value::emptyObject();
+            put(entry, "node", json::Value::string(std::string{slot.nodeId}));
+            put(entry, "slot", json::Value::string(std::string{ms::toWire(slot.kind)}));
+            slots.push_back(std::move(entry));
+        }
+        put(root, "requiredSlots", json::Value::array(std::move(slots)));
     }
     // Written only when declared (ADR-063), so a screen without it keeps its bytes.
     if (package.requiresStatedQuality) {
@@ -4384,7 +4413,8 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
         return result;
     }
 
-    static constexpr std::array<std::string_view, 17> rootMembers{"approvedIconPackages",
+    static constexpr std::array<std::string_view, 18> rootMembers{"approvedIconPackages",
+                                                                  "requiredSlots",
                                                                   "role",
                                                                   "roles",
                                                                   "showsPatientData",
@@ -4728,6 +4758,36 @@ PackageReadResult readPackage(std::string_view text, std::string file) {
             return result;
         }
         document.requireStatedQuality(true);
+    }
+    if (const json::Value* required = root.find("requiredSlots"); required != nullptr) {
+        // The writer emits the list only when it holds a slot, and `validate()` below holds it to the nodes.
+        static constexpr std::array<std::string_view, 2> slotMembers{"node", "slot"};
+        if (required->kind() != json::Value::Kind::Array || required->elements().empty()) {
+            sink.fail(memberWrong, "the package member 'requiredSlots' is not a non-empty array");
+            return result;
+        }
+        std::vector<std::pair<std::string, ms::SlotKind>> read;
+        for (const json::Value& entry : required->elements()) {
+            if (!expectObject(entry, "a required slot", slotMembers, sink)) {
+                return result;
+            }
+            const auto slotNode = readName(entry, "node", "a required slot", sink);
+            const auto slotName = readName(entry, "slot", "a required slot", sink);
+            if (!slotNode.has_value() || !slotName.has_value()) {
+                return result;
+            }
+            const auto slotKind = ms::slotKindFromWire(*slotName);
+            if (!slotKind.has_value()) {
+                sink.fail(memberWrong, std::format("a required slot names the binding '{}', which is not one", *slotName));
+                return result;
+            }
+            read.emplace_back(*slotNode, *slotKind);
+        }
+        std::vector<ms::RequiredSlot> slots;
+        for (const auto& [readNode, readKind] : read) {
+            slots.push_back({.nodeId = readNode, .kind = readKind});
+        }
+        document.setRequiredSlots(slots);
     }
     if (const json::Value* shows = root.find("showsPatientData"); shows != nullptr) {
         if (!shows->asBool().value_or(false)) {

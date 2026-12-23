@@ -1230,6 +1230,9 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
         out += "    .roles = roles,\n";
         out += std::format("    .role = {},\n", quoted(package.role));
     }
+    if (!package.requiredSlots.empty()) {
+        out += "    .requiredSlots = requiredSlots,\n";
+    }
     out += "};\n\n";
 
     out += "// The screen is checked where it is defined, so a malformed one is a build failure in\n";
@@ -1280,6 +1283,20 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     };
     table("neighbours", package.neighbours);
     table("mirroredNeighbours", package.mirroredNeighbours);
+    return out;
+}
+
+/// The values a host must bind for every frame (#437, ADR-094); empty text for a screen that requires none.
+[[nodiscard]] std::string renderRequiredSlots(const ms::ScreenPackage& package) {
+    if (package.requiredSlots.empty()) {
+        return {};
+    }
+    std::string out = "/// The values a host binds for every frame of this screen, in node order (ADR-094).\n"
+                      "inline constexpr mdux::medui::RequiredSlot requiredSlots[] = {\n";
+    for (const ms::RequiredSlot& slot : package.requiredSlots) {
+        out += std::format("    {{.nodeId = {}, .kind = mdux::medui::SlotKind::{}}},\n", quoted(slot.nodeId), ms::toWire(slot.kind));
+    }
+    out += "};\n\n";
     return out;
 }
 
@@ -1366,6 +1383,7 @@ void appendSpan(std::string& out, bool& first, std::string_view member, std::str
     out += renderIconApprovals(package);
     out += renderFontSheet(package);
     out += renderRoles(package);
+    out += renderRequiredSlots(package);
     out += renderStateArrays(package);
 
     // A screen with nothing to draw is valid - `ScreenPackage::validate()` permits it, with an empty

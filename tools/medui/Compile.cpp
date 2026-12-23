@@ -469,6 +469,11 @@ evidence::json::Value Recipe::toOptions() const {
         put(panel, "pixelPitchMicrometres", Value::unsignedInteger(*pixelPitchMicrometres));
         put(options, "panel", std::move(panel));
     }
+    if (requiresSnapshot) {
+        Value snapshot = Value::emptyObject();
+        put(snapshot, "required", Value::boolean(true));
+        put(options, "snapshot", std::move(snapshot));
+    }
     if (requiresStatedQuality) {
         Value quality = Value::emptyObject();
         put(quality, "stated", Value::boolean(true));
@@ -820,6 +825,25 @@ std::optional<Recipe> parseRecipe(std::string_view text, std::string_view recipe
                                            0,
                                            std::format("[roles] declares {} names with '{}' active, for the artifact '{}'", recipe.accessRoles.size(), recipe.activeRole, recipe.id),
                                            "name two to eight distinct roles of lowercase letters and digits, make 'active' one of them, and end the package id in '-' and the active role"));
+            return std::nullopt;
+        }
+    }
+
+    // Whether every frame of the screen needs a complete snapshot of its values (ADR-094). Absent keeps an
+    // unbound value a normal, drawn state.
+    if (const toml::Table* snapshotTable = document.table("snapshot"); snapshotTable != nullptr) {
+        try {
+            const toml::Value& required = snapshotTable->require("required");
+            if (!required.asBoolean()) {
+                report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, required.line(),
+                       "[snapshot] is declared with 'required = false'", "remove the table, or state 'required = true'");
+                return std::nullopt;
+            }
+            recipe.requiresSnapshot     = true;
+            recipe.requiresSnapshotLine = required.line();
+        } catch (const toml::TomlError& error) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, error.line(), error.what(),
+                   "[snapshot] needs 'required', the boolean true");
             return std::nullopt;
         }
     }
@@ -3001,6 +3025,17 @@ std::optional<CompileOutputs> run(const Recipe&                 recipe,
         document.setFocus(plan.order, plan.initial, plan.neighbours, plan.mirroredNeighbours);
     }
     document.requireStatedQuality(recipe.requiresStatedQuality);
+    // The closed list of values a host must bind, one per node that reads a bound value (ADR-094 decision 4).
+    if (recipe.requiresSnapshot) {
+        const std::vector<ms::RequiredSlot> slots = requiredSlotsOf(document.package());
+        if (slots.empty()) {
+            report(diagnostics, Code::RecipeMissingMember, std::string{recipePath}, recipe.requiresSnapshotLine,
+                   "[snapshot] requires a snapshot of a screen on which no node reads a bound value",
+                   "remove the table: there is nothing a host could fail to bind");
+            return std::nullopt;
+        }
+        document.setRequiredSlots(slots);
+    }
     // Semantic analysis has refused any other screen annotation, and this one without a banner (ADR-082).
     document.declarePatientData(std::ranges::find(screen.annotations, std::string{"patient_data"}, &ast::Annotation::name)
                                 != screen.annotations.end());

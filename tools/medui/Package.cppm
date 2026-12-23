@@ -264,6 +264,11 @@ public:
         requiresStatedQuality_ = required;
     }
 
+    /// Records the values a host must bind for every frame (#437, ADR-094): the list `requiredSlotsOf()` derives, or
+    /// the one a committed package states. Interns the ids. `package().validate()` refuses a list that is not the
+    /// screen's own, so this does not check it.
+    void setRequiredSlots(std::span<const mdux::medui::RequiredSlot> slots);
+
     void setFocus(std::span<const mdux::medui::FocusStop>       order,
                   std::string_view                              initial,
                   std::span<const mdux::medui::FocusNeighbours> neighbours,
@@ -341,6 +346,7 @@ private:
     std::vector<mdux::medui::FocusNeighbours>         mirroredNeighbours_;
     std::string_view                                  initialFocus_;
     bool                                              requiresStatedQuality_{false};
+    std::vector<mdux::medui::RequiredSlot>            requiredSlots_;
     std::deque<std::vector<mdux::medui::PatientColumn>> storedPatientColumns_;
     std::deque<std::vector<mdux::medui::RegionHit>>     storedRegions_;
     bool                                              showsPatientData_{false};
@@ -382,6 +388,10 @@ private:
 /// @throws std::logic_error if the package does not validate, or if a name is not valid UTF-8 - both
 ///         of which mean it did not come from `buildPackage()` or `readPackage()`.
 [[nodiscard]] std::string writePackage(const mdux::medui::ScreenPackage& package);
+
+/// The values a host must bind for a frame of `package` (#437, ADR-094 decision 4): one slot per node that reads a
+/// bound value (`mdux::medui::slotKindOf()`), in node order. The views point into `package`.
+[[nodiscard]] std::vector<mdux::medui::RequiredSlot> requiredSlotsOf(const mdux::medui::ScreenPackage& package);
 
 /// The canonical `goldens.json` bytes: ADR-012's sidecar, written as `[]` when a screen pins nothing.
 ///

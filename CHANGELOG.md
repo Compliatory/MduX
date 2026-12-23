@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### A screen can declare the values every frame must bind (#437)
+
+- A screen recipe may state `[snapshot] required = true` (ADR-094 decision 4). `mdux-meduic` then writes
+  `requiredSlots` into `package.json`, one entry per node that reads a bound value, in node order, and
+  `mdux-screenemit` emits the same list. `ScreenPackage::validate()` refuses a list that is not exactly that set.
+- No committed screen declares it, so every committed package and emitted screen keeps its bytes.
+- Nothing reads the list at run time yet: the join that refuses a missing or mixed snapshot follows.
+
 ### Compiler cache: three settings that kept CI from using it (#632)
 
 - `MDUX_BUILD_DIAGNOSTIC_SHA` is given to `tools/verify/MeduiEvidence.cpp` alone. On `MduX::BuildInfo` it changed the
