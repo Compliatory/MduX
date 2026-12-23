@@ -1232,7 +1232,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and PRESENTATION and PIXELS are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD stay with #437 and A8.; generated/scenario/button-panel-repeat replays its repeat extension"
+          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and a pointer step in a replayed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and PRESENTATION and PIXELS are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD are claimed (#437).; generated/scenario/button-panel-repeat replays its repeat extension"
         },
         "AC-11": {
           "status": "met",
@@ -1338,7 +1338,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and label and a pointer step in the committed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and PRESENTATION and PIXELS are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD stay with #437 and A8."
+          "note": "unit tests of each refusal, a noheap case, a pixel test of its face and label and a pointer step in the committed scenario exist; the pinned corpus carries INTERACTION, PRESENTATION and PIXELS vectors naming this component, and PRESENTATION and PIXELS are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD are claimed (#437)."
         },
         "AC-11": {
           "status": "met",
@@ -1751,7 +1751,7 @@
         "AC-10": {
           "status": "partial",
           "closedBy": "H2",
-          "note": "unit tests of each refusal, a noheap case, a pixel test of a bound value and caret, and key and text steps in the committed scenario exist; the pinned corpus carries BINDING, INTERACTION and PRESENTATION vectors naming this component, and BINDING and PRESENTATION are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD stay with #437 and A8."
+          "note": "unit tests of each refusal, a noheap case, a pixel test of a bound value and caret, and key and text steps in the committed scenario exist; the pinned corpus carries BINDING, INTERACTION and PRESENTATION vectors naming this component, and BINDING and PRESENTATION are not claimed; docs/parity/behavior-matrix.md (#561) records what stops each; INTERACTION and KEYBOARD are claimed (#437)."
         },
         "AC-11": {
           "status": "met",

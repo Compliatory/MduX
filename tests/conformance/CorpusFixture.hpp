@@ -277,7 +277,10 @@ inline constexpr std::array<std::string_view, 9> knownProfileIds{"MEDUI-PROFILE-
 
 /// Profiles `conformance_spec` has adapters for. A claim outside this fails the "runnable" check
 /// the same way an unobservable capability does.
-inline constexpr std::array<std::string_view, 2> runnableProfiles{"MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"};
+inline constexpr std::array<std::string_view, 4> runnableProfiles{"MEDUI-PROFILE-RENDERED",
+                                                                  "MEDUI-PROFILE-EVIDENCE",
+                                                                  "MEDUI-PROFILE-INTERACTION",
+                                                                  "MEDUI-PROFILE-KEYBOARD"};
 
 /// The claimed profile ids this suite cannot substantiate - none of them are in `runnableProfiles`.
 /// Empty means every claim is backed by an adapter here; a non-empty result must fail the gate.

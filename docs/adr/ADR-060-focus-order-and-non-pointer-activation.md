@@ -115,8 +115,8 @@ engage rules have had no usability review, and no clinical or certification clai
 - Every new focusable kind takes a row in the table above and a stop in `focusStopCount()`.
 - A screen with an authored order carries a neighbour table in its artifact; others are byte-identical.
 - The members are an MduX local extension until filed
-  ([A2-DRAFT-A8](../parity/dictionary-extension/A2-DRAFT-A8-focus.md)); no `MEDUI-PROFILE-INTERACTION`
-  or `-KEYBOARD` claim is made (#437).
+  ([A2-DRAFT-A8](../parity/dictionary-extension/A2-DRAFT-A8-focus.md)); the `MEDUI-PROFILE-INTERACTION`
+  and `-KEYBOARD` claims made since (#437) do not cover them.
 
 ## Approval
 

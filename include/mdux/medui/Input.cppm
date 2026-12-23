@@ -1023,6 +1023,26 @@ public:
     }
 
     /**
+     * @brief Starts editing with the caret at `caret`, the position a host remembered for this field while it was
+     *        not being edited, or refuses without changing anything (#437, MEDUI-DEC-019).
+     *
+     * `CaretOutOfRange` when `caret > length()`: a caret is a position between two scalars of the value or at one of
+     * its ends, and the editor never holds another. The editor remembers no caret of its own once it is left
+     * (`caret()` is `nullopt`), so the position is the host's to keep; `focus()` with `FocusKind::Enter` is the entry
+     * for a host that kept none, and puts the caret after the last scalar. Like that entry, this one ends a held
+     * selection and closes an open base letter.
+     */
+    [[nodiscard]] constexpr mdux::core::Result<void, InputError> enterAt(std::size_t caret) noexcept {
+        if (caret > length_) {
+            return mdux::core::err(InputError::CaretOutOfRange);
+        }
+        caret_    = caret;
+        baseOpen_ = false;
+        selection_.reset();
+        return {};
+    }
+
+    /**
      * @brief Selects `[first, last)` and puts the caret at `first`, or refuses without changing anything.
      *
      * `NotFocused` when the field is not being edited, `SelectionNotAllowed` in a multi-line field, and

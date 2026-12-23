@@ -576,9 +576,9 @@ look-alike command line; they are not needed to build by hand, and each uses its
   `MEDUI-PROFILE-RENDERED` and `MEDUI-PROFILE-EVIDENCE` vectors, the `consumer-manifest` and
   `evidence` contract cases, and negative failure-mode fixtures — validated with
   `mdux.tools.schema` (a JSON-Schema-subset engine in `MduX::ToolsCommon`); asserted as a named step
-  on all five CI legs since `#314`. It also runs the `MEDUI-PROFILE-INTERACTION` and `-KEYBOARD`
-  vectors, which MduX does **not** claim: `knownGaps` in `InteractionVectorTests.cpp` lists the 4
-  that fail, each must keep failing, and a claim is refused while any remains, `#437`), and `sanitizer-coverage` (registered only when a sanitizer is
+  on all five CI legs since `#314`. It also runs the 103 `MEDUI-PROFILE-INTERACTION` and `-KEYBOARD`
+  vectors, both claimed since `#437`: `knownGaps` in `InteractionVectorTests.cpp` is empty, and a vector added to it
+  must keep failing and fails the suite until the claim is withdrawn), and `sanitizer-coverage` (registered only when a sanitizer is
   enabled: `sanitizers.coverage` reads `compile_commands.json` and fails if any translation unit
   is not compiled with the sanitizers in effect, evaluating each command's options in order so a
   later `-fno-sanitize=` or `-fsanitize-recover=` counts; its self-test is

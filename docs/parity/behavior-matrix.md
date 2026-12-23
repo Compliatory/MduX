@@ -287,12 +287,19 @@ list is not empty. Publishing evidence at the exact commit, which the issue asks
 `FrameSnapshot::join()` and `clockScalars()` (ADR-094) and pass. Neither profile is claimed. The counts of 22 and 21
 in this section are the earlier ones.
 
+**Update (#437, re-pin to MedUI `68e23a6`).** MEDUI-DEC-019 changed those four vectors to start from a state an
+implementation can be in, and added three rejection vectors. INTERACTION now has 71 vectors and KEYBOARD 32, and all
+103 pass: `knownGaps` is empty. `FieldEditor::enterAt()` gives a field back the caret its host remembered, and a caret
+or selection the editor refuses is reported as `valid:false`. `medui-conformance.toml` now claims both profiles, at
+that commit and as the `candidate` profiles they are; the statements above that neither is claimed are the earlier
+state. The claim covers the vectors, run against MduX's input types; it says nothing of a host's own wiring.
+
 **Update (#561): the BINDING, PRESENTATION and PIXELS profiles are not claimed, and what stops each.** The pinned
 `0872dfa` corpus carries 65, 26 and 11 vectors for them (counted by `profile.id` in `conformance/profiles/`), and a
 claiming consumer must execute every one. MduX still claims none, because for each profile a vector family has no MduX type
 it could be run against, and writing one in the test harness would make the claim a statement about the harness - the
-reason `InteractionVectorTests.cpp` keeps a `knownGaps` list instead of compensating. INTERACTION and KEYBOARD stay
-with #437 and A8 and are untouched (the 21 listed gaps are unchanged). No adapter was written for any of the three:
+reason `InteractionVectorTests.cpp` keeps a `knownGaps` list instead of compensating. INTERACTION and KEYBOARD were
+left to #437, which has since claimed both. No adapter was written for any of the three:
 
 | Profile (vectors) | Family (vectors) | What stops a claim |
 |---|---|---|

@@ -697,6 +697,44 @@ const mdux::spec::Register editorCreateEnforcesItsBounds{
             .Execute();
     }};
 
+const mdux::spec::Register editorEntersAtARememberedCaret{
+    "A field is entered at the caret its host remembered, and a caret outside the text is refused",
+    "evidence-unit",
+    [] {
+        return speclab::Test("medui-input-editor-enter-at")
+            .Given("an editor over \"abcd\" that is not being edited", [] {})
+            .When("its host enters it at a caret it kept", [] {})
+            .Then("a caret inside the text or at an end is taken, and one past the end changes nothing",
+                  [] {
+                      mdux::spec::Checks      checks;
+                      std::array<char32_t, 5> storage{};
+                      static constexpr std::array<char32_t, 4> abcd{U'a', U'b', U'c', U'd'};
+                      auto made = ms::FieldEditor::create("id", storage, abcd, fixture::asciiFont, {}, 5);
+                      if (!made.has_value()) {
+                          std::abort();  // the fixture is fixed text; a failure here is a defect in this test
+                      }
+                      ms::FieldEditor editor = *made;
+
+                      const auto past = editor.enterAt(5);
+                      checks.expect(!past.has_value() && past.error() == ms::InputError::CaretOutOfRange, "a caret past the end is refused");
+                      checks.expect(!editor.editing() && !editor.caret().has_value(), "and the field is still not being edited");
+
+                      checks.expect(editor.enterAt(1).has_value() && editor.caret() == 1U && editor.editing(), "a caret inside the text is taken");
+                      checks.expect(editor.handleText(ms::TextEvent{.scalar = U'x'}).value_or(false) && editor.caret() == 2U, "and the next scalar is typed there");
+                      checks.expect(std::ranges::equal(editor.value(), std::u32string_view{U"axbcd"}), "between the scalars the caret stood between");
+
+                      checks.expect(editor.select(0, 2).has_value() && editor.enterAt(5).has_value(), "the end of the text is a caret");
+                      checks.expect(editor.caret() == 5U && !editor.selection().has_value(), "and entering ends a held selection");
+                      const auto refused = editor.enterAt(6);
+                      checks.expect(!refused.has_value() && editor.caret() == 5U, "a refused entry leaves the caret where it was");
+
+                      editor.focus(ms::FocusEvent{.kind = ms::FocusKind::Leave, .nodeId = "id"});
+                      checks.expect(!editor.caret().has_value() && editor.enterAt(0).has_value() && editor.caret() == 0U, "the start of the text is a caret");
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 const mdux::spec::Register editorSelectionIsReplacedOrRemovedWhole{
     "A selected span is replaced by an insertion, removed by a delete, ended by a caret key, and refused when out of bounds",
     "evidence-unit",
