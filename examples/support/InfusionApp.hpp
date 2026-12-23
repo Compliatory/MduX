@@ -9,10 +9,13 @@
 // Compliance: ADR-059 Screens, layers and navigation
 // Compliance: ADR-083 Screen lock and cleaning mode
 // Compliance: ADR-093 The illustrative infusion controller
+// Compliance: ADR-094 Frame snapshot identity and the frame boundary
 // LLM: This file must never draw. Every rectangle, glyph and mark of a frame is recorded by `ms::render()` or by
 //      `PanelHost::record()` over a compiled screen; `tests/examples/check_host_draws_nothing.py` refuses a
 //      `DrawList::add*` call or a `draw::` primitive in this file and in the example. A control the dictionary lacks is
-//      a finding in `docs/medui/infusion-controller-sufficiency.md`, never a host drawing.
+//      a finding in `docs/medui/infusion-controller-sufficiency.md`, never a host drawing. Every binding
+//      recorded with a frame passes through `stamp()` (ADR-094): a kind added to `recordFrame()` or `recordPage()` and
+//      left out of it is refused as unstamped on a screen that requires its value.
 //
 // **Illustrative only.** The identity, the values, the drug names, the limits and the alarms are fictional
 // demonstration data; none is clinical, and nothing here is validated, certified or production-ready.
@@ -346,6 +349,42 @@ public:
         return mdux::medui::layerBudget(dialog_.screen.budget);
     }
 
+    /// Ends a frame's input and update and names what the host now holds as one snapshot (#437, ADR-094): the one for
+    /// the frame after the last captured. `pointer()`, `advance()` and `show()` are this host's consume and update
+    /// steps; nothing they change afterwards belongs to this snapshot, so a host settles again before it records again.
+    /// A frame settled earlier and never captured is given up. Every value recorded until `captured()` is stamped with
+    /// this identity, and `infusion-device`, which requires a snapshot, draws from nothing else.
+    [[nodiscard]] bool settle() noexcept {
+        namespace ms = mdux::medui;
+        boundary_.abandon();
+        stamp_.reset();
+        const auto id = ms::SnapshotId::create("infusion-controller");
+        if (!id || !boundary_.consume() || !boundary_.update()) {
+            return false;
+        }
+        const auto last = boundary_.lastFrame();
+        stamp_          = ms::SnapshotStamp{.id = *id, .frame = last.has_value() ? *last + 1 : 1};
+        return true;
+    }
+
+    /// The frame's lists were recorded from the settled snapshot and are handed on: it is the last frame now, and the
+    /// snapshot is spent. Returns the frame number, or nothing when no settled snapshot was there to capture.
+    [[nodiscard]] std::optional<std::uint64_t> captured() noexcept {
+        if (!stamp_.has_value() || !boundary_.bind(*stamp_) || !boundary_.render()) {
+            abandon();
+            return std::nullopt;
+        }
+        const auto done = boundary_.capture();
+        stamp_.reset();
+        return done ? std::optional{done->frame} : std::nullopt;
+    }
+
+    /// Gives up the settled frame: nothing was captured from it and the last captured frame stays the last.
+    void abandon() noexcept {
+        boundary_.abandon();
+        stamp_.reset();
+    }
+
     /// The frame: identity, alarm region, device status, lock and the navigation controls.
     [[nodiscard]] mdux::core::Result<mdux::draw::DrawList, mdux::medui::ScreenError> recordFrame(FrameStorage& storage) const {
         namespace ms = mdux::medui;
@@ -364,6 +403,7 @@ public:
             || !take(ms::StatusBinding::create(frame_.screen, statuses), extras.status)) {
             return mdux::core::err(ms::ScreenError::BudgetExhausted);
         }
+        stamp(extras);
         return frame_.host->record({}, storage, armed(frame_), nullptr, extras);
     }
 
@@ -397,6 +437,7 @@ public:
             || !take(ms::StatusBinding::create(page.screen, statuses), extras.status)) {
             return mdux::core::err(ms::ScreenError::BudgetExhausted);
         }
+        stamp(extras);
         return page.host->record({}, storage, armed(page), nullptr, extras);
     }
 
@@ -439,6 +480,20 @@ private:
         mdux::medui::LocaleBinding          text{};
         mdux::medui::ThemeBinding           theme{};
     };
+
+    /// Says the values `extras` holds belong to the settled snapshot, when there is one. With none, nothing is stamped
+    /// and no snapshot is offered: a screen that requires one then refuses its frame, which is the point.
+    void stamp(PanelExtras& extras) const noexcept {
+        if (!stamp_.has_value()) {
+            return;
+        }
+        extras.status     = extras.status.stampedWith(*stamp_);
+        extras.alarms     = extras.alarms.stampedWith(*stamp_);
+        extras.parameters = extras.parameters.stampedWith(*stamp_);
+        extras.patients   = extras.patients.stampedWith(*stamp_);
+        extras.snapshot   = &*stamp_;
+        extras.lastFrame  = boundary_.lastFrame();
+    }
 
     template <class T>
     [[nodiscard]] static bool take(mdux::core::Result<T, mdux::medui::ScreenError> made, T& into) {
@@ -707,6 +762,8 @@ private:
     std::uint32_t                  appliedConcentration_{0};
     mdux::medui::PressLatch        latch_{};
     Owner                          owner_{Owner::None};
+    mdux::medui::FrameBoundary     boundary_{};  ///< the order of this host's frame steps (ADR-094)
+    std::optional<mdux::medui::SnapshotStamp> stamp_{};  ///< the settled snapshot the bindings of a frame view, or none
     Panel                          frame_{};
     Panel                          dialog_{};
     std::array<Panel, pageCount>   pages_{};

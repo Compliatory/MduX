@@ -23,6 +23,7 @@ indices, 1024 commands, checked against the cost function of ADR-068), three the
 | Scenario replays: entry, confirmation, alarm requests, limits, selection, lock, keyboard, navigation | `generated/scenario/infusion-*/` |
 | No-allocation case over all nine screens, four locales, three themes, with bindings | `medui_noheap_spec` case `screen-infusion-controller-no-allocation` |
 | The host draws nothing | `example.infusion.check`, `example.infusion.render`, `example.infusion.nohostdraw` |
+| The device page draws only from the snapshot the host settled for the frame (ADR-094, #437) | `example.infusion.check`: no snapshot and a spent one are refused |
 
 ## Components used
 

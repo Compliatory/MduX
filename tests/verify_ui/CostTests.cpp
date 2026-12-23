@@ -255,6 +255,9 @@ struct Drawn {
                                                              std::uint8_t             interaction,
                                                              std::uint8_t             quality) {
     ms::ScreenPackage only = screen;
+    // One node is drawn, at its fullest: the list of values a whole frame must bind (ADR-094) does not describe that
+    // frame, so it is held off in this copy, as the verifier holds it off in its own.
+    only.requiredSlots = {};
     // A drawer and what it holds draw only while it is open (#534): the drawer is bound so, its content freed.
     // What a page or a step holds draws only while that one is shown (#532, #535), so it is freed too.
     ms::CompiledNode alone  = node;

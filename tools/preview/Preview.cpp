@@ -929,6 +929,49 @@ void render(V&                            out,
     auto                                 trended   = checked(ms::TrendBinding::create(screen, f.trends));
     auto                                 timed     = checked(ms::DurationBinding::create(screen, f.durations));
     auto                                 named     = checked(ms::PatientBinding::create(screen, f.patients));
+    // A screen that requires a snapshot (ADR-094) is previewed from one. The fixture is the snapshot and this tool names
+    // it, so a fixture that leaves a required value out is refused by the join, as a host's frame would be.
+    ms::FrameSnapshot                snapshot{};
+    std::optional<ms::SnapshotStamp> stamp;
+    if (!screen.requiredSlots.empty()) {
+        const auto id = ms::SnapshotId::create("preview-fixture");
+        if (!id)
+            fail("snapshot identity refused");
+        stamp.emplace(ms::SnapshotStamp{.id = *id, .frame = 1});
+        readings  = readings.stampedWith(*stamp);
+        statuses  = statuses.stampedWith(*stamp);
+        signals   = signals.stampedWith(*stamp);
+        viewports = viewports.stampedWith(*stamp);
+        gauged    = gauged.stampedWith(*stamp);
+        plotted   = plotted.stampedWith(*stamp);
+        trended   = trended.stampedWith(*stamp);
+        paged     = paged.stampedWith(*stamp);
+        alarmed   = alarmed.stampedWith(*stamp);
+        measured  = measured.stampedWith(*stamp);
+        entered   = entered.stampedWith(*stamp);
+        swept     = swept.stampedWith(*stamp);
+        timed     = timed.stampedWith(*stamp);
+        named     = named.stampedWith(*stamp);
+        const auto joined = ms::FrameSnapshot::join(screen,
+                                                    &*stamp,
+                                                    {.readings   = &readings,
+                                                     .status     = &statuses,
+                                                     .signals    = &signals,
+                                                     .viewports  = &viewports,
+                                                     .scalars    = &gauged,
+                                                     .charts     = &plotted,
+                                                     .trends     = &trended,
+                                                     .tables     = &paged,
+                                                     .alarms     = &alarmed,
+                                                     .parameters = &measured,
+                                                     .quantities = &entered,
+                                                     .sweeps     = &swept,
+                                                     .durations  = &timed,
+                                                     .patients   = &named});
+        if (!joined)
+            fail("the fixture is not the whole snapshot this screen requires: " + std::string(ms::describe(joined.error())));
+        snapshot = *joined;
+    }
     auto                                 clear     = color(member(request, "clearColor"));
     std::vector<mdux::draw::UiVertex>    vertices(screen.budget.maxVertices);
     std::vector<mdux::draw::Index>       indices(screen.budget.maxIndices);
@@ -937,7 +980,7 @@ void render(V&                            out,
     if (!list)
         fail("invalid draw storage");
     auto frame = ms::render(screen, *list, text, images, signals, readings, statuses, fields, viewports, {}, marked, choices, ranges, listed, gauged, plotted, paged, {}, dated,
-                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended, timed, named);
+                            {.nowMs = f.timeMs, .reducedMotion = true}, alarmed, measured, turned, f.notices, {}, entered, {}, limited, {}, swept, trended, timed, named, {}, {}, snapshot);
     if (!frame)
         fail("runtime refused frame: " + std::string(ms::describe(frame.error())));
     auto shader = va::loadShader(inputs.root / "generated", ds, reader);

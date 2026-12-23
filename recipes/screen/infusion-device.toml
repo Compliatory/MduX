@@ -47,3 +47,8 @@ profile = "standard"
 
 [viewing]
 distanceMillimetres = 700
+
+# Every frame of this page binds all five states from one snapshot (ADR-094, #437): a frame offered none, a partial one
+# or one left over from the frame before draws nothing. The host, `examples/support/InfusionApp.hpp`, settles it.
+[snapshot]
+required = true

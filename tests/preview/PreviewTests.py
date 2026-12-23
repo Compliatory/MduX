@@ -351,6 +351,18 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
         if mode == "pixel":
             status, drawn = call("frame", shown)
             assert status == 200, drawn
+        # A screen that requires a snapshot (#437, ADR-094): the fixture is the snapshot, whole or refused.
+        device = {"schemaVersion": 1, "recipe": "recipes/screen/infusion-device.toml"}
+        states = ["device-battery", "device-mains", "device-link", "device-line", "device-storage"]
+        whole = {**device, "locale": "en-US", "clearColor": {"r": 0, "g": 0, "b": 0, "a": 255},
+                 "fixture": {"statuses": {key: 0 for key in states}}}
+        for lacking in states:
+            partial = {key: None if key == lacking else 0 for key in states}  # null leaves that state unbound
+            refused = call("frame", {**whole, "fixture": {"statuses": partial}})
+            assert refused[0] == 422 and "whole snapshot" in str(refused[1]), (lacking, refused)
+        if mode == "pixel":
+            status, drawn = call("frame", whole)
+            assert status == 200, drawn
         # The alarm regions (#537): each takes its alarms in the order shown, or null for no binding.
         alarms = {"schemaVersion": 1, "recipe": "recipes/screen/alarm-panel.toml"}
         status, alarm_screen = call("compile", alarms)

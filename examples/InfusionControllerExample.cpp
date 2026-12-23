@@ -107,17 +107,28 @@ struct Frame {
 
     explicit Frame(const mx::InfusionApp& app) : frameStorage{app.budget()}, pageStorage{app.budget()}, layerStorage{app.layerBudget()} {}
 
-    [[nodiscard]] bool record(const mx::InfusionApp& app) {
+    /// One frame from one snapshot (ADR-094): the host settles what it holds, the three screens are recorded from that
+    /// snapshot, and the frame is captured only if all three were.
+    [[nodiscard]] bool record(mx::InfusionApp& app) {
         frame.reset();
         page.reset();
         layer.reset();
+        if (!app.settle()) {
+            std::cerr << std::format("infusion: '{}' could not settle a snapshot for its frame\n", app.screen());
+            return false;
+        }
         auto layerList = app.recordLayer(layerStorage);
         auto frameList = app.recordFrame(frameStorage);
         auto pageList  = app.recordPage(pageStorage);
         if (!layerList || !frameList || !pageList) {
+            app.abandon();
             std::cerr << std::format("infusion: '{}' refused its frame: {}\n",
                                      app.screen(),
                                      ms::describe(!layerList ? layerList.error() : !frameList ? frameList.error() : pageList.error()));
+            return false;
+        }
+        if (!app.captured().has_value()) {
+            std::cerr << std::format("infusion: '{}' recorded a frame its snapshot could not be captured for\n", app.screen());
             return false;
         }
         layer.emplace(std::move(*layerList));
@@ -572,6 +583,24 @@ int runCheck(const mx::InfusionAssets& assets) {
     }
     const auto rebuiltLeft = app->boundValue(0, "remaining");
     expect(backLeft && rebuiltLeft && *backLeft - *rebuiltLeft >= 29'000, "a presentation change away from home keeps the time that passed");
+
+    // The device page requires a snapshot (#437, ADR-094): it draws only from the one the host settled for this frame.
+    {
+        expect(app->screen() == "infusion-device", "the device page is shown");
+        mx::FrameStorage storage{app->budget()};
+        app->abandon();
+        const auto unsettled = app->recordPage(storage);
+        expect(!unsettled && unsettled.error() == ms::ScreenError::SnapshotRequired, "the device page draws nothing with no snapshot");
+        expect(app->settle(), "the host settles a snapshot");
+        expect(app->recordPage(storage).has_value(), "the device page draws from the settled snapshot");
+        const auto first = app->captured();
+        expect(first.has_value(), "the frame is captured");
+        const auto spent = app->recordPage(storage);
+        expect(!spent && spent.error() == ms::ScreenError::SnapshotRequired, "a captured snapshot draws no second frame");
+        expect(app->settle() && app->recordPage(storage).has_value(), "the next frame takes a snapshot of its own");
+        const auto second = app->captured();
+        expect(first && second && *second == *first + 1, "each captured frame follows the last");
+    }
 
     // A presentation change away from home keeps the page and closes an open layer.
     nav("nav-drug");

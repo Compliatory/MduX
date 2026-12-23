@@ -1370,6 +1370,28 @@
       }
     }
   ],
+  "requiredSlots": [
+    {
+      "node": "device-battery",
+      "slot": "Status"
+    },
+    {
+      "node": "device-mains",
+      "slot": "Status"
+    },
+    {
+      "node": "device-link",
+      "slot": "Status"
+    },
+    {
+      "node": "device-line",
+      "slot": "Status"
+    },
+    {
+      "node": "device-storage",
+      "slot": "Status"
+    }
+  ],
   "schemaVersion": 1,
   "surfaceHeight": 800,
   "surfaceWidth": 1280
