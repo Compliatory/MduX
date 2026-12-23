@@ -319,7 +319,10 @@ interaction profile it extends. The maintainer accepted these rules on 2026-12-0
   their nodes contradict K01, which replaces I06's order. These are open, not decided against; the
   list is in `knownGaps` and may only shrink. Since 2026-12-23 it holds 4: the selection, paste, repeat and queue
   gaps were closed earlier, and the snapshot identity is [ADR-094](ADR-094-frame-snapshot-identity-and-the-frame-boundary.md). The same work made traversal withdraw the pointer
-  latch as well as the key arm, which I06 requires.
+  latch as well as the key arm, which I06 requires. At MedUI `68e23a6` (MEDUI-DEC-019) the list is empty: the two
+  overlapping vectors no longer overlap, a caret or selection outside the text is a malformed scenario, which
+  `FieldEditor` already refused, and a field's caret across a focus change is the host's to keep and to give back
+  through `FieldEditor::enterAt()`, which refuses one outside the text. The editor still remembers no caret itself.
 
 The operator lives beside `resolvePress()` because traversal needs the screen's occlusion rule;
 eligibility is passed by the host, as a compiled screen has no such state. How focus is shown, and

@@ -287,6 +287,12 @@ list is not empty. Publishing evidence at the exact commit, which the issue asks
 `FrameSnapshot::join()` and `clockScalars()` (ADR-094) and pass. Neither profile is claimed. The counts of 22 and 21
 in this section are the earlier ones.
 
+**Update (#437, re-pin to MedUI `68e23a6`).** MEDUI-DEC-019 changed those four vectors to start from a state an
+implementation can be in, and added three rejection vectors. INTERACTION now has 71 vectors and KEYBOARD 32, and all
+103 pass: `knownGaps` is empty. `FieldEditor::enterAt()` gives a field back the caret its host remembered, and a caret
+or selection the editor refuses is reported as `valid:false`. Neither profile is claimed: the evidence was not
+published at an exact commit.
+
 **Update (#561): the BINDING, PRESENTATION and PIXELS profiles are not claimed, and what stops each.** The pinned
 `0872dfa` corpus carries 65, 26 and 11 vectors for them (counted by `profile.id` in `conformance/profiles/`), and a
 claiming consumer must execute every one. MduX still claims none, because for each profile a vector family has no MduX type

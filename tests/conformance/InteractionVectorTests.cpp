@@ -25,7 +25,8 @@
 //
 // ## The claim, and why it is not made
 //
-// `medui-conformance.toml` claims neither profile (#437). The vectors run anyway, and the result is split in two:
+// `medui-conformance.toml` claims neither profile (#437). Since the pin of MEDUI-DEC-019 `knownGaps` is empty and
+// every vector passes; what follows is the mechanism, which stays for a vector a later pin adds. The result is split in two:
 // every vector not in `knownGaps` must pass, and every vector in it must still fail. A gap that starts to pass
 // fails the suite until it is removed, so the list can only shrink; a gap is a returned mismatch, so a vector
 // that throws fails the suite instead of satisfying its gap; and `medui-conformance.toml` may claim a
@@ -68,15 +69,9 @@ struct KnownGap {
     std::string_view reason;
 };
 
-inline constexpr std::string_view noKeyboardOrder =
-    "the vector's nodes fully overlap, so only the topmost is reachable, under the compiled order of K01 and under an authored one (ADR-060) alike; the pinned INTERACTION vector expects both to take focus";
-
-inline constexpr std::array<KnownGap, 4> knownGaps{{
-    {"edit-reject-selection", "#437", "FieldEditor::select() refuses an out-of-bounds span and holds nothing; the vector has the editor hold it, refuse the edit and report the span unchanged"},
-    {"focus-press", "#437", "a field remembers no caret while unfocused (FieldEditor::focus(Enter) puts it at the end), so the vector's remembered caret past an empty text cannot be given"},
-    {"focus-initial", "#437", noKeyboardOrder},
-    {"focus-traversal", "#437", noKeyboardOrder},
-}};
+/// Empty since the re-pin to MedUI `68e23a6` (MEDUI-DEC-019), which made every vector start from a state an
+/// implementation can be in. The mechanism stays: a vector a later pin adds and MduX cannot satisfy goes here.
+inline constexpr std::array<KnownGap, 0> knownGaps{};
 
 [[nodiscard]] const KnownGap* gapFor(std::string_view vector) {
     const auto found = std::ranges::find(knownGaps, vector, &KnownGap::vector);
@@ -248,8 +243,16 @@ public:
         rebuild();
     }
 
-    /// Declares the focused node and the editable values the vector supplies. Returns a reason when MduX cannot hold them.
-    [[nodiscard]] std::string seed(const json::Value& inputs) {
+    /// What `seed()` made of the state a vector starts from.
+    struct Seeded {
+        std::string unsupported;      ///< non-empty: MduX has no way to hold a state the contract allows
+        bool        refused{false};   ///< `FieldEditor` refused a caret or selection outside the text: `valid:false` (MEDUI-DEC-019)
+    };
+
+    /// Declares the focused node and the editable values the vector supplies. A caret or selection the editor refuses
+    /// is the scenario's own fault and is reported as `refused`; the answer is always the editor's, never a comparison
+    /// made here.
+    [[nodiscard]] Seeded seed(const json::Value& inputs) {
         std::vector<mdux::font::CharsetRange> glyphs;
         if (const json::Value* list = inputs.find("glyphs")) {
             for (const json::Value& glyph : list->elements()) {
@@ -266,6 +269,7 @@ public:
         std::ranges::sort(charset_, {}, &mdux::font::CharsetRange::first);
 
         std::string unsupported;
+        bool        refused = false;
 
         const std::size_t maxLength = inputs.find("maxLength") != nullptr ? static_cast<std::size_t>(intOf(*inputs.find("maxLength"), path_)) : 32;
         const std::u32string initial = inputs.find("text") != nullptr ? scalarsOf(optString(inputs, "text").value_or(""), path_) : std::u32string{};
@@ -275,7 +279,13 @@ public:
             }
             Field field;
             field.storage.assign(std::max<std::size_t>(maxLength, 1), U'\0');
-            const std::u32string start = (inputs.find("focused") != nullptr && inputs.find("text") != nullptr) ? initial : std::u32string{};
+            // `text` is the focused field's; `texts` gives, by node, what a field holds while it is not focused.
+            std::u32string start = (inputs.find("focused") != nullptr && inputs.find("text") != nullptr) ? initial : std::u32string{};
+            if (const json::Value* texts = inputs.find("texts"); texts != nullptr && texts->kind() == json::Value::Kind::Object) {
+                if (const json::Value* own = texts->find(node.id)) {
+                    start = scalarsOf(own->asString().value_or(""), path_);
+                }
+            }
             auto made = ms::FieldEditor::create(node.id, field.storage, start, charset_, {}, maxLength);
             if (!made) {
                 fail(std::format("{}: the initial text is not a valid field value ({})", path_.generic_string(), ms::describe(made.error())));
@@ -292,17 +302,17 @@ public:
                 const auto at = fields_.find(std::string{focused->asString().value_or("")});
                 if (at != fields_.end() && at->second.editor) {
                     const auto moved = at->second.editor->apply(ms::EditOp{.kind = ms::EditKind::MoveCaret, .caretTo = static_cast<std::size_t>(intOf(*caret, path_))});
-                    if (!moved) {
-                        unsupported = unsupported.empty() ? "a caret outside the text" : unsupported;
-                    }
+                    refused = refused || !moved;  // `CaretOutOfRange`: the editor holds no caret outside its text
                     if (const json::Value* selection = inputs.find("selection"); selection != nullptr && moved) {
                         const std::vector<std::int64_t> range = intsOf(*selection, 2, path_);
-                        // The editor puts the caret at the start of a span it holds, so a vector whose caret is elsewhere is not expressible.
-                        const auto held = range[0] >= 0 && range[1] >= range[0] ? at->second.editor->select(static_cast<std::size_t>(range[0]), static_cast<std::size_t>(range[1]))
-                                                                               : mdux::core::Result<void, ms::InputError>{mdux::core::err(ms::InputError::CaretOutOfRange)};
+                        if (range[0] < 0 || range[1] < 0) {
+                            fail(std::format("{}: a selection bound is negative, which `select()` has no argument for", path_.generic_string()));
+                        }
+                        // `select()` refuses a span that is reversed or ends past the text, and holds nothing.
+                        const auto held = at->second.editor->select(static_cast<std::size_t>(range[0]), static_cast<std::size_t>(range[1]));
                         if (!held) {
-                            // `select()` refuses the span and holds nothing, so the vector's refused-edit-over-a-bad-selection is not expressible.
-                            unsupported = unsupported.empty() ? "a selection outside the text, which select() refuses where the vector has the editor hold it and refuse the edit" : unsupported;
+                            refused = true;
+                        // The editor puts the caret at the start of a span it holds, so a vector whose caret is elsewhere is not expressible.
                         } else if (range[0] != range[1] && at->second.editor->caret() != static_cast<std::size_t>(intOf(*caret, path_))) {
                             unsupported = unsupported.empty() ? "a caret that is not the start of the selection" : unsupported;
                         }
@@ -314,9 +324,9 @@ public:
                 field.heldCaret = static_cast<std::size_t>(intOf(*caret, path_));
             }
         }
-        // The plural form: each field's own remembered caret, for a field that is not the focused one.
-        // MduX's editor holds a caret only while focused and only inside its text, so a remembered caret
-        // past the field's text is something it cannot be given, and is reported as such rather than dropped.
+        // The plural form: each field's own remembered caret, for a field that is not the focused one. The editor
+        // keeps none while it is left, so the host keeps it and gives it back with `enterAt()` (see `followFocus()`).
+        // Whether the editor would take it is asked of a copy of the editor here, where the scenario supplies it.
         if (const json::Value* carets = inputs.find("carets"); carets != nullptr && carets->kind() == json::Value::Kind::Object) {
             for (const json::Member& entry : carets->members()) {
                 const auto at = fields_.find(std::string{entry.key});
@@ -324,16 +334,18 @@ public:
                     fail(std::format("{}: carets names '{}', which is not a field of the vector", path_.generic_string(), entry.key));
                 }
                 const auto held = static_cast<std::size_t>(intOf(entry.value, path_));
-                if (at->second.editor && held > at->second.editor->value().size()) {
-                    unsupported = unsupported.empty() ? "a remembered caret outside the text of an unfocused field" : unsupported;
+                if (at->second.editor && !at->second.editor->editing()) {
+                    ms::FieldEditor probe = *at->second.editor;
+                    refused               = refused || !probe.enterAt(held).has_value();
                 }
-                at->second.heldCaret = held;
+                at->second.heldCaret  = held;
+                at->second.remembered = true;
             }
         }
         if (const json::Value* armed = inputs.find("armed"); armed != nullptr && armed->kind() == json::Value::Kind::String) {
             latch_.arm(retain(std::string{armed->asString().value_or("")}));
         }
-        return unsupported;
+        return {.unsupported = std::move(unsupported), .refused = refused};
     }
 
     /// Whether the queue could be made: `EventQueue::create()` refuses no storage, a zero limit and a count past it.
@@ -444,6 +456,7 @@ private:
         std::vector<char32_t>         storage;
         std::optional<ms::FieldEditor> editor;
         std::size_t                    heldCaret{0};  ///< what the vector says an unfocused field remembers
+        bool                           remembered{false};  ///< `carets` named this field: the host gives the caret back on entry
     };
 
     [[nodiscard]] std::string_view retain(std::string text) {
@@ -494,9 +507,18 @@ private:
                 continue;
             }
             const bool focused = keyboard_.focused() == id;
-            if (focused != field.editor->caret().has_value()) {
-                field.editor->focus(ms::FocusEvent{.kind = focused ? ms::FocusKind::Enter : ms::FocusKind::Leave, .nodeId = field.editor->nodeId()});
+            if (focused == field.editor->caret().has_value()) {
+                continue;
             }
+            // I06: a field takes focus at its current caret. The editor keeps none while it is left, so a host that
+            // remembered one gives it back; `seed()` proved the editor takes it.
+            if (focused && field.remembered) {
+                if (!field.editor->enterAt(field.heldCaret)) {
+                    fail(std::format("{}: the field refused the caret its host remembered", path_.generic_string()));
+                }
+                continue;
+            }
+            field.editor->focus(ms::FocusEvent{.kind = focused ? ms::FocusKind::Enter : ms::FocusKind::Leave, .nodeId = field.editor->nodeId()});
         }
     }
 
@@ -730,8 +752,9 @@ private:
  */
 [[nodiscard]] Observed observeBoundary(const json::Value& inputs, const std::filesystem::path& path, Observed seen) {
     Harness harness{inputs, path};
-    if (const std::string reason = harness.seed(inputs); !reason.empty()) {
-        seen.unsupported = reason;
+    if (const Harness::Seeded seeded = harness.seed(inputs); seeded.refused || !seeded.unsupported.empty()) {
+        seen.unsupported = seeded.unsupported;
+        seen.valid       = !seeded.refused;
         return seen;
     }
     if (!harness.setQueue(ms::maxInputEvents, std::numeric_limits<std::uint32_t>::max(), 0)) {
@@ -851,8 +874,10 @@ private:
     }
 
     Harness harness{inputs, path};
-    if (const std::string reason = harness.seed(inputs); !reason.empty()) {
-        seen.unsupported = reason;
+    // A scenario whose caret or selection the editor refused is malformed (MEDUI-DEC-019): no event is consumed.
+    if (const Harness::Seeded seeded = harness.seed(inputs); seeded.refused || !seeded.unsupported.empty()) {
+        seen.unsupported = seeded.unsupported;
+        seen.valid       = !seeded.refused;
         return seen;
     }
 
@@ -1169,7 +1194,7 @@ const mdux::spec::Register interactionVectors{
                           return;
                       }
                       checks.expect(checkoutRevision(*root) == manifest().commit, "the checkout is at the revision medui-conformance.toml pins");
-                      const Totals totals = runProfile(*root, interactionProfile, 68, checks);
+                      const Totals totals = runProfile(*root, interactionProfile, 71, checks);
                       checkRegistry(*root, interactionProfile, totals, checks);
                       std::cerr << std::format("MedUI INTERACTION profile: {} vector(s), {} pass, {} known gap(s), rules passing {} of {} at {}\n",
                                                totals.ran, totals.passed, gapsOf(totals), totals.rulesPassed.size(), totals.rulesRan.size(), manifest().commit);

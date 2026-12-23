@@ -25,6 +25,17 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Every interaction and keyboard vector passes at MedUI `68e23a6` (#437)
+
+- `medui-conformance.toml` pins MedUI `68e23a6ec0dfe346e706f0bb5c1659da99d4b495`, which carries MEDUI-DEC-019:
+  interaction vectors start from a state an implementation can be in.
+- `FieldEditor::enterAt(caret)` starts editing at a caret the host remembered and refuses one outside the text
+  (`CaretOutOfRange`), changing nothing. `focus()` with `FocusKind::Enter` still puts the caret after the last scalar.
+- The conformance harness reads `texts`, gives a remembered caret back through `enterAt()`, and reports a caret or
+  selection `FieldEditor` refuses as `valid:false`.
+- `MEDUI-PROFILE-INTERACTION` has 71 vectors and `MEDUI-PROFILE-KEYBOARD` 32; all pass and `knownGaps` is empty.
+  Neither profile is claimed: the evidence a claim needs was not published.
+
 ### A screen can declare the values every frame must bind (#437)
 
 - A screen recipe may state `[snapshot] required = true` (ADR-094 decision 4). `mdux-meduic` then writes

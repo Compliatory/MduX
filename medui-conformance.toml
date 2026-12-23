@@ -1,6 +1,6 @@
 repository = "https://github.com/Compliatory/MedUI"
 version = "0.4.0"
-commit = "0872dfa7e493b474b02005b7d25ec810252dec33"
+commit = "68e23a6ec0dfe346e706f0bb5c1659da99d4b495"
 capabilities = ["syntax", "semantics", "layout", "safety"]
 # Diagnostic position precision, per `spec/diagnostics.md`. The lexer carries exact 1-based UTF-8
 # byte columns, so every pinned position is matched in full.
@@ -10,11 +10,11 @@ positions = "full"
 # RENDERED (R01-R04) is gated against `mdux.verify`'s own arithmetic; EVIDENCE (E01-E03) is gated as
 # aggregate list logic over the 31 aggregate-evidence vectors and the 29 evidence contract cases.
 #
-# MEDUI-PROFILE-INTERACTION and MEDUI-PROFILE-KEYBOARD are deliberately not listed (#437). Their 100 vectors run
-# in `conformance_spec`, and 4 of them fail against MduX (a held selection outside the text, a field's
-# caret across focus, and two vectors that K01 contradicts), so the claim would be false. The failing vectors are listed in tests/conformance/InteractionVectorTests.cpp `knownGaps`
-# and the suite rejects a claim of either profile while that list is not empty. KEYBOARD can only be claimed
-# together with INTERACTION.
+# MEDUI-PROFILE-INTERACTION and MEDUI-PROFILE-KEYBOARD are not listed (#437). Their 103 vectors run in
+# `conformance_spec` and, at this pin (MEDUI-DEC-019), all of them pass: `knownGaps` in
+# tests/conformance/InteractionVectorTests.cpp is empty, so the suite no longer rejects a claim. The claim is still
+# not made here: the issue asks for the evidence to be published at the exact commit first, and that step was not
+# taken. KEYBOARD can only be claimed together with INTERACTION.
 profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE"]
 
 # Local dictionary extensions (ADR-027 D3). One line per entry MduX accepts that the release pinned
