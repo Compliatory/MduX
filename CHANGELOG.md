@@ -40,8 +40,10 @@ because the history is unavailable.
   re-baked. **A host that draws this screen must now join a snapshot over all five values**, or `render()` refuses the
   frame with `SnapshotRequired`.
 - `MedicalScreenMonitorExample` and `replayMonitorScenario()` settle one snapshot a frame, and one an `advance`.
-- `ecg-panel` is a new committed screen, a `StatusIndicator` over a `SignalTrace`, in every approved theme and locale.
-  `EcgClassifierExample` draws it instead of the monitor with three of its values left empty.
+- `ecg-panel` is a new committed screen, a `StatusIndicator` over a `SignalTrace`. `EcgClassifierExample` draws it instead
+  of the monitor with three of its values left empty. Its class names are measured in every approved locale, but it has
+  no fixed text, so its rendered verification covers no locale: `docs/i18n/locales.json` lists it under L5, as it does
+  `infusion-device`.
 
 ### Every interaction and keyboard vector passes at MedUI `68e23a6` (#437)
 
