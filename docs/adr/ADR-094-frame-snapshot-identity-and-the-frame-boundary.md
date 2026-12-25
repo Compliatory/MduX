@@ -5,7 +5,7 @@
 **Accepted**, 2026-12-15, for #437, by maintainer instruction. Acceptance changed no runtime behavior, no compiled
 artifact and no shared pin. The implementation follows in steps, recorded under Implementation Notes: the compiler's
 required-slot list (decision 4), the snapshot identity, the join and `render()`'s refusal (decisions 1 to 3 and 6) and
-`FrameBoundary` (decision 5) exist. No committed screen declares a required snapshot, and no profile is claimed.
+`FrameBoundary` (decision 5) exist. The Implementation Notes name the committed screens that declare a required snapshot.
 
 ## Context
 
@@ -105,7 +105,8 @@ Decision 4 left the declaration "to be specified". This is what was built, for t
   screen still draws an unbound value as its component defines.
 
 `infusion-device` declares the table (five `Status` slots): each of its states is one the host must have stated for
-the frame, since an unbound `DeviceStatus` shows an empty face. No screen replayed by a scenario declares it.
+the frame, since an unbound `DeviceStatus` shows an empty face. `quantity-panel` declares it too (two `Quantity` slots,
+#643): a new value is typed against the one in force, so a frame has to show both. Its two scenarios replay under it.
 
 ### Decisions 1 to 3, 5 and 6 as built (#437, 2026-12-23)
 
@@ -128,17 +129,23 @@ the frame, since an unbound `DeviceStatus` shows an empty face. No screen replay
 - **Tools.** `mdux-verify-ui` and its product composite clear the list in their own copy, as they do for ADR-063
   decision 6, and so does the one-node copy `tests/verify_ui/CostTests.cpp` draws. `mdux-preview` names its fixture as
   one snapshot (`preview-fixture`, frame 1), stamps every binding it made from it and joins them, so a fixture that
-  leaves a required value out is refused as a host's frame would be. The scenario replay binds no snapshot, so it
-  refuses a screen that declares one.
+  leaves a required value out is refused as a host's frame would be.
+- **The scenario replay of a panel** (#643). A replayed frame is one `advance`, however many updates it runs:
+  `replayPanelScenario()` settles a snapshot once the batch is applied, and every recording of that advance - the frame
+  observed, the frame captured, the frames that isolate a state's mark - states it. The id is `scenario-replay` and the
+  number rises by one per advance from 1, so a replay repeats exactly. A required value the scenario leaves unbound is
+  not refused by the scenario compiler: the frame is refused at replay by the join, as any host's is, so the rule is
+  written once. `mdux-verify-scenario` then stops the run with `VSC008`.
 - **A host.** `InfusionApp` (`examples/support/InfusionApp.hpp`) records its frame, page and layer from one snapshot.
-  `settle()` takes the boundary's consume and update steps, which `pointer()`, `advance()`, `loseFocus()`, `open()` and
-  `show()` did, and names the snapshot of the frame after the last captured. Each of those gives up a snapshot settled
-  before it, since the join compares identities and cannot tell when a value was read. `recordFrame()` and `recordPage()` stamp their bindings with it
-  and hand it to `PanelHost::record()` (`PanelExtras::snapshot`, `lastFrame`), which stamps the tables, durations and
-  quantities it holds, joins and renders. `captured()` takes bind, render and capture once the lists are recorded.
-  The boundary's bind and render steps are therefore taken after the recording they name, in one call: the host has
-  three screens to a frame and one boundary, and the join itself is inside `record()`. A refused join is reported
-  as `ScreenError::SnapshotRequired`; the `SnapshotError` behind it is not carried out of `record()`.
+  `settle()` (since #643 `SettledFrames`, which the replay shares) takes the boundary's consume and update steps,
+  which `pointer()`, `advance()`, `loseFocus()`, `open()` and `show()` did, and names the snapshot of the frame after
+  the last captured. Each of those gives up a snapshot settled before it, since the join compares identities and
+  cannot tell when a value was read. `recordFrame()` and `recordPage()` stamp their bindings with it and hand it to
+  `PanelHost::record()` (`PanelExtras::snapshot`, `lastFrame`), which stamps the tables, durations and quantities it
+  holds, joins and renders. `captured()` takes bind, render and capture once the lists are recorded. The boundary's
+  bind and render steps are therefore taken after the recording they name, in one call: the host has three screens to
+  a frame and one boundary, and the join itself is inside `record()`. A refused join is reported as
+  `ScreenError::SnapshotRequired`; the `SnapshotError` behind it is not carried out of `record()`.
 
 ### Order of work
 
@@ -147,8 +154,8 @@ INTERACTION `snapshot-*` vectors, which run through those types in `tests/confor
 left `knownGaps`. The vectors' screens require nothing, so they exercise `Absent` and `Mixed`, the order and the
 capture; `MissingSlot` is covered by `tests/medui/SnapshotTests.cpp` only. The BINDING vector `mapping-snapshot` is not
 run: MduX has no adapter for that profile (`docs/parity/behavior-matrix.md`). A host binds a snapshot since the infusion controller's does, and the preview joins its fixture
-as one. Remaining: the scenario replay, whose `advance` would be the frame and whose scenario would have to bind every
-required value, and the endoscope monitor, whose screen `EcgClassifierExample` also draws with two of its values.
+as one; the replay of a panel does since #643. Remaining: the endoscope monitor and its replay, whose screen
+`EcgClassifierExample` also draws with two of its values.
 
 ## References
 - [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.

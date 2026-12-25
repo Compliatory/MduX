@@ -44,6 +44,11 @@ profile = "standard"
 [viewing]
 distanceMillimetres = 700
 
+# Every frame binds both values in force from one snapshot (ADR-094, #643): an operator types a new value against the one
+# shown, so a frame that lacks either, or mixes two moments, draws nothing. Its scenarios replay under the same rule.
+[snapshot]
+required = true
+
 [units]
 table = "generated/unit/ui-units/package.json"
 

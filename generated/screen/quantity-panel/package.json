@@ -852,6 +852,16 @@
       }
     }
   ],
+  "requiredSlots": [
+    {
+      "node": "rate",
+      "slot": "Quantity"
+    },
+    {
+      "node": "pressure",
+      "slot": "Quantity"
+    }
+  ],
   "schemaVersion": 1,
   "surfaceHeight": 480,
   "surfaceWidth": 800
