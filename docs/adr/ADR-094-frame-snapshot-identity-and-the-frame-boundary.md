@@ -107,6 +107,8 @@ Decision 4 left the declaration "to be specified". This is what was built, for t
 `infusion-device` declares the table (five `Status` slots): each of its states is one the host must have stated for
 the frame, since an unbound `DeviceStatus` shows an empty face. `quantity-panel` declares it too (two `Quantity` slots,
 #643): a new value is typed against the one in force, so a frame has to show both. Its two scenarios replay under it.
+`endoscope-monitor` declares it (a clock, a status, a video surface, a reading and a trace), and so does `ecg-panel` (a
+status and a trace), the screen `EcgClassifierExample` was given for the two values it measures.
 
 ### Decisions 1 to 3, 5 and 6 as built (#437, 2026-12-23)
 
@@ -135,7 +137,13 @@ the frame, since an unbound `DeviceStatus` shows an empty face. `quantity-panel`
   observed, the frame captured, the frames that isolate a state's mark - states it. The id is `scenario-replay` and the
   number rises by one per advance from 1, so a replay repeats exactly. A required value the scenario leaves unbound is
   not refused by the scenario compiler: the frame is refused at replay by the join, as any host's is, so the rule is
-  written once. `mdux-verify-scenario` then stops the run with `VSC008`.
+  written once. `mdux-verify-scenario` then stops the run with `VSC008`. `replayMonitorScenario()` does the same for the
+  endoscope monitor, whose recorder binds every value of the screen itself.
+- **The monitor's window** (#643). `MedicalScreenMonitorExample` settles after `updateMonitor()`, records, and takes the
+  capture once the frame has been submitted for presentation. A frame skipped before that is settled again under the
+  same number. One submitted to an out-of-date surface keeps its number: the presentation adapter does not tell whether
+  it was shown, and a number must not name two frames. `recordMonitorFrame()` stamps the bindings it makes, so its
+  callers state a snapshot and never a stamp. The patient field is the operator's text and carries none.
 - **A host.** `InfusionApp` (`examples/support/InfusionApp.hpp`) records its frame, page and layer from one snapshot.
   `settle()` (since #643 `SettledFrames`, which the replay shares) takes the boundary's consume and update steps,
   which `pointer()`, `advance()`, `loseFocus()`, `open()` and `show()` did, and names the snapshot of the frame after
@@ -154,8 +162,9 @@ INTERACTION `snapshot-*` vectors, which run through those types in `tests/confor
 left `knownGaps`. The vectors' screens require nothing, so they exercise `Absent` and `Mixed`, the order and the
 capture; `MissingSlot` is covered by `tests/medui/SnapshotTests.cpp` only. The BINDING vector `mapping-snapshot` is not
 run: MduX has no adapter for that profile (`docs/parity/behavior-matrix.md`). A host binds a snapshot since the infusion controller's does, and the preview joins its fixture
-as one; the replay of a panel does since #643. Remaining: the endoscope monitor and its replay, whose screen
-`EcgClassifierExample` also draws with two of its values.
+as one; the replays of a panel and of the endoscope monitor do since #643, as do the monitor's window and
+`EcgClassifierExample`. The screens that show a bound value and declare nothing are the demonstration panels, the
+gallery and the other infusion screens; whether each should is a decision for its own author.
 
 ## References
 - [ADR-018](ADR-018-bounded-input-and-update-order.md), [ADR-027](ADR-027-dictionary-extension-and-local-extensions.md), `docs/parity/behavior-matrix.md`.

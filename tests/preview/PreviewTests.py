@@ -454,6 +454,10 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             # The verifier clears to the theme's Theme.Colors.Background (#432), not to black; the
             # preview clears to whatever the request names, so the comparison names that ground.
             ground = {"r": 245, "g": 247, "b": 250, "a": 255}
+            # This source shows no bound value, so there is no snapshot for its recipe to require (ADR-094).
+            static_recipe = (root / recipe).read_text()
+            assert static_recipe.count("[snapshot]\nrequired = true\n") == 1
+            (root / recipe).write_text(static_recipe.replace("[snapshot]\nrequired = true\n", ""))
             status, static_frame = call("frame", {**request, "source": static_source, "fixture": {}, "clearColor": ground})
             assert status == 200, static_frame
             bundle = root / "generated/screen/endoscope-monitor"
@@ -472,6 +476,7 @@ with tempfile.TemporaryDirectory(prefix="mdux-preview-test-") as work:
             assert result.returncode == 0, result.stdout + result.stderr
             oracle = work / "oracle/endoscope-monitor.en-US.frame.png"
             assert base64.b64decode(static_frame["pngBase64"]) == oracle.read_bytes()
+            (root / recipe).write_text(static_recipe)
         assert (root / "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui").read_text() == source
         print("preview", mode, "passed")
     finally:

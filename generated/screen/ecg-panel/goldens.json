@@ -1,0 +1,15 @@
+[
+  {
+    "bounds": {
+      "height": 128,
+      "width": 640,
+      "x": 0,
+      "y": 80
+    },
+    "colorToken": "Theme.Colors.Nominal",
+    "cvChecks": [
+      "Bounds"
+    ],
+    "nodeId": "ecg-lead-ii"
+  }
+]

@@ -1,0 +1,114 @@
+{
+  "approvedImagePackages": [],
+  "approvedTextPackages": [
+    {
+      "locale": "en-US",
+      "packageId": "endoscope-monitor-en-us",
+      "packageSha256": "89587a3952756ce1f4d0a195a4b819041a49b068c1407bd5f34ab8033b262553"
+    },
+    {
+      "locale": "fr-FR",
+      "packageId": "endoscope-monitor-fr-fr",
+      "packageSha256": "8bb14f405be3df18fb2d692990b2a9233147d7ee5fa300602f4e2046eb423f75"
+    },
+    {
+      "locale": "ru-RU",
+      "packageId": "endoscope-monitor-ru-ru",
+      "packageSha256": "175485761728785a786da9eca8410a714dcf5c110347ed350fbec1c18049882d"
+    },
+    {
+      "locale": "vi-VN",
+      "packageId": "endoscope-monitor-vi-vn",
+      "packageSha256": "da534f97f221afaf14fb86cba77d23df25c2c9d939bc0c93e2928f5651426efd"
+    }
+  ],
+  "approvedThemes": [
+    {
+      "id": "light",
+      "packageSha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "id": "dark",
+      "packageSha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "id": "high-contrast",
+      "packageSha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "budget": {
+    "maxCommands": 32,
+    "maxIndices": 4096,
+    "maxVertices": 2560
+  },
+  "id": "ecg-panel",
+  "kind": "screen",
+  "nodes": [
+    {
+      "bounds": {
+        "height": 72,
+        "width": 190,
+        "x": 0,
+        "y": 0
+      },
+      "glyphBound": 8,
+      "id": "classifier-state",
+      "kind": "StatusIndicator",
+      "mirroredBounds": {
+        "height": 72,
+        "width": 190,
+        "x": 450,
+        "y": 0
+      },
+      "spec": {
+        "colorTokens": [
+          "Theme.Colors.Neutral",
+          "Theme.Colors.Nominal",
+          "Theme.Colors.Alert",
+          "Theme.Colors.Fault"
+        ],
+        "requirement": "REQ-EM-002",
+        "source": "ECG_CLASS",
+        "stateKeys": [
+          "STR-EM-CLASS-0",
+          "STR-EM-CLASS-1",
+          "STR-EM-CLASS-2",
+          "STR-EM-CLASS-3"
+        ]
+      }
+    },
+    {
+      "bounds": {
+        "height": 128,
+        "width": 640,
+        "x": 0,
+        "y": 80
+      },
+      "id": "ecg-lead-ii",
+      "kind": "SignalTrace",
+      "mirroredBounds": {
+        "height": 128,
+        "width": 640,
+        "x": 0,
+        "y": 80
+      },
+      "spec": {
+        "colorToken": "Theme.Colors.Nominal",
+        "streamSource": "ECG_LEAD_II"
+      }
+    }
+  ],
+  "requiredSlots": [
+    {
+      "node": "classifier-state",
+      "slot": "Status"
+    },
+    {
+      "node": "ecg-lead-ii",
+      "slot": "Signal"
+    }
+  ],
+  "schemaVersion": 1,
+  "surfaceHeight": 216,
+  "surfaceWidth": 640
+}

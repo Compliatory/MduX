@@ -110,7 +110,8 @@ partial snapshot draws nothing. A new binding that carries a required value join
 holds the rule off in its own copy. `infusion-device` declares it: `InfusionApp` settles one snapshot a frame (`settle()`,
 `captured()`), `PanelHost::record()` joins it, and `mdux-preview` previews such a screen from its fixture as one snapshot.
 The replay of a panel scenario binds one per `advance` (`SettledFrames`, #643; `quantity-panel` declares the table), so every
-`advance` on such a screen needs every required value bound; the endoscope monitor's binds none yet. Read [ADR-094](docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) before touching it.
+`advance` on such a screen needs every required value bound; the endoscope monitor's replay and window do the same over
+`recordMonitorFrame()`, and `EcgClassifierExample` joins one over its own `ecg-panel`. Read [ADR-094](docs/adr/ADR-094-frame-snapshot-identity-and-the-frame-boundary.md) before touching it.
 `#447` has since added `Paragraph` and `Divider`, both local extensions. Line breaks and truncation are
 decided by `mdux-textbake`, never on the device, and a run it shortened is marked in its text package and
 refused (`MDUX-X003`) everywhere but a non-critical `Paragraph` that authored the truncation; read

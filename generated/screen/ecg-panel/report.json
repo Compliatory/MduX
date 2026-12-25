@@ -1,0 +1,149 @@
+{
+  "inputs": [
+    {
+      "path": "recipes/screen/ecg-panel/EcgPanel.medui",
+      "sha256": "f45dfbab9559b725e81ab610cd0910fd4ac2098e08fcc290534a0c48b24a383f"
+    },
+    {
+      "path": "generated/font/dejavu-ui/package.json",
+      "sha256": "1d45f07f6581eb1955c97fb30a457b215f6e8444216ba224afb7f44a0243f74c"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-en-us/package.json",
+      "sha256": "89587a3952756ce1f4d0a195a4b819041a49b068c1407bd5f34ab8033b262553"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-en-us/runs.bin",
+      "sha256": "1f478ca284e6b6097726e9269eb2486282d6653c01a3a135bfbd0048ebaef535"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-fr-fr/package.json",
+      "sha256": "8bb14f405be3df18fb2d692990b2a9233147d7ee5fa300602f4e2046eb423f75"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-fr-fr/runs.bin",
+      "sha256": "d72c92ee71a84920ebf2bc255f3bfd946a2003f3151079990d6cd4f6eaad53ed"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-ru-ru/package.json",
+      "sha256": "175485761728785a786da9eca8410a714dcf5c110347ed350fbec1c18049882d"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-ru-ru/runs.bin",
+      "sha256": "f49afaf60a1cf8d498b854e3b74d540f50fd39deefb82769416903a0b4ea3d0a"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-vi-vn/package.json",
+      "sha256": "da534f97f221afaf14fb86cba77d23df25c2c9d939bc0c93e2928f5651426efd"
+    },
+    {
+      "path": "generated/text/endoscope-monitor-vi-vn/runs.bin",
+      "sha256": "5587ee280e50fc0ba565c1a54c8ab38101a6d41795753f33832c08530cb43b1a"
+    },
+    {
+      "path": "generated/theme/light/package.json",
+      "sha256": "ed3fd5ff7cf3b6bb220b4e472cd29d650a4f1fc1dc3f64ab15b6d1a6cfac6713"
+    },
+    {
+      "path": "generated/theme/dark/package.json",
+      "sha256": "70655fe6d01ec506c87761f64fac78c0bd45896650672feb14ff1aadea1fec71"
+    },
+    {
+      "path": "generated/theme/high-contrast/package.json",
+      "sha256": "4cede014a89ddbc7ee5291631e2c6a7023feae57aeb1ba0d115c9f50e7c6d1ab"
+    }
+  ],
+  "options": {
+    "budget": {
+      "maxCommands": 32,
+      "maxIndices": 4096,
+      "maxVertices": 2560
+    },
+    "contrast": {
+      "safetyCriticalCentiRatio": 455,
+      "safetyCriticalNodes": [],
+      "textCentiRatio": 450
+    },
+    "dynamicText": [],
+    "fontPackage": "generated/font/dejavu-ui/package.json",
+    "id": "ecg-panel",
+    "imagePackages": [],
+    "numericTemplates": [],
+    "panel": {
+      "pixelPitchMicrometres": 420
+    },
+    "snapshot": {
+      "required": true
+    },
+    "source": "recipes/screen/ecg-panel/EcgPanel.medui",
+    "surfaceHeight": 216,
+    "surfaceWidth": 640,
+    "textPackages": [
+      "generated/text/endoscope-monitor-en-us/package.json",
+      "generated/text/endoscope-monitor-fr-fr/package.json",
+      "generated/text/endoscope-monitor-ru-ru/package.json",
+      "generated/text/endoscope-monitor-vi-vn/package.json"
+    ],
+    "themePackages": [
+      "generated/theme/light/package.json",
+      "generated/theme/dark/package.json",
+      "generated/theme/high-contrast/package.json"
+    ],
+    "verification": {
+      "locales": [
+        "(locale-free)"
+      ]
+    },
+    "viewing": {
+      "criticalMinCapHeightArcMinutes": 20,
+      "distanceMillimetres": 700,
+      "minCapHeightArcMinutes": 16
+    }
+  },
+  "outputs": [
+    {
+      "path": "goldens.json",
+      "sha256": "4bf453e10c37e64752366b618fb080958704dbb62325027d3be7d1ece37d931d"
+    },
+    {
+      "path": "package.json",
+      "sha256": "17286ff8bad3162e1b4ffa546527ba7121b24591ae215e4eba6777861597a7f3"
+    },
+    {
+      "path": "states.json",
+      "sha256": "e019f7068c1755ac70ef54640b6a5424e73bcb56accc342bed5e879b66d90120"
+    },
+    {
+      "path": "appearances.json",
+      "sha256": "2886b9bb2941e8b90e326084a6c74ad7c292f795223c5dd1be7c9c657502a30f"
+    },
+    {
+      "path": "verification.json",
+      "sha256": "25b9b1325dae655a9bab6475ae3d53fef417f220090d596b9a2d02b8f913cb1d"
+    }
+  ],
+  "recipe": {
+    "path": "recipes/screen/ecg-panel.toml",
+    "sha256": "9beffc68866ec3a685e5766f3ae2365b340c1ba38c0f66ddbfd00a0893e6633d"
+  },
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "output": "states.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "appearances.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    },
+    {
+      "output": "verification.json",
+      "tool": "mdux-verify-bake",
+      "toolVersion": "0.9.0"
+    }
+  ],
+  "tool": "mdux-meduic",
+  "toolVersion": "0.9.0"
+}

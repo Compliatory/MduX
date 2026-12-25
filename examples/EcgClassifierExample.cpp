@@ -31,11 +31,10 @@
 //
 // ## 5. One ring, two readers - which is what #257 came here to demonstrate
 //
-// This file used to say that "the `.medui` screen and the `SignalTrace` widget issue #64 describes
-// do not exist yet", and that when they landed the demonstration "is a matter of giving them the
-// same buffer". It landed, and that is exactly what happens below: `EndoscopeMonitor` - the
-// committed screen this repository compiles, whose `SignalTrace` is named `ECG_LEAD_II` - is bound
-// to the same `SampleRing` the classifier reads its window out of, and a frame is recorded from it.
+// `EcgPanel` - a committed screen of this example's own (#643), whose `SignalTrace` is named
+// `ECG_LEAD_II` - is bound to the same `SampleRing` the classifier reads its window out of, and a
+// frame is recorded from it. The screen holds the two values this program measures and nothing else:
+// it used to draw the endoscope monitor and leave a pressure, a clock and a video surface empty.
 //
 // The demonstration is the *identity*, not the picture. Nothing copies the samples on the way to
 // either reader: `readWindow()` hands the classifier a contiguous ordered window and `view()` hands
@@ -49,10 +48,8 @@
 //
 // ## 6. One ring, and now one *state* as well - #259
 //
-// This file used to end the section above by saying that "the classifier's output does not drive a
-// `StatusIndicator`: that component is still deferred by the runtime and arrives with #259". It
-// arrived, and the wiring below is three lines: the class the classifier chose becomes a
-// `StatusSlot` for `classifier-state`, the screen's indicator, and the frame draws that state's tint.
+// The class the classifier chose becomes a `StatusSlot` for `classifier-state`, the screen's
+// indicator, and the frame draws that state's tint.
 //
 // What makes it worth having rather than decorative is the refusal on the other side of it. The
 // node's `states:` list is closed in the artifact - four states, each a key the compiler validated
@@ -70,9 +67,16 @@
 // runtime: drawing them needs a bound text package, this demonstrator opens no files, and there is
 // no `constexpr` emitter for a text package the way there is for a screen and a model. So the state
 // reaches the frame as its tint. `ScreenPixelTests`'s
-// "An authored screen's bound status state reaches the pixels" is where the same node - the same
-// `classifier-state`, on the same committed screen - is bound with a text package as well, and its
-// word is compared against the committed run under lavapipe.
+// "An authored screen's bound status state reaches the pixels" is where the same four states - the
+// endoscope monitor's `classifier-state` - are bound with a text package as well, and the word is
+// compared against the committed run under lavapipe.
+//
+// ## 7. One snapshot - ADR-094, #643
+//
+// The screen declares `[snapshot] required = true`: the trace and the class are stamped with one
+// `SnapshotStamp`, joined, and only then drawn. A frame that lacks either, or offers bindings stamped
+// for two moments, is refused. The stamp is this program's statement: nothing checks when a value was
+// read, which is why the ring above is shared rather than copied.
 //
 // The package emitter is the equivalent of the shader pipeline's issue #121: the committed JSON is
 // mechanically rendered into build-tree source and validated by `static_assert`. Only the weight
@@ -84,7 +88,7 @@ import mdux.draw;
 import mdux.medui.schema;
 import mdux.medui.screen;
 import mdux.medui.trace;
-import mdux.medui.generated.screen_endoscope_monitor;
+import mdux.medui.generated.screen_ecg_panel;
 import mdux.ml.schema;
 import mdux.ml.runtime;
 import mdux.ml.generated.model_ecg_demo;
@@ -163,16 +167,17 @@ private:
 }
 
 /// The committed screen, as generated code holds it: read-only data its own emitter `static_assert`ed.
-constexpr medui::ScreenPackage endoscopeMonitor = medui::generated::screen_endoscope_monitor::package();
-static_assert(endoscopeMonitor.validate().has_value(), "the committed screen's generated form validates");
+constexpr medui::ScreenPackage ecgPanel = medui::generated::screen_ecg_panel::package();
+static_assert(ecgPanel.validate().has_value(), "the committed screen's generated form validates");
+static_assert(ecgPanel.requiredSlots.size() == 2, "the screen requires the trace and the class, from one snapshot");
 
 /// Storage for one frame, sized once from the screen's own budget - and by it, so the two cannot
 /// drift. This is the "pre-sized vertex budget" #257 writes into: made here, never grown, and large
 /// enough for the trace because the budget the product declared says so.
 struct Frame {
-    std::array<draw::UiVertex, endoscopeMonitor.budget.maxVertices>    vertices{};
-    std::array<draw::Index, endoscopeMonitor.budget.maxIndices>        indices{};
-    std::array<draw::DrawCommand, endoscopeMonitor.budget.maxCommands> commands{};
+    std::array<draw::UiVertex, ecgPanel.budget.maxVertices>    vertices{};
+    std::array<draw::Index, ecgPanel.budget.maxIndices>        indices{};
+    std::array<draw::DrawCommand, ecgPanel.budget.maxCommands> commands{};
 };
 
 /// The scale this demonstrator's synthetic samples are read against.
@@ -264,14 +269,14 @@ int main() {
     // samples into and `readWindow()` classified out of; `ring.view()` describes that same storage
     // to the trace expansion. Whatever the classifier just said, it said about these samples.
     std::println("");
-    std::println("Frame from the committed screen '{}' ({}x{}):", endoscopeMonitor.id, endoscopeMonitor.surfaceWidth, endoscopeMonitor.surfaceHeight);
+    std::println("Frame from the committed screen '{}' ({}x{}):", ecgPanel.id, ecgPanel.surfaceWidth, ecgPanel.surfaceHeight);
 
     const medui::SampleRing                view = ring.view();
     const std::array<medui::SignalSlot, 1> slots{
         medui::SignalSlot{.streamSource = "ECG_LEAD_II", .ring = &view, .style = ecgTrace}
     };
 
-    auto binding = medui::SignalBinding::create(endoscopeMonitor, slots);
+    auto binding = medui::SignalBinding::create(ecgPanel, slots);
     if (!binding.has_value()) {
         // Fail-closed here too, and for the same class of reason `Classifier1D::create()` is: a
         // stream name this screen does not carry is a trace that would silently stay empty.
@@ -288,7 +293,7 @@ int main() {
         medui::StatusSlot{.nodeId = "classifier-state", .state = static_cast<std::uint32_t>(latestClass)}
     };
 
-    auto statusBinding = medui::StatusBinding::create(endoscopeMonitor, states);
+    auto statusBinding = medui::StatusBinding::create(ecgPanel, states);
     if (!statusBinding.has_value()) {
         // The closed-list refusal, and the reason this is a `return` rather than a warning: a class
         // the screen has no state for is a model and a screen that were built against different
@@ -302,13 +307,30 @@ int main() {
     // on a desktop has a heap; on a device this is a static object, and either way `render()` never
     // touches an allocator. See tests/medui/ScreenNoHeapTests.cpp.
     auto frame = std::make_unique<Frame>();
-    auto list  = draw::DrawList::create(frame->vertices, frame->indices, frame->commands, endoscopeMonitor.budget);
+    auto list  = draw::DrawList::create(frame->vertices, frame->indices, frame->commands, ecgPanel.budget);
     if (!list.has_value()) {
         std::println(std::cerr, "draw list refused: {}", draw::describe(list.error()));
         return 1;
     }
 
-    const auto recorded = medui::render(endoscopeMonitor, *list, {}, {}, *binding, {}, *statusBinding);
+    // 6. Both values are of one moment, and the frame says so (ADR-094). One frame is drawn here, so its number is 1 and
+    // no frame came before it; a program that draws many takes the steps `examples/support/SettledFrames.hpp` does.
+    const auto id = medui::SnapshotId::create("ecg-classifier");
+    if (!id.has_value()) {
+        std::println(std::cerr, "snapshot identity refused");
+        return 1;
+    }
+    const medui::SnapshotStamp stamp{.id = *id, .frame = 1};
+    const medui::SignalBinding signals = binding->stampedWith(stamp);
+    const medui::StatusBinding status  = statusBinding->stampedWith(stamp);
+
+    const auto snapshot = medui::FrameSnapshot::join(ecgPanel, &stamp, {.status = &status, .signals = &signals}, std::nullopt);
+    if (!snapshot.has_value()) {
+        std::println(std::cerr, "snapshot refused: {}", medui::describe(snapshot.error()));
+        return 1;
+    }
+
+    const auto recorded = medui::render(ecgPanel, *list, {}, {}, signals, {}, status, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *snapshot);
     if (!recorded.has_value()) {
         std::println(std::cerr, "frame refused: {}", medui::describe(recorded.error()));
         return 1;
@@ -320,15 +342,14 @@ int main() {
     std::println("  nodes / drawn  : {} visited, {} rectangles, {} deferred", recorded->nodes, recorded->rects, recorded->deferred);
     std::println("  budget used    : {}/{} vertices, {}/{} indices, {}/{} commands",
                  list->vertices().size(),
-                 endoscopeMonitor.budget.maxVertices,
+                 ecgPanel.budget.maxVertices,
                  list->indices().size(),
-                 endoscopeMonitor.budget.maxIndices,
+                 ecgPanel.budget.maxIndices,
                  list->commands().size(),
-                 endoscopeMonitor.budget.maxCommands);
+                 ecgPanel.budget.maxCommands);
     std::println("");
-    std::println("  The label, the image, the video surface and the patient-id field are deferred:");
-    std::println("  they need bound packages this program opens no files to load. The waveform and");
-    std::println("  the state do not.");
+    std::println("  The state's word is not drawn: that needs a bound text package, and this program opens");
+    std::println("  no files to load one.");
 
     std::println("");
     std::println("Swapping these weights is a re-bake of the recipe and a change to the configured");

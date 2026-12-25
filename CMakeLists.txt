@@ -2869,6 +2869,27 @@ mdux_compile_screen(
         generated/font/dejavu-patient/atlas.bin
 )
 
+# The screen of `EcgClassifierExample` (#643). Its texts are the endoscope monitor's.
+mdux_compile_screen(
+    ID ecg-panel
+    RECIPE recipes/screen/ecg-panel.toml
+    THEMES light dark high-contrast
+    SOURCES
+        generated/font/dejavu-ui/package.json
+        generated/font/dejavu-ui/atlas.bin
+        generated/text/endoscope-monitor-en-us/package.json
+        generated/text/endoscope-monitor-en-us/runs.bin
+        generated/text/endoscope-monitor-fr-fr/package.json
+        generated/text/endoscope-monitor-fr-fr/runs.bin
+        generated/text/endoscope-monitor-ru-ru/package.json
+        generated/text/endoscope-monitor-ru-ru/runs.bin
+        generated/text/endoscope-monitor-vi-vn/package.json
+        generated/text/endoscope-monitor-vi-vn/runs.bin
+        generated/theme/light/package.json
+        generated/theme/dark/package.json
+        generated/theme/high-contrast/package.json
+)
+
 mdux_compile_screen(
     ID timer-panel
     RECIPE recipes/screen/timer-panel.toml
@@ -3664,6 +3685,11 @@ mdux_emit_screen_package(
     ID endoscope-monitor
     OUT_MODULE MDUX_ENDOSCOPE_SCREEN_MODULE
     OUT_DIR MDUX_GENERATED_SCREEN_DIR
+)
+mdux_emit_screen_package(
+    ID ecg-panel
+    OUT_MODULE MDUX_ECG_PANEL_SCREEN_MODULE
+    OUT_DIR MDUX_ECG_PANEL_SCREEN_DIR
 )
 # The component gallery's screens as generated C++ (#516), for ComponentGalleryExample.
 set(MDUX_GALLERY_SCREEN_MODULES "")

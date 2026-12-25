@@ -132,3 +132,8 @@ profile = "standard"
 # A demonstration viewing distance (ADR-050); it describes no product, and the minima are provisional.
 [viewing]
 distanceMillimetres = 700
+
+# Every frame binds the pressure, the clock, the class, the trace and the video from one snapshot (ADR-094, #643): a
+# pressure beside a waveform of another moment, or an empty reading, draws nothing. Its scenarios replay under the same rule.
+[snapshot]
+required = true

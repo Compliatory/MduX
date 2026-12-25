@@ -34,6 +34,15 @@ because the history is unavailable.
   re-baked. No other committed artifact changes.
 - `examples/support/SettledFrames.hpp` holds the settle, record and capture order that `InfusionApp` and the replay share.
 
+### The endoscope monitor draws each frame from one snapshot (#643)
+
+- `endoscope-monitor` declares `[snapshot] required = true` and lists five slots; it and its three scenarios were
+  re-baked. **A host that draws this screen must now join a snapshot over all five values**, or `render()` refuses the
+  frame with `SnapshotRequired`.
+- `MedicalScreenMonitorExample` and `replayMonitorScenario()` settle one snapshot a frame, and one an `advance`.
+- `ecg-panel` is a new committed screen, a `StatusIndicator` over a `SignalTrace`, in every approved theme and locale.
+  `EcgClassifierExample` draws it instead of the monitor with three of its values left empty.
+
 ### Every interaction and keyboard vector passes at MedUI `68e23a6` (#437)
 
 - `medui-conformance.toml` pins MedUI `68e23a6ec0dfe346e706f0bb5c1659da99d4b495`, which carries MEDUI-DEC-019:
