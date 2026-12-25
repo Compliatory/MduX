@@ -1,0 +1,52 @@
+# The screen of `EcgClassifierExample` (#643): the trace the classifier reads and the class it chose, and nothing else.
+#
+# The example measures two values, so its screen shows two. It used to draw the endoscope monitor with those two bound and
+# the pressure, the clock and the video left empty; that screen now requires every value in every frame (ADR-094), and
+# inventing a pressure for a classifier demonstration would have been the worse answer.
+#
+# The texts are the endoscope monitor's: the four classes are the same model outputs, named the same way.
+
+[package]
+id            = "ecg-panel"
+source        = "recipes/screen/ecg-panel/EcgPanel.medui"
+surfaceWidth  = 640
+surfaceHeight = 216
+
+[budget]
+maxVertices = 2560
+maxIndices  = 4096
+maxCommands = 32
+
+[text]
+fontPackage = "generated/font/dejavu-ui/package.json"
+packages    = [
+    "generated/text/endoscope-monitor-en-us/package.json",
+    "generated/text/endoscope-monitor-fr-fr/package.json",
+    "generated/text/endoscope-monitor-ru-ru/package.json",
+    "generated/text/endoscope-monitor-vi-vn/package.json",
+]
+
+[themes]
+packages = [
+    "generated/theme/light/package.json",
+    "generated/theme/dark/package.json",
+    "generated/theme/high-contrast/package.json",
+]
+
+# The same provisional minima as the other committed screens (ADR-033); neither has been clinically
+# validated or reviewed by anyone with domain competence.
+[contrast]
+textCentiRatio           = 450
+safetyCriticalCentiRatio = 455
+
+# A demonstration panel pitch and viewing distance (ADR-049, ADR-050); they describe no product.
+[panel]
+pixelPitchMicrometres = 420
+
+[viewing]
+distanceMillimetres = 700
+
+# A trace beside a class chosen from other samples is the failure this screen exists to rule out, so a frame holds both
+# from one snapshot or draws nothing (ADR-094).
+[snapshot]
+required = true

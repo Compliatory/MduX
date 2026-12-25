@@ -1,0 +1,29 @@
+// What the ECG classifier demonstrator shows (#643): the class its model chose, over the samples it chose it from.
+//
+// The states are named for the model's output classes and nothing else, for the reason `EndoscopeMonitor.medui` gives: the
+// weights are synthetic and carry no clinical validity (ADR-008), so a state named after a rhythm would be a diagnosis.
+Screen EcgPanel {
+    layout: Vertical { spacing: 8px; padding: 0px; }
+    surface: 640px, 216px;
+
+    StatusIndicator {
+        id: classifier-state;
+        width: 190px;
+        height: 72px;
+        requirement: "REQ-EM-002";
+        source: "ECG_CLASS";
+        states: [t("STR-EM-CLASS-0"), t("STR-EM-CLASS-1"), t("STR-EM-CLASS-2"), t("STR-EM-CLASS-3")];
+        colors: [Theme.Colors.Neutral, Theme.Colors.Nominal, Theme.Colors.Alert, Theme.Colors.Fault];
+    }
+
+    // Positioned, so its rectangle is pinned by a golden reference, as the endoscope monitor's trace is. The indicator is
+    // not: the verifier's frame with no value bound draws none, so a reference on it could never hold there.
+    SignalTrace {
+        id: ecg-lead-ii;
+        width: 640px;
+        height: 128px;
+        position: 0px, 80px;
+        stream_source: "ECG_LEAD_II";
+        color: Theme.Colors.Nominal;
+    }
+}

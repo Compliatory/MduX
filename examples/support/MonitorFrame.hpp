@@ -14,6 +14,8 @@
 // pressure, the deterministic clock, the classifier state, the `patient-id` field and, since #324,
 // the `endoscope-view` waterfall - is assembled here from one snapshot of caller-owned state,
 // *after* the batch was resolved, so a capture never shows input the operator has not seen resolved.
+// The caller names that snapshot (`SettledFrames`, ADR-094): the screen requires one, and draws
+// nothing without it.
 //
 // Split out of `MedicalScreenMonitorExample.cpp` (#321, ADR-021) so the interactive window, the
 // headless smoke, the scenario replay and the `mdux-verify-scenario` capture verifier all record a
@@ -32,6 +34,8 @@
 // them.
 
 #pragma once
+
+#include "SettledFrames.hpp"
 
 namespace mdux::examples {
 
@@ -77,6 +81,8 @@ struct FrameStorage {
  * @param state        the settled demonstration state - the ECG ring, the pressure reading, the
  *                     classifier position and the `patient-id` field value
  * @param clock        the deterministic clock, whose `now` the `Clock` node shows
+ * @param frame        the snapshot `state` and `clock` were settled as, and the frame before it (ADR-094);
+ *                     without one a screen that requires a snapshot is refused by `render()`
  * @param stateSlots   the interaction states and data qualities to draw (#455), as a scenario or a
  *                     host decided them; empty draws every node `Enabled` and `Valid`
  * @param stats        optional; receives what the frame did
@@ -90,6 +96,7 @@ struct FrameStorage {
                                                                                                            FrameStorage&                     storage,
                                                                                                            const DemoState&                  state,
                                                                                                            const MonitorClock&               clock,
+                                                                                                           const FrameIdentity&              frame,
                                                                                                            std::span<const mdux::medui::StateSlot> stateSlots = {},
                                                                                                            mdux::medui::FrameStats*          stats = nullptr) {
     namespace ms = mdux::medui;
@@ -161,7 +168,23 @@ struct FrameStorage {
         return mdux::core::err(states.error());
     }
 
-    const auto recorded = ms::render(screen, *list, locales, imageBinding, signals, readings, status, inputs, viewports, {}, *states);
+    // Everything measured is stamped here, in the one place that reads it, so no caller can offer a value of another
+    // frame. The patient id is the operator's text rather than a value the device reports, and carries no stamp.
+    ms::FrameSnapshot snapshot{};
+    if (frame.snapshot != nullptr) {
+        signals   = signals.stampedWith(*frame.snapshot);
+        readings  = readings.stampedWith(*frame.snapshot);
+        status    = status.stampedWith(*frame.snapshot);
+        viewports = viewports.stampedWith(*frame.snapshot);
+        const ms::FrameValues offered{.readings = &readings, .status = &status, .signals = &signals, .viewports = &viewports};
+        const auto            joined = ms::FrameSnapshot::join(screen, frame.snapshot, offered, frame.lastFrame);
+        if (!joined) {
+            return mdux::core::err(ms::ScreenError::SnapshotRequired);
+        }
+        snapshot = *joined;
+    }
+
+    const auto recorded = ms::render(screen, *list, locales, imageBinding, signals, readings, status, inputs, viewports, {}, *states, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, snapshot);
     if (!recorded) {
         return mdux::core::err(recorded.error());
     }

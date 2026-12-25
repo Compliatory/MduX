@@ -400,7 +400,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
-        "L5: not verified in this locale with its current packages: infusion-device",
+        "L5: not verified in this locale with its current packages: ecg-panel, infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
@@ -722,7 +722,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
-        "L5: not verified in this locale with its current packages: infusion-device",
+        "L5: not verified in this locale with its current packages: ecg-panel, infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
@@ -1044,7 +1044,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
-        "L5: not verified in this locale with its current packages: infusion-device",
+        "L5: not verified in this locale with its current packages: ecg-panel, infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
@@ -1366,7 +1366,7 @@
       "gaps": [
         "L1: not implemented: kern",
         "L4: no native reader has reviewed the corpus",
-        "L5: not verified in this locale with its current packages: infusion-device",
+        "L5: not verified in this locale with its current packages: ecg-panel, infusion-device",
         "L6: no approval record",
         "L7: HAZ-SCRIPT-002 is partial",
         "L7: HAZ-SCRIPT-010 is partial"
