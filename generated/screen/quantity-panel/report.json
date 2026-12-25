@@ -108,6 +108,9 @@
         }
       ]
     },
+    "snapshot": {
+      "required": true
+    },
     "source": "recipes/screen/quantity-panel/QuantityPanel.medui",
     "surfaceHeight": 480,
     "surfaceWidth": 800,
@@ -151,7 +154,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "7d4b5aa290bdd4e31b8b7dd9a64984e90036dc313c35f60132c3ec5a1163248e"
+      "sha256": "65ea9b6fc9fa683cd8e03f29b70e0b95c649eaa222646ad09e6f96ca8c5878d6"
     },
     {
       "path": "states.json",
@@ -163,12 +166,12 @@
     },
     {
       "path": "verification.json",
-      "sha256": "68357885e3b0adaceb263b63db9140622d93782132e409633667f0ce8665054d"
+      "sha256": "58ad8d9933a592aed47b9d80e79e9c643764014f3a877508551ce528b573d3b3"
     }
   ],
   "recipe": {
     "path": "recipes/screen/quantity-panel.toml",
-    "sha256": "73ca19174a7251d8cde5ecb9486370b0c45907dc7852a763d7eb67100546ef8e"
+    "sha256": "c07d02c9ea84a615df91ffb680b37d0433b96856a65376efe77190673c861fa4"
   },
   "schemaVersion": 1,
   "stages": [

@@ -25,6 +25,15 @@ because the history is unavailable.
 
 ## Unreleased
 
+### A scenario can replay on a screen that requires a snapshot (#643)
+
+- The replay of a panel scenario binds one snapshot per `advance`, numbered from 1, and every recording of that advance
+  states it. A frame that lacks a required value, or is offered a binding of another frame, is refused by the same join
+  as a host's, and `mdux-verify-scenario` stops with `VSC008`, whose message now gives the reason.
+- `quantity-panel` declares `[snapshot] required = true` and lists two `Quantity` slots; it and its two scenarios were
+  re-baked. No other committed artifact changes.
+- `examples/support/SettledFrames.hpp` holds the settle, record and capture order that `InfusionApp` and the replay share.
+
 ### Every interaction and keyboard vector passes at MedUI `68e23a6` (#437)
 
 - `medui-conformance.toml` pins MedUI `68e23a6ec0dfe346e706f0bb5c1659da99d4b495`, which carries MEDUI-DEC-019:
@@ -56,7 +65,7 @@ because the history is unavailable.
   `InfusionControllerExample --check` records the device page with no snapshot and with a spent one, and both are
   refused.
 - `mdux-preview` renders a screen that declares the table from its fixture as one snapshot, and refuses a fixture
-  that leaves a required value out. The scenario replay binds no snapshot yet, so it refuses such a screen.
+  that leaves a required value out.
 - `clockScalars()` in `mdux.medui.reading` gives the scalars `recordClock()` draws, through the same walk.
 - The three `snapshot-*` vectors of `MEDUI-PROFILE-INTERACTION` now pass and leave `knownGaps`, which holds 4.
   Neither INTERACTION nor KEYBOARD is claimed.
