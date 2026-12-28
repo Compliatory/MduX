@@ -97,6 +97,37 @@ const mdux::spec::Register committedBundleVerifies{
             .Execute();
     }};
 
+const mdux::spec::Register aMissingRequiredValueStopsTheRun{
+    "A scenario that leaves out a value its screen requires every frame to bind cannot be verified", "pixel", [] {
+        return speclab::Test("verify-scenario-missing-required-value")
+            .Given("a copy of the committed quantity-panel-entry scenario that no longer binds the pressure", [] {})
+            .When("mdux-verify-scenario replays it", [] {})
+            .Then("the first frame is refused, the run could not be made and VSC008 says why",
+                  [] {
+                      mdux::spec::Checks             checks;
+                      mdux::test::TemporaryDirectory scratch{"verify-scenario-missing-value"};
+                      const std::filesystem::path    dir = scratch.path() / "quantity-panel-entry";
+                      std::filesystem::create_directories(dir);
+                      std::ifstream in{kRepo / "generated" / "scenario" / "quantity-panel-entry" / "scenario.json", std::ios::binary};
+                      std::string   text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+                      constexpr std::string_view bound = "    {\n      \"kind\": \"bind\",\n      \"node\": \"pressure\",\n      \"value\": 120\n    },\n";
+                      const std::size_t          at    = text.find(bound);
+                      speclab::core::Assertions::require(at != std::string::npos, "the committed scenario binds the pressure");
+                      text.erase(at, bound.size());
+                      std::ofstream out{dir / "scenario.json", std::ios::binary};
+                      out << text;
+                      out.close();
+
+                      const vs::RunResult result = vs::run(dir, vs::RunOptions{.artifactRoot = kRepo / "generated", .frameImageDirectory = {}, .captureDigestPath = {}});
+                      checks.expect(result.state == vs::RunState::CouldNotRun, std::format("the run stops (state {})", static_cast<int>(result.state)));
+                      checks.expect(std::ranges::any_of(result.diagnostics,
+                                                        [](const cli::Diagnostic& d) { return d.code == "VSC008" && d.message.contains("snapshot"); }),
+                                    std::format("VSC008 names the snapshot, first '{}'", result.diagnostics.empty() ? "" : result.diagnostics.front().message));
+                      checks.raise();
+                  })
+            .Execute();
+    }};
+
 // --- Obligation enumeration ----------------------------------------------------------------------
 
 const mdux::spec::Register substitutedScenarioId{

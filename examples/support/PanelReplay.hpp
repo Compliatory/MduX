@@ -22,6 +22,10 @@
 // and a press toggles one; a `Wizard`'s step is complete when every `Checklist` on it is ticked, which is this
 // host's rule and not the library's (#535). **No GPU is required.**
 //
+// A replayed frame is one `advance` (#643, ADR-094): whatever is recorded after it, observed or captured, is drawn from
+// the one snapshot settled when its updates were done. A value the scenario left out is not made up here: on a screen
+// that requires it the frame is refused, by the same join as any other host's.
+//
 // ## Include order
 //
 // Include this header **after** `import std;`, `import mdux.core.result;`, `import mdux.core.units;`,
@@ -32,6 +36,8 @@
 // `FrameStorage`).
 
 #pragma once
+
+#include "SettledFrames.hpp"
 
 namespace mdux::examples {
 
@@ -1902,12 +1908,14 @@ struct PanelCaptureContext {
     std::string_view                        name;
     const PanelHost&                        host;  ///< `host.locales()` is the selection this frame is drawn in
     std::span<const mdux::medui::StateSlot> stateSlots{};
+    FrameIdentity                           frame{};  ///< the snapshot of this `advance`, for `PanelExtras` (ADR-094)
 };
 
 using PanelCaptureFn  = std::function<void(const PanelCaptureContext&)>;
-using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&, std::span<const mdux::medui::StateSlot>)>;
+using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&, std::span<const mdux::medui::StateSlot>, const FrameIdentity&)>;
 
-/// Replays `scenario` over a `PanelHost` of `screen`; `replayMonitorScenario()`'s counterpart.
+/// Replays `scenario` over a `PanelHost` of `screen`; `replayMonitorScenario()`'s counterpart. Its frames are numbered
+/// from 1, one per `advance`, whether or not the caller records them, so a replay repeats exactly.
 [[nodiscard]] inline mdux::medui::ReplayReport replayPanelScenario(const mdux::medui::CompiledScenario& scenario,
                                                                    const mdux::medui::ScreenPackage&    screen,
                                                                    const mdux::font::FontPackage&       font,
@@ -1923,6 +1931,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
     ms::EventQueue                                 queue{queueStorage};
     ms::ScenarioRunner                             runner{scenario, outcomeStorage};
     bool                                           refusedBind = false;
+    SettledFrames                                  frames{"scenario-replay"};
 
     while (!runner.finished()) {
         // A `locale` step is the first of its batch, and the switch is made, ending every gesture, before any of its
@@ -1959,6 +1968,9 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
                 batch = outcome;
             }
         }
+        // Settled once the batch is applied, so nothing recorded below holds a value from before it. Were it refused,
+        // no snapshot would be offered and a screen that requires one would refuse the frame.
+        static_cast<void>(frames.settle());
 
         ms::ScenarioObservation observation{};
         observation.clock        = scenario.pinnedClock;
@@ -1969,7 +1981,7 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
         observation.buttonNode   = batch.buttonNode;
         observation.buttonSource = batch.buttonSource;
         observation.latchArmed   = host.latchArmed();
-        observation.frame        = frameObserver ? frameObserver(host, runner.states()) : ms::FrameCounts{};
+        observation.frame        = frameObserver ? frameObserver(host, runner.states(), frames.identity()) : ms::FrameCounts{};
         observation.overflowed   = batch.droppedBatch;
         observation.controls     = host.observe();
         observation.focused      = host.focused();
@@ -1987,9 +1999,10 @@ using PanelObserverFn = std::function<mdux::medui::FrameCounts(const PanelHost&,
             if (!captureFn) {
                 continue;
             }
-            captureFn(PanelCaptureContext{.name = name, .host = host, .stateSlots = runner.states()});
+            captureFn(PanelCaptureContext{.name = name, .host = host, .stateSlots = runner.states(), .frame = frames.identity()});
             runner.markCaptured(name);
         }
+        static_cast<void>(frames.captured());
     }
     runner.finish();
     ms::ReplayReport report = runner.report();

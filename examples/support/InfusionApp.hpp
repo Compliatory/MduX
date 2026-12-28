@@ -27,6 +27,8 @@
 
 #pragma once
 
+#include "SettledFrames.hpp"
+
 namespace mdux::examples {
 
 inline constexpr std::array<std::string_view, 4> infusionLocales{"en-US", "fr-FR", "ru-RU", "vi-VN"};
@@ -361,34 +363,18 @@ public:
     /// A frame settled earlier and never captured is given up. Every value recorded until `captured()` is stamped with
     /// this identity, and `infusion-device`, which requires a snapshot, draws from nothing else.
     [[nodiscard]] bool settle() noexcept {
-        namespace ms = mdux::medui;
-        boundary_.abandon();
-        stamp_.reset();
-        const auto id = ms::SnapshotId::create("infusion-controller");
-        if (!id || !boundary_.consume() || !boundary_.update()) {
-            return false;
-        }
-        const auto last = boundary_.lastFrame();
-        stamp_          = ms::SnapshotStamp{.id = *id, .frame = last.has_value() ? *last + 1 : 1};
-        return true;
+        return frames_.settle();
     }
 
     /// The frame's lists were recorded from the settled snapshot and are handed on: it is the last frame now, and the
     /// snapshot is spent. Returns the frame number, or nothing when no settled snapshot was there to capture.
     [[nodiscard]] std::optional<std::uint64_t> captured() noexcept {
-        if (!stamp_.has_value() || !boundary_.bind(*stamp_) || !boundary_.render()) {
-            abandon();
-            return std::nullopt;
-        }
-        const auto done = boundary_.capture();
-        stamp_.reset();
-        return done ? std::optional{done->frame} : std::nullopt;
+        return frames_.captured();
     }
 
     /// Gives up the settled frame: nothing was captured from it and the last captured frame stays the last.
     void abandon() noexcept {
-        boundary_.abandon();
-        stamp_.reset();
+        frames_.abandon();
     }
 
     /// The frame: identity, alarm region, device status, lock and the navigation controls.
@@ -490,15 +476,16 @@ private:
     /// Says the values `extras` holds belong to the settled snapshot, when there is one. With none, nothing is stamped
     /// and no snapshot is offered: a screen that requires one then refuses its frame, which is the point.
     void stamp(PanelExtras& extras) const noexcept {
-        if (!stamp_.has_value()) {
+        const FrameIdentity frame = frames_.identity();
+        if (frame.snapshot == nullptr) {
             return;
         }
-        extras.status     = extras.status.stampedWith(*stamp_);
-        extras.alarms     = extras.alarms.stampedWith(*stamp_);
-        extras.parameters = extras.parameters.stampedWith(*stamp_);
-        extras.patients   = extras.patients.stampedWith(*stamp_);
-        extras.snapshot   = &*stamp_;
-        extras.lastFrame  = boundary_.lastFrame();
+        extras.status     = extras.status.stampedWith(*frame.snapshot);
+        extras.alarms     = extras.alarms.stampedWith(*frame.snapshot);
+        extras.parameters = extras.parameters.stampedWith(*frame.snapshot);
+        extras.patients   = extras.patients.stampedWith(*frame.snapshot);
+        extras.snapshot   = frame.snapshot;
+        extras.lastFrame  = frame.lastFrame;
     }
 
     template <class T>
@@ -768,8 +755,7 @@ private:
     std::uint32_t                  appliedConcentration_{0};
     mdux::medui::PressLatch        latch_{};
     Owner                          owner_{Owner::None};
-    mdux::medui::FrameBoundary     boundary_{};  ///< the order of this host's frame steps (ADR-094)
-    std::optional<mdux::medui::SnapshotStamp> stamp_{};  ///< the settled snapshot the bindings of a frame view, or none
+    SettledFrames                  frames_{"infusion-controller"};  ///< the snapshot the bindings of a frame view, or none (ADR-094)
     Panel                          frame_{};
     Panel                          dialog_{};
     std::array<Panel, pageCount>   pages_{};

@@ -970,7 +970,8 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             // Zeroed counters would satisfy an `expect frame <stat> 0`: a frame that cannot be
             // recorded fails the run instead, whether or not a capture would also have met it.
             leg.structuralFailure = true;
-            leg.structuralMessage = std::format("replay of locale '{}': a frame the scenario observes could not be recorded", leg.scopeTag);
+            leg.structuralMessage =
+                std::format("replay of locale '{}': a frame the scenario observes could not be recorded: {}", leg.scopeTag, ms::describe(list.error()));
             return ms::FrameCounts{};
         }
         return ms::FrameCounts{.nodes     = stats.nodes,
@@ -987,9 +988,14 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
             return mx::recordMonitorFrame(screen, shown, render->imageBinding, into, state, clock, states, stats);
         };
     };
-    const auto panelRecord = [&](const mx::PanelHost& host) -> RecordFn {
-        return [&](mx::FrameStorage& into, std::span<const ms::StateSlot> states, ms::FrameStats* stats) {
-            return host.record(render->imageBinding, into, states, stats);
+    // Every recording of one `advance` states that advance's snapshot (ADR-094): the frame observed, the frame captured
+    // and the frames that isolate a state's mark are the same frame.
+    const auto panelRecord = [&](const mx::PanelHost& host, const mx::FrameIdentity& frame) -> RecordFn {
+        return [&host, frame, &render](mx::FrameStorage& into, std::span<const ms::StateSlot> states, ms::FrameStats* stats) {
+            mx::PanelExtras extras;
+            extras.snapshot  = frame.snapshot;
+            extras.lastFrame = frame.lastFrame;
+            return host.record(render->imageBinding, into, states, stats, extras);
         };
     };
     const ms::ReplayReport replay =
@@ -1013,13 +1019,15 @@ void captureFrame(LegContext& leg, const CaptureView& ctx) {
                   render->locales,
                   outcomeStorage,
                   [&](const mx::PanelCaptureContext& ctx) {
-                      CaptureView view{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host), .active = &ctx.host.locales()};
+                      CaptureView view{.name = ctx.name, .stateSlots = ctx.stateSlots, .record = panelRecord(ctx.host, ctx.frame), .active = &ctx.host.locales()};
                       for (const ms::DurationSlot& slot : ctx.host.durationSlots()) {
                           view.layered.emplace_back(slot.nodeId);
                       }
                       captureFrame(leg, view);
                   },
-                  [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states) { return counts(panelRecord(host), states); },
+                  [&](const mx::PanelHost& host, std::span<const ms::StateSlot> states, const mx::FrameIdentity& frame) {
+                      return counts(panelRecord(host, frame), states);
+                  },
                   render->imageBinding);
 
     if (leg.structuralFailure) {

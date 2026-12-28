@@ -10,7 +10,8 @@
   ],
   "components": [],
   "issues": [
-    "#437"
+    "#437",
+    "#643"
   ],
   "requirements": [
     {
@@ -67,6 +68,8 @@
       "evidence_refs": [
         "tests/medui/SnapshotTests.cpp",
         "tests/medui/ScreenNoHeapTests.cpp",
+        "tests/scenario/SnapshotReplayTests.cpp",
+        "tests/verify-scenario/ScenarioVerifyTests.cpp",
         "examples/InfusionControllerExample.cpp"
       ],
       "passed": false
