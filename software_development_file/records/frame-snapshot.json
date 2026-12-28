@@ -70,7 +70,9 @@
         "tests/medui/ScreenNoHeapTests.cpp",
         "tests/scenario/SnapshotReplayTests.cpp",
         "tests/verify-scenario/ScenarioVerifyTests.cpp",
-        "examples/InfusionControllerExample.cpp"
+        "examples/InfusionControllerExample.cpp",
+        "examples/MedicalScreenMonitorExample.cpp",
+        "examples/EcgClassifierExample.cpp"
       ],
       "passed": false
     },

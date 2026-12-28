@@ -117,8 +117,14 @@ using mdux::test::sharedDevice;
 
 /// The screen as generated code holds it: read-only data, validated at compile time by the
 /// `static_assert` the emitter wrote beside it.
+///
+/// Its required values are cleared in this copy, as `mdux-verify-ui` clears them in its own (ADR-094): each scenario here
+/// draws one component's value to tell its pixels from every other's, and the committed screen refuses such a frame.
+/// `tests/scenario/SnapshotReplayTests.cpp` holds that refusal.
 [[nodiscard]] medui::ScreenPackage screen() noexcept {
-    return medui::generated::screen_endoscope_monitor::package();
+    medui::ScreenPackage package = medui::generated::screen_endoscope_monitor::package();
+    package.requiredSlots        = {};
+    return package;
 }
 
 /// The offscreen surface is the screen's own, so a node lands where the compiler said it would.

@@ -82,14 +82,16 @@ const mdux::spec::Register declaredList{
     "unit",
     [] {
         return speclab::Test("snapshot-slots-declared")
-            .Given("the committed endoscope monitor, whose recipe is given a snapshot table", [] {})
+            .Given("the committed endoscope monitor, whose recipe declares a snapshot table", [] {})
             .When("it is compiled", [] {})
             .Then("the package lists a slot for each node that reads a bound value, in node order, and reads back the same",
                   [] {
                       mdux::spec::Checks checks;
-                      const Compiled     compiled = compileWith("endoscope-monitor", required);
+                      const Compiled     compiled = compileWith("endoscope-monitor", "");
                       Assertions::require(compiled.outputs.has_value(), "the screen compiles: {}", compiled.first());
                       checks.expect(compiled.outputs->packageJson.contains("\"requiredSlots\": ["), "the package states the list");
+                      checks.expect(compiled.outputs->packageJson == readText(std::filesystem::path{MDUX_REPO_ROOT} / "generated/screen/endoscope-monitor/package.json"),
+                                    "the bytes are the committed ones");
 
                       const md::PackageReadResult read = md::readPackage(compiled.outputs->packageJson, "package.json");
                       Assertions::require(read.ok(), "the package reads back");
@@ -127,15 +129,15 @@ const mdux::spec::Register untouchedWithout{
     "unit",
     [] {
         return speclab::Test("snapshot-slots-absent")
-            .Given("the committed endoscope monitor as its recipe stands", [] {})
+            .Given("the committed trend panel, whose recipe declares none", [] {})
             .When("it is compiled", [] {})
             .Then("the package has no list and is byte for byte the committed one",
                   [] {
                       mdux::spec::Checks checks;
-                      const Compiled     compiled = compileWith("endoscope-monitor", "");
+                      const Compiled     compiled = compileWith("trend-panel", "");
                       Assertions::require(compiled.outputs.has_value(), "the screen compiles: {}", compiled.first());
                       checks.expect(!compiled.outputs->packageJson.contains("requiredSlots"), "no list is written");
-                      const std::string committed = readText(std::filesystem::path{MDUX_REPO_ROOT} / "generated/screen/endoscope-monitor/package.json");
+                      const std::string committed = readText(std::filesystem::path{MDUX_REPO_ROOT} / "generated/screen/trend-panel/package.json");
                       checks.expect(compiled.outputs->packageJson == committed, "the bytes are the committed ones");
                       checks.raise();
                   })
@@ -157,8 +159,8 @@ const mdux::spec::Register refusedTables{
                           const bool     named    = std::ranges::any_of(compiled.diagnostics, [](const cli::Diagnostic& d) { return d.message.contains("[snapshot]") || d.fixHint.contains("[snapshot]"); });
                           checks.expect(!compiled.outputs.has_value() && named, std::format("{} is refused, got {}", what, compiled.first()));
                       };
-                      refused("endoscope-monitor", "\n[snapshot]\nrequired = false\n", "a table that says false");
-                      refused("endoscope-monitor", "\n[snapshot]\n", "a table with no member");
+                      refused("trend-panel", "\n[snapshot]\nrequired = false\n", "a table that says false");
+                      refused("trend-panel", "\n[snapshot]\n", "a table with no member");
                       // The button panel holds buttons, a group and a stepper: nothing a host binds a measured value to.
                       refused("button-panel", required, "a screen on which no node reads a bound value");
                       checks.raise();
@@ -176,7 +178,7 @@ const mdux::spec::Register inconsistentLists{
             .Then("validate refuses each package",
                   [] {
                       mdux::spec::Checks checks;
-                      const Compiled     compiled = compileWith("endoscope-monitor", required);
+                      const Compiled     compiled = compileWith("endoscope-monitor", "");
                       Assertions::require(compiled.outputs.has_value(), "the screen compiles: {}", compiled.first());
                       const md::PackageReadResult read = md::readPackage(compiled.outputs->packageJson, "package.json");
                       Assertions::require(read.ok(), "the package reads back");
@@ -222,12 +224,12 @@ const mdux::spec::Register emittedList{
     "unit",
     [] {
         return speclab::Test("snapshot-slots-emitted")
-            .Given("a bundle compiled with a snapshot table, and the committed one without", [] {})
+            .Given("the committed endoscope monitor, which declares a snapshot table, and the committed trend panel, which does not", [] {})
             .When("each is rendered to C++", [] {})
             .Then("the first defines and names the list, and the second does not mention it",
                   [] {
                       mdux::spec::Checks checks;
-                      const Compiled     compiled = compileWith("endoscope-monitor", required);
+                      const Compiled     compiled = compileWith("endoscope-monitor", "");
                       Assertions::require(compiled.outputs.has_value(), "the screen compiles: {}", compiled.first());
                       mdux::test::TemporaryDirectory root{"mdux-meduic-snapshot-slots"};
                       std::vector<cli::Diagnostic>   diagnostics;
@@ -240,7 +242,7 @@ const mdux::spec::Register emittedList{
                           checks.expect(source->contains(".requiredSlots = requiredSlots,"), "the package names it");
                           checks.expect(source->contains(".kind = mdux::medui::SlotKind::Time}"), "a slot spells its binding");
                       }
-                      const auto plain = md::renderScreen(std::filesystem::path{MDUX_REPO_ROOT} / "generated/screen/endoscope-monitor/package.json", diagnostics);
+                      const auto plain = md::renderScreen(std::filesystem::path{MDUX_REPO_ROOT} / "generated/screen/trend-panel/package.json", diagnostics);
                       Assertions::require(plain.has_value(), "the committed bundle renders");
                       checks.expect(!plain->moduleSource.contains("requiredSlots") && !plain->headerSource.contains("requiredSlots"), "a screen without a list keeps its emission");
                       checks.raise();

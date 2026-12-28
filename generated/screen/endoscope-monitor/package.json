@@ -371,6 +371,28 @@
       }
     }
   ],
+  "requiredSlots": [
+    {
+      "node": "wall-clock",
+      "slot": "Time"
+    },
+    {
+      "node": "classifier-state",
+      "slot": "Status"
+    },
+    {
+      "node": "endoscope-view",
+      "slot": "Viewport"
+    },
+    {
+      "node": "insufflation-pressure",
+      "slot": "Reading"
+    },
+    {
+      "node": "ecg-lead-ii",
+      "slot": "Signal"
+    }
+  ],
   "schemaVersion": 1,
   "surfaceHeight": 720,
   "surfaceWidth": 1280

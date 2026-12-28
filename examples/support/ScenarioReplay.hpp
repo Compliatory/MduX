@@ -19,6 +19,9 @@
 // declared `capture` marker is handed to the caller's `CaptureFn` (an offscreen render in the
 // example, a counter in the GPU-free test).
 //
+// A replayed frame is one `advance`, as in `PanelReplay.hpp` (#643, ADR-094): what is recorded after it, observed or
+// captured, is drawn from the one snapshot settled when its updates were done.
+//
 // **No GPU is required.** `updateMonitor()` and the demonstration state are `std` and
 // `mdux.medui.*`; `frameObserver` is the caller's, and is the only thing that would need a device.
 //
@@ -30,6 +33,7 @@
 
 #pragma once
 
+#include "SettledFrames.hpp"
 
 namespace mdux::examples {
 
@@ -43,6 +47,7 @@ struct ScenarioCaptureContext {
     std::span<const mdux::medui::StateSlot> stateSlots{};
     /// The locale selection in force at the marker (#557): what a locale step selected, else the one the replay began in.
     const mdux::medui::LocaleBinding& locales;
+    FrameIdentity frame{};  ///< the snapshot of this `advance`, for `recordMonitorFrame()` (ADR-094)
 };
 
 using ScenarioCaptureFn = std::function<void(const ScenarioCaptureContext&)>;
@@ -51,7 +56,8 @@ using ScenarioCaptureFn = std::function<void(const ScenarioCaptureContext&)>;
 /// `expect frame <stat> <N>` step. The example wires `render()` into a `DrawList`; the GPU-free
 /// test passes an empty function and the counts stay zero.
 using ScenarioFrameObserver =
-    std::function<mdux::medui::FrameCounts(const DemoState&, const MonitorClock&, std::span<const mdux::medui::StateSlot>, const mdux::medui::LocaleBinding&)>;
+    std::function<mdux::medui::FrameCounts(const DemoState&, const MonitorClock&, std::span<const mdux::medui::StateSlot>, const mdux::medui::LocaleBinding&,
+                                           const FrameIdentity&)>;
 
 /**
  * @brief Replays `scenario` over `updateMonitor()`.
@@ -93,13 +99,14 @@ using ScenarioFrameObserver =
     ms::PressLatch                                 latch;
     std::uint64_t                                  sequence   = 0;
     std::uint64_t                                  frameIndex = 0;
+    SettledFrames                                  frames{"scenario-replay"};  // one per `advance`, from 1
 
     ms::ScenarioRunner runner{scenario, outcomeStorage};
     ms::LocaleBinding  selected = locales.approvedBy(screen) ? locales : ms::LocaleBinding{};
 
     while (!runner.finished()) {
         const ms::ScenarioRunner::BatchLoad load   = runner.loadNextBatch(queue);
-        const std::uint32_t                 frames = runner.framesThisAdvance();
+        const std::uint32_t                 updates = runner.framesThisAdvance();
         // A `locale` step is the first of its batch: the switch is made, and every gesture ends, before any of its events.
         if (const auto wanted = runner.localeIndex(); wanted.has_value()) {
             const auto next = selected.select(screen, *wanted);
@@ -116,7 +123,7 @@ using ScenarioFrameObserver =
         }
 
         MonitorUpdateOutcome batchOutcome{};
-        for (std::uint32_t f = 0; f < frames; ++f) {
+        for (std::uint32_t f = 0; f < updates; ++f) {
             const bool overflowedThisFrame = f == 0 && load.queueTooSmall;
             const auto outcome = updateMonitor(queue, overflowedThisFrame, screen, state, latch, clock, sequence);
             if (f == 0) {
@@ -124,6 +131,10 @@ using ScenarioFrameObserver =
             }
             ++frameIndex;
         }
+
+        // Settled once the batch is applied, so nothing recorded below holds a value from before it. Were it refused,
+        // no snapshot would be offered and the screen would refuse the frame.
+        static_cast<void>(frames.settle());
 
         const std::array<ms::NamedReading, 1> readings{
             ms::NamedReading{.nodeId = kPressureNode, .value = state.pressureTenths}
@@ -145,7 +156,7 @@ using ScenarioFrameObserver =
         obs.buttonSource =
             batchOutcome.buttonSource.has_value() ? std::string_view{*batchOutcome.buttonSource} : std::string_view{};
         obs.latchArmed = latch.armedNode();
-        obs.frame      = frameObserver ? frameObserver(state, clock, runner.states(), selected) : ms::FrameCounts{};
+        obs.frame      = frameObserver ? frameObserver(state, clock, runner.states(), selected, frames.identity()) : ms::FrameCounts{};
         obs.overflowed = batchOutcome.droppedBatch;
         obs.readings   = readings;
         obs.states     = states;
@@ -156,9 +167,10 @@ using ScenarioFrameObserver =
                 continue;  // no callback to honour the marker with - leave it outstanding so
                            // runner.finish() fails the run with CaptureNotInvoked
             }
-            captureFn(ScenarioCaptureContext{.name = name, .state = state, .clock = clock, .frameIndex = frameIndex, .stateSlots = runner.states(), .locales = selected});
+            captureFn(ScenarioCaptureContext{.name = name, .state = state, .clock = clock, .frameIndex = frameIndex, .stateSlots = runner.states(), .locales = selected, .frame = frames.identity()});
             runner.markCaptured(name);
         }
+        static_cast<void>(frames.captured());
     }
     runner.finish();
     return runner.report();

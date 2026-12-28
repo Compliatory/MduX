@@ -161,6 +161,7 @@ int runWindowed(bool smokeTest, Locale locale) {
     const std::uint64_t            timeoutNanos = smokeTest ? std::uint64_t{2'000'000'000} : UINT64_MAX;
     const auto                     startedAt    = std::chrono::steady_clock::now();
     std::uint32_t                  presented    = 0;
+    mx::SettledFrames              frames{"medical-screen-monitor"};
 
     const auto smokeExpired = [&] {
         return smokeTest && std::chrono::steady_clock::now() - startedAt > smokeDeadline;
@@ -229,8 +230,15 @@ int runWindowed(bool smokeTest, Locale locale) {
             std::println("Field commit: node='{}' source='{}' - the host owns this action, not MduX", update.commit->nodeId, update.commit->source);
         }
 
-        auto list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock);
+        // Settled after the last change to any value, so the frame is of one moment (ADR-094). A frame that is skipped
+        // below is settled again on the next turn, under the same number: nothing was shown of it.
+        if (!frames.settle()) {
+            std::cerr << "monitor: the frame's snapshot was refused\n";
+            return 1;
+        }
+        auto list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock, frames.identity());
         if (!list) {
+            std::cerr << "monitor: the frame was refused: " << ms::describe(list.error()) << '\n';
             return 1;
         }
 
@@ -264,6 +272,12 @@ int runWindowed(bool smokeTest, Locale locale) {
         const mx::PresentOutcome ended = window->endFrame();
         if (ended == mx::PresentOutcome::DeviceLost) {
             std::cerr << "monitor: presentation failed\n";
+            return 1;
+        }
+        // Submitted, so this number is spent. `OutOfDate` counts too: it covers a frame that was shown on a surface of
+        // the wrong size, and reusing its number would give two frames one identity.
+        if (!frames.captured()) {
+            std::cerr << "monitor: the frame was not captured from its snapshot\n";
             return 1;
         }
         if (ended == mx::PresentOutcome::OutOfDate) {
@@ -397,9 +411,21 @@ int runHeadlessSmoke(Locale locale) {
         return 1;
     }
 
-    mx::FrameStorage storage{bound->screen.budget};
-    auto         list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock);
+    mx::FrameStorage  storage{bound->screen.budget};
+    mx::SettledFrames frames{"medical-screen-monitor"};
+    if (!frames.settle()) {
+        std::cerr << "monitor: the frame's snapshot was refused\n";
+        return 1;
+    }
+    // Without a snapshot the committed screen draws nothing (ADR-094).
+    if (const auto unnamed = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock, {});
+        unnamed || unnamed.error() != ms::ScreenError::SnapshotRequired) {
+        std::cerr << "monitor: a frame of no snapshot was not refused\n";
+        return 1;
+    }
+    auto list = recordMonitorFrame(bound->screen, bound->locales, bound->imageBinding, storage, state, clock, frames.identity());
     if (!list) {
+        std::cerr << "monitor: the frame was refused: " << ms::describe(list.error()) << '\n';
         return 1;
     }
 
@@ -494,8 +520,9 @@ int runReplay(std::string_view scenarioId, Locale locale) {
     bool         captureFailed = false;
 
     const auto captureFn = [&](const mx::ScenarioCaptureContext& ctx) {
-        auto list = recordMonitorFrame(bound->screen, ctx.locales, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.stateSlots);
+        auto list = recordMonitorFrame(bound->screen, ctx.locales, bound->imageBinding, storage, ctx.state, ctx.clock, ctx.frame, ctx.stateSlots);
         if (!list) {
+            std::cerr << std::format("monitor: capture '{}' was refused: {}\n", ctx.name, ms::describe(list.error()));
             captureFailed = true;
             return;
         }

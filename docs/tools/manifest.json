@@ -630,6 +630,41 @@
           ]
         },
         {
+          "id": "ecg-panel",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/ecg-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/ecg-panel/EcgPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
           "id": "endoscope-monitor",
           "kind": "screen",
           "outputs": [
@@ -6450,6 +6485,41 @@
             "generated/theme/high-contrast/package.json",
             "generated/theme/light/package.json",
             "recipes/screen/drawer-panel/DrawerPanel.medui"
+          ],
+          "toolchain": [
+            "mdux-meduic",
+            "mdux-verify-bake"
+          ]
+        },
+        {
+          "id": "ecg-panel",
+          "kind": "screen",
+          "outputs": [
+            "appearances.json",
+            "goldens.json",
+            "package.json",
+            "report.json",
+            "states.json",
+            "verification.json"
+          ],
+          "recipe": "recipes/screen/ecg-panel.toml",
+          "sources": [
+            "generated/font/dejavu-ui/atlas.bin",
+            "generated/font/dejavu-ui/package.json",
+            "generated/shader/mdux-ui/package.json",
+            "generated/shader/mdux-ui/shaders.spv",
+            "generated/text/endoscope-monitor-en-us/package.json",
+            "generated/text/endoscope-monitor-en-us/runs.bin",
+            "generated/text/endoscope-monitor-fr-fr/package.json",
+            "generated/text/endoscope-monitor-fr-fr/runs.bin",
+            "generated/text/endoscope-monitor-ru-ru/package.json",
+            "generated/text/endoscope-monitor-ru-ru/runs.bin",
+            "generated/text/endoscope-monitor-vi-vn/package.json",
+            "generated/text/endoscope-monitor-vi-vn/runs.bin",
+            "generated/theme/dark/package.json",
+            "generated/theme/high-contrast/package.json",
+            "generated/theme/light/package.json",
+            "recipes/screen/ecg-panel/EcgPanel.medui"
           ],
           "toolchain": [
             "mdux-meduic",

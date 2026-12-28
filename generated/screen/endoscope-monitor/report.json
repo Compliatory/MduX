@@ -109,6 +109,9 @@
     "panel": {
       "pixelPitchMicrometres": 420
     },
+    "snapshot": {
+      "required": true
+    },
     "source": "recipes/screen/endoscope-monitor/EndoscopeMonitor.medui",
     "surfaceHeight": 720,
     "surfaceWidth": 1280,
@@ -152,7 +155,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "aad21ba2e4a45d57a7f87339fce978a218a8e2b0a8abf42995749684fc6281ad"
+      "sha256": "2dfb257603a09ac29de9f5866247446d9d0f7b5c2715f7d7d4404f2b70ec09bf"
     },
     {
       "path": "states.json",
@@ -164,12 +167,12 @@
     },
     {
       "path": "verification.json",
-      "sha256": "2312f3106895cdf3af12c52f5de03c93c6606b6d20f98f352b9c22c29de6d746"
+      "sha256": "a127d0514b5ad3ce3bf8fd07bf4120550d8d81cd7e5ba79d742d475a804e75ef"
     }
   ],
   "recipe": {
     "path": "recipes/screen/endoscope-monitor.toml",
-    "sha256": "edf000230a5b085eaaa3ef00e4c464f52d560a91cdccb961748c0a08cda42343"
+    "sha256": "506037e23cb1c575264d2c185f90af5525f8000c3dd97d3d09ff0b3de9705ba6"
   },
   "schemaVersion": 1,
   "stages": [
