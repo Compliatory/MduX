@@ -407,6 +407,46 @@ class CheckComponentInventoryTests(unittest.TestCase):
             manifest=LABELLED_MANIFEST, register=register,
         )
 
+    def test_accepts_a_filed_draft_and_rejects_states_that_disagree(self) -> None:
+        """Read a draft's upstream state as one fact, written in the register and in the inventory (#648)."""
+        def filed(issue: int, link: int | None = None) -> str:
+            return f"filed: [MedUI#{issue}](https://github.com/Compliatory/MedUI/issues/{link or issue})"
+
+        def recorded(upstream: str | None) -> dict:
+            document = self.mutated(as_local_extension)
+            if upstream is not None:
+                document["components"][0]["upstream"] = upstream
+            return document
+
+        def register(state: str) -> str:
+            return with_register_row(f"| `Label` | A2-DRAFT-B1 | {state} | B1 |")
+
+        for upstream, state in (
+            ("Compliatory/MedUI#64", filed(64)),
+            ("Compliatory/MedUI#64; accepted as MEDUI-DEC-020", filed(64) + "; accepted as MEDUI-DEC-020, in no pinned release"),
+        ):
+            self.assertEqual(self.findings_for(recorded(upstream), manifest=LABELLED_MANIFEST, register=register(state)), [])
+        for upstream, state, fragment in (
+            (None, filed(64), "upstream is None in the inventory"),
+            ("Compliatory/MedUI#65", filed(64), "upstream is 'Compliatory/MedUI#65' in the inventory"),
+            ("Compliatory/MedUI#64", "not filed", "and 'not filed' in"),
+            ("MedUI issue 64", filed(64), "upstream is 'MedUI issue 64' in the inventory"),
+            ("Compliatory/MedUI#64", filed(64, link=65), "Label has upstream state"),
+            ("Compliatory/MedUI#64", "filed: MedUI#64", "Label has upstream state"),
+            ("Compliatory/MedUI#64", "accepted", "Label has upstream state"),
+        ):
+            self.assert_one_finding(recorded(upstream), fragment, manifest=LABELLED_MANIFEST, register=register(state))
+
+        def second(document: dict) -> None:
+            as_local_extension(document)
+            document["localEntries"] = [{"entry": "MDUX-X001", "proposal": "A2-DRAFT-B1", "upstream": "Compliatory/MedUI#65"}]
+            document["components"][0]["upstream"] = "Compliatory/MedUI#64"
+        rows = f"| `Label` | A2-DRAFT-B1 | {filed(64)} | B1 |\n| `MDUX-X001` | A2-DRAFT-B1 | {filed(65)} | B1 |"
+        self.assert_one_finding(
+            self.mutated(second), "MDUX-X001 gives A2-DRAFT-B1 another upstream state",
+            manifest=LABELLED_MANIFEST + "# local-extension: MDUX-X001 A2-DRAFT-B1\n", register=with_register_row(rows),
+        )
+
     def test_rejects_a_register_row_with_an_empty_or_missing_column(self) -> None:
         """Refuse a register row that leaves a column ADR-027 D3 names empty, or drops one."""
         document = self.mutated(as_local_extension)

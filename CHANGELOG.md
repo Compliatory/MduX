@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### The dictionary-extension drafts name their MedUI proposals (#648)
+
+- All 152 local extensions are recorded as proposed in MedUI, one issue per draft (MedUI#62 to #105), in
+  `docs/parity/requirements.md` and `docs/medui/component-inventory.json`. None is accepted and each stays a local
+  extension. `check_component_inventory.py` refuses a malformed state, two states for one draft, and an inventory that
+  names another issue.
+- ADR-040 records that three of the four typography roles are not the contract's (MEDUI-DEC-013, MedUI#96).
+
 ### Spacing and stroke steps have the contract's names (#648)
 
 - **`Theme.Stroke.Thin` is now 1 px; write `Theme.Stroke.Medium` for the 2 px it was.** `Theme.Stroke.Hairline` is gone,

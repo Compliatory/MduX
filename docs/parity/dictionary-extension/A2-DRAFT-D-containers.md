@@ -1,6 +1,8 @@
 # A2-DRAFT-D: Containers and navigation
 
-Status: **Draft, not filed.** Five family records for workstream D of MduX epic
+Status: **Each record below is proposed in MedUI and none is accepted.** Its issue is named under its heading.
+The text here is the draft as written; the issue describes MduX at `cf337e6` and prevails where they differ.
+Five family records for workstream D of MduX epic
 [#388](https://github.com/ambroise-leclerc/MduX/issues/388), drafted under
 [#395](https://github.com/ambroise-leclerc/MduX/issues/395). Each is filed as its own MedUI decision
 record in the release the [sequencing table](README.md#sequencing-table) names, and inherits the
@@ -16,6 +18,8 @@ construct the compiler resolves away, as `Row` is.
 ---
 
 ## A2-DRAFT-D1 — Grouping (R7)
+
+Proposed as [MedUI#75](https://github.com/Compliatory/MedUI/issues/75).
 
 ### Grammar
 
@@ -63,6 +67,8 @@ rename the authored component (`Card` is the epic's alternative) or rename the s
 
 ## A2-DRAFT-D2 — Dialogs (R8)
 
+Proposed as [MedUI#76](https://github.com/Compliatory/MedUI/issues/76).
+
 Implemented as a local extension by #533; [ADR-061](../../adr/ADR-061-modal-dialogs.md) records where it settles what
 is left open here, including that the reserved-region diagnostic is the existing `MDUX-X025`.
 
@@ -100,6 +106,8 @@ refused. Modality is defined by R7: input outside an open modal layer reaches no
 ---
 
 ## A2-DRAFT-D3 — Menus and drawers (R7)
+
+Proposed as [MedUI#77](https://github.com/Compliatory/MedUI/issues/77).
 
 `Menu` is implemented as a local extension by #534; [ADR-071](../../adr/ADR-071-menus-over-the-navigation-graph.md)
 records where it settles what this draft left open: an item whose target is outside the graph is `MDUX-X042`, and
@@ -140,6 +148,8 @@ and closes on its bound state.
 
 ## A2-DRAFT-D4 — Guided flows (R8)
 
+Proposed as [MedUI#78](https://github.com/Compliatory/MedUI/issues/78).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -173,6 +183,8 @@ takes optional `spacing` and a transition, and `Checklist` requires `color` as t
 ---
 
 ## A2-DRAFT-D5 — Transient notices (R8)
+
+Proposed as [MedUI#79](https://github.com/Compliatory/MedUI/issues/79).
 
 ### Grammar
 

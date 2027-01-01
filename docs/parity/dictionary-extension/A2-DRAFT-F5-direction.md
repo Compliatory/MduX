@@ -1,6 +1,6 @@
 # A2-DRAFT-F5 — Direction-aware layout (R12)
 
-Drafted by [#499](https://github.com/ambroise-leclerc/MduX/issues/499). **A draft, not filed upstream**: it carries no
+Drafted by [#499](https://github.com/ambroise-leclerc/MduX/issues/499). **Proposed as [MedUI#97](https://github.com/Compliatory/MedUI/issues/97), not accepted**: the text below is the draft as written; the proposal describes MduX at `cf337e6` and prevails where they differ. It carries no
 `MEDUI-DEC` number, and nothing here is a conformance claim. The MduX decision it comes from is
 [ADR-056](../../adr/ADR-056-right-to-left-layout-variant.md).
 

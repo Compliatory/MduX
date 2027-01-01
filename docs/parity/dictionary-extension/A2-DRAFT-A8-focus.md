@@ -1,6 +1,7 @@
 # A2-DRAFT-A8: Focus order and non-pointer activation
 
-**Draft, not filed upstream.** Contract release R7. Implemented ahead of the pin as a local extension of the
+**Proposed as [MedUI#95](https://github.com/Compliatory/MedUI/issues/95), not accepted**: the text below is the draft as written; the proposal describes MduX at `cf337e6` and prevails where they differ.
+Contract release R7. Implemented ahead of the pin as a local extension of the
 MduX compiler (ADR-027 D3); the decision is [ADR-060](../../adr/ADR-060-focus-order-and-non-pointer-activation.md).
 This draft establishes no certification or conformity claim.
 
@@ -28,7 +29,7 @@ This draft establishes no certification or conformity claim.
 
 ## Conformance cases a claiming consumer must pass
 
-Interaction and keyboard profile vectors, to be written against the contract when filed:
+Interaction and keyboard profile vectors, to be written against the contract with the decision record:
 
 1. Each refusal above.
 2. Traversal wraps inside a group and a group key crosses it; nothing is focused without an initial focus.

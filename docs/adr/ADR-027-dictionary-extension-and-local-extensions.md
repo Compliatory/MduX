@@ -117,6 +117,10 @@ of the pinned commit; `docs/parity/behavior-matrix.md` lists a local extension a
 as a parity row; and any diagnostic it introduces carries a code in an implementation-local
 namespace, `MDUX-X###`, never a `MEDUI-E###` code the contract has not allocated.
 
+Since #648 the register's upstream state is either `not filed` or a link to the MedUI issue that proposes the draft, the
+same for every entry of that draft, and the inventory repeats it as `upstream`. A proposal is not an acceptance: a filed
+entry is a local extension exactly as an unfiled one is.
+
 A local extension is **promoted** by the re-pin that defines it: the comment line and the register
 row are removed, and in the inventory a component's `contract` becomes `"pinned"` (dropping its
 `proposal`) while any other entry's `localEntries` row is removed; every implementation-local code is

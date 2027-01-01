@@ -1,6 +1,7 @@
 # A2-DRAFT-H2: A draw budget that holds the screen's worst case
 
-**Draft, not filed upstream.** No contract release is assigned. Implemented ahead of the pin as a local extension of the
+**Proposed as [MedUI#104](https://github.com/Compliatory/MedUI/issues/104), not accepted**: the text below is the draft as written; the proposal describes MduX at `cf337e6` and prevails where they differ.
+No contract release is assigned. Implemented ahead of the pin as a local extension of the
 MduX compiler (ADR-027 D3); the decision is [ADR-068](../../adr/ADR-068-declared-worst-case-draw-cost.md).
 This draft establishes no certification or conformity claim.
 

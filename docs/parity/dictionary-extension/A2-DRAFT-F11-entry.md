@@ -1,6 +1,6 @@
 # A2-DRAFT-F11 — Text entry across scripts (R12)
 
-Drafted by [#497](https://github.com/ambroise-leclerc/MduX/issues/497). **A draft, not filed upstream**: it carries no
+Drafted by [#497](https://github.com/ambroise-leclerc/MduX/issues/497). **Proposed as [MedUI#98](https://github.com/Compliatory/MedUI/issues/98), not accepted**: the text below is the draft as written; the proposal describes MduX at `cf337e6` and prevails where they differ. It carries no
 `MEDUI-DEC` number, and nothing here is a conformance claim. The MduX decision it comes from is
 [ADR-053](../../adr/ADR-053-governed-text-entry-across-scripts.md).
 

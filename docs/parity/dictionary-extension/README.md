@@ -6,12 +6,12 @@ MduX `develop` at `6cade91` and the MedUI contract pinned in
 [`9a57f64`](https://github.com/Compliatory/MedUI/tree/9a57f6462b6f8dbdf1f0b8b4519674f1c6235dbb).
 The decision this directory implements is [ADR-027](../../adr/ADR-027-dictionary-extension-and-local-extensions.md).
 
-**Status: mostly drafts, not filed upstream; three records are filed and accepted upstream, in no
-pinned release** (see [Upstream state](#upstream-state-6-december-2026)). Every record here is a
-proposal to [Compliatory/MedUI](https://github.com/Compliatory/MedUI). Except for A2-DRAFT-V,
-A2-DRAFT-A6 and the F9 text-budget record, none is an accepted MedUI decision, no name below that is
-not merged in `develop` is an existing API in either implementation, and nothing here is a
-conformance claim.
+**Status: every record here is proposed upstream or settled there, and the pinned 0.4.0 defines three of them.**
+MEDUI-DEC-010, 011 and 012 came from A2-DRAFT-V, A2-DRAFT-A6 and the F9 text-budget record, and A2-DRAFT-A4's subject
+was decided by MEDUI-DEC-013. The other 44 are open MedUI issues since 25 December 2026
+([Proposals](#proposals-25-december-2026)). **A proposal is not an acceptance**: none of the 44 is a MedUI decision, no
+name in them that is not merged in `develop` is an existing API in either implementation, every entry they describe
+stays a local extension until a pinned release defines it, and nothing here is a conformance claim.
 A draft carries a local identifier (`A2-DRAFT-…`) and receives a `MEDUI-DEC-NNN` number, and its
 diagnostics receive `MEDUI-E###` codes, only when the contract allocates them on filing
 (ADR-027 D1). This proposal establishes no certification, conformity or production-readiness
@@ -22,17 +22,17 @@ claim.
 | Record | Scope | Contract release |
 |---|---|---|
 | [A2-DRAFT-V](A2-DRAFT-V-dictionary-versioning.md) | Dictionary versioning, the `local_extensions` manifest key, reserved unknown names | R1 |
-| [A2-DRAFT-A8](A2-DRAFT-A8-focus.md) | Focus order, initial focus and the non-pointer event members (a local extension until filed) | R7 |
-| [A2-DRAFT-A9](A2-DRAFT-A9-motion.md) | Motion: transitions, periodic animation and its diagnostics (a local extension until filed) | R8 |
+| [A2-DRAFT-A8](A2-DRAFT-A8-focus.md) | Focus order, initial focus and the non-pointer event members (a local extension until pinned) | R7 |
+| [A2-DRAFT-A9](A2-DRAFT-A9-motion.md) | Motion: transitions, periodic animation and its diagnostics (a local extension until pinned) | R8 |
 | [A2-DRAFT-B1 … B6](A2-DRAFT-B-controls.md) | Controls: choice, range, list selection, button families, text entry, date and time | R4, R6, R9 |
 | [A2-DRAFT-C1 … C6](A2-DRAFT-C-display.md) | Display and data: text, icons, scalar indicators, charts, tables, machine-readable marks | R3, R4, R5, R6 |
 | [A2-DRAFT-D1 … D5](A2-DRAFT-D-containers.md) | Containers and navigation: grouping, dialogs, menus, guided flows, notices | R7, R8 |
-| [A2-DRAFT-F2](A2-DRAFT-F-typography.md) | Typography: the `typography` field and its roles (a local extension until filed) | R2 |
-| [A2-DRAFT-F5](A2-DRAFT-F5-direction.md) | Direction-aware layout and the never-mirror set (a local extension until filed) | R12 |
+| [A2-DRAFT-F2](A2-DRAFT-F-typography.md) | Typography: the `typography` field and its roles (a local extension until pinned) | R2 |
+| [A2-DRAFT-F5](A2-DRAFT-F5-direction.md) | Direction-aware layout and the never-mirror set (a local extension until pinned) | R12 |
 | [A2-DRAFT-F11](A2-DRAFT-F11-entry.md) | Text entry across scripts: one form for entered text, and which scripts admit entry | R12 |
-| [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md) | Accessibility: the declared text contrast minimum and its diagnostic (a local extension until filed) | R2 |
+| [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md) | Accessibility: the declared text contrast minimum and its diagnostic (a local extension until pinned) | R2 |
 | [A2-DRAFT-E1 … E14](A2-DRAFT-E-clinical.md) | Clinical components and the cross-cutting E3 and E14 rules | R2, R5, R6, R8-R11 |
-| [A2-DRAFT-H2](A2-DRAFT-H2-draw-budget.md) | Tooling: the refusal of a draw budget below a screen's worst case (a local extension until filed) | not scheduled |
+| [A2-DRAFT-H2](A2-DRAFT-H2-draw-budget.md) | Tooling: the refusal of a draw budget below a screen's worst case (a local extension until pinned) | not scheduled |
 
 Each family record states, in this order: the grammar entries, the field domains it introduces, the
 closed named values it introduces, its diagnostics, and the conformance cases a consumer claiming
@@ -191,7 +191,8 @@ were written from this repository's behaviour; on 5 December 2026 each was accep
 maintainer as a decision record and merged to `main`, in the **0.4.0 candidate**. The release the
 manifest pins, `0.3.0` at `401bdcb`, does not contain any of them, so **no local extension below is
 described as defined by a pinned release**; the re-pin that carries them removes the labels
-(MEDUI-DEC-010).
+(MEDUI-DEC-010). That re-pin has happened since: #434 moved the manifest to 0.4.0, which contains all four records, and
+the section is kept as it was written.
 
 | Draft here | Upstream issue | Accepted record (MedUI `main`) | In the pinned `0.3.0`? |
 |---|---|---|---|
@@ -224,12 +225,75 @@ records and checked against MduX's tree:
   keeps the comment until the re-pin, so the draft id stays the label in the three places
   (`medui-conformance.toml`, `docs/parity/requirements.md`, `docs/medui/component-inventory.json`)
   and the upstream issue is recorded beside it in each.
-- **Not drafted, not filed.** B, C, D and E describe nothing merged and stay drafts.
+
+## Proposals (25 December 2026)
+
+Recorded for [#648](https://github.com/Compliatory/MduX/issues/648). Each draft below is one MedUI issue, which states
+what MduX accepts at `cf337e6`; the drafts are older than the code, so where the two differ the issue prevails.
+
+- **They are issues, not decision records.** Step 1 of [How a draft is filed](#how-a-draft-is-filed), the pull request
+  with its cases, is still to do for each.
+- **The clinical records (E1 to E14) were proposed before the clinical review their draft asks for.** Each issue says so
+  and requires that review before acceptance.
+- **Typography roles differ from the accepted contract.** MEDUI-DEC-013 fixes `Body`, `Numeric` and `NumericLarge`; MduX
+  has `Body`, `Caption`, `Heading` and `Value`. [MedUI#96](https://github.com/Compliatory/MedUI/issues/96) asks which set
+  stays; see [ADR-040](../../adr/ADR-040-typography-roles-and-multi-page-atlases.md), "Role names and the contract".
+
+"Entries" counts the local extensions that name the draft. `check_component_inventory.py` refuses a register row whose
+state is not `not filed` or a link to a MedUI issue, two states for one draft, and an inventory that names another issue.
+
+| Draft | Subject | Entries | Proposal |
+|---|---|---|---|
+| [A2-DRAFT-C1](A2-DRAFT-C-display.md) | static text blocks and dividers — Paragraph, Divider | 3 | [MedUI#62](https://github.com/Compliatory/MedUI/issues/62) |
+| [A2-DRAFT-C2](A2-DRAFT-C-display.md) | icons from a baked symbol set — Icon | 2 | [MedUI#63](https://github.com/Compliatory/MedUI/issues/63) |
+| [A2-DRAFT-B1](A2-DRAFT-B-controls.md) | binary and exclusive choice controls — Checkbox, Switch, RadioGroup, SegmentedControl, ToggleButton | 7 | [MedUI#64](https://github.com/Compliatory/MedUI/issues/64) |
+| [A2-DRAFT-B2](A2-DRAFT-B-controls.md) | range controls with an inseparable unit — Slider, Stepper, RangeSlider | 4 | [MedUI#65](https://github.com/Compliatory/MedUI/issues/65) |
+| [A2-DRAFT-B4](A2-DRAFT-B-controls.md) | icon buttons, button matrices and hold-to-repeat — IconButton, ButtonGroup | 6 | [MedUI#66](https://github.com/Compliatory/MedUI/issues/66) |
+| [A2-DRAFT-B3](A2-DRAFT-B-controls.md) | selection from a closed list — Dropdown, WheelPicker, OptionList | 5 | [MedUI#67](https://github.com/Compliatory/MedUI/issues/67) |
+| [A2-DRAFT-F10](A2-DRAFT-F-typography.md) | locale-aware values and messages with typed slots — Message | 6 | [MedUI#68](https://github.com/Compliatory/MedUI/issues/68) |
+| [A2-DRAFT-B5](A2-DRAFT-B-controls.md) | text entry areas and on-screen keyboards — TextArea, Keyboard, NumericKeypad | 6 | [MedUI#69](https://github.com/Compliatory/MedUI/issues/69) |
+| [A2-DRAFT-B6](A2-DRAFT-B-controls.md) | date and time entry — DatePicker, TimePicker, Calendar | 3 | [MedUI#70](https://github.com/Compliatory/MedUI/issues/70) |
+| [A2-DRAFT-C3](A2-DRAFT-C-display.md) | scalar indicators and scales — ProgressBar, Bar, ArcGauge, Scale, ActivityIndicator | 7 | [MedUI#71](https://github.com/Compliatory/MedUI/issues/71) |
+| [A2-DRAFT-C4](A2-DRAFT-C-display.md) | charts with axes measured at build time — LineChart, BarChart, ScatterChart | 3 | [MedUI#72](https://github.com/Compliatory/MedUI/issues/72) |
+| [A2-DRAFT-C5](A2-DRAFT-C-display.md) | paged tables and lists — Table, List | 2 | [MedUI#73](https://github.com/Compliatory/MedUI/issues/73) |
+| [A2-DRAFT-C6](A2-DRAFT-C-display.md) | machine-readable marks — QrCode, Barcode | 3 | [MedUI#74](https://github.com/Compliatory/MedUI/issues/74) |
+| [A2-DRAFT-D1](A2-DRAFT-D-containers.md) | grouping, tabs and pages — Card, Tabs, Pager | 6 | [MedUI#75](https://github.com/Compliatory/MedUI/issues/75) |
+| [A2-DRAFT-D2](A2-DRAFT-D-containers.md) | modal dialogs — Dialog, MessageBox | 4 | [MedUI#76](https://github.com/Compliatory/MedUI/issues/76) |
+| [A2-DRAFT-D3](A2-DRAFT-D-containers.md) | menus and drawers — Menu, Drawer | 4 | [MedUI#77](https://github.com/Compliatory/MedUI/issues/77) |
+| [A2-DRAFT-D4](A2-DRAFT-D-containers.md) | guided flows and checklists — Wizard, Checklist | 2 | [MedUI#78](https://github.com/Compliatory/MedUI/issues/78) |
+| [A2-DRAFT-D5](A2-DRAFT-D-containers.md) | transient notices — Toast | 3 | [MedUI#79](https://github.com/Compliatory/MedUI/issues/79) |
+| [A2-DRAFT-E2](A2-DRAFT-E-clinical.md) | parameter tile — ParameterTile | 1 | [MedUI#80](https://github.com/Compliatory/MedUI/issues/80) |
+| [A2-DRAFT-E1](A2-DRAFT-E-clinical.md) | alarm presentation — AlarmBanner, AlarmList | 5 | [MedUI#81](https://github.com/Compliatory/MedUI/issues/81) |
+| [A2-DRAFT-E4](A2-DRAFT-E-clinical.md) | confirmed actions — ConfirmAction | 3 | [MedUI#82](https://github.com/Compliatory/MedUI/issues/82) |
+| [A2-DRAFT-E5](A2-DRAFT-E-clinical.md) | bounded quantity entry with read-back — QuantityInput | 5 | [MedUI#83](https://github.com/Compliatory/MedUI/issues/83) |
+| [A2-DRAFT-E6](A2-DRAFT-E-clinical.md) | paired alarm limit editor — LimitEditor | 3 | [MedUI#84](https://github.com/Compliatory/MedUI/issues/84) |
+| [A2-DRAFT-E7](A2-DRAFT-E-clinical.md) | swept clinical waveforms — SweepWaveform | 3 | [MedUI#85](https://github.com/Compliatory/MedUI/issues/85) |
+| [A2-DRAFT-E8](A2-DRAFT-E-clinical.md) | long-term trends — TrendChart | 2 | [MedUI#86](https://github.com/Compliatory/MedUI/issues/86) |
+| [A2-DRAFT-E9](A2-DRAFT-E-clinical.md) | timers, countdowns and stopwatches — Timer, Countdown, Stopwatch | 3 | [MedUI#87](https://github.com/Compliatory/MedUI/issues/87) |
+| [A2-DRAFT-E10](A2-DRAFT-E-clinical.md) | device status — DeviceStatus | 2 | [MedUI#88](https://github.com/Compliatory/MedUI/issues/88) |
+| [A2-DRAFT-E11](A2-DRAFT-E-clinical.md) | patient identity banner — PatientBanner | 6 | [MedUI#89](https://github.com/Compliatory/MedUI/issues/89) |
+| [A2-DRAFT-E12](A2-DRAFT-E-clinical.md) | screen lock and cleaning mode — ScreenLock | 5 | [MedUI#90](https://github.com/Compliatory/MedUI/issues/90) |
+| [A2-DRAFT-E13](A2-DRAFT-E-clinical.md) | region selection on a picture — RegionSelector | 5 | [MedUI#91](https://github.com/Compliatory/MedUI/issues/91) |
+| [A2-DRAFT-A7](A2-DRAFT-A7-navigation.md) | several screens, layers and a closed navigation graph | 8 | [MedUI#92](https://github.com/Compliatory/MedUI/issues/92) |
+| [A2-DRAFT-E3](A2-DRAFT-E-clinical.md) | interaction states and stated data quality | none | [MedUI#93](https://github.com/Compliatory/MedUI/issues/93) |
+| [A2-DRAFT-A9](A2-DRAFT-A9-motion.md) | fixed-step motion and reduced motion | 3 | [MedUI#94](https://github.com/Compliatory/MedUI/issues/94) |
+| [A2-DRAFT-A8](A2-DRAFT-A8-focus.md) | authored focus order, directional keys and rotary input | 6 | [MedUI#95](https://github.com/Compliatory/MedUI/issues/95) |
+| [A2-DRAFT-F2](A2-DRAFT-F-typography.md) | a `typography` field for text | 4 | [MedUI#96](https://github.com/Compliatory/MedUI/issues/96) |
+| [A2-DRAFT-F5](A2-DRAFT-F5-direction.md) | right-to-left arrangement of a screen | none | [MedUI#97](https://github.com/Compliatory/MedUI/issues/97) |
+| [A2-DRAFT-F11](A2-DRAFT-F11-entry.md) | normal form of entered text and scripts that admit entry | none | [MedUI#98](https://github.com/Compliatory/MedUI/issues/98) |
+| [A2-DRAFT-F13](A2-DRAFT-F-typography.md) | translation lints | 2 | [MedUI#99](https://github.com/Compliatory/MedUI/issues/99) |
+| [A2-DRAFT-G1](A2-DRAFT-G-accessibility.md) | text contrast checked when a screen is compiled | 1 | [MedUI#100](https://github.com/Compliatory/MedUI/issues/100) |
+| [A2-DRAFT-G2](A2-DRAFT-G-accessibility.md) | colour is never the only carrier of a state | 1 | [MedUI#101](https://github.com/Compliatory/MedUI/issues/101) |
+| [A2-DRAFT-G3](A2-DRAFT-G-accessibility.md) | minimum size and spacing of touch targets | 1 | [MedUI#102](https://github.com/Compliatory/MedUI/issues/102) |
+| [A2-DRAFT-G4](A2-DRAFT-G-accessibility.md) | minimum text size at a declared viewing distance | 1 | [MedUI#103](https://github.com/Compliatory/MedUI/issues/103) |
+| [A2-DRAFT-H2](A2-DRAFT-H2-draw-budget.md) | a draw budget that covers the worst case | 1 | [MedUI#104](https://github.com/Compliatory/MedUI/issues/104) |
+| [A2-DRAFT-E14](A2-DRAFT-E-clinical.md) | controls reserved to roles | 5 | [MedUI#105](https://github.com/Compliatory/MedUI/issues/105) |
 
 ## How a draft is filed
 
 1. The child next in the table refreshes its draft against the code and the contract as they then
-   stand, and files it upstream as a decision-record pull request with its cases.
+   stand, and files it upstream as a decision-record pull request with its cases. An issue that proposes it may come
+   first, as it did for the 44 above; it does not replace this step.
 2. The contract allocates the `MEDUI-DEC` number and the `MEDUI-E` codes; the draft here is updated to
    name them and link the upstream record, and is then frozen.
 3. MduX and TrustSC each pass the candidate commit for every capability and profile they claim
