@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Thumbs and stepper buttons take their corners from the theme table (#649)
+
+- `Slider`, `RangeSlider` and `LimitEditor` thumbs and `Stepper` buttons are drawn with `Theme.Radius.Medium` as the
+  table gives it, 6 px. They wrote 4 px by hand under that name. **Their corners change on screen**; pointer targets and
+  draw cost do not.
+- Every other length `mdux.medui.screen` draws under a token's name is read from the same tables, with no change in value.
+
 ### A nightly job that never had a runner is run again (#652)
 
 - `report-ci-failure` runs such a job again, twice at most, instead of opening an issue as if the commit had failed.
