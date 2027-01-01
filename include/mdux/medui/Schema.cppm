@@ -9262,7 +9262,10 @@ constexpr mdux::core::ResultVoid<SchemaError> ScreenPackage::validate() const no
     if (!requiredSlots.empty()) {
         std::size_t next = 0;
         for (const CompiledNode& node : nodes) {
-            const std::optional<SlotKind> kind = slotKindOf(node.payload);
+            // An automatic copy, as in the payload loop above: `slotKindOf()` asks `std::get_if`, which GCC under
+            // `-fsanitize=null` does not evaluate at compile time over a generated screen's own node (#653).
+            const NodePayload             payload = node.payload;
+            const std::optional<SlotKind> kind    = slotKindOf(payload);
             if (!kind.has_value()) {
                 continue;
             }
