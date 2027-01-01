@@ -232,6 +232,63 @@ TEST_CASE("Features outside the subset are named in the diagnostic", "evidence-u
     expectRejected("when = 1979-05-27\n", "datetimes", 1);
 }
 
+TEST_CASE("An array may hold inline tables of scalars", "evidence-unit") {
+    // The form MEDUI-DEC-010 gives `profiles` and `local_extensions`; no recipe uses it.
+    const auto document = parsed("rows = [\n"
+                                 "  { entry = \"Gauge\", count = 2, live = true },  # a comment\n"
+                                 "\n"
+                                 "  {entry=\"a } , # b\"},\n"
+                                 "  {},\n"
+                                 "]\n"
+                                 "after = 1\n");
+    REQUIRE(document.has_value());
+    const auto rows = document->root().require("rows").asArray();
+    REQUIRE(rows.size() == 3);
+    REQUIRE(rows[0].kind() == Value::Kind::InlineTable);
+    REQUIRE(rows[0].keys().size() == 3);
+    CHECK(rows[0].keys()[0] == "entry");
+    CHECK(rows[0].keys()[2] == "live");
+    CHECK(rows[0].find("entry")->asString() == "Gauge");
+    CHECK(rows[0].find("count")->asInteger() == 2);
+    CHECK(rows[0].find("live")->asBoolean());
+    CHECK(rows[0].find("absent") == nullptr);
+    CHECK(rows[1].find("entry")->asString() == "a } , # b");
+    CHECK(rows[2].keys().empty());
+    CHECK(document->root().require("after").asInteger() == 1);
+
+    // A baker reads its arrays by type, so a table in a recipe is refused where it is read.
+    const auto refuses = [](auto read) {
+        try {
+            (void)read();
+            return false;
+        } catch (const TomlError&) {
+            return true;
+        }
+    };
+    const Value& table  = document->root().require("rows");
+    const Value& number = document->root().require("after");
+    CHECK(refuses([&] { return table.asStringArray(); }));
+    CHECK(refuses([&] { return table.asIntegerArray(); }));
+    CHECK(refuses([&] { return number.keys(); }));
+    CHECK(refuses([&] { return number.find("entry"); }));
+}
+
+TEST_CASE("An inline table outside that form is rejected", "evidence-unit") {
+    expectRejected("rows = [{ a = 1, a = 2 }]\n", "duplicate key 'a' in an inline table", 1);
+    expectRejected("rows = [{ a = 1, }]\n", "inline table key is empty", 1);
+    expectRejected("rows = [{ = 1 }]\n", "inline table key is empty", 1);
+    expectRejected("rows = [{ a 1 }]\n", "expected '=' after the inline table key 'a'", 1);
+    expectRejected("rows = [{ a = 1 b = 2 }]\n", "expected ',' or '}' in an inline table", 1);
+    expectRejected("rows = [{ a.b = 1 }]\n", "dotted inline table key", 1);
+    expectRejected("rows = [{ a = [1] }]\n", "holds only strings, integers and booleans", 1);
+    expectRejected("rows = [{ a = { b = 1 } }]\n", "holds only strings, integers and booleans", 1);
+    expectRejected("rows = [{ a = 1.5 }]\n", "floats are rejected", 1);
+    expectRejected("rows = [{ a = 1\n}]\n", "not terminated on its line", 1);
+    expectRejected("rows = [{\na = 1 }]\n", "not terminated on its line", 1);
+    expectRejected("rows = [{ a = ]\n", "unrecognized value", 1);
+    expectRejected("rows = [{ a = 1 ]\n", "expected ',' or '}' in an inline table", 1);
+}
+
 TEST_CASE("Malformed syntax is rejected on the offending line", "evidence-unit") {
     expectRejected("name = \"x\"\nbroken\n", "expected 'key = value'", 2);
     expectRejected("[atlas\n", "closing ']'", 1);

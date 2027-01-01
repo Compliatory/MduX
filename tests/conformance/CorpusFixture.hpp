@@ -346,11 +346,18 @@ struct CorpusDocument {
     return result;
 }
 
+/// One entry of the manifest's `local_extensions` (MEDUI-DEC-010): what MduX accepts beyond the pin, and its proposal.
+struct LocalExtension {
+    std::string entry;
+    std::string proposal;
+};
+
 struct Manifest {
     std::string              commit;
     std::vector<std::string> capabilities;
     Positions                positions{Positions::Full};
     std::vector<std::string> profiles;  ///< claimed profile ids; the contract fixes version at 1
+    std::vector<LocalExtension> localExtensions;
 };
 
 /// Reads and parses `<checkout>/schemas/<name>.schema.json` from the pinned MedUI checkout.
@@ -526,43 +533,45 @@ struct Manifest {
     return joined;
 }
 
-/// Rebuilds a parsed `medui-conformance.toml` as the JSON shape `schemas/consumer-manifest.schema.json`
-/// (and `validateConsumerManifest()`) speak: `capabilities`/`profiles` string arrays become arrays,
-/// `profiles` entries are expanded to `{ id, version: 1 }`. `label` names the source in errors.
-[[nodiscard]] inline json::Value consumerManifestView(const toml::Table& root, std::string_view label) {
+/// A TOML value as the JSON value of the same type, so the schema judges what the file says and nothing is assumed.
+[[nodiscard]] inline json::Value jsonOf(const toml::Value& raw, std::string_view label) {
+    switch (raw.kind()) {
+    case toml::Value::Kind::String:  return json::Value::string(raw.asString());
+    case toml::Value::Kind::Integer: return json::Value::integer(raw.asInteger());
+    case toml::Value::Kind::Boolean: return json::Value::boolean(raw.asBoolean());
+    case toml::Value::Kind::Array:   {
+        std::vector<json::Value> items;
+        for (const toml::Value& element : raw.asArray()) {
+            items.push_back(jsonOf(element, label));
+        }
+        return json::Value::array(std::move(items));
+    }
+    case toml::Value::Kind::InlineTable: {
+        json::Value object = json::Value::emptyObject();
+        for (const std::string& key : raw.keys()) {
+            if (!object.set(key, jsonOf(*raw.find(key), label)).has_value()) {
+                fail(std::format("{}: could not assemble '{}' for validation", label, key));
+            }
+        }
+        return object;
+    }
+    }
+    fail(std::format("{}: a TOML value of an unknown kind", label));
+}
+
+/// Rebuilds a parsed `medui-conformance.toml` as the JSON document `schemas/consumer-manifest.schema.json`
+/// (and `validateConsumerManifest()`) speak. `label` names the source in errors.
+[[nodiscard]] inline json::Value consumerManifestView(const toml::Document& document, std::string_view label) {
     json::Value view = json::Value::emptyObject();
-    const auto  put  = [&](std::string key, json::Value value) {
-        if (!view.set(std::move(key), std::move(value)).has_value()) {
+    for (const auto& [key, raw] : document.root().entries()) {
+        if (!view.set(key, jsonOf(raw, label)).has_value()) {
             fail(std::format("{}: could not assemble the manifest for validation", label));
         }
-    };
-    for (const auto& entry : root.entries()) {
-        const std::string& key = entry.first;
-        const toml::Value&  raw = entry.second;
-        if (key == "capabilities") {
-            std::vector<json::Value> items;
-            for (const std::string& name : raw.asStringArray()) {
-                items.push_back(json::Value::string(name));
-            }
-            put("capabilities", json::Value::array(std::move(items)));
-        } else if (key == "profiles") {
-            std::vector<json::Value> claims;
-            for (const std::string& id : raw.asStringArray()) {
-                json::Value claim = json::Value::emptyObject();
-                if (!claim.set("id", json::Value::string(id)).has_value()
-                    || !claim.set("version", json::Value::integer(1)).has_value()) {
-                    fail(std::format("{}: could not assemble a profile claim for validation", label));
-                }
-                claims.push_back(std::move(claim));
-            }
-            put("profiles", json::Value::array(std::move(claims)));
-        } else if (raw.kind() == toml::Value::Kind::String) {
-            put(key, json::Value::string(raw.asString()));
-        } else {
-            // A non-string scalar where the schema wants a string (`version = 1`, `commit = true`):
-            // pass a JSON null through so validateConsumerManifest() reports the type error rather
-            // than a placeholder string accidentally satisfying "non-empty".
-            put(key, json::Value::null());
+    }
+    // The contract gives the manifest no `[table]`. Its name is carried over, for the schema to refuse as an unknown key.
+    for (const auto& [name, table] : document.tables()) {
+        if (!view.set(name, json::Value::emptyObject()).has_value()) {
+            fail(std::format("{}: '{}' is both a key and a table", label, name));
         }
     }
     return view;
@@ -575,7 +584,7 @@ struct Manifest {
     const toml::Document        document = toml::parse(readFile(path));
     const toml::Table&          root     = document.root();
 
-    if (const std::optional<std::string> error = validateConsumerManifest(consumerManifestView(root, path.generic_string()))) {
+    if (const std::optional<std::string> error = validateConsumerManifest(consumerManifestView(document, path.generic_string()))) {
         fail(std::format("{}: {}", path.generic_string(), *error));
     }
 
@@ -584,8 +593,16 @@ struct Manifest {
     result.capabilities = root.require("capabilities").asStringArray();
     const std::string declared = std::string{root.require("positions").asString()};
     result.positions = declared == "line-only" ? Positions::LineOnly : (declared == "none" ? Positions::None : Positions::Full);
+    // The schema has accepted both arrays, so every member read below is there.
     if (const toml::Value* profiles = root.find("profiles")) {
-        result.profiles = profiles->asStringArray();
+        for (const toml::Value& claim : profiles->asArray()) {
+            result.profiles.push_back(claim.find("id")->asString());
+        }
+    }
+    if (const toml::Value* extensions = root.find("local_extensions")) {
+        for (const toml::Value& extension : extensions->asArray()) {
+            result.localExtensions.push_back({.entry = extension.find("entry")->asString(), .proposal = extension.find("proposal")->asString()});
+        }
     }
     return result;
 }

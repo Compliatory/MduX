@@ -67,7 +67,23 @@ REGISTER = (
     "| Component | Draft record | Upstream state | Introduced by |\n|---|---|---|---|\n\n"
     "## Next\n\n| a | b |\n|---|---|\n| `Other` | x |\n"
 )
-LABELLED_MANIFEST = MANIFEST + "# local-extension: Label A2-DRAFT-B1\n"
+
+
+def declaring(*entries: tuple[str, int]) -> str:
+    """Return a manifest whose `local_extensions` declares each (entry, MedUI issue)."""
+    rows = "".join(
+        f'  {{ entry = "{entry}", proposal = "https://github.com/Compliatory/MedUI/issues/{issue}" }},\n'
+        for entry, issue in entries
+    )
+    return f"{MANIFEST}local_extensions = [\n{rows}]\n"
+
+
+def filed(issue: int, link: int | None = None) -> str:
+    """Return the register's upstream state for a draft proposed as MedUI issue `issue`."""
+    return f"filed: [MedUI#{issue}](https://github.com/Compliatory/MedUI/issues/{link or issue})"
+
+
+LABELLED_MANIFEST = declaring(("Label", 64))
 
 
 def with_register_row(row: str) -> str:
@@ -75,7 +91,9 @@ def with_register_row(row: str) -> str:
     return REGISTER.replace("|---|---|---|---|\n\n", f"|---|---|---|---|\n{row}\n\n")
 
 
-LABELLED_REGISTER = with_register_row("| `Label` | [A2-DRAFT-B1](dictionary-extension/A2-DRAFT-B-controls.md) | not filed | B1 |")
+LABELLED_REGISTER = with_register_row(
+    f"| `Label` | [A2-DRAFT-B1](dictionary-extension/A2-DRAFT-B-controls.md) | {filed(64)} | B1 |"
+)
 
 
 def as_local_extension(document: dict, name: str = "Label") -> None:
@@ -83,6 +101,7 @@ def as_local_extension(document: dict, name: str = "Label") -> None:
     component = next(item for item in document["components"] if item["name"] == name)
     component["contract"] = "local-extension"
     component["proposal"] = "A2-DRAFT-B1"
+    component["upstream"] = "Compliatory/MedUI#64"
     component["criteria"]["AC-01"]["evidence"] = ["medui-conformance.toml", "docs/parity/requirements.md"]
 
 
@@ -353,11 +372,22 @@ class CheckComponentInventoryTests(unittest.TestCase):
 
     def test_rejects_a_malformed_or_repeated_manifest_label(self) -> None:
         """Refuse a label that does not parse, so it cannot silently label nothing, and a repeated one."""
-        self.assert_one_finding(BASE, "malformed local-extension label", manifest=MANIFEST + "# local-extension: label\n")
-        for variant in ("#local-extension: Label A2-DRAFT-B1", "# local-extension:  Label A2-DRAFT-B1", "# local-extension: Label A2-DRAFT-B1 extra"):
-            self.assert_one_finding(BASE, "malformed local-extension label", manifest=MANIFEST + variant + "\n")
-        repeated = MANIFEST + "# local-extension: Label A\n# local-extension: Label A\n"
+        issue = "https://github.com/Compliatory/MedUI/issues/64"
+        for item in (
+            '"Label"', '{ entry = "Label" }', f'{{ proposal = "{issue}" }}', f'{{ entry = "label", proposal = "{issue}" }}',
+            f'{{ entry = "MEDUI-E099", proposal = "{issue}" }}', '{ entry = "Label", proposal = "A2-DRAFT-B1" }',
+            '{ entry = "Label", proposal = "https://github.com/Compliatory/MduX/issues/64" }',
+        ):
+            self.assert_one_finding(BASE, "malformed local extension", manifest=f"{MANIFEST}local_extensions = [{item}]\n")
+        self.assert_one_finding(BASE, "local_extensions must be an array", manifest=MANIFEST + 'local_extensions = "Label"\n')
+        self.assert_one_finding(BASE, "is not valid TOML", manifest=MANIFEST + "local_extensions = [\n")
+        repeated = declaring(("Label", 64), ("Label", 64))
         self.assert_one_finding(self.mutated(as_local_extension), "labels Label more than once", manifest=repeated)
+
+    def test_rejects_the_comment_that_used_to_label_an_entry(self) -> None:
+        """Refuse a `# local-extension:` comment, which nothing reads since the manifest has the key (#648)."""
+        for line in ("# local-extension: Label A2-DRAFT-B1", "  #local-extension : Label"):
+            self.assert_one_finding(BASE, "labels nothing", manifest=f"{MANIFEST}{line}\n")
 
     def test_rejects_a_missing_or_unknown_contract(self) -> None:
         """Refuse a dictionary entry with no contract, and a proposed component that states one."""
@@ -394,14 +424,13 @@ class CheckComponentInventoryTests(unittest.TestCase):
 
 
     def test_rejects_labels_naming_different_draft_records(self) -> None:
-        """Refuse three labels that agree on the name and disagree on the draft record it traces to."""
+        """Refuse labels that agree on the name and disagree on the proposal or the draft record it traces to."""
         document = self.mutated(as_local_extension)
-        manifest = MANIFEST + "# local-extension: Label A2-DRAFT-B2\n"
         self.assert_one_finding(
-            document, "medui-conformance.toml names draft record 'A2-DRAFT-B2'",
-            manifest=manifest, register=LABELLED_REGISTER,
+            document, "medui-conformance.toml names MedUI#65 as its proposal",
+            manifest=declaring(("Label", 65)), register=LABELLED_REGISTER,
         )
-        register = with_register_row("| `Label` | A2-DRAFT-C1 | not filed | B1 |")
+        register = with_register_row(f"| `Label` | A2-DRAFT-C1 | {filed(64)} | B1 |")
         self.assert_one_finding(
             document, "docs/parity/requirements.md names draft record 'A2-DRAFT-C1'",
             manifest=LABELLED_MANIFEST, register=register,
@@ -409,13 +438,9 @@ class CheckComponentInventoryTests(unittest.TestCase):
 
     def test_accepts_a_filed_draft_and_rejects_states_that_disagree(self) -> None:
         """Read a draft's upstream state as one fact, written in the register and in the inventory (#648)."""
-        def filed(issue: int, link: int | None = None) -> str:
-            return f"filed: [MedUI#{issue}](https://github.com/Compliatory/MedUI/issues/{link or issue})"
-
         def recorded(upstream: str | None) -> dict:
             document = self.mutated(as_local_extension)
-            if upstream is not None:
-                document["components"][0]["upstream"] = upstream
+            document["components"][0]["upstream"] = upstream
             return document
 
         def register(state: str) -> str:
@@ -429,7 +454,7 @@ class CheckComponentInventoryTests(unittest.TestCase):
         for upstream, state, fragment in (
             (None, filed(64), "upstream is None in the inventory"),
             ("Compliatory/MedUI#65", filed(64), "upstream is 'Compliatory/MedUI#65' in the inventory"),
-            ("Compliatory/MedUI#64", "not filed", "and 'not filed' in"),
+            ("Compliatory/MedUI#64", "not filed", "Label has upstream state 'not filed'"),
             ("MedUI issue 64", filed(64), "upstream is 'MedUI issue 64' in the inventory"),
             ("Compliatory/MedUI#64", filed(64, link=65), "Label has upstream state"),
             ("Compliatory/MedUI#64", "filed: MedUI#64", "Label has upstream state"),
@@ -440,17 +465,16 @@ class CheckComponentInventoryTests(unittest.TestCase):
         def second(document: dict) -> None:
             as_local_extension(document)
             document["localEntries"] = [{"entry": "MDUX-X001", "proposal": "A2-DRAFT-B1", "upstream": "Compliatory/MedUI#65"}]
-            document["components"][0]["upstream"] = "Compliatory/MedUI#64"
         rows = f"| `Label` | A2-DRAFT-B1 | {filed(64)} | B1 |\n| `MDUX-X001` | A2-DRAFT-B1 | {filed(65)} | B1 |"
         self.assert_one_finding(
             self.mutated(second), "MDUX-X001 gives A2-DRAFT-B1 another upstream state",
-            manifest=LABELLED_MANIFEST + "# local-extension: MDUX-X001 A2-DRAFT-B1\n", register=with_register_row(rows),
+            manifest=declaring(("Label", 64), ("MDUX-X001", 65)), register=with_register_row(rows),
         )
 
     def test_rejects_a_register_row_with_an_empty_or_missing_column(self) -> None:
         """Refuse a register row that leaves a column ADR-027 D3 names empty, or drops one."""
         document = self.mutated(as_local_extension)
-        for row in ("| `Label` | A2-DRAFT-B1 |  | B1 |", "| `Label` | A2-DRAFT-B1 | not filed |"):
+        for row in ("| `Label` | A2-DRAFT-B1 |  | B1 |", f"| `Label` | A2-DRAFT-B1 | {filed(64)} |"):
             self.assert_one_finding(
                 document, "must fill all 4 columns", manifest=LABELLED_MANIFEST, register=with_register_row(row)
             )
@@ -471,15 +495,15 @@ class CheckComponentInventoryTests(unittest.TestCase):
     def labelled_entry(self, entry: str) -> tuple[str, str]:
         """Return a manifest and a register labelling `entry` under draft A2-DRAFT-B4."""
         return (
-            MANIFEST + f"# local-extension: {entry} A2-DRAFT-B4\n",
-            with_register_row(f"| `{entry}` | A2-DRAFT-B4 | not filed | B4 |"),
+            declaring((entry, 66)),
+            with_register_row(f"| `{entry}` | A2-DRAFT-B4 | {filed(66)} | B4 |"),
         )
 
     @staticmethod
     def with_local_entry(entry: str, cite_register: bool = True):
         """Return a change listing `entry` under localEntries, citing the register on Label's AC-01."""
         def change(document: dict) -> None:
-            document["localEntries"] = [{"entry": entry, "proposal": "A2-DRAFT-B4"}]
+            document["localEntries"] = [{"entry": entry, "proposal": "A2-DRAFT-B4", "upstream": "Compliatory/MedUI#66"}]
             if cite_register:
                 document["components"][0]["criteria"]["AC-01"]["evidence"].append("docs/parity/requirements.md")
         return change

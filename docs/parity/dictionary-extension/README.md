@@ -224,7 +224,7 @@ records and checked against MduX's tree:
   comment; its `proposal` must be an issue or pull-request URL or a `MEDUI-DEC-NNN` record. MduX
   keeps the comment until the re-pin, so the draft id stays the label in the three places
   (`medui-conformance.toml`, `docs/parity/requirements.md`, `docs/medui/component-inventory.json`)
-  and the upstream issue is recorded beside it in each.
+  and the upstream issue is recorded beside it in each. Done since: #648 moved the labels to the key.
 
 ## Proposals (25 December 2026)
 
@@ -239,8 +239,8 @@ what MduX accepts at `cf337e6`; the drafts are older than the code, so where the
   has `Body`, `Caption`, `Heading` and `Value`. [MedUI#96](https://github.com/Compliatory/MedUI/issues/96) asks which set
   stays; see [ADR-040](../../adr/ADR-040-typography-roles-and-multi-page-atlases.md), "Role names and the contract".
 
-"Entries" counts the local extensions that name the draft. `check_component_inventory.py` refuses a register row whose
-state is not `not filed` or a link to a MedUI issue, two states for one draft, and an inventory that names another issue.
+"Entries" counts the local extensions that name the draft. `check_component_inventory.py` refuses a register row
+without a link to a MedUI issue, two issues for one draft, and a manifest or an inventory that names another issue.
 
 | Draft | Subject | Entries | Proposal |
 |---|---|---|---|

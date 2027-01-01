@@ -5,8 +5,7 @@ capabilities = ["syntax", "semantics", "layout", "safety"]
 # Diagnostic position precision, per `spec/diagnostics.md`. The lexer carries exact 1-based UTF-8
 # byte columns, so every pinned position is matched in full.
 positions = "full"
-# Optional observation profiles (MEDUI-DEC-007). A string array, not `[[profiles]]`: `mdux.tools.toml`
-# has no array-of-tables, and `conformance_spec` synthesizes the schema's `{ id, version: 1 }` shape.
+# Optional observation profiles (MEDUI-DEC-007).
 # RENDERED (R01-R04) is gated against `mdux.verify`'s own arithmetic; EVIDENCE (E01-E03) is gated as
 # aggregate list logic over the 31 aggregate-evidence vectors and the 29 evidence contract cases.
 #
@@ -15,170 +14,173 @@ positions = "full"
 # `knownGaps` (tests/conformance/InteractionVectorTests.cpp). KEYBOARD is claimed only together with INTERACTION.
 # Both are `candidate` profiles: the claim says that MduX passes the vectors of the commit pinned above, and nothing
 # about a later revision of them.
-profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE", "MEDUI-PROFILE-INTERACTION", "MEDUI-PROFILE-KEYBOARD"]
+profiles = [
+  { id = "MEDUI-PROFILE-RENDERED", version = 1 },
+  { id = "MEDUI-PROFILE-EVIDENCE", version = 1 },
+  { id = "MEDUI-PROFILE-INTERACTION", version = 1 },
+  { id = "MEDUI-PROFILE-KEYBOARD", version = 1 },
+]
 
-# Local dictionary extensions (ADR-027 D3). One line per entry MduX accepts that the release pinned
-# above does not define, in the form `# local-extension: <Entry> <draft-id>`, where <Entry> is a
-# component, `Component.field`, `Component.field=Member` or an `MDUX-X###` code. A comment, because
-# `mdux.tools.toml` has no array-of-tables to spell the contract's `local_extensions` key; the entries
-# would be no part of any conformance claim either way. An entry listed here must also appear in
-# docs/parity/requirements.md and in docs/medui/component-inventory.json (`contract` for a component,
-# `localEntries` otherwise); check_component_inventory.py keeps the three in agreement.
-# `Column`, `Grid`, `Overlay` (MEDUI-DEC-011) and `MEDUI-E036`, `MEDUI-E055` (MEDUI-DEC-015) were labelled
-# here until the pin moved to 0.4.0, which defines them (#434).
-# Every draft named below is an open MedUI issue since 25 December 2026 (#648). A proposal is not an acceptance, so
-# these stay local extensions. Which issue proposes which draft is recorded in docs/parity/requirements.md.
-# local-extension: MDUX-X001 A2-DRAFT-G1
-# local-extension: MDUX-X002 A2-DRAFT-G2
-# local-extension: MDUX-X003 A2-DRAFT-C1
-# local-extension: Paragraph A2-DRAFT-C1
-# local-extension: Divider A2-DRAFT-C1
-# local-extension: Icon A2-DRAFT-C2
-# local-extension: MDUX-X004 A2-DRAFT-C2
-# local-extension: Checkbox A2-DRAFT-B1
-# local-extension: Switch A2-DRAFT-B1
-# local-extension: RadioGroup A2-DRAFT-B1
-# local-extension: SegmentedControl A2-DRAFT-B1
-# local-extension: ToggleButton A2-DRAFT-B1
-# local-extension: MDUX-X005 A2-DRAFT-B1
-# local-extension: MDUX-X006 A2-DRAFT-B1
-# local-extension: Slider A2-DRAFT-B2
-# local-extension: Stepper A2-DRAFT-B2
-# local-extension: RangeSlider A2-DRAFT-B2
-# local-extension: MDUX-X007 A2-DRAFT-B2
-# local-extension: Dropdown A2-DRAFT-B3
-# local-extension: WheelPicker A2-DRAFT-B3
-# local-extension: OptionList A2-DRAFT-B3
-# local-extension: MDUX-X009 A2-DRAFT-B3
-# local-extension: MDUX-X010 A2-DRAFT-B3
-# local-extension: IconButton A2-DRAFT-B4
-# local-extension: ButtonGroup A2-DRAFT-B4
-# local-extension: Button.repeat A2-DRAFT-B4
-# local-extension: Button.repeat_delay A2-DRAFT-B4
-# local-extension: Button.repeat_interval A2-DRAFT-B4
-# local-extension: MDUX-X011 A2-DRAFT-B4
-# local-extension: ProgressBar A2-DRAFT-C3
-# local-extension: Bar A2-DRAFT-C3
-# local-extension: ArcGauge A2-DRAFT-C3
-# local-extension: Scale A2-DRAFT-C3
-# local-extension: ActivityIndicator A2-DRAFT-C3
-# local-extension: MDUX-X012 A2-DRAFT-C3
-# local-extension: MDUX-X013 A2-DRAFT-C3
-# local-extension: MDUX-X014 A2-DRAFT-C6
-# local-extension: MDUX-X015 A2-DRAFT-G3
-# local-extension: MDUX-X016 A2-DRAFT-G4
-# local-extension: Message A2-DRAFT-F10
-# local-extension: Clock.format=Time12 A2-DRAFT-F10
-# local-extension: Clock.format=DateNumeric A2-DRAFT-F10
-# local-extension: Clock.format=DateAbbreviated A2-DRAFT-F10
-# local-extension: Clock.format=DateFull A2-DRAFT-F10
-# local-extension: MDUX-X017 A2-DRAFT-F10
-# local-extension: LineChart A2-DRAFT-C4
-# local-extension: BarChart A2-DRAFT-C4
-# local-extension: ScatterChart A2-DRAFT-C4
-# local-extension: Table A2-DRAFT-C5
-# local-extension: List A2-DRAFT-C5
-# local-extension: QrCode A2-DRAFT-C6
-# local-extension: Barcode A2-DRAFT-C6
-# local-extension: TextArea A2-DRAFT-B5
-# local-extension: Keyboard A2-DRAFT-B5
-# local-extension: NumericKeypad A2-DRAFT-B5
-# local-extension: TextInput.mask A2-DRAFT-B5
-# local-extension: MDUX-X018 A2-DRAFT-B5
-# local-extension: MDUX-X019 A2-DRAFT-B5
-# local-extension: MDUX-X020 A2-DRAFT-A9
-# local-extension: MDUX-X021 A2-DRAFT-A9
-# local-extension: DatePicker A2-DRAFT-B6
-# local-extension: TimePicker A2-DRAFT-B6
-# local-extension: Calendar A2-DRAFT-B6
-# local-extension: Label.typography A2-DRAFT-F2
-# local-extension: NumericDisplay.typography A2-DRAFT-F2
-# local-extension: Clock.typography A2-DRAFT-F2
-# local-extension: MDUX-X008 A2-DRAFT-F2
-# local-extension: Button.navigate A2-DRAFT-A7
-# local-extension: Button.transition A2-DRAFT-A7
-# local-extension: Button.duration A2-DRAFT-A7
-# local-extension: Button.easing A2-DRAFT-A7
-# local-extension: Dialog A2-DRAFT-D2
-# local-extension: MessageBox A2-DRAFT-D2
-# local-extension: MDUX-X032 A2-DRAFT-D2
-# local-extension: MDUX-X033 A2-DRAFT-D2
-# local-extension: AlarmBanner A2-DRAFT-E1
-# local-extension: AlarmList A2-DRAFT-E1
-# local-extension: CriticalButton.on_press=AcknowledgeAlarm A2-DRAFT-E1
-# local-extension: CriticalButton.on_press=PauseAudio A2-DRAFT-E1
-# local-extension: MDUX-X034 A2-DRAFT-E1
-# local-extension: MDUX-X035 A2-DRAFT-F13
-# local-extension: MDUX-X036 A2-DRAFT-F13
-# local-extension: MDUX-X037 A2-DRAFT-A9
-# local-extension: MDUX-X038 A2-DRAFT-H2
-# local-extension: Card A2-DRAFT-D1
-# local-extension: Tabs A2-DRAFT-D1
-# local-extension: Pager A2-DRAFT-D1
-# local-extension: MDUX-X039 A2-DRAFT-D1
-# local-extension: MDUX-X040 A2-DRAFT-D1
-# local-extension: MDUX-X041 A2-DRAFT-D1
-# local-extension: Menu A2-DRAFT-D3
-# local-extension: Drawer A2-DRAFT-D3
-# local-extension: MDUX-X042 A2-DRAFT-D3
-# local-extension: MDUX-X043 A2-DRAFT-D3
-# local-extension: Wizard A2-DRAFT-D4
-# local-extension: Checklist A2-DRAFT-D4
-# local-extension: Toast A2-DRAFT-D5
-# local-extension: MDUX-X044 A2-DRAFT-D5
-# local-extension: MDUX-X045 A2-DRAFT-D5
-# local-extension: ConfirmAction A2-DRAFT-E4
-# local-extension: MDUX-X046 A2-DRAFT-E4
-# local-extension: MDUX-X047 A2-DRAFT-E4
-# local-extension: QuantityInput A2-DRAFT-E5
-# local-extension: MDUX-X048 A2-DRAFT-E5
-# local-extension: MDUX-X049 A2-DRAFT-E5
-# local-extension: MDUX-X050 A2-DRAFT-E5
-# local-extension: MDUX-X051 A2-DRAFT-E5
-# local-extension: LimitEditor A2-DRAFT-E6
-# local-extension: MDUX-X052 A2-DRAFT-E6
-# local-extension: MDUX-X053 A2-DRAFT-E6
-# local-extension: SweepWaveform A2-DRAFT-E7
-# local-extension: MDUX-X054 A2-DRAFT-E7
-# local-extension: MDUX-X055 A2-DRAFT-E7
-# local-extension: TrendChart A2-DRAFT-E8
-# local-extension: MDUX-X056 A2-DRAFT-E8
-# local-extension: Timer A2-DRAFT-E9
-# local-extension: Countdown A2-DRAFT-E9
-# local-extension: Stopwatch A2-DRAFT-E9
-# local-extension: DeviceStatus A2-DRAFT-E10
-# local-extension: MDUX-X057 A2-DRAFT-E10
-# local-extension: PatientBanner A2-DRAFT-E11
-# local-extension: MDUX-X058 A2-DRAFT-E11
-# local-extension: MDUX-X059 A2-DRAFT-E11
-# local-extension: MDUX-X060 A2-DRAFT-E11
-# local-extension: MDUX-X061 A2-DRAFT-E11
-# local-extension: MDUX-X062 A2-DRAFT-E11
-# local-extension: ScreenLock A2-DRAFT-E12
-# local-extension: MDUX-X063 A2-DRAFT-E12
-# local-extension: MDUX-X064 A2-DRAFT-E12
-# local-extension: MDUX-X065 A2-DRAFT-E12
-# local-extension: MDUX-X066 A2-DRAFT-E12
-# local-extension: RegionSelector A2-DRAFT-E13
-# local-extension: MDUX-X067 A2-DRAFT-E13
-# local-extension: MDUX-X068 A2-DRAFT-E13
-# local-extension: MDUX-X069 A2-DRAFT-E13
-# local-extension: MDUX-X070 A2-DRAFT-E13
-# local-extension: MDUX-X071 A2-DRAFT-E14
-# local-extension: MDUX-X072 A2-DRAFT-E14
-# local-extension: MDUX-X073 A2-DRAFT-E14
-# local-extension: MDUX-X074 A2-DRAFT-E14
-# local-extension: MDUX-X075 A2-DRAFT-E14
-# local-extension: ParameterTile A2-DRAFT-E2
-# local-extension: MDUX-X022 A2-DRAFT-A7
-# local-extension: MDUX-X023 A2-DRAFT-A7
-# local-extension: MDUX-X024 A2-DRAFT-A7
-# local-extension: MDUX-X025 A2-DRAFT-A7
-# The `Screen` members `focus_order` and `initial_focus` (#530) are local too; they extend no dictionary component,
-# so they have no line of their own and are drafted with these codes.
-# local-extension: MDUX-X026 A2-DRAFT-A8
-# local-extension: MDUX-X027 A2-DRAFT-A8
-# local-extension: MDUX-X028 A2-DRAFT-A8
-# local-extension: MDUX-X029 A2-DRAFT-A8
-# local-extension: MDUX-X030 A2-DRAFT-A8
-# local-extension: MDUX-X031 A2-DRAFT-A8
+# Local dictionary extensions (ADR-027 D3): every entry MduX accepts that the release pinned above does not define,
+# under the key MEDUI-DEC-010 gives them, so that omitting one would declare that MduX does not accept it. Each is a
+# component, `Component.field`, `Component.field=Member` or an `MDUX-X###` code. `proposal` is the MedUI issue that
+# proposes it. A proposal is not an acceptance, and an extension is no part of any conformance claim. The same entries,
+# with the same issues, are in docs/parity/requirements.md and docs/medui/component-inventory.json;
+# check_component_inventory.py keeps the three in agreement. Two things have no entry form and are not here: theme
+# token names (ADR-040 records which typography roles are MduX's own) and the `Screen` members noted below.
+local_extensions = [
+  { entry = "MDUX-X001", proposal = "https://github.com/Compliatory/MedUI/issues/100" },
+  { entry = "MDUX-X002", proposal = "https://github.com/Compliatory/MedUI/issues/101" },
+  { entry = "MDUX-X003", proposal = "https://github.com/Compliatory/MedUI/issues/62" },
+  { entry = "Paragraph", proposal = "https://github.com/Compliatory/MedUI/issues/62" },
+  { entry = "Divider", proposal = "https://github.com/Compliatory/MedUI/issues/62" },
+  { entry = "Icon", proposal = "https://github.com/Compliatory/MedUI/issues/63" },
+  { entry = "MDUX-X004", proposal = "https://github.com/Compliatory/MedUI/issues/63" },
+  { entry = "Checkbox", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "Switch", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "RadioGroup", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "SegmentedControl", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "ToggleButton", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "MDUX-X005", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "MDUX-X006", proposal = "https://github.com/Compliatory/MedUI/issues/64" },
+  { entry = "Slider", proposal = "https://github.com/Compliatory/MedUI/issues/65" },
+  { entry = "Stepper", proposal = "https://github.com/Compliatory/MedUI/issues/65" },
+  { entry = "RangeSlider", proposal = "https://github.com/Compliatory/MedUI/issues/65" },
+  { entry = "MDUX-X007", proposal = "https://github.com/Compliatory/MedUI/issues/65" },
+  { entry = "Dropdown", proposal = "https://github.com/Compliatory/MedUI/issues/67" },
+  { entry = "WheelPicker", proposal = "https://github.com/Compliatory/MedUI/issues/67" },
+  { entry = "OptionList", proposal = "https://github.com/Compliatory/MedUI/issues/67" },
+  { entry = "MDUX-X009", proposal = "https://github.com/Compliatory/MedUI/issues/67" },
+  { entry = "MDUX-X010", proposal = "https://github.com/Compliatory/MedUI/issues/67" },
+  { entry = "IconButton", proposal = "https://github.com/Compliatory/MedUI/issues/66" },
+  { entry = "ButtonGroup", proposal = "https://github.com/Compliatory/MedUI/issues/66" },
+  { entry = "Button.repeat", proposal = "https://github.com/Compliatory/MedUI/issues/66" },
+  { entry = "Button.repeat_delay", proposal = "https://github.com/Compliatory/MedUI/issues/66" },
+  { entry = "Button.repeat_interval", proposal = "https://github.com/Compliatory/MedUI/issues/66" },
+  { entry = "MDUX-X011", proposal = "https://github.com/Compliatory/MedUI/issues/66" },
+  { entry = "ProgressBar", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "Bar", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "ArcGauge", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "Scale", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "ActivityIndicator", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "MDUX-X012", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "MDUX-X013", proposal = "https://github.com/Compliatory/MedUI/issues/71" },
+  { entry = "MDUX-X014", proposal = "https://github.com/Compliatory/MedUI/issues/74" },
+  { entry = "MDUX-X015", proposal = "https://github.com/Compliatory/MedUI/issues/102" },
+  { entry = "MDUX-X016", proposal = "https://github.com/Compliatory/MedUI/issues/103" },
+  { entry = "Message", proposal = "https://github.com/Compliatory/MedUI/issues/68" },
+  { entry = "Clock.format=Time12", proposal = "https://github.com/Compliatory/MedUI/issues/68" },
+  { entry = "Clock.format=DateNumeric", proposal = "https://github.com/Compliatory/MedUI/issues/68" },
+  { entry = "Clock.format=DateAbbreviated", proposal = "https://github.com/Compliatory/MedUI/issues/68" },
+  { entry = "Clock.format=DateFull", proposal = "https://github.com/Compliatory/MedUI/issues/68" },
+  { entry = "MDUX-X017", proposal = "https://github.com/Compliatory/MedUI/issues/68" },
+  { entry = "LineChart", proposal = "https://github.com/Compliatory/MedUI/issues/72" },
+  { entry = "BarChart", proposal = "https://github.com/Compliatory/MedUI/issues/72" },
+  { entry = "ScatterChart", proposal = "https://github.com/Compliatory/MedUI/issues/72" },
+  { entry = "Table", proposal = "https://github.com/Compliatory/MedUI/issues/73" },
+  { entry = "List", proposal = "https://github.com/Compliatory/MedUI/issues/73" },
+  { entry = "QrCode", proposal = "https://github.com/Compliatory/MedUI/issues/74" },
+  { entry = "Barcode", proposal = "https://github.com/Compliatory/MedUI/issues/74" },
+  { entry = "TextArea", proposal = "https://github.com/Compliatory/MedUI/issues/69" },
+  { entry = "Keyboard", proposal = "https://github.com/Compliatory/MedUI/issues/69" },
+  { entry = "NumericKeypad", proposal = "https://github.com/Compliatory/MedUI/issues/69" },
+  { entry = "TextInput.mask", proposal = "https://github.com/Compliatory/MedUI/issues/69" },
+  { entry = "MDUX-X018", proposal = "https://github.com/Compliatory/MedUI/issues/69" },
+  { entry = "MDUX-X019", proposal = "https://github.com/Compliatory/MedUI/issues/69" },
+  { entry = "MDUX-X020", proposal = "https://github.com/Compliatory/MedUI/issues/94" },
+  { entry = "MDUX-X021", proposal = "https://github.com/Compliatory/MedUI/issues/94" },
+  { entry = "DatePicker", proposal = "https://github.com/Compliatory/MedUI/issues/70" },
+  { entry = "TimePicker", proposal = "https://github.com/Compliatory/MedUI/issues/70" },
+  { entry = "Calendar", proposal = "https://github.com/Compliatory/MedUI/issues/70" },
+  { entry = "Label.typography", proposal = "https://github.com/Compliatory/MedUI/issues/96" },
+  { entry = "NumericDisplay.typography", proposal = "https://github.com/Compliatory/MedUI/issues/96" },
+  { entry = "Clock.typography", proposal = "https://github.com/Compliatory/MedUI/issues/96" },
+  { entry = "MDUX-X008", proposal = "https://github.com/Compliatory/MedUI/issues/96" },
+  { entry = "Button.navigate", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "Button.transition", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "Button.duration", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "Button.easing", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "Dialog", proposal = "https://github.com/Compliatory/MedUI/issues/76" },
+  { entry = "MessageBox", proposal = "https://github.com/Compliatory/MedUI/issues/76" },
+  { entry = "MDUX-X032", proposal = "https://github.com/Compliatory/MedUI/issues/76" },
+  { entry = "MDUX-X033", proposal = "https://github.com/Compliatory/MedUI/issues/76" },
+  { entry = "AlarmBanner", proposal = "https://github.com/Compliatory/MedUI/issues/81" },
+  { entry = "AlarmList", proposal = "https://github.com/Compliatory/MedUI/issues/81" },
+  { entry = "CriticalButton.on_press=AcknowledgeAlarm", proposal = "https://github.com/Compliatory/MedUI/issues/81" },
+  { entry = "CriticalButton.on_press=PauseAudio", proposal = "https://github.com/Compliatory/MedUI/issues/81" },
+  { entry = "MDUX-X034", proposal = "https://github.com/Compliatory/MedUI/issues/81" },
+  { entry = "MDUX-X035", proposal = "https://github.com/Compliatory/MedUI/issues/99" },
+  { entry = "MDUX-X036", proposal = "https://github.com/Compliatory/MedUI/issues/99" },
+  { entry = "MDUX-X037", proposal = "https://github.com/Compliatory/MedUI/issues/94" },
+  { entry = "MDUX-X038", proposal = "https://github.com/Compliatory/MedUI/issues/104" },
+  { entry = "Card", proposal = "https://github.com/Compliatory/MedUI/issues/75" },
+  { entry = "Tabs", proposal = "https://github.com/Compliatory/MedUI/issues/75" },
+  { entry = "Pager", proposal = "https://github.com/Compliatory/MedUI/issues/75" },
+  { entry = "MDUX-X039", proposal = "https://github.com/Compliatory/MedUI/issues/75" },
+  { entry = "MDUX-X040", proposal = "https://github.com/Compliatory/MedUI/issues/75" },
+  { entry = "MDUX-X041", proposal = "https://github.com/Compliatory/MedUI/issues/75" },
+  { entry = "Menu", proposal = "https://github.com/Compliatory/MedUI/issues/77" },
+  { entry = "Drawer", proposal = "https://github.com/Compliatory/MedUI/issues/77" },
+  { entry = "MDUX-X042", proposal = "https://github.com/Compliatory/MedUI/issues/77" },
+  { entry = "MDUX-X043", proposal = "https://github.com/Compliatory/MedUI/issues/77" },
+  { entry = "Wizard", proposal = "https://github.com/Compliatory/MedUI/issues/78" },
+  { entry = "Checklist", proposal = "https://github.com/Compliatory/MedUI/issues/78" },
+  { entry = "Toast", proposal = "https://github.com/Compliatory/MedUI/issues/79" },
+  { entry = "MDUX-X044", proposal = "https://github.com/Compliatory/MedUI/issues/79" },
+  { entry = "MDUX-X045", proposal = "https://github.com/Compliatory/MedUI/issues/79" },
+  { entry = "ConfirmAction", proposal = "https://github.com/Compliatory/MedUI/issues/82" },
+  { entry = "MDUX-X046", proposal = "https://github.com/Compliatory/MedUI/issues/82" },
+  { entry = "MDUX-X047", proposal = "https://github.com/Compliatory/MedUI/issues/82" },
+  { entry = "QuantityInput", proposal = "https://github.com/Compliatory/MedUI/issues/83" },
+  { entry = "MDUX-X048", proposal = "https://github.com/Compliatory/MedUI/issues/83" },
+  { entry = "MDUX-X049", proposal = "https://github.com/Compliatory/MedUI/issues/83" },
+  { entry = "MDUX-X050", proposal = "https://github.com/Compliatory/MedUI/issues/83" },
+  { entry = "MDUX-X051", proposal = "https://github.com/Compliatory/MedUI/issues/83" },
+  { entry = "LimitEditor", proposal = "https://github.com/Compliatory/MedUI/issues/84" },
+  { entry = "MDUX-X052", proposal = "https://github.com/Compliatory/MedUI/issues/84" },
+  { entry = "MDUX-X053", proposal = "https://github.com/Compliatory/MedUI/issues/84" },
+  { entry = "SweepWaveform", proposal = "https://github.com/Compliatory/MedUI/issues/85" },
+  { entry = "MDUX-X054", proposal = "https://github.com/Compliatory/MedUI/issues/85" },
+  { entry = "MDUX-X055", proposal = "https://github.com/Compliatory/MedUI/issues/85" },
+  { entry = "TrendChart", proposal = "https://github.com/Compliatory/MedUI/issues/86" },
+  { entry = "MDUX-X056", proposal = "https://github.com/Compliatory/MedUI/issues/86" },
+  { entry = "Timer", proposal = "https://github.com/Compliatory/MedUI/issues/87" },
+  { entry = "Countdown", proposal = "https://github.com/Compliatory/MedUI/issues/87" },
+  { entry = "Stopwatch", proposal = "https://github.com/Compliatory/MedUI/issues/87" },
+  { entry = "DeviceStatus", proposal = "https://github.com/Compliatory/MedUI/issues/88" },
+  { entry = "MDUX-X057", proposal = "https://github.com/Compliatory/MedUI/issues/88" },
+  { entry = "PatientBanner", proposal = "https://github.com/Compliatory/MedUI/issues/89" },
+  { entry = "MDUX-X058", proposal = "https://github.com/Compliatory/MedUI/issues/89" },
+  { entry = "MDUX-X059", proposal = "https://github.com/Compliatory/MedUI/issues/89" },
+  { entry = "MDUX-X060", proposal = "https://github.com/Compliatory/MedUI/issues/89" },
+  { entry = "MDUX-X061", proposal = "https://github.com/Compliatory/MedUI/issues/89" },
+  { entry = "MDUX-X062", proposal = "https://github.com/Compliatory/MedUI/issues/89" },
+  { entry = "ScreenLock", proposal = "https://github.com/Compliatory/MedUI/issues/90" },
+  { entry = "MDUX-X063", proposal = "https://github.com/Compliatory/MedUI/issues/90" },
+  { entry = "MDUX-X064", proposal = "https://github.com/Compliatory/MedUI/issues/90" },
+  { entry = "MDUX-X065", proposal = "https://github.com/Compliatory/MedUI/issues/90" },
+  { entry = "MDUX-X066", proposal = "https://github.com/Compliatory/MedUI/issues/90" },
+  { entry = "RegionSelector", proposal = "https://github.com/Compliatory/MedUI/issues/91" },
+  { entry = "MDUX-X067", proposal = "https://github.com/Compliatory/MedUI/issues/91" },
+  { entry = "MDUX-X068", proposal = "https://github.com/Compliatory/MedUI/issues/91" },
+  { entry = "MDUX-X069", proposal = "https://github.com/Compliatory/MedUI/issues/91" },
+  { entry = "MDUX-X070", proposal = "https://github.com/Compliatory/MedUI/issues/91" },
+  { entry = "MDUX-X071", proposal = "https://github.com/Compliatory/MedUI/issues/105" },
+  { entry = "MDUX-X072", proposal = "https://github.com/Compliatory/MedUI/issues/105" },
+  { entry = "MDUX-X073", proposal = "https://github.com/Compliatory/MedUI/issues/105" },
+  { entry = "MDUX-X074", proposal = "https://github.com/Compliatory/MedUI/issues/105" },
+  { entry = "MDUX-X075", proposal = "https://github.com/Compliatory/MedUI/issues/105" },
+  { entry = "ParameterTile", proposal = "https://github.com/Compliatory/MedUI/issues/80" },
+  { entry = "MDUX-X022", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "MDUX-X023", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "MDUX-X024", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  { entry = "MDUX-X025", proposal = "https://github.com/Compliatory/MedUI/issues/92" },
+  # The `Screen` members `focus_order` and `initial_focus` (#530) are local too; they extend no dictionary component,
+  # so they have no entry of their own and are drafted with these codes.
+  { entry = "MDUX-X026", proposal = "https://github.com/Compliatory/MedUI/issues/95" },
+  { entry = "MDUX-X027", proposal = "https://github.com/Compliatory/MedUI/issues/95" },
+  { entry = "MDUX-X028", proposal = "https://github.com/Compliatory/MedUI/issues/95" },
+  { entry = "MDUX-X029", proposal = "https://github.com/Compliatory/MedUI/issues/95" },
+  { entry = "MDUX-X030", proposal = "https://github.com/Compliatory/MedUI/issues/95" },
+  { entry = "MDUX-X031", proposal = "https://github.com/Compliatory/MedUI/issues/95" },
+]

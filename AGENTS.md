@@ -765,8 +765,9 @@ every shortfall names the epic child that closes it); whether a criterion is met
 claim. Each dictionary entry also states its `contract`, `pinned` or `local-extension`:
 [ADR-027](docs/adr/ADR-027-dictionary-extension-and-local-extensions.md) D3 labels an entry the
 pinned MedUI release does not define - a component, or a field, closed-set member or diagnostic
-added to a pinned one (`localEntries`) - in `medui-conformance.toml`, `docs/parity/requirements.md`
-and the inventory, and the same script refuses any disagreement among the three. The drafted upstream
+added to a pinned one (`localEntries`) - in `medui-conformance.toml` (`local_extensions`), `docs/parity/requirements.md`
+and the inventory, and the same script refuses any disagreement among the three. Each label names the MedUI issue that
+proposes the entry, so open that issue before the entry merges. The drafted upstream
 records for workstreams B-E, and the contract release each epic child needs, are in
 [`docs/parity/dictionary-extension/`](docs/parity/dictionary-extension/README.md); read the
 sequencing table there before adding a component. Read it before adding a component, and update it when one

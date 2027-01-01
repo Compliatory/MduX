@@ -88,9 +88,9 @@ An entry MduX accepts that the release pinned by `medui-conformance.toml` does n
 **local extension** ([ADR-027](../adr/ADR-027-dictionary-extension-and-local-extensions.md) D3). It
 may be a component, a field of a pinned component (`Button.repeat`), a member of a pinned field's
 closed set (`CriticalButton.on_press=PauseAudio`) or an implementation-local diagnostic
-(`MDUX-X001`). It is listed here, by a `# local-extension:` comment line in `medui-conformance.toml`,
-and in `docs/medui/component-inventory.json` — a component as `"contract": "local-extension"`, any
-other entry under `localEntries` — each naming the same draft record;
+(`MDUX-X001`). It is listed here, under `local_extensions` in `medui-conformance.toml`, and in
+`docs/medui/component-inventory.json` — a component as `"contract": "local-extension"`, any other
+entry under `localEntries` — each naming the same MedUI issue;
 `tools/docs-lint/check_component_inventory.py` fails when the three disagree. A local extension is
 implementation-local and no part of any conformance claim, and it is never *admitted* under
 [ADR-026](../adr/ADR-026-component-admission-criteria.md) while it is one. It is promoted, and its

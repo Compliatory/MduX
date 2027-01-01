@@ -25,6 +25,15 @@ because the history is unavailable.
 
 ## Unreleased
 
+### The manifest declares its local extensions under the contract's key (#648)
+
+- `medui-conformance.toml` lists the 152 entries under `local_extensions` (MEDUI-DEC-010), each with its MedUI issue, in
+  place of `# local-extension:` comments. Without the key the manifest declared that there were none. `profiles` takes
+  the contract's `{ id, version }` form as well.
+- **A new local extension needs a MedUI issue before it can merge**: the key requires one.
+- `conformance_spec` holds MduX's own list to the contract's rules, and `mdux.tools.toml` reads inline tables inside an
+  array. Recipes do not change, and a baker still refuses a table where it expects a string or an integer.
+
 ### The dictionary-extension drafts name their MedUI proposals (#648)
 
 - All 152 local extensions are recorded as proposed in MedUI, one issue per draft (MedUI#62 to #105), in

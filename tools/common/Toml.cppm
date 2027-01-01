@@ -13,16 +13,23 @@
 //
 // ## Scope, and why it is this small
 //
-// Supported: tables, bare keys, basic strings, integers, booleans, and arrays of those.
+// Supported: tables, bare keys, basic strings, integers, booleans, arrays of those, and an inline
+// table as an element of an array.
 //
-// Not supported, on purpose: dotted keys, dotted table headers, arrays of tables, inline
-// tables, multi-line strings, literal (single-quoted) strings, floats, datetimes, hex/octal/
+// Not supported, on purpose: dotted keys, dotted table headers, `[[arrays of tables]]`, an inline
+// table anywhere else, multi-line strings, literal (single-quoted) strings, floats, datetimes, hex/octal/
 // binary integers, and digit separators.
 //
 // The narrow scope is the point rather than a limitation to be fixed later. Recipe files are
 // authored by this project, TOML's full grammar is large, and every line here is code a
 // manufacturer may have to qualify. If a recipe needs a feature outside this subset, the recipe
 // format is wrong, not the parser.
+//
+// **Inline tables are here for one file that is no recipe.** `medui-conformance.toml` is written in a
+// format MedUI owns (MEDUI-DEC-010), which spells `profiles` and `local_extensions` as arrays of
+// inline tables. One may hold only strings, integers and booleans, on one line. Recipes keep their
+// parallel arrays: every baker reads an array through `asStringArray()` or `asIntegerArray()`, which
+// refuse a table element by type.
 //
 // **Floats are rejected outright.** A recipe cannot express a real number as decimal text,
 // because ADR-007's byte-identity guarantee depends on real numbers being bit patterns. A recipe
@@ -56,12 +63,14 @@ private:
 
 class Value {
 public:
-    enum class Kind : std::uint8_t { String, Integer, Boolean, Array };
+    enum class Kind : std::uint8_t { String, Integer, Boolean, Array, InlineTable };
 
     [[nodiscard]] static Value string(std::string text, std::size_t line);
     [[nodiscard]] static Value integer(std::int64_t number, std::size_t line);
     [[nodiscard]] static Value boolean(bool flag, std::size_t line);
     [[nodiscard]] static Value array(std::vector<Value> elements, std::size_t line);
+    /// An inline table, `keys[i]` naming `values[i]`. The caller has refused a repeated key.
+    [[nodiscard]] static Value inlineTable(std::vector<std::string> keys, std::vector<Value> values, std::size_t line);
 
     [[nodiscard]] Kind kind() const noexcept { return kind_; }
 
@@ -74,6 +83,12 @@ public:
     [[nodiscard]] std::int64_t asInteger() const;
     [[nodiscard]] bool asBoolean() const;
     [[nodiscard]] std::span<const Value> asArray() const;
+
+    /// An inline table's keys, in the order written. Throws on any other kind.
+    [[nodiscard]] std::span<const std::string> keys() const;
+
+    /// The value an inline table holds under `key`, or null. Throws on any other kind.
+    [[nodiscard]] const Value* find(std::string_view key) const;
 
     /// Convenience for the common "array of strings" and "array of integers" recipe shapes.
     /// Throws if any element is of the wrong type, naming the offending index.
@@ -88,7 +103,8 @@ private:
     std::string string_;
     std::int64_t integer_{0};
     bool boolean_{false};
-    std::vector<Value> elements_;
+    std::vector<Value> elements_;    ///< an array's elements, or an inline table's values
+    std::vector<std::string> keys_;  ///< an inline table's keys, one for each of `elements_`
 };
 
 /**

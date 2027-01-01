@@ -16,7 +16,7 @@ The mechanism is [ADR-030](../../adr/ADR-030-theme-tokens-and-baked-themes.md). 
 only what the contract would have to define.
 
 Unlike the A6 record, nothing here is a component, a field, a closed-set member or a diagnostic, which
-is what `localEntries` in `component-inventory.json` and the `# local-extension:` lines of
+is what `localEntries` in `component-inventory.json` and the `local_extensions` of
 `medui-conformance.toml` can label. Theme token families and the theme set are therefore not labelled
 there; this record and `docs/parity/requirements.md` are where their local status is stated.
 
