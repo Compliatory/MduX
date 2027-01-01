@@ -25,6 +25,11 @@ because the history is unavailable.
 
 ## Unreleased
 
+### A nightly job that never had a runner is run again (#652)
+
+- `report-ci-failure` runs such a job again, twice at most, instead of opening an issue as if the commit had failed.
+  A report now lists the jobs that did not pass and says which of them were never given a runner.
+
 ### A screen that requires a snapshot compiles under the sanitizers again (#653)
 
 - `ScreenPackage::validate()` reads each node's payload from an automatic copy when it checks `requiredSlots`. GCC under
