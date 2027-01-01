@@ -36,7 +36,7 @@ using namespace mdux::conformance;
 /// Runs one `medui-conformance.toml`-shaped string through the same path `manifest()` uses.
 [[nodiscard]] std::optional<std::string> validateManifestText(std::string_view text) {
     const toml::Document document = toml::parse(text);
-    return validateConsumerManifest(consumerManifestView(document.root(), "<fixture>"));
+    return validateConsumerManifest(consumerManifestView(document, "<fixture>"));
 }
 
 /// Every backticked identifier of one table cell (`[A-Za-z0-9_-]+` between backticks).
@@ -226,6 +226,14 @@ const mdux::spec::Register manifestContractCases{
                       const std::set<std::string> defined   = definedEntries(*root);
                       const std::set<std::string> decisions = decisionIds(*root);
 
+                      // MduX's own declarations answer to the same rules as the contract's cases.
+                      const std::filesystem::path own      = std::filesystem::path{MDUX_REPO_ROOT} / "medui-conformance.toml";
+                      const json::Value           declared = consumerManifestView(toml::parse(readFile(own)), own.generic_string());
+                      checks.expect(declared.find("local_extensions") != nullptr, "medui-conformance.toml declares its local extensions");
+                      for (const std::string& problem : extensionProblems(declared, defined, decisions)) {
+                          checks.expect(false, "medui-conformance.toml: " + problem);
+                      }
+
                       std::size_t manifestCases = 0;
                       for (const std::filesystem::path& path : paths) {
                           const CorpusDocument read = readCorpusDocument(path);
@@ -286,12 +294,29 @@ const mdux::spec::Register manifestValidatorRejectsBrokenClaims{
                           "capabilities = [\"syntax\"]\n"
                           "positions = \"full\"\n";
                       checks.expect(!validateManifestText(good).has_value(), "the well-formed baseline is accepted");
+                      const auto profiles   = [&](std::string_view list) { return std::format("{}profiles = [{}]\n", good, list); };
+                      const auto extensions = [&](std::string_view list) { return std::format("{}local_extensions = [{}]\n", good, list); };
+                      constexpr std::string_view rendered = "{ id = \"MEDUI-PROFILE-RENDERED\", version = 1 }";
+                      constexpr std::string_view gauge = "{ entry = \"Gauge\", proposal = \"https://github.com/Compliatory/MedUI/issues/99\" }";
+                      checks.expect(!validateManifestText(profiles(rendered)).has_value(), "a profile claim is accepted");
+                      checks.expect(!validateManifestText(extensions(gauge)).has_value(), "a declared extension is accepted");
 
-                      const std::array<std::pair<std::string_view, std::string>, 5> broken{{
+                      const std::array<std::pair<std::string_view, std::string>, 13> broken{{
                           {"an unknown key", std::string{good} + "profile = [\"MEDUI-PROFILE-RENDERED\"]\n"},
-                          {"an empty profiles array", std::string{good} + "profiles = []\n"},
-                          {"an unknown profile id", std::string{good} + "profiles = [\"MEDUI-PROFILE-BOGUS\"]\n"},
-                          {"a duplicated profile", std::string{good} + "profiles = [\"MEDUI-PROFILE-RENDERED\", \"MEDUI-PROFILE-RENDERED\"]\n"},
+                          {"an empty profiles array", profiles("")},
+                          {"an unknown profile id", profiles("{ id = \"MEDUI-PROFILE-BOGUS\", version = 1 }")},
+                          {"a duplicated profile", profiles(std::format("{}, {}", rendered, rendered))},
+                          {"a profile id without its version", profiles("\"MEDUI-PROFILE-RENDERED\"")},
+                          {"a profile of another version", profiles("{ id = \"MEDUI-PROFILE-RENDERED\", version = 2 }")},
+                          {"an empty local_extensions array", extensions("")},
+                          {"an extension without a proposal", extensions("{ entry = \"Gauge\" }")},
+                          {"an extension proposed in another repository",
+                           extensions("{ entry = \"Gauge\", proposal = \"https://github.com/Compliatory/MduX/issues/99\" }")},
+                          {"an extension in the contract's namespace",
+                           extensions("{ entry = \"MEDUI-E099\", proposal = \"https://github.com/Compliatory/MedUI/issues/99\" }")},
+                          {"an extension under a reserved unknown name",
+                           extensions("{ entry = \"ZzGauge\", proposal = \"https://github.com/Compliatory/MedUI/issues/99\" }")},
+                          {"a table the contract does not define", std::string{good} + "[profiles]\n"},
                           {"a short commit",
                            "repository = \"https://github.com/Compliatory/MedUI\"\ncommit = \"abc123\"\ncapabilities = [\"syntax\"]\npositions = \"full\"\n"},
                       }};

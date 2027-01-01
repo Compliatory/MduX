@@ -91,37 +91,37 @@ The last three exist because a family can extend a component the contract alread
 component local would misrepresent the part of it the contract does define. A local extension is
 labelled in three places, and the three must agree:
 
-1. **`medui-conformance.toml`**, by one comment line per entry under the fixed header that file
-   carries:
+1. **`medui-conformance.toml`**, by one element of the contract's `local_extensions` key
+   (MEDUI-DEC-010), naming the MedUI issue that proposes it:
 
    ```toml
-   # local-extension: <Entry> <draft-id>
+   { entry = "<Entry>", proposal = "https://github.com/Compliatory/MedUI/issues/<N>" },
    ```
 
-   A comment, because the pinned manifest refuses unknown keys. A2-DRAFT-V proposes an optional
-   `local_extensions` key; once a pinned release defines it, the comment lines become that key in
-   the same change as the re-pin.
+   Until #648 this was a comment, `# local-extension: <Entry> <draft-id>`, because the manifest of the
+   release then pinned refused unknown keys. The pinned 0.4.0 defines the key and says that omitting it
+   declares no extension, which was not true of MduX. The lint refuses such a comment now.
 2. **`docs/parity/requirements.md`**, by one row in the
    [Local dictionary extensions](../parity/requirements.md#local-dictionary-extensions) register:
-   the entry, its draft record, its upstream state and the child that introduced it.
+   the entry, its draft record, its upstream state (a link to that issue) and the child that introduced it.
 3. **`docs/medui/component-inventory.json`**: a component by its `contract` member, which is
-   `"pinned"` or `"local-extension"`, naming its `proposal` and citing the two files above as AC-01
-   evidence; any other entry by a row `{entry, proposal}` of the top-level `localEntries` list. The
+   `"pinned"` or `"local-extension"`, naming its draft record as `proposal` and the issue as `upstream`, and citing the two files above as
+   AC-01 evidence; any other entry by a row `{entry, proposal, upstream}` of the top-level `localEntries` list. The
    component owning such an entry stays `"pinned"`, and cites the register as AC-01 evidence too.
 
-All three name the **same draft record**, and the register fills every one of its columns, so the
-trace from an entry to the proposal it rests on cannot differ between the places a reader looks.
+All three name the **same MedUI issue**, the register and the inventory the same draft record with one
+issue for each draft, and the register fills every one of its columns, so the trace from an entry to the
+proposal it rests on cannot differ between the places a reader looks.
+
+**So an entry needs its MedUI issue before it can merge**: the key requires a proposal, and no state
+stands for an unfiled one. A proposal is not an acceptance, and the entry stays a local extension.
 
 A local extension is **never part of a conformance claim**. `conformance_spec` runs only the cases
 of the pinned commit; `docs/parity/behavior-matrix.md` lists a local extension as MduX-only, never
 as a parity row; and any diagnostic it introduces carries a code in an implementation-local
 namespace, `MDUX-X###`, never a `MEDUI-E###` code the contract has not allocated.
 
-Since #648 the register's upstream state is either `not filed` or a link to the MedUI issue that proposes the draft, the
-same for every entry of that draft, and the inventory repeats it as `upstream`. A proposal is not an acceptance: a filed
-entry is a local extension exactly as an unfiled one is.
-
-A local extension is **promoted** by the re-pin that defines it: the comment line and the register
+A local extension is **promoted** by the re-pin that defines it: the manifest element and the register
 row are removed, and in the inventory a component's `contract` becomes `"pinned"` (dropping its
 `proposal`) while any other entry's `localEntries` row is removed; every implementation-local code is
 mapped to its allocated contract code — all in the same change, so the three labels never disagree. If the contract accepts the entry in a different
@@ -141,8 +141,8 @@ from the other side:
   with the pinned `spec/component-model.md` and `spec/diagnostics.md`, exactly, after setting aside
   the entries `medui-conformance.toml` labels. An unlabelled entry the pin does not define fails it,
   and so does a label on an entry the pin *does* define, so a local-extension claim cannot be made
-  about the contract's own entries. That scenario reads the label lines itself, which is why their
-  format is exact.
+  about the contract's own entries. `conformance_spec` holds the manifest to the contract's schema
+  and to the rules of MEDUI-DEC-010 that no schema states, with the code that runs the contract's own cases.
 - **The labels against the compiler.** The inventory lint refuses a field, member or diagnostic
   label that `docs/medui/grammar.json` does not carry, so a label cannot outlive its entry.
 
@@ -174,7 +174,8 @@ slowest family would block every consumer.
 
 **C. Label a local extension with a manifest key now.** Rejected: at the pin an unknown key is an
 error, by design, and MduX would fail its own manifest validation. Proposing the key upstream
-(A2-DRAFT-V) keeps the label machine-readable later without bending the contract now.
+(A2-DRAFT-V) keeps the label machine-readable later without bending the contract now. That came true:
+MEDUI-DEC-010 defines the key, and #648 adopted it.
 
 **D. Keep local extensions out of the dictionary entirely.** Considered. It would make every B-E
 child wait for an upstream release, which is the right default and is what D4 asks for — but a

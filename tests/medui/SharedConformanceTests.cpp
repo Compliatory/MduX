@@ -460,9 +460,9 @@ using NamedValueEntry = std::tuple<std::string, std::string, std::string>;
     return codes;
 }
 
-/// @brief One `# local-extension: <Entry> <draft-id>` label of `medui-conformance.toml` (ADR-027 D3),
-/// split into the entry form it names: a component, `Component.field`, `Component.field=Member`, or an
-/// implementation-local `MDUX-X###` diagnostic. The inventory lint checks the form; this only splits it.
+/// @brief One `local_extensions` entry of `medui-conformance.toml` (ADR-027 D3), split into the form it
+/// names: a component, `Component.field`, `Component.field=Member`, or an implementation-local
+/// `MDUX-X###` diagnostic. The manifest's schema and the inventory lint check the form; this only splits it.
 struct LocalLabel {
     std::string entry;
     std::string component;
@@ -472,23 +472,11 @@ struct LocalLabel {
 };
 
 [[nodiscard]] std::vector<LocalLabel> localExtensionLabels() {
-    const std::filesystem::path path = std::filesystem::path{MDUX_REPO_ROOT} / "medui-conformance.toml";
-    std::istringstream          lines{readFile(path)};
-    constexpr std::string_view  prefix = "# local-extension:";
-    std::vector<LocalLabel>     labels;
-    for (std::string line; std::getline(lines, line);) {
-        if (!line.starts_with(prefix)) {
-            continue;
-        }
-        std::istringstream words{line.substr(prefix.size())};
-        std::string        entry;
-        std::string        draft;
-        std::string        extra;
-        if (!(words >> entry >> draft) || (words >> extra)) {
-            fail(std::format("{}: malformed local-extension label '{}'", path.generic_string(), line));
-        }
-        LocalLabel label{.entry = entry};
-        if (entry.starts_with("MDUX-X") || entry.starts_with("MEDUI-E")) {
+    std::vector<LocalLabel> labels;
+    for (const mdux::conformance::LocalExtension& extension : mdux::conformance::manifest().localExtensions) {
+        const std::string& entry = extension.entry;
+        LocalLabel         label{.entry = entry};
+        if (entry.starts_with("MDUX-X")) {
             label.diagnostic = entry;
         } else {
             const std::size_t dot = entry.find('.');

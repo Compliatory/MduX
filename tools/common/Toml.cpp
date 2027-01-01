@@ -86,6 +86,28 @@ namespace {
     return depth > 0;
 }
 
+/// Validates a bare key and produces the diagnostics that distinguish "outside this subset" from
+/// "not a key at all" - the difference matters to whoever is fixing the recipe.
+void validateBareKey(std::string_view key, std::size_t line, std::string_view what) {
+    if (key.empty()) {
+        throw TomlError{line, std::string{what} + " is empty"};
+    }
+    if (key.find('.') != std::string_view::npos) {
+        throw TomlError{line, "dotted " + std::string{what} + "s are outside this TOML subset: '" +
+                                  std::string{key} + "'"};
+    }
+    if (key.front() == '"' || key.front() == '\'') {
+        throw TomlError{line, "quoted " + std::string{what} + "s are outside this TOML subset: '" +
+                                  std::string{key} + "'"};
+    }
+    for (const char c : key) {
+        if (!isBareKeyChar(c)) {
+            throw TomlError{line, std::string{what} + " '" + std::string{key} +
+                                      "' contains a character outside [A-Za-z0-9_-]"};
+        }
+    }
+}
+
 class ValueParser {
 public:
     ValueParser(std::string_view text, std::size_t line) noexcept : text_{text}, line_{line} {}
@@ -128,8 +150,8 @@ private:
                             "double-quoted string"};
         }
         if (c == '{') {
-            throw TomlError{line_, "inline tables are outside this TOML subset; use a [table] "
-                                    "header instead"};
+            throw TomlError{line_, "inline tables are outside this TOML subset except as elements of an "
+                                    "array; use a [table] header instead"};
         }
         if (text_.substr(position_).starts_with("true")) {
             position_ += 4;
@@ -304,7 +326,7 @@ private:
                 ++position_;
                 return Value::array(std::move(elements), line_);
             }
-            elements.push_back(parseValue());
+            elements.push_back(text_[position_] == '{' ? parseInlineTable() : parseValue());
             skipSpace();
             if (position_ >= text_.size()) {
                 throw TomlError{line_, "array is not terminated"};
@@ -321,32 +343,62 @@ private:
         }
     }
 
+    /// Skips blanks but not a newline, which TOML forbids inside an inline table.
+    void skipBlank() {
+        while (position_ < text_.size() && (text_[position_] == ' ' || text_[position_] == '\t')) {
+            ++position_;
+        }
+        if (position_ >= text_.size() || text_[position_] == '\n' || text_[position_] == '\r') {
+            throw TomlError{line_, "inline table is not terminated on its line"};
+        }
+    }
+
+    [[nodiscard]] Value parseInlineTable() {
+        ++position_;  // '{'
+        std::vector<std::string> keys;
+        std::vector<Value> values;
+        skipBlank();
+        if (text_[position_] == '}') {
+            ++position_;
+            return Value::inlineTable(std::move(keys), std::move(values), line_);
+        }
+        while (true) {
+            skipBlank();
+            const std::size_t start = position_;
+            while (position_ < text_.size() && std::string_view{" \t\r\n=,}"}.find(text_[position_]) == std::string_view::npos) {
+                ++position_;
+            }
+            std::string key{text_.substr(start, position_ - start)};
+            validateBareKey(key, line_, "inline table key");
+            if (std::ranges::find(keys, key) != keys.end()) {
+                throw TomlError{line_, "duplicate key '" + key + "' in an inline table"};
+            }
+            skipBlank();
+            if (text_[position_] != '=') {
+                throw TomlError{line_, "expected '=' after the inline table key '" + key + "'"};
+            }
+            ++position_;
+            skipBlank();
+            if (text_[position_] == '[' || text_[position_] == '{') {
+                throw TomlError{line_, "an inline table holds only strings, integers and booleans in this TOML subset"};
+            }
+            keys.push_back(std::move(key));
+            values.push_back(parseValue());
+            skipBlank();
+            const char next = text_[position_++];
+            if (next == '}') {
+                return Value::inlineTable(std::move(keys), std::move(values), line_);
+            }
+            if (next != ',') {
+                throw TomlError{line_, "expected ',' or '}' in an inline table"};
+            }
+        }
+    }
+
     std::string_view text_;
     std::size_t line_;
     std::size_t position_{0};
 };
-
-/// Validates a bare key and produces the diagnostics that distinguish "outside this subset" from
-/// "not a key at all" - the difference matters to whoever is fixing the recipe.
-void validateBareKey(std::string_view key, std::size_t line, std::string_view what) {
-    if (key.empty()) {
-        throw TomlError{line, std::string{what} + " is empty"};
-    }
-    if (key.find('.') != std::string_view::npos) {
-        throw TomlError{line, "dotted " + std::string{what} + "s are outside this TOML subset: '" +
-                                  std::string{key} + "'"};
-    }
-    if (key.front() == '"' || key.front() == '\'') {
-        throw TomlError{line, "quoted " + std::string{what} + "s are outside this TOML subset: '" +
-                                  std::string{key} + "'"};
-    }
-    for (const char c : key) {
-        if (!isBareKeyChar(c)) {
-            throw TomlError{line, std::string{what} + " '" + std::string{key} +
-                                      "' contains a character outside [A-Za-z0-9_-]"};
-        }
-    }
-}
 
 }  // namespace
 
@@ -386,12 +438,22 @@ Value Value::array(std::vector<Value> elements, std::size_t line) {
     return value;
 }
 
+Value Value::inlineTable(std::vector<std::string> keys, std::vector<Value> values, std::size_t line) {
+    Value value;
+    value.kind_ = Kind::InlineTable;
+    value.line_ = line;
+    value.keys_ = std::move(keys);
+    value.elements_ = std::move(values);
+    return value;
+}
+
 std::string_view Value::describe(Kind kind) noexcept {
     switch (kind) {
     case Kind::String:  return "string";
     case Kind::Integer: return "integer";
     case Kind::Boolean: return "boolean";
     case Kind::Array:   return "array";
+    case Kind::InlineTable: return "inline table";
     }
     return "unrecognized";
 }
@@ -426,6 +488,20 @@ std::span<const Value> Value::asArray() const {
                                    std::string{describe(kind_)}};
     }
     return elements_;
+}
+
+std::span<const std::string> Value::keys() const {
+    if (kind_ != Kind::InlineTable) {
+        throw TomlError{line_, std::string{"expected an inline table, found a "} +
+                                   std::string{describe(kind_)}};
+    }
+    return keys_;
+}
+
+const Value* Value::find(std::string_view key) const {
+    const std::span<const std::string> names = keys();
+    const auto at = std::ranges::find(names, key);
+    return at == names.end() ? nullptr : &elements_[static_cast<std::size_t>(at - names.begin())];
 }
 
 std::vector<std::string> Value::asStringArray() const {

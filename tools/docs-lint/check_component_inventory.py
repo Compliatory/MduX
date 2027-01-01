@@ -32,11 +32,11 @@ half that goes stale without anyone noticing:
 - a met AC-12 names only interaction-pattern records under `software_development_file/records/`
   (ADR-057), each delivered and each listing that component;
 - every component in the dictionary states its `contract`, `pinned` or `local-extension`, and a
-  local extension is labelled in all three places ADR-027 D3 names - a `# local-extension:` line in
+  local extension is labelled in all three places ADR-027 D3 names - an entry of `local_extensions` in
   `medui-conformance.toml`, a row of the register in `docs/parity/requirements.md`, and this file -
-  each naming the same draft record, the register filling every column - while a pinned one appears
-  in neither; the register's upstream state is `not filed` or a link to one MedUI issue, the same for
-  every entry of a draft, and the inventory's `upstream` names that issue; no label names anything else, and a local extension is never `admitted`;
+  each naming the same MedUI issue, the register and this file the same draft record, one issue for
+  each draft, the register filling every column - while a pinned one appears in neither; no label
+  names anything else, and a local extension is never `admitted`;
 - the same holds for a local entry *inside* a pinned component - a field (`Button.repeat`), a member
   of a closed set (`CriticalButton.on_press=PauseAudio`) or an implementation-local diagnostic
   (`MDUX-X001`) - listed under the inventory's `localEntries`, and the component owning one is never
@@ -53,6 +53,7 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 INVENTORY = "docs/medui/component-inventory.json"
@@ -66,8 +67,9 @@ REGISTER_HEADING = "## Local dictionary extensions"
 # Component, draft record, upstream state, introducing child (ADR-027 D3).
 REGISTER_COLUMNS = 4
 # A draft's upstream state (#648). "Filed" is a proposal and no more; what follows a `;` may say what became of it.
+# There is no state for an unfiled draft with an entry: the contract's manifest key requires the proposal.
 UPSTREAM_STATE = re.compile(
-    r"not filed|filed: \[MedUI#(?P<issue>[1-9]\d*)\]\(https://github\.com/Compliatory/MedUI/issues/(?P=issue)\)(?:; .+)?"
+    r"filed: \[MedUI#(?P<issue>[1-9]\d*)\]\(https://github\.com/Compliatory/MedUI/issues/(?P=issue)\)(?:; .+)?"
 )
 UPSTREAM_ISSUE = re.compile(r"Compliatory/MedUI#(?P<issue>[1-9]\d*)(?:; .+)?")
 NAMED_VALUE_DOMAIN = "a member of namedValues."
@@ -87,20 +89,15 @@ SHORTFALLS = frozenset({"partial", "unmet"})
 CRITERION_STATUSES = frozenset({"met", "partial", "unmet", "not-applicable"})
 CONTRACTS = frozenset({"pinned", "local-extension"})
 # ADR-027 D3's entry forms: a component, a field of one, a member of a field's closed set, or an
-# diagnostic code: an implementation-local `MDUX-X###`, or a `MEDUI-E###` that a later contract
-# release defines and the pinned one does not yet (#427: E036 and E055, MEDUI-DEC-015).
-ENTRY = r"(?:[A-Z][A-Za-z0-9]*(?:\.[a-z][a-z0-9_]*(?:=[A-Z][A-Za-z0-9]*)?)?|(?:MDUX-X|MEDUI-E)\d{3})"
+# implementation-local diagnostic `MDUX-X###`. Never a `MEDUI-E###`: MEDUI-DEC-010 keeps that namespace.
 ENTRY_FORM = re.compile(
     r"(?P<component>[A-Z][A-Za-z0-9]*)(?:\.(?P<field>[a-z][a-z0-9_]*)(?:=(?P<member>[A-Z][A-Za-z0-9]*))?)?"
-    r"|(?P<diagnostic>(?:MDUX-X|MEDUI-E)\d{3})"
+    r"|(?P<diagnostic>MDUX-X\d{3})"
 )
-# ADR-027 D3: `# local-extension: <Entry> <draft-id>`. Any comment that starts like one and does not
-# match is a finding, so a malformed label cannot silently label nothing.
-LOCAL_EXTENSION_PREFIX = re.compile(r"^#\s*local-extension\s*:", re.MULTILINE)
-# The line itself is exact - `# local-extension: ` with one space each side - because the pinned-corpus
-# scenario in medui_tools_spec reads it too, and a variant this accepted and that skipped would label
-# an entry for one check and not the other.
-LOCAL_EXTENSION_LINE = re.compile(rf"^# local-extension: (?P<name>{ENTRY}) (?P<draft>\S+)$")
+PROPOSAL_ISSUE = re.compile(r"https://github\.com/Compliatory/MedUI/issues/(?P<issue>[1-9]\d*)")
+# The comment that labelled an entry before the pin defined `local_extensions`. A branch written then must not
+# bring one back: nothing reads it, so the entry would be labelled for its author alone.
+RETIRED_LABEL = re.compile(r"^\s*#\s*local-extension\s*:")
 CRITERION_HEADING = re.compile(r"^### (?P<id>AC-\d{2}) (?P<title>.+?)\s*$", re.MULTILINE)
 PREFIX = "mdux-component-inventory"
 GALLERY_MATRIX = "docs/medui/gallery-matrix.json"
@@ -112,17 +109,30 @@ def decision_criteria(text: str) -> list[tuple[str, str]]:
 
 
 def manifest_extensions(text: str) -> tuple[list[tuple[str, str]], list[str]]:
-    """Return the (name, draft) pairs `medui-conformance.toml` labels local extensions, and the malformed labels."""
+    """Return the (entry, MedUI issue) pairs `medui-conformance.toml` declares, and what is wrong with the others.
+
+    `conformance_spec` holds the whole file to the contract's own schema; this reads what the three labels share.
+    """
+    problems = [
+        f"comment {line.strip()!r} labels nothing; declare the entry under local_extensions"
+        for line in text.splitlines() if RETIRED_LABEL.match(line)
+    ]
+    try:
+        declared = tomllib.loads(text).get("local_extensions", [])
+    except tomllib.TOMLDecodeError as error:
+        return [], [*problems, f"is not valid TOML: {error}"]
+    if not isinstance(declared, list):
+        return [], [*problems, "local_extensions must be an array"]
     labels: list[tuple[str, str]] = []
-    malformed: list[str] = []
-    for line in text.splitlines():
-        if not LOCAL_EXTENSION_PREFIX.match(line):
-            continue
-        if match := LOCAL_EXTENSION_LINE.match(line):
-            labels.append((match["name"], match["draft"]))
+    for item in declared:
+        entry, proposal = (item.get("entry"), item.get("proposal")) if isinstance(item, dict) else (None, None)
+        issue = PROPOSAL_ISSUE.fullmatch(proposal) if isinstance(proposal, str) else None
+        if isinstance(entry, str) and ENTRY_FORM.fullmatch(entry) and issue:
+            labels.append((entry, issue["issue"]))
         else:
-            malformed.append(line)
-    return labels, malformed
+            problems.append(f"malformed local extension {item!r}; write "
+                            '{ entry = "<Entry>", proposal = "https://github.com/Compliatory/MedUI/issues/<N>" }')
+    return labels, problems
 
 
 def register_cell(cell: str) -> str:
@@ -162,18 +172,20 @@ def register_extensions(text: str) -> tuple[list[tuple[str, str, str]], list[str
     return entries, malformed
 
 
-def check_upstream(rows: list[tuple[str, str, str]], recorded: dict[str, object]) -> list[str]:
-    """Check each draft's upstream state (#648): well formed, one per draft, and the inventory's `upstream` the same."""
+def check_upstream(rows: list[tuple[str, str, str]], recorded: dict[str, object], declared: dict[str, str]) -> list[str]:
+    """Check each draft's upstream state (#648): well formed, one per draft, and the same issue in all three places."""
     findings: list[str] = []
     states: dict[str, str] = {}
     for name, draft, state in rows:
         form = UPSTREAM_STATE.fullmatch(state)
         if form is None:
-            findings.append(f"{REGISTER}: {name} has upstream state {state!r}; write 'not filed' or "
+            findings.append(f"{REGISTER}: {name} has upstream state {state!r}; write "
                             "'filed: [MedUI#N](https://github.com/Compliatory/MedUI/issues/N)'")
             continue
         if states.setdefault(draft, state) != state:
             findings.append(f"{REGISTER}: {name} gives {draft} another upstream state than the rows above it")
+        if declared.get(name, form["issue"]) != form["issue"]:
+            findings.append(f"{name}: {MANIFEST} names MedUI#{declared[name]} as its proposal and {REGISTER} {state!r}")
         if name not in recorded:
             continue  # reported as a label the inventory does not carry
         upstream = recorded[name]
@@ -215,7 +227,7 @@ def check_contracts(
         findings.append(f"AC-01: rule {problem.removeprefix('evidence path ')}")
 
     labelled, malformed = manifest_extensions(manifest)
-    findings.extend(f"{MANIFEST}: malformed local-extension label {line!r}" for line in malformed)
+    findings.extend(f"{MANIFEST}: {problem}" for problem in malformed)
     parsed = register_extensions(register)
     if parsed is None:
         findings.append(f"{REGISTER}: has no '{REGISTER_HEADING}' section")
@@ -226,12 +238,13 @@ def check_contracts(
             f"{REGISTER}: register row {row!r} must fill all {REGISTER_COLUMNS} columns" for row in malformed_rows
         )
     registered = [(name, draft) for name, draft, _ in rows]
-    drafts: dict[str, dict[str, str]] = {MANIFEST: {}, REGISTER: {}}
+    # What each place says of an entry: the manifest its MedUI issue, the register its draft record.
+    labels_of: dict[str, dict[str, str]] = {}
     for source, labels in ((MANIFEST, labelled), (REGISTER, registered)):
         names = [name for name, _ in labels]
         for name in sorted({name for name in names if names.count(name) > 1}):
             findings.append(f"{source}: labels {name} more than once")
-        drafts[source] = dict(labels)
+        labels_of[source] = dict(labels)
 
     local: dict[str, object] = {}
     upstream: dict[str, object] = {}
@@ -320,18 +333,17 @@ def check_contracts(
         if owner.get("status") == "admitted":
             findings.append(f"{name}: owns a local entry and cannot be 'admitted' until a pinned release defines it")
 
-    findings.extend(check_upstream(rows, upstream))
-    for source, labels in drafts.items():
+    findings.extend(check_upstream(rows, upstream, labels_of[MANIFEST]))
+    for source, labels in labels_of.items():
         for name in sorted(set(local) - set(labels)):
             findings.append(f"{name}: a local extension the inventory records is not labelled in {source}")
         for name in sorted(set(labels) - set(local)):
             findings.append(f"{name}: labelled a local extension in {source} but not one in the inventory")
-        for name in sorted(set(local) & set(labels)):
-            if isinstance(local[name], str) and labels[name] != local[name]:
-                findings.append(
-                    f"{name}: {source} names draft record {labels[name]!r}, the inventory {local[name]!r}; "
-                    "the three labels must name the same one"
-                )
+    for name in sorted(set(local) & set(labels_of[REGISTER])):
+        if isinstance(local[name], str) and labels_of[REGISTER][name] != local[name]:
+            findings.append(
+                f"{name}: {REGISTER} names draft record {labels_of[REGISTER][name]!r}, the inventory {local[name]!r}"
+            )
     return findings
 
 
