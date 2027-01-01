@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/gallery-content/GalleryContent.medui",
-      "sha256": "71bfdb60cb486f12e917c432818b317225c8daaabe21031ce91d2ace0fa42f28"
+      "sha256": "283c7b6436333ef896ec78cf064c4fae7a62886b235ba6496309198a0ec74258"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",

@@ -498,7 +498,7 @@ const mdux::spec::Register corners{
     [] {
         return scenario("medui-range-corners", [](mdux::spec::Checks& checks) {
             const std::int32_t radius = *ms::resolveRadiusToken("Theme.Radius.Medium");
-            const std::int32_t stroke = *ms::resolveStrokeToken("Theme.Stroke.Thin");
+            const std::int32_t stroke = *ms::resolveStrokeToken("Theme.Stroke.Medium");
 
             Bound            fixture;
             const std::array slots{slot("pressure", 15), slot("offset", 0), slot("band", 20, 60)};

@@ -25,6 +25,14 @@ because the history is unavailable.
 
 ## Unreleased
 
+### Spacing and stroke steps have the contract's names (#648)
+
+- **`Theme.Stroke.Thin` is now 1 px; write `Theme.Stroke.Medium` for the 2 px it was.** `Theme.Stroke.Hairline` is gone,
+  and a screen that names it is refused. `Theme.Stroke.None` draws no border. These are MEDUI-DEC-013's names.
+- `Theme.Spacing.XSmall` (2 px) and `Theme.Spacing.XLarge` (32 px) complete the contract's spacing steps.
+- `gallery-content` and `grouping-panel` name the new step. Nothing is drawn differently.
+- ADR-030 decision 8 records that stroke widths stay the same in every theme, and what that leaves unmet.
+
 ### Thumbs and stepper buttons take their corners from the theme table (#649)
 
 - `Slider`, `RangeSlider` and `LimitEditor` thumbs and `Stepper` buttons are drawn with `Theme.Radius.Medium` as the

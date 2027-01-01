@@ -2927,10 +2927,10 @@ namespace {
                                                                    mdux::core::ColorRgba8 face,
                                                                    FrameStats&            stats,
                                                                    bool                   mirrored = false) noexcept {
-    constexpr mdux::core::Px thin     = strokeOf("Theme.Stroke.Thin");
-    constexpr mdux::core::Px hairline = strokeOf("Theme.Stroke.Hairline");
-    constexpr mdux::core::Px rounded  = radiusOf("Theme.Radius.Small");
-    const mdux::core::Rect   box      = toRect(mark);
+    constexpr mdux::core::Px thin    = strokeOf("Theme.Stroke.Thin");
+    constexpr mdux::core::Px medium  = strokeOf("Theme.Stroke.Medium");
+    constexpr mdux::core::Px rounded = radiusOf("Theme.Radius.Small");
+    const mdux::core::Rect   box     = toRect(mark);
 
     const auto lift = [&](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
         if (!recorded.has_value()) {
@@ -2944,7 +2944,7 @@ namespace {
     switch (kind) {
         case ChoiceKind::Checklist:  // an item is marked as a `Checkbox` is
         case ChoiceKind::Checkbox: {
-            const auto outline = lift(list.addBorder(box, rounded, thin, ink));
+            const auto outline = lift(list.addBorder(box, rounded, medium, ink));
             if (!outline.has_value() || !on) {
                 return outline;
             }
@@ -2956,7 +2956,7 @@ namespace {
             });
         }
         case ChoiceKind::RadioGroup: {
-            const auto ring = lift(list.addBorder(box, box.height / 2, thin, ink));
+            const auto ring = lift(list.addBorder(box, box.height / 2, medium, ink));
             if (!ring.has_value() || !on) {
                 return ring;
             }
@@ -2971,7 +2971,7 @@ namespace {
             const mdux::core::Rect rest   = mirrored ? trailing : leading;
             const mdux::core::Rect thrown = mirrored ? leading : trailing;
             if (!on) {
-                return lift(list.addBorder(box, box.height / 2, thin, ink)).and_then([&] {
+                return lift(list.addBorder(box, box.height / 2, medium, ink)).and_then([&] {
                     return lift(list.addRoundedRect(rest, knob / 2, ink));
                 });
             }
@@ -2981,7 +2981,7 @@ namespace {
         }
         case ChoiceKind::SegmentedControl:
         case ChoiceKind::ToggleButton:
-            return lift(on ? list.addRoundedRect(box, rounded, ink) : list.addBorder(box, rounded, hairline, ink));
+            return lift(on ? list.addRoundedRect(box, rounded, ink) : list.addBorder(box, rounded, thin, ink));
         case ChoiceKind::Unspecified:
             break;
     }
@@ -3668,7 +3668,7 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                               mdux::text::draw::SheetWindow   window,
                                                               const mdux::text::NumberFormat& format,
                                                               FrameStats&                     stats) noexcept {
-    constexpr mdux::core::Px thin    = strokeOf("Theme.Stroke.Thin");
+    constexpr mdux::core::Px medium  = strokeOf("Theme.Stroke.Medium");
     constexpr mdux::core::Px rounded = radiusOf("Theme.Radius.Medium");
     constexpr std::int32_t   rail    = 4;
     const auto               lift    = [&](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
@@ -3689,7 +3689,7 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
             // A button with nowhere to go keeps its sign and loses its outline.
             const bool spent = slot != nullptr && spec.wrap == WrapPolicy::Stop && slot->value == (part == 0 ? spec.minimum : spec.maximum);
             if (!spent) {
-                if (const auto outline = lift(list.addBorder(button, rounded, thin, ink)); !outline.has_value()) {
+                if (const auto outline = lift(list.addBorder(button, rounded, medium, ink)); !outline.has_value()) {
                     return outline;
                 }
             }
@@ -4297,7 +4297,7 @@ namespace {
                                                                const LimitSlot*      slot,
                                                                const ThemeBinding&   theme,
                                                                FrameStats&           stats) noexcept {
-    constexpr mdux::core::Px thin    = strokeOf("Theme.Stroke.Thin");
+    constexpr mdux::core::Px medium  = strokeOf("Theme.Stroke.Medium");
     constexpr mdux::core::Px rounded = radiusOf("Theme.Radius.Medium");
     constexpr std::int32_t   rail    = 4;
     const auto token = theme.resolve(spec.colorToken);
@@ -4358,13 +4358,13 @@ namespace {
     // Which limit is being edited is shown by an outline round its band, whatever the status row says.
     // It stops short of the node's edge: the ink can match the ground, and the face must still reach its bounds.
     const NodeRect band = limitBand(node.bounds, view->side);
-    if (const auto drawn = lift(list.addBorder(toRect({band.x + thin, band.y + thin, band.width - 2 * thin, band.height - 2 * thin}), 0, thin, *ink));
+    if (const auto drawn = lift(list.addBorder(toRect({band.x + medium, band.y + medium, band.width - 2 * medium, band.height - 2 * medium}), 0, medium, *ink));
         !drawn.has_value()) {
         return drawn;
     }
     // The proposed position is an outline beside the filled thumb of the value in force, which stays.
     if (view->proposed != held) {
-        if (const auto drawn = lift(list.addBorder(toRect(limitThumb(spec, node.bounds, view->side, view->proposed)), rounded, thin, *ink));
+        if (const auto drawn = lift(list.addBorder(toRect(limitThumb(spec, node.bounds, view->side, view->proposed)), rounded, medium, *ink));
             !drawn.has_value()) {
             return drawn;
         }

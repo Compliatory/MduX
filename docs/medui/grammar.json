@@ -6367,6 +6367,10 @@
           "token": "Theme.Spacing.None"
         },
         {
+          "pixels": 2,
+          "token": "Theme.Spacing.XSmall"
+        },
+        {
           "pixels": 4,
           "token": "Theme.Spacing.Small"
         },
@@ -6377,6 +6381,10 @@
         {
           "pixels": 16,
           "token": "Theme.Spacing.Large"
+        },
+        {
+          "pixels": 32,
+          "token": "Theme.Spacing.XLarge"
         }
       ]
     },
@@ -6385,12 +6393,16 @@
       "resolution": "compile-time",
       "tokens": [
         {
+          "pixels": 0,
+          "token": "Theme.Stroke.None"
+        },
+        {
           "pixels": 1,
-          "token": "Theme.Stroke.Hairline"
+          "token": "Theme.Stroke.Thin"
         },
         {
           "pixels": 2,
-          "token": "Theme.Stroke.Thin"
+          "token": "Theme.Stroke.Medium"
         },
         {
           "pixels": 4,

@@ -402,6 +402,17 @@ const mdux::spec::Register lengthTokens{
                       checks.expect(ms::resolveSpacingToken("Theme.Spacing.Medium") == 8, "Medium spacing is 8px");
                       checks.expect(ms::resolveRadiusToken("Theme.Radius.None") == 0, "no radius is 0px");
                       checks.expect(ms::resolveStrokeToken("Theme.Stroke.Thick") == 4, "Thick stroke is 4px");
+                      // MEDUI-DEC-013's step names, in its order (#648): a name added, lost or moved changes what a screen means.
+                      const auto steps = [](const auto& table, std::string_view prefix) {
+                          std::string names;
+                          for (const ms::ThemeLength& entry : table) {
+                              names += std::format("{}={} ", entry.token.substr(prefix.size()), entry.pixels);
+                          }
+                          return names;
+                      };
+                      checks.expect(steps(ms::themeSpacing, ms::spacingTokenPrefix) == "None=0 XSmall=2 Small=4 Medium=8 Large=16 XLarge=32 ", "spacing steps");
+                      checks.expect(steps(ms::themeRadius, ms::radiusTokenPrefix) == "None=0 Small=2 Medium=6 Large=12 ", "radius steps");
+                      checks.expect(steps(ms::themeStroke, ms::strokeTokenPrefix) == "None=0 Thin=1 Medium=2 Thick=4 ", "stroke steps");
                       const auto unknown = ms::resolveSpacingToken("Theme.Spacing.Huge");
                       checks.expect(!unknown.has_value() && unknown.error() == ms::LengthTokenError::UnknownToken, "an unknown spacing name is UnknownToken");
                       const auto crossed = ms::resolveSpacingToken("Theme.Radius.Small");
@@ -419,7 +430,7 @@ const mdux::spec::Register lengthTokens{
                       for (const auto& entry : ms::themeRadius)
                           checks.expect(entry.token.starts_with(ms::radiusTokenPrefix) && entry.pixels >= 0, std::format("{} is a radius entry", entry.token));
                       for (const auto& entry : ms::themeStroke)
-                          checks.expect(entry.token.starts_with(ms::strokeTokenPrefix) && entry.pixels > 0, std::format("{} is a stroke entry", entry.token));
+                          checks.expect(entry.token.starts_with(ms::strokeTokenPrefix) && entry.pixels >= 0, std::format("{} is a stroke entry", entry.token));
                       checks.raise();
                   })
             .Execute();

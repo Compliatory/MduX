@@ -1072,7 +1072,7 @@ constexpr std::int64_t maxWritten = 65535;
         case CellKindList:
             return "Text, Numeric, State";
         case StrokeToken:
-            return "Theme.Stroke.Hairline, Theme.Stroke.Thin, Theme.Stroke.Thick";
+            return "Theme.Stroke.None, Theme.Stroke.Thin, Theme.Stroke.Medium, Theme.Stroke.Thick";
         case TypographyToken:
             return "Theme.Typography.Body, Theme.Typography.Caption, Theme.Typography.Heading, Theme.Typography.Value";
         default:
