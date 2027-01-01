@@ -1,6 +1,8 @@
 # A2-DRAFT-B: Controls
 
-Status: **Draft, not filed.** Six family records for workstream B of MduX epic
+Status: **Each record below is proposed in MedUI and none is accepted.** Its issue is named under its heading.
+The text here is the draft as written; the issue describes MduX at `cf337e6` and prevails where they differ.
+Six family records for workstream B of MduX epic
 [#388](https://github.com/ambroise-leclerc/MduX/issues/388), drafted under
 [#395](https://github.com/ambroise-leclerc/MduX/issues/395). Each is filed as its own MedUI decision
 record in the release the [sequencing table](README.md#sequencing-table) names. Every record
@@ -18,6 +20,8 @@ vectors: press resolves to the node and to its source, never to a callable.
 ---
 
 ## A2-DRAFT-B1 — Binary and exclusive choice (R4)
+
+Proposed as [MedUI#64](https://github.com/Compliatory/MedUI/issues/64).
 
 ### Grammar
 
@@ -61,6 +65,8 @@ vectors: press resolves to the node and to its source, never to a callable.
 
 ## A2-DRAFT-B2 — Range (R4)
 
+Proposed as [MedUI#65](https://github.com/Compliatory/MedUI/issues/65).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -101,6 +107,8 @@ vectors: press resolves to the node and to its source, never to a callable.
 
 ## A2-DRAFT-B3 — Selection from a closed list (R6)
 
+Proposed as [MedUI#67](https://github.com/Compliatory/MedUI/issues/67).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -139,6 +147,8 @@ at run time.
 ---
 
 ## A2-DRAFT-B4 — Button families (R4)
+
+Proposed as [MedUI#66](https://github.com/Compliatory/MedUI/issues/66).
 
 ### Grammar
 
@@ -183,6 +193,8 @@ Hold-to-repeat is added as an **explicit per-control property** to `Button`, `Ic
 ---
 
 ## A2-DRAFT-B5 — Text entry (R9)
+
+Proposed as [MedUI#69](https://github.com/Compliatory/MedUI/issues/69).
 
 Needs F10's locale-aware templates and F11's decision on which scripts admit governed entry. Until
 F11 decides, this record covers the scripts the fixed-pitch field grid already admits.
@@ -233,6 +245,8 @@ wrap, has no `mask`, and no selection within text is offered.
 ---
 
 ## A2-DRAFT-B6 — Date and time entry (R9)
+
+Proposed as [MedUI#70](https://github.com/Compliatory/MedUI/issues/70).
 
 Needs F10's extended clock and date format sets; the calendar system and the first day of the week
 are resolved per locale at build time, not authored.

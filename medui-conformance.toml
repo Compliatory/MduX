@@ -26,6 +26,8 @@ profiles = ["MEDUI-PROFILE-RENDERED", "MEDUI-PROFILE-EVIDENCE", "MEDUI-PROFILE-I
 # `localEntries` otherwise); check_component_inventory.py keeps the three in agreement.
 # `Column`, `Grid`, `Overlay` (MEDUI-DEC-011) and `MEDUI-E036`, `MEDUI-E055` (MEDUI-DEC-015) were labelled
 # here until the pin moved to 0.4.0, which defines them (#434).
+# Every draft named below is an open MedUI issue since 25 December 2026 (#648). A proposal is not an acceptance, so
+# these stay local extensions. Which issue proposes which draft is recorded in docs/parity/requirements.md.
 # local-extension: MDUX-X001 A2-DRAFT-G1
 # local-extension: MDUX-X002 A2-DRAFT-G2
 # local-extension: MDUX-X003 A2-DRAFT-C1

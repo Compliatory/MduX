@@ -1,6 +1,6 @@
 # A2-DRAFT-A7: Screens, navigation and layers (R7)
 
-> Draft record, not filed upstream. Everything here is a local extension of MduX (ADR-027 D3) and no part of any
+> Draft record, proposed as [MedUI#92](https://github.com/Compliatory/MedUI/issues/92), not accepted: the text below is the draft as written; the proposal describes MduX at `cf337e6` and prevails where they differ. Everything here is a local extension of MduX (ADR-027 D3) and no part of any
 > conformance claim. Decision record: [ADR-059](../../adr/ADR-059-screens-layers-and-navigation.md).
 
 ## Delivered in this draft

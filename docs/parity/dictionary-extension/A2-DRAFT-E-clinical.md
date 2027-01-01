@@ -1,6 +1,8 @@
 # A2-DRAFT-E: Clinical components
 
-Status: **Draft, not filed.** Fourteen family records for workstream E of MduX epic
+Status: **Each record below is proposed in MedUI and none is accepted.** Its issue is named under its heading.
+The text here is the draft as written; the issue describes MduX at `cf337e6` and prevails where they differ.
+Fourteen family records for workstream E of MduX epic
 [#388](https://github.com/ambroise-leclerc/MduX/issues/388), drafted under
 [#395](https://github.com/ambroise-leclerc/MduX/issues/395). Each is filed as its own MedUI decision
 record in the release the [sequencing table](README.md#sequencing-table) names, and inherits the
@@ -9,7 +11,8 @@ the fields beyond `id`, `width`, `height` and `position`. Component names are pr
 existing APIs.
 
 These records address hazards a general-purpose control leaves to the application, so each needs
-clinical domain review before it is filed, beyond the engineering review the others need. No record
+clinical domain review before it is filed, beyond the engineering review the others need. **They were
+proposed on 25 December 2026 without that review**: each issue says so and asks for it before acceptance. No record
 assigns a hazard, a severity or a risk control; each names the behaviour a conformance case can pin,
 and the manufacturer remains responsible for the adequacy of the risk controls built on it. E3 and
 E14 are cross-cutting rules rather than components.
@@ -17,6 +20,8 @@ E14 are cross-cutting rules rather than components.
 ---
 
 ## A2-DRAFT-E1 — Alarm presentation (R11)
+
+Proposed as [MedUI#81](https://github.com/Compliatory/MedUI/issues/81).
 
 IEC 60601-1-8 is a design input, cited through the corpus at
 [`docs/iec60601-1-8/`](../../iec60601-1-8/) (#389) under the `regulatory-citations` convention. This
@@ -64,6 +69,8 @@ screen. Audio is the host's; this component requests it only through the closed 
 
 ## A2-DRAFT-E2 — `ParameterTile` (R5)
 
+Proposed as [MedUI#80](https://github.com/Compliatory/MedUI/issues/80).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -99,6 +106,8 @@ MduX implements this as a local extension; [ADR-064](../../adr/ADR-064-parameter
 
 ## A2-DRAFT-E3 — Data-quality presentation (R2, rule)
 
+Proposed as [MedUI#93](https://github.com/Compliatory/MedUI/issues/93).
+
 Carried with A5's data-quality vocabulary (`Valid`, `Stale`, `Invalid`, `OutOfRange`). The rule:
 **every component that shows a bound value has a PRESENTATION variant for each data-quality member,
 and every variant other than `Valid` differs from `Valid` by more than colour** — by a marker, a
@@ -116,6 +125,8 @@ No grammar entry: the vocabulary is the contract's, not an authored field.
 ---
 
 ## A2-DRAFT-E4 — Confirmed actions (R10)
+
+Proposed as [MedUI#82](https://github.com/Compliatory/MedUI/issues/82).
 
 ### Grammar
 
@@ -155,6 +166,8 @@ Delivered as a local extension by [ADR-075](../../adr/ADR-075-confirmed-actions.
 
 
 ## A2-DRAFT-E5 — Bounded quantity entry (R9)
+
+Proposed as [MedUI#83](https://github.com/Compliatory/MedUI/issues/83).
 
 Carried with F10's unit-bearing templates.
 
@@ -196,6 +209,8 @@ input; seven required words; no `color` field; placement limits; and `MDUX-X048`
 
 ## A2-DRAFT-E6 — `LimitEditor` (R9)
 
+Proposed as [MedUI#84](https://github.com/Compliatory/MedUI/issues/84).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -219,6 +234,8 @@ from the `STR-LIMIT-*` keys. The draft is not amended by this note.
 ---
 
 ## A2-DRAFT-E7 — Clinical waveforms (R10)
+
+Proposed as [MedUI#85](https://github.com/Compliatory/MedUI/issues/85).
 
 ### Grammar
 
@@ -260,6 +277,8 @@ Freeze is a bound instant per channel. Clipping is marked. Local diagnostics `MD
 
 ## A2-DRAFT-E8 — `TrendChart` (R6)
 
+Proposed as [MedUI#86](https://github.com/Compliatory/MedUI/issues/86).
+
 Carried with C4.
 
 | Component | Required fields | Optional fields |
@@ -278,6 +297,8 @@ draft did not name and which the shared contract would need. Local diagnostic `M
 ---
 
 ## A2-DRAFT-E9 — Time-critical displays (R5)
+
+Proposed as [MedUI#87](https://github.com/Compliatory/MedUI/issues/87).
 
 | Component | Required fields | Optional fields |
 |---|---|---|
@@ -300,6 +321,8 @@ carry a mark of their own shape. Each component also takes `position`.
 
 ## A2-DRAFT-E10 — Device status (R5)
 
+Proposed as [MedUI#88](https://github.com/Compliatory/MedUI/issues/88).
+
 | Component | Required fields | Optional fields |
 |---|---|---|
 | `DeviceStatus` | `kind`, `source`, `requirement`, `states`, `icons` | `colors` |
@@ -317,6 +340,8 @@ kind fixes a minimum state list, which is left open; at most 8 states. The compo
 ---
 
 ## A2-DRAFT-E11 — `PatientBanner` (R5)
+
+Proposed as [MedUI#89](https://github.com/Compliatory/MedUI/issues/89).
 
 | Component | Required fields | Optional fields |
 |---|---|---|
@@ -341,6 +366,8 @@ share pixels with the banner; a screen holds one at most; and a product shows on
 
 ## A2-DRAFT-E12 — `ScreenLock` and cleaning mode (R8)
 
+Proposed as [MedUI#90](https://github.com/Compliatory/MedUI/issues/90).
+
 | Component | Required fields | Optional fields |
 |---|---|---|
 | `ScreenLock` | `mode`, `unlock`, `label`, `source`, `requirement` | `hold` |
@@ -354,6 +381,8 @@ activates nothing.
 ---
 
 ## A2-DRAFT-E13 — `RegionSelector` (R10)
+
+Proposed as [MedUI#91](https://github.com/Compliatory/MedUI/issues/91).
 
 | Component | Required fields | Optional fields |
 |---|---|---|
@@ -374,6 +403,8 @@ clinical review.
 ---
 
 ## A2-DRAFT-E14 — Role-gated controls (R10, rule)
+
+Proposed as [MedUI#105](https://github.com/Compliatory/MedUI/issues/105).
 
 A new node annotation, `@roles(NAME, …)`, restricts a node to a closed role set the product recipe
 declares; an unknown role name is `MEDUI-E035`. The rule: **a node gated to roles is absent from the

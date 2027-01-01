@@ -1,6 +1,7 @@
 # A2-DRAFT-A9: Fixed-step animation and reduced motion
 
-**Draft, not filed upstream.** Contract release R8. Implemented ahead of the pin as a local extension of the
+**Proposed as [MedUI#94](https://github.com/Compliatory/MedUI/issues/94), not accepted**: the text below is the draft as written; the proposal describes MduX at `cf337e6` and prevails where they differ.
+Contract release R8. Implemented ahead of the pin as a local extension of the
 MduX compiler (ADR-027 D3); the decision is [ADR-058](../../adr/ADR-058-fixed-step-animation-over-injected-time.md).
 This draft establishes no certification or conformity claim.
 

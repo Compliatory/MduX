@@ -1,6 +1,8 @@
 # A2-DRAFT-C: Display and data
 
-Status: **Draft, not filed.** Six family records for workstream C of MduX epic
+Status: **Each record below is proposed in MedUI and none is accepted.** Its issue is named under its heading.
+The text here is the draft as written; the issue describes MduX at `cf337e6` and prevails where they differ.
+Six family records for workstream C of MduX epic
 [#388](https://github.com/ambroise-leclerc/MduX/issues/388), drafted under
 [#395](https://github.com/ambroise-leclerc/MduX/issues/395). Each is filed as its own MedUI decision
 record in the release the [sequencing table](README.md#sequencing-table) names, and inherits the
@@ -15,6 +17,8 @@ one of them, listed in each table, and is required only where `@safety_critical`
 ---
 
 ## A2-DRAFT-C1 — Text (R3)
+
+Proposed as [MedUI#62](https://github.com/Compliatory/MedUI/issues/62).
 
 Carried with F9's height and line-count budgets.
 
@@ -55,6 +59,8 @@ before they can be a field.
 
 ## A2-DRAFT-C2 — Iconography (R4)
 
+Proposed as [MedUI#63](https://github.com/Compliatory/MedUI/issues/63).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -80,6 +86,8 @@ G2's diagnostic covers.
 ---
 
 ## A2-DRAFT-C3 — Scalar indicators (R5)
+
+Proposed as [MedUI#71](https://github.com/Compliatory/MedUI/issues/71).
 
 ### Grammar
 
@@ -124,6 +132,8 @@ record says so rather than drawing an unbounded animation.
 
 ## A2-DRAFT-C4 — Charts (R6)
 
+Proposed as [MedUI#72](https://github.com/Compliatory/MedUI/issues/72).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -166,6 +176,8 @@ or bar pattern as well as colour, and a `BarChart`'s range holds zero
 
 ## A2-DRAFT-C5 — Tabular and list data (R6)
 
+Proposed as [MedUI#73](https://github.com/Compliatory/MedUI/issues/73).
+
 ### Grammar
 
 | Component | Required fields | Optional fields |
@@ -206,6 +218,8 @@ or only keys; the draft admits only keys.
 ---
 
 ## A2-DRAFT-C6 — Machine-readable marks (R6)
+
+Proposed as [MedUI#74](https://github.com/Compliatory/MedUI/issues/74).
 
 Static payloads only. A bounded on-device encoder for dynamic payloads is a separate decision and is
 not proposed here.

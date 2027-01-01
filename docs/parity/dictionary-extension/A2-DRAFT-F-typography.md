@@ -1,6 +1,8 @@
 # A2-DRAFT-F: Typography
 
-Status: **Draft, not filed.** Workstream F of MduX epic
+Status: **Each record below is proposed in MedUI and none is accepted.** Its issue is named under its heading.
+The text here is the draft as written; the issue describes MduX at `cf337e6` and prevails where they differ.
+Workstream F of MduX epic
 [#388](https://github.com/Compliatory/MduX/issues/388). It inherits the
 [common conventions](README.md#conventions-every-family-record-inherits) and is filed in release R2,
 as the [sequencing table](README.md#sequencing-table) names. Nothing here is a conformance claim, and
@@ -9,6 +11,8 @@ no size or weight below has been clinically validated or reviewed by anyone with
 ---
 
 ## A2-DRAFT-F2 — Typography roles (R2)
+
+Proposed as [MedUI#96](https://github.com/Compliatory/MedUI/issues/96).
 
 Implemented by MduX ahead of the pin ([#452](https://github.com/Compliatory/MduX/issues/452),
 [ADR-040](../../adr/ADR-040-typography-roles-and-multi-page-atlases.md)), so a local extension under
@@ -38,7 +42,8 @@ in every approved locale.
 ### Conformance cases
 
 - semantics: one positive case per role and component, `unknown-typography` (`MEDUI-E034`),
-  `typography-on-another-component` (`MEDUI-E011`), `typography-role-unserved`.
+  `typography-on-another-component` (`MEDUI-E011` in this draft; the contract's code for an unknown field is
+  `MEDUI-E013`, which the proposal uses), `typography-role-unserved`.
 - layout: one text that fits its box in `Body` and not in `Heading`.
 
 ### Open for review
@@ -49,6 +54,8 @@ whether a role may be required for a `@safety_critical` value.
 ---
 
 ## A2-DRAFT-F10 — Locale-aware values (R9)
+
+Proposed as [MedUI#68](https://github.com/Compliatory/MedUI/issues/68).
 
 Implemented by MduX ahead of the pin ([#496](https://github.com/Compliatory/MduX/issues/496),
 [ADR-051](../../adr/ADR-051-locale-aware-dynamic-values.md)), so a local extension under ADR-027 D3.
@@ -95,6 +102,8 @@ other calendars; which languages' plural rules the contract fixes.
 ---
 
 ## A2-DRAFT-F13 — Translation lints (R9)
+
+Proposed as [MedUI#99](https://github.com/Compliatory/MedUI/issues/99).
 
 Implemented by MduX ahead of the pin ([#558](https://github.com/Compliatory/MduX/issues/558),
 [ADR-067](../../adr/ADR-067-translation-exchange-approval-and-pseudo-locale.md)), so a local extension under ADR-027 D3.

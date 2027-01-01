@@ -35,7 +35,8 @@ half that goes stale without anyone noticing:
   local extension is labelled in all three places ADR-027 D3 names - a `# local-extension:` line in
   `medui-conformance.toml`, a row of the register in `docs/parity/requirements.md`, and this file -
   each naming the same draft record, the register filling every column - while a pinned one appears
-  in neither, no label names anything else, and a local extension is never `admitted`;
+  in neither; the register's upstream state is `not filed` or a link to one MedUI issue, the same for
+  every entry of a draft, and the inventory's `upstream` names that issue; no label names anything else, and a local extension is never `admitted`;
 - the same holds for a local entry *inside* a pinned component - a field (`Button.repeat`), a member
   of a closed set (`CriticalButton.on_press=PauseAudio`) or an implementation-local diagnostic
   (`MDUX-X001`) - listed under the inventory's `localEntries`, and the component owning one is never
@@ -64,6 +65,11 @@ REGISTER = "docs/parity/requirements.md"
 REGISTER_HEADING = "## Local dictionary extensions"
 # Component, draft record, upstream state, introducing child (ADR-027 D3).
 REGISTER_COLUMNS = 4
+# A draft's upstream state (#648). "Filed" is a proposal and no more; what follows a `;` may say what became of it.
+UPSTREAM_STATE = re.compile(
+    r"not filed|filed: \[MedUI#(?P<issue>[1-9]\d*)\]\(https://github\.com/Compliatory/MedUI/issues/(?P=issue)\)(?:; .+)?"
+)
+UPSTREAM_ISSUE = re.compile(r"Compliatory/MedUI#(?P<issue>[1-9]\d*)(?:; .+)?")
 NAMED_VALUE_DOMAIN = "a member of namedValues."
 MARKDOWN_LINK = re.compile(r"\[(?P<text>[^\]]+)\]\([^)]*\)")
 
@@ -127,8 +133,8 @@ def register_cell(cell: str) -> str:
     return cell.strip().strip("`").strip()
 
 
-def register_extensions(text: str) -> tuple[list[tuple[str, str]], list[str]] | None:
-    """Return the register's (name, draft) entries and its malformed rows, or None when the section is absent.
+def register_extensions(text: str) -> tuple[list[tuple[str, str, str]], list[str]] | None:
+    """Return the register's (name, draft, upstream state) entries and its malformed rows, or None without its section.
 
     A row is malformed unless it fills every column ADR-027 D3 names: the component, its draft
     record, its upstream state and the child that introduced it.
@@ -144,7 +150,7 @@ def register_extensions(text: str) -> tuple[list[tuple[str, str]], list[str]] | 
             break
         if line.startswith("|"):
             rows.append(line)
-    entries: list[tuple[str, str]] = []
+    entries: list[tuple[str, str, str]] = []
     malformed: list[str] = []
     # The first table row is the header, the second its separator; everything after is an entry.
     for row in rows[2:]:
@@ -152,8 +158,29 @@ def register_extensions(text: str) -> tuple[list[tuple[str, str]], list[str]] | 
         if len(cells) != REGISTER_COLUMNS or not all(cells):
             malformed.append(row)
             continue
-        entries.append((cells[0], cells[1]))
+        entries.append((cells[0], cells[1], cells[2]))
     return entries, malformed
+
+
+def check_upstream(rows: list[tuple[str, str, str]], recorded: dict[str, object]) -> list[str]:
+    """Check each draft's upstream state (#648): well formed, one per draft, and the inventory's `upstream` the same."""
+    findings: list[str] = []
+    states: dict[str, str] = {}
+    for name, draft, state in rows:
+        form = UPSTREAM_STATE.fullmatch(state)
+        if form is None:
+            findings.append(f"{REGISTER}: {name} has upstream state {state!r}; write 'not filed' or "
+                            "'filed: [MedUI#N](https://github.com/Compliatory/MedUI/issues/N)'")
+            continue
+        if states.setdefault(draft, state) != state:
+            findings.append(f"{REGISTER}: {name} gives {draft} another upstream state than the rows above it")
+        if name not in recorded:
+            continue  # reported as a label the inventory does not carry
+        upstream = recorded[name]
+        named = UPSTREAM_ISSUE.fullmatch(upstream) if isinstance(upstream, str) else None
+        if (named["issue"] if named else upstream) != form["issue"]:
+            findings.append(f"{name}: upstream is {upstream!r} in the inventory and {state!r} in {REGISTER}")
+    return findings
 
 
 def grammar_accepts(grammar: dict, form: re.Match) -> bool:
@@ -192,12 +219,13 @@ def check_contracts(
     parsed = register_extensions(register)
     if parsed is None:
         findings.append(f"{REGISTER}: has no '{REGISTER_HEADING}' section")
-        registered: list[tuple[str, str]] = []
+        rows: list[tuple[str, str, str]] = []
     else:
-        registered, malformed_rows = parsed
+        rows, malformed_rows = parsed
         findings.extend(
             f"{REGISTER}: register row {row!r} must fill all {REGISTER_COLUMNS} columns" for row in malformed_rows
         )
+    registered = [(name, draft) for name, draft, _ in rows]
     drafts: dict[str, dict[str, str]] = {MANIFEST: {}, REGISTER: {}}
     for source, labels in ((MANIFEST, labelled), (REGISTER, registered)):
         names = [name for name, _ in labels]
@@ -206,6 +234,7 @@ def check_contracts(
         drafts[source] = dict(labels)
 
     local: dict[str, object] = {}
+    upstream: dict[str, object] = {}
     for component in components:
         name, status = component.get("name"), component.get("status")
         if not isinstance(name, str) or status not in COMPONENT_STATUSES:
@@ -232,6 +261,7 @@ def check_contracts(
             findings.append(f"{name}: a local extension cannot be 'admitted'; it is admitted only once a pinned release defines it")
         proposal = component.get("proposal")
         local[name] = proposal
+        upstream[name] = component.get("upstream")
         if not isinstance(proposal, str) or not proposal.strip():
             findings.append(f"{name}: a local extension must name its draft record in proposal")
         for required in (MANIFEST, REGISTER):
@@ -261,6 +291,7 @@ def check_contracts(
             findings.append(f"localEntries: {entry} is listed more than once")
         proposal = item.get("proposal")
         local[entry] = proposal
+        upstream[entry] = item.get("upstream")
         if not isinstance(proposal, str) or not proposal.strip():
             findings.append(f"localEntries: {entry} must name its draft record in proposal")
         # A label for something the compiler does not accept is stale, or names an entry that was
@@ -289,6 +320,7 @@ def check_contracts(
         if owner.get("status") == "admitted":
             findings.append(f"{name}: owns a local entry and cannot be 'admitted' until a pinned release defines it")
 
+    findings.extend(check_upstream(rows, upstream))
     for source, labels in drafts.items():
         for name in sorted(set(local) - set(labels)):
             findings.append(f"{name}: a local extension the inventory records is not labelled in {source}")

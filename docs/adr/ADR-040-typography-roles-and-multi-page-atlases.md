@@ -50,6 +50,18 @@ not fit one page could not be baked.
 6. **Budgets are measured per role,** in the role's font, in every approved locale. A role's font must
    approve every locale the `Body` font does.
 
+### Role names and the contract (added for #648)
+
+MEDUI-DEC-013, which the pinned 0.4.0 contains, makes three typography roles contractual: `Body`, `Numeric` and
+`NumericLarge`. Of the four above only `Body` is among them, so **a screen that names `Caption`, `Heading` or `Value`
+cannot move to another implementation of the contract**. No label said so: A2-DRAFT-F2 covers the `typography:` field
+and `MDUX-X008`, and a token name has no label of its own.
+
+The contract is authoritative here until its decision changes. [MedUI#96](https://github.com/Compliatory/MedUI/issues/96),
+which proposes the field, asks which set of roles stays: the contract's three, those with `Caption` and `Heading` added,
+or MduX's four. The names here do not move before that is answered, because a rename touches `themeTypography`, the
+screens that name the role, their recipes and their committed artifacts, and would be its own change.
+
 ## Alternatives Considered
 
 - **Scale one atlas at draw time.** Rejected: coverage baked at one size is not the glyph at another.

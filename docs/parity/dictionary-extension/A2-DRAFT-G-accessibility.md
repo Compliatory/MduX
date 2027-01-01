@@ -1,6 +1,8 @@
 # A2-DRAFT-G: Accessibility diagnostics
 
-Status: **Draft, not filed.** Workstream G of MduX epic
+Status: **Each record below is proposed in MedUI and none is accepted.** Its issue is named under its heading.
+The text here is the draft as written; the issue describes MduX at `cf337e6` and prevails where they differ.
+Workstream G of MduX epic
 [#388](https://github.com/Compliatory/MduX/issues/388). It inherits the
 [common conventions](README.md#conventions-every-family-record-inherits) and is filed in release R2,
 as the [sequencing table](README.md#sequencing-table) names. Nothing here is a conformance claim, and
@@ -9,6 +11,8 @@ no figure below has been clinically validated or reviewed by anyone with domain 
 ---
 
 ## A2-DRAFT-G1 — A declared text contrast minimum (R2)
+
+Proposed as [MedUI#100](https://github.com/Compliatory/MedUI/issues/100).
 
 Implemented by MduX ahead of the pin ([#445](https://github.com/Compliatory/MduX/issues/445),
 [ADR-033](../../adr/ADR-033-declared-text-contrast-minima.md)), so a local extension under ADR-027 D3.
@@ -52,6 +56,8 @@ host-chosen colour.
 
 ## A2-DRAFT-G2 — Colour is never the only carrier of a state (R2)
 
+Proposed as [MedUI#101](https://github.com/Compliatory/MedUI/issues/101).
+
 Implemented by MduX ahead of the pin ([#446](https://github.com/Compliatory/MduX/issues/446),
 [ADR-034](../../adr/ADR-034-colour-is-never-the-only-carrier-of-a-state.md)), so a local extension
 under ADR-027 D3. It is the colour-only distinction diagnostic [A2-DRAFT-C2](A2-DRAFT-C-display.md)
@@ -90,6 +96,8 @@ look-alike glyphs count as the same text; and how a component with no text names
 
 ## A2-DRAFT-G3 — Touch target minima in physical units (R2)
 
+Proposed as [MedUI#102](https://github.com/Compliatory/MedUI/issues/102).
+
 Implemented by MduX ahead of the pin ([#494](https://github.com/Compliatory/MduX/issues/494),
 [ADR-049](../../adr/ADR-049-touch-target-minima-in-physical-units.md)), so a local extension under
 ADR-027 D3.
@@ -127,6 +135,8 @@ should follow the density instead of limiting it.
 ---
 
 ## A2-DRAFT-G4 — Minimum text size at a declared viewing distance (R2)
+
+Proposed as [MedUI#103](https://github.com/Compliatory/MedUI/issues/103).
 
 Implemented by MduX ahead of the pin ([#495](https://github.com/Compliatory/MduX/issues/495),
 [ADR-050](../../adr/ADR-050-minimum-text-size-at-a-declared-viewing-distance.md)), so a local extension

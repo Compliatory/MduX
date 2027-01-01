@@ -1,6 +1,8 @@
 # A2-DRAFT-A4: Theme token families and the closed theme set
 
-Status: **Draft, not filed.** One family record for child A4
+Status: **Not filed, and not going to be: MEDUI-DEC-013 decided this subject on 5 December 2026**, and the pinned
+0.4.0 contains it. The text below is the draft as written. Where MduX stands against that decision is in
+[ADR-030](../../adr/ADR-030-theme-tokens-and-baked-themes.md), decision 8. One family record for child A4
 ([#398](https://github.com/ambroise-leclerc/MduX/issues/398)) of MduX epic
 [#388](https://github.com/ambroise-leclerc/MduX/issues/388), under the conventions of the
 [dictionary-extension README](README.md#conventions-every-family-record-inherits). It is a proposal
