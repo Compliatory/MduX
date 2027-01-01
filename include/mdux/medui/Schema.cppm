@@ -707,12 +707,16 @@ struct ThemeTypography {
     [[nodiscard]] constexpr bool operator==(const ThemeTypography&) const noexcept = default;
 };
 
+// The step names of the three families below are MEDUI-DEC-013's; the values are MduX's own (#648).
+
 /// Spacing between and around components, in surface pixels.
-inline constexpr std::array<ThemeLength, 4> themeSpacing{
+inline constexpr std::array<ThemeLength, 6> themeSpacing{
     ThemeLength{  .token = "Theme.Spacing.None",  .pixels = 0},
+    ThemeLength{.token = "Theme.Spacing.XSmall",  .pixels = 2},
     ThemeLength{ .token = "Theme.Spacing.Small",  .pixels = 4},
     ThemeLength{.token = "Theme.Spacing.Medium",  .pixels = 8},
-    ThemeLength{ .token = "Theme.Spacing.Large", .pixels = 16}
+    ThemeLength{ .token = "Theme.Spacing.Large", .pixels = 16},
+    ThemeLength{.token = "Theme.Spacing.XLarge", .pixels = 32}
 };
 
 /// Corner radius of a rounded rectangle (A3, #397), in surface pixels.
@@ -724,10 +728,11 @@ inline constexpr std::array<ThemeLength, 4> themeRadius{
 };
 
 /// Stroke width of a border or line (A3, #397), in surface pixels.
-inline constexpr std::array<ThemeLength, 3> themeStroke{
-    ThemeLength{.token = "Theme.Stroke.Hairline", .pixels = 1},
-    ThemeLength{    .token = "Theme.Stroke.Thin", .pixels = 2},
-    ThemeLength{   .token = "Theme.Stroke.Thick", .pixels = 4}
+inline constexpr std::array<ThemeLength, 4> themeStroke{
+    ThemeLength{  .token = "Theme.Stroke.None", .pixels = 0},
+    ThemeLength{  .token = "Theme.Stroke.Thin", .pixels = 1},
+    ThemeLength{.token = "Theme.Stroke.Medium", .pixels = 2},
+    ThemeLength{ .token = "Theme.Stroke.Thick", .pixels = 4}
 };
 
 /// Typography roles (#452, ADR-040). `Body` is first: it is what every text draws in when it names no role, and
@@ -6477,7 +6482,7 @@ struct FaceLook {
 };
 
 /// The look a node's face has: a `Button` and a `CriticalButton`, bordered in `faceBorderToken`, over the radius and stroke tokens of
-/// ADR-030 (`Theme.Radius.Medium`; `Theme.Stroke.Thin`, and `Theme.Stroke.Thick` for a critical control, so the two
+/// ADR-030 (`Theme.Radius.Medium`; `Theme.Stroke.Medium`, and `Theme.Stroke.Thick` for a critical control, so the two
 /// differ in shape and not in colour alone, ADR-034). The token families are theme-invariant
 /// (ADR-030 decision 2), so the look is the same in every approved theme; what a theme changes is the
 /// colour of the face and of the border, which is the ink paired with the face.
@@ -6487,7 +6492,7 @@ struct FaceLook {
         return resolved.has_value() ? static_cast<mdux::core::Px>(*resolved) : mdux::core::Px{0};
     };
     if (std::holds_alternative<ButtonSpec>(payload)) {
-        return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Thin", false)};
+        return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Medium", false)};
     }
     if (std::holds_alternative<CriticalButtonSpec>(payload) || std::holds_alternative<ConfirmSpec>(payload)) {
         return FaceLook{.radius = token("Theme.Radius.Medium", true), .stroke = token("Theme.Stroke.Thick", false)};

@@ -96,6 +96,15 @@ const mdux::spec::Register grouping{
                                                        "background: Theme.Colors.TopbarBackground; border: Theme.Stroke.Thin;\n        "
                                                        + label("inside") + "\n    }\n"));
                       checks.expect(card.built, "a Card compiles: " + card.first());
+                      const auto retired = compile(screen("    Card { id: c; width: 600px; height: 120px; background: Theme.Colors.TopbarBackground; "
+                                                          "border: Theme.Stroke.Hairline;\n        "
+                                                          + label("inside") + "\n    }\n"));
+                      checks.expect(!retired.built && retired.first().contains("Theme.Stroke."),
+                                    "a stroke step the contract does not name is refused as a token: " + retired.first());
+                      const auto borderless = compile(screen("    Card { id: c; width: 600px; height: 120px; background: Theme.Colors.TopbarBackground; "
+                                                             "border: Theme.Stroke.None;\n        "
+                                                             + label("inside") + "\n    }\n"));
+                      checks.expect(borderless.built, "a Card may state that it has no border: " + borderless.first());
                       const auto tabbed = compile(screen(tabs("t", two)));
                       checks.expect(tabbed.built, "a Tabs compiles: " + tabbed.first());
                       const auto paged = compile(screen(pager(2, two)));

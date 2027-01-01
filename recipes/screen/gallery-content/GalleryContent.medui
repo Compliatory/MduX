@@ -155,7 +155,7 @@ Screen GalleryContent {
         height: 96px;
         title: t("STR-GA-CARD-TITLE");
         background: Theme.Colors.TopbarBackground;
-        border: Theme.Stroke.Thin;
+        border: Theme.Stroke.Medium;
 
         Label {
             id: card-text;

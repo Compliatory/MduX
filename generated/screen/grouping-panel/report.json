@@ -2,7 +2,7 @@
   "inputs": [
     {
       "path": "recipes/screen/grouping-panel/GroupingPanel.medui",
-      "sha256": "ad41671ad9aafdde14adba35efb8b8bd055ad2c94cdca82d6f4b640340b554af"
+      "sha256": "bd8a433c88e653d42d2fe09f223b22ed4dd40cc0673cc35e7d74cbe2eb4b595f"
     },
     {
       "path": "generated/font/dejavu-ui/package.json",

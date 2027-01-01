@@ -84,6 +84,21 @@ Two constraints from earlier decisions bound the answer:
    `dark` alone, so CTest registers `verify.screen.<id>.theme.<theme>` for each approved theme beside
    the governed-palette run, and `--theme` cannot be combined with `--medui-evidence-out`, whose
    envelope states the governed palette.
+8. **The step names are MEDUI-DEC-013's, and a stroke has one width in every theme** (added for #648). That decision,
+   which the pinned 0.4.0 contains, fixes the names of the steps and leaves their values to each product.
+   - *Names.* Spacing is `None`, `XSmall`, `Small`, `Medium`, `Large`, `XLarge`; radius `None`, `Small`, `Medium`,
+     `Large`; stroke `None`, `Thin`, `Medium`, `Thick`. Spacing lacked `XSmall` (2 px) and `XLarge` (32 px). Stroke
+     had `Hairline`, `Thin` and `Thick`, so `Theme.Stroke.Thin` **changed meaning, from 2 px to 1**: what was `Hairline`
+     is `Thin` and what was `Thin` is `Medium`, in one change with every use, so no drawn width moved. The typography
+     roles still differ; [ADR-040](ADR-040-typography-roles-and-multi-page-atlases.md) decides those.
+   - *Themes.* MEDUI-DEC-013 lets radius and stroke vary between themes, drawn inside the node's bounds under a
+     product-wide stroke ceiling. It permits the variation and does not require it, so MduX keeps decision 2: every theme
+     has the same widths, and proposes no change to MedUI. Nothing asks for a wider border in one theme today, and the
+     draw cost and the pixels a state mark may use are computed from one width.
+   - *What this leaves unmet.* The contract's view of a theme package lists the radius and stroke tokens of every theme
+     and the ceiling. MduX's packages list colours only, and the lengths are in the schema beside them. That is one
+     reason `MEDUI-PROFILE-THEMES` is not claimed; claiming it means writing both families and the ceiling into the
+     package, and is the occasion to revisit this decision.
 
 ## Alternatives Considered
 

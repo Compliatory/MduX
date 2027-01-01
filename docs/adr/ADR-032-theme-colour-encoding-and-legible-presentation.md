@@ -185,7 +185,7 @@ position with the same function. Other captioned faces keep their start corner.
 Issue #524 gave a `Button` and a `CriticalButton` face the look of a button without changing what ADR-032
 decides about colour: the face stays opaque and the word stays the paired ink. The face is now a rounded
 rectangle with a border drawn inside the node's rectangle, from the existing theme-invariant tokens of
-[ADR-030](ADR-030-theme-tokens-and-baked-themes.md) decision 2 (`Theme.Radius.Medium`; `Theme.Stroke.Thin`, and
+[ADR-030](ADR-030-theme-tokens-and-baked-themes.md) decision 2 (`Theme.Radius.Medium`; `Theme.Stroke.Medium`, named `Thin` until #648, and
 `Theme.Stroke.Thick` for a critical control so the two differ in shape and not in colour alone). The border is
 `Theme.Colors.Title`, not the paired ink: in a dark theme the ink on a red face is the ground itself, which would draw
 a border nobody sees and shrink the painted rectangle below the golden's bounds. `ColorHash` admits it through

@@ -10,7 +10,7 @@ Screen GroupingPanel {
         height: 96px;
         title: t("STR-GP-SUMMARY");
         background: Theme.Colors.TopbarBackground;
-        border: Theme.Stroke.Thin;
+        border: Theme.Stroke.Medium;
 
         Label {
             id: summaryText;
