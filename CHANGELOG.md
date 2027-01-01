@@ -25,6 +25,13 @@ because the history is unavailable.
 
 ## Unreleased
 
+### A screen that requires a snapshot compiles under the sanitizers again (#653)
+
+- `ScreenPackage::validate()` reads each node's payload from an automatic copy when it checks `requiredSlots`. GCC under
+  `-fsanitize=null` does not evaluate `std::get_if` over a generated screen's own node at compile time, so
+  `endoscope-monitor` and `quantity-panel` failed their `static_assert` in the nightly ASan and UBSan build. What is
+  accepted and refused does not change.
+
 ### A scenario can replay on a screen that requires a snapshot (#643)
 
 - The replay of a panel scenario binds one snapshot per `advance`, numbered from 1, and every recording of that advance
