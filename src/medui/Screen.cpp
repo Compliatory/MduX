@@ -81,6 +81,16 @@ mdux::core::Result<std::string_view, ScreenError> inputFillTokenFor(const ThemeB
 
 namespace {
 
+// A length drawn under a theme token's name, read from the one table that gives it a value (ADR-030). A name the
+// table does not define does not compile.
+[[nodiscard]] consteval mdux::core::Px radiusOf(std::string_view token) noexcept {
+    return static_cast<mdux::core::Px>(*resolveRadiusToken(token));
+}
+
+[[nodiscard]] consteval mdux::core::Px strokeOf(std::string_view token) noexcept {
+    return static_cast<mdux::core::Px>(*resolveStrokeToken(token));
+}
+
 [[nodiscard]] mdux::core::Rect toRect(const NodeRect& bounds) noexcept {
     return mdux::core::Rect{.x      = static_cast<mdux::core::Px>(bounds.x),
                             .y      = static_cast<mdux::core::Px>(bounds.y),
@@ -2917,9 +2927,9 @@ namespace {
                                                                    mdux::core::ColorRgba8 face,
                                                                    FrameStats&            stats,
                                                                    bool                   mirrored = false) noexcept {
-    constexpr mdux::core::Px thin     = 2;  // Theme.Stroke.Thin
-    constexpr mdux::core::Px hairline = 1;  // Theme.Stroke.Hairline
-    constexpr mdux::core::Px rounded  = 2;  // Theme.Radius.Small
+    constexpr mdux::core::Px thin     = strokeOf("Theme.Stroke.Thin");
+    constexpr mdux::core::Px hairline = strokeOf("Theme.Stroke.Hairline");
+    constexpr mdux::core::Px rounded  = radiusOf("Theme.Radius.Small");
     const mdux::core::Rect   box      = toRect(mark);
 
     const auto lift = [&](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
@@ -3658,8 +3668,8 @@ recordChevron(mdux::draw::DrawList& list, std::int32_t centreX, std::int32_t cen
                                                               mdux::text::draw::SheetWindow   window,
                                                               const mdux::text::NumberFormat& format,
                                                               FrameStats&                     stats) noexcept {
-    constexpr mdux::core::Px thin    = 2;  // Theme.Stroke.Thin
-    constexpr mdux::core::Px rounded = 4;  // Theme.Radius.Medium
+    constexpr mdux::core::Px thin    = strokeOf("Theme.Stroke.Thin");
+    constexpr mdux::core::Px rounded = radiusOf("Theme.Radius.Medium");
     constexpr std::int32_t   rail    = 4;
     const auto               lift    = [&](mdux::core::ResultVoid<mdux::draw::DrawError> recorded) noexcept -> mdux::core::ResultVoid<ScreenError> {
         if (!recorded.has_value()) {
@@ -4287,8 +4297,8 @@ namespace {
                                                                const LimitSlot*      slot,
                                                                const ThemeBinding&   theme,
                                                                FrameStats&           stats) noexcept {
-    constexpr mdux::core::Px thin    = 2;  // Theme.Stroke.Thin
-    constexpr mdux::core::Px rounded = 4;  // Theme.Radius.Medium
+    constexpr mdux::core::Px thin    = strokeOf("Theme.Stroke.Thin");
+    constexpr mdux::core::Px rounded = radiusOf("Theme.Radius.Medium");
     constexpr std::int32_t   rail    = 4;
     const auto token = theme.resolve(spec.colorToken);
     if (!token.has_value()) {

@@ -3,7 +3,8 @@
 // Created: 2026-12-08
 //
 // MduX — tests/medui
-// Role: BDD scenarios for the range controls (#450): refusals, wrap, press, drag, keyboard and drawing.
+// Role: BDD scenarios for the range controls (#450): refusals, wrap, press, drag, keyboard and drawing, and the corner
+//       radius their thumbs and buttons share with a `LimitEditor`'s (#649).
 // Zone: test | Alloc: unrestricted | Throws: allowed
 // Compliance: ADR-004 Trust zones in C++ (governed zone: this suite links MduX::Core only)
 // Compliance: ADR-038 Range controls over a baked unit table
@@ -13,6 +14,7 @@
 import std;
 import speclab;
 import mdux.core.result;
+import mdux.core.units;
 import mdux.draw;
 import mdux.evidence.digest;
 import mdux.evidence.report;
@@ -26,6 +28,8 @@ import mdux.text.schema;
 #include "../support/LocaleOf.hpp"
 
 namespace {
+
+using namespace std::string_view_literals;
 
 namespace ms   = mdux::medui;
 namespace draw = mdux::draw;
@@ -372,10 +376,21 @@ const mdux::spec::Register keyboard{"Caret keys step and jump, a held key does n
     return font;
 }
 
+using Shape = std::vector<std::pair<float, float>>;
+
+/// The vertex positions of what `list` holds, in the order they were recorded.
+[[nodiscard]] Shape positionsOf(const draw::DrawList& list) {
+    Shape result;
+    for (const draw::UiVertex& vertex : list.vertices()) {
+        result.emplace_back(vertex.x, vertex.y);
+    }
+    return result;
+}
+
 /// The screen with a real approval, so `TextBinding::create()` accepts the fixture.
 struct Bound {
     mdux::font::FontPackage                font = digitFont();
-    std::array<std::byte, 6>               records{std::byte{1}};
+    std::array<std::byte, 8 * mdux::text::recordSize>              records{std::byte{1}};  ///< one inked glyph, then a space per limit word
     mdux::text::TextPackage                text;
     std::string                            json;
     std::array<ms::TextPackageApproval, 1> approval{};
@@ -389,7 +404,21 @@ struct Bound {
         text.sidecarPath       = "runs.bin";
         text.sidecarByteLength = records.size();
         text.sidecarSha256     = mdux::evidence::sha256(std::span<const std::byte>{records});
-        text.runs.push_back({.id = "STR-X", .byteOffset = 0, .byteLength = records.size(), .sha256 = text.sidecarSha256});
+        constexpr std::array words{"STR-X"sv,
+                                   ms::limitWordKey(ms::LimitWord::Low),
+                                   ms::limitWordKey(ms::LimitWord::High),
+                                   ms::limitWordKey(ms::LimitWord::NewLow),
+                                   ms::limitWordKey(ms::LimitWord::NewHigh),
+                                   ms::limitWordKey(ms::LimitWord::Crossed),
+                                   ms::limitWordKey(ms::LimitWord::Cancel),
+                                   ms::limitWordKey(ms::LimitWord::Confirm)};
+        for (std::size_t index = 0; index < words.size(); ++index) {
+            const std::size_t offset = index * mdux::text::recordSize;
+            text.runs.push_back({.id         = std::string{words[index]},
+                                 .byteOffset = offset,
+                                 .byteLength = mdux::text::recordSize,
+                                 .sha256     = mdux::evidence::sha256(std::span<const std::byte>{records}.subspan(offset, mdux::text::recordSize))});
+        }
         const auto canonical = text.write();
         if (!canonical.has_value()) {
             throw std::runtime_error("the fixture text package does not serialise");
@@ -404,25 +433,23 @@ struct Bound {
     }
 
     /// The vertex positions of one frame with `slots`, or the refusal.
-    [[nodiscard]] std::vector<std::pair<float, float>> shape(std::span<const ms::RangeSlot> slots, bool withText = true) {
+    [[nodiscard]] Shape shape(std::span<const ms::RangeSlot> slots, bool withText = true, std::span<const ms::LimitSlot> pairs = {}, const ms::LimitView& edit = {}) {
         std::vector<draw::UiVertex>    vertices(budget.maxVertices);
         std::vector<draw::Index>       indices(budget.maxIndices);
         std::vector<draw::DrawCommand> commands(budget.maxCommands);
         auto                           list    = draw::DrawList::create(vertices, indices, commands, budget);
         auto                           binding = ms::RangeBinding::create(package, slots);
+        auto                           limits  = ms::LimitBinding::create(package, pairs);
         auto                           words   = ms::TextBinding::create(package, font, text, std::as_bytes(std::span{json.data(), json.size()}), records);
-        if (!list || !binding || !words) {
+        if (!list || !binding || !limits || !words) {
             throw std::runtime_error("the fixture frame cannot be set up");
         }
-        const auto frame = ms::render(package, *list, mdux::spec::localeOf(package, withText ? *words : ms::TextBinding{}), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding);
+        const auto frame = ms::render(package, *list, mdux::spec::localeOf(package, withText ? *words : ms::TextBinding{}), {}, {}, {}, {}, {}, {}, {}, {}, {}, *binding,
+                                      {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, *limits, edit);
         if (!frame) {
             throw std::runtime_error(std::string{ms::describe(frame.error())});
         }
-        std::vector<std::pair<float, float>> result;
-        for (const draw::UiVertex& vertex : list->vertices()) {
-            result.emplace_back(vertex.x, vertex.y);
-        }
-        return result;
+        return positionsOf(*list);
     }
 };
 
@@ -444,5 +471,76 @@ const mdux::spec::Register drawing{"A value is drawn only with its unit, and a s
                                            checks.expect(fixture.shape(above).size() > fixture.shape(positive).size(), "a negative value writes its sign");
                                        });
                                    }};
+
+/// Whether `frame` holds `box` with corners of `radius`, filled where `stroke` is 0 and outlined otherwise.
+[[nodiscard]] bool holds(const Shape& frame, const ms::NodeRect& box, std::int32_t radius, std::int32_t stroke) {
+    std::vector<draw::UiVertex>    vertices(budget.maxVertices);
+    std::vector<draw::Index>       indices(budget.maxIndices);
+    std::vector<draw::DrawCommand> commands(budget.maxCommands);
+    auto                           list = draw::DrawList::create(vertices, indices, commands, budget);
+    const mdux::core::Rect         area{box.x, box.y, box.width, box.height};
+    const mdux::core::ColorRgba8   ink{};
+    if (!list || !(stroke == 0 ? list->addRoundedRect(area, radius, ink) : list->addBorder(area, radius, stroke, ink))) {
+        throw std::runtime_error("the expected shape cannot be drawn");
+    }
+    return !std::ranges::search(frame, positionsOf(*list)).empty();
+}
+
+/// A `Stepper`'s button: its part less the inset.
+[[nodiscard]] ms::NodeRect buttonOf(const ms::RangeSpec& spec, const ms::NodeRect& bounds, std::size_t part) {
+    const ms::NodeRect area = ms::rangePart(spec, bounds, part);
+    return {.x = area.x + ms::rangeInset, .y = area.y + ms::rangeInset, .width = area.width - 2 * ms::rangeInset, .height = area.height - 2 * ms::rangeInset};
+}
+
+const mdux::spec::Register corners{
+    "Thumbs and stepper buttons have the corner radius of the theme table, down to the smallest stepper",
+    "evidence-unit",
+    [] {
+        return scenario("medui-range-corners", [](mdux::spec::Checks& checks) {
+            const std::int32_t radius = *ms::resolveRadiusToken("Theme.Radius.Medium");
+            const std::int32_t stroke = *ms::resolveStrokeToken("Theme.Stroke.Thin");
+
+            Bound            fixture;
+            const std::array slots{slot("pressure", 15), slot("offset", 0), slot("band", 20, 60)};
+            const Shape      frame   = fixture.shape(slots);
+            const auto       thumbAt = [&](std::string_view id, std::size_t part, std::int64_t index) {
+                return ms::rangeThumb(specOf(id), screen.find(id)->bounds, part, index);
+            };
+            checks.expect(holds(frame, thumbAt("pressure", 0, 15), radius, 0), "a slider's thumb");
+            checks.expect(holds(frame, thumbAt("band", 0, 4), radius, 0) && holds(frame, thumbAt("band", 1, 12), radius, 0), "both thumbs of a pair");
+            checks.expect(!holds(frame, thumbAt("pressure", 0, 15), radius - 1, 0), "another radius is another shape");
+            for (const std::size_t part : {0U, 1U}) {
+                checks.expect(holds(frame, buttonOf(offset, screen.find("offset")->bounds, part), radius, stroke), std::format("stepper button {}", part));
+            }
+
+            // The least height and width `rangeFits()` admits, which is what the compiler refuses a smaller one by.
+            constexpr ms::NodeRect least{0, 0, 2 * (ms::rangeStepWidth + ms::rangeGap) + 60, ms::rangeStepWidth};
+            static_assert(ms::rangeFits(offset, least) && !ms::rangeFits(offset, {0, 0, least.width, least.height - 1}));
+            const std::array smallest{ms::CompiledNode{.id = "offset", .bounds = least, .payload = offset}};
+            fixture.package.nodes = smallest;
+            const std::array held{slot("offset", 0)};
+            checks.expect(holds(fixture.shape(held), buttonOf(offset, least, 1), radius, stroke), "the smallest stepper");
+
+            constexpr ms::LimitSpec limits{.requirement = "REQ-RG",
+                                           .lowSource   = "low",
+                                           .highSource  = "high",
+                                           .colorToken  = "Theme.Colors.Title",
+                                           .minimum     = 40,
+                                           .maximum     = 240,
+                                           .step        = 5,
+                                           .unitId      = "mmHg",
+                                           .pattern     = "### mmHg"};
+            constexpr ms::NodeRect area{0, 0, 200, 200};
+            const std::array       editor{ms::CompiledNode{.id = "limits", .bounds = area, .payload = limits}};
+            fixture.package.nodes = editor;
+            const std::array    inForce{ms::LimitSlot{.nodeId = "limits", .low = 80, .high = 160}};
+            const ms::LimitView edit{.screenId = "ranges", .nodeId = "limits", .side = ms::LimitSide::Low, .editing = true, .proposed = 120};
+            const Shape         edited = fixture.shape({}, true, inForce, edit);
+            checks.expect(holds(edited, ms::limitThumb(limits, area, ms::LimitSide::Low, 80), radius, 0)
+                              && holds(edited, ms::limitThumb(limits, area, ms::LimitSide::High, 160), radius, 0),
+                          "both limits in force");
+            checks.expect(holds(edited, ms::limitThumb(limits, area, ms::LimitSide::Low, 120), radius, stroke), "the limit proposed");
+        });
+    }};
 
 }  // namespace

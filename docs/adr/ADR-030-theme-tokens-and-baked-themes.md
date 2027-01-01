@@ -47,6 +47,8 @@ Two constraints from earlier decisions bound the answer:
    `themeTypography`) with a bounded-scan resolver beside it, exactly as `themeColors` and
    `resolveColorToken()` are. `docs/medui/grammar.json` publishes all five under `themeFamilies`,
    each with its resolution time, and `grammarSchemaVersion` is now 2.
+   Governed code that draws a length under a token's name reads it from the table, at compile time; it never writes the
+   number beside the name. Two functions did, and drew `Theme.Radius.Medium` as 4 px after the table said 6 (#649).
 2. **The length and font families are theme-invariant.** Every theme of a product shares them. A theme
    that differed would be a different screen compiled against the same names; the screen's approval
    manifest is what refuses it. This is the consequence of ADR-011, stated as a decision so that a
