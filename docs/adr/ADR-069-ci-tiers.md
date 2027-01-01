@@ -15,8 +15,8 @@ and a component gallery screen cost about 560 s there against 12 s unsanitized, 
   request to `master` runs the complete set on its own commit.
 - Risk management: the residual risk is a defect found after merge instead of before. It is bounded by the run after
   every push to `develop` (all toolchains) and the nightly complete run (sanitizers).
-- IEC 62366: none. Cybersecurity: the failure reporter has `issues: write`, checks out nothing and runs on
-  `workflow_run`.
+- IEC 62366: none. Cybersecurity: the failure reporter has `issues: write` and, since #652, `actions: write`; it
+  checks out nothing and runs on `workflow_run`.
 - Nothing here establishes certification or compliance.
 
 ## Decision
@@ -36,7 +36,9 @@ and a component gallery screen cost about 560 s there against 12 s unsanitized, 
 4. **On demand**: `gh workflow run <workflow> --ref <branch>` runs the complete set for a branch. A change to binary
    parsing or to memory ownership should be run through `sanitizers.yml` this way before merge.
 5. **Failures nobody is watching are reported.** A failed run on `develop`, after a push or nightly, opens an issue
-   assigned to the maintainer, or comments on the open one (the `report-ci-failure` workflow).
+   assigned to the maintainer, or comments on the open one (the `report-ci-failure` workflow). Since #652 a run whose
+   only unfinished jobs never had a runner is run again first, twice at most: GitHub cancels such a job after 15 minutes
+   in the queue, which says nothing about the commit and leaves it unchecked there.
 6. **The sanitized rendered-truth tests leave out the theme variants** of each screen, as they already left out the
    pseudo-locale gates. A theme changes colours, not code paths; every theme is still verified unsanitized on every
    toolchain, and the base screen and its right-to-left variant stay sanitized.
@@ -77,7 +79,7 @@ and a component gallery screen cost about 560 s there against 12 s unsanitized, 
 
 ## References
 - `tools/ci/classify_changes.py`; the `changes` and `report-ci-failure` workflows under `.github/workflows/`.
-- Issues #584, #386.
+- Issues #584, #386, #652.
 
 ## Approval
 - **Decision Date**: 2026-12-10

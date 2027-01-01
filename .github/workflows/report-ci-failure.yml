@@ -4,8 +4,14 @@ name: Report CI Failure
 # run after a merge or in the nightly complete run. Nobody is looking at those, so a failure opens an
 # issue, or adds a comment to the one already open for that workflow.
 #
+# A job GitHub never gave a runner is not such a failure (#652): it ends `cancelled` after 15 minutes of
+# queueing, with no step run, and the run ends `failure`. It says nothing about the commit, and leaves it
+# unchecked. When nothing else went wrong, those jobs are run again, twice at most; then the report is made
+# and says so.
+#
 # workflow_run always uses the default branch's copy of this file. Nothing is checked out and no code
-# of the failed run is executed, which is why the write permission is here and nowhere else.
+# of the failed run is executed here, which is why this job may hold the write permissions.
+# tools/ci/test_report_ci_failure.py runs the script below against a stand-in for `gh`.
 
 on:
   workflow_run:
@@ -38,8 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write
+      actions: write  # to run a job again that never had a runner
     steps:
-    - name: Report the failed run
+    - name: Report the failed run, or run again what never ran
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
@@ -47,11 +54,25 @@ jobs:
         EVENT: ${{ github.event.workflow_run.event }}
         SHA: ${{ github.event.workflow_run.head_sha }}
         URL: ${{ github.event.workflow_run.html_url }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         ASSIGNEE: ambroise-leclerc
       run: |
         set -euo pipefail
+        # Every job that did not pass, and whether it ever had a runner.
+        jobs="$(gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}/jobs?per_page=100" \
+          | jq -s '[.[].jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+                    | {name, conclusion, unstarted: (.conclusion == "cancelled" and (.steps | length) == 0 and (.runner_id // 0) == 0)}]')" \
+          || jobs='[]'  # the report is made without the list rather than not at all
+        if [ "$ATTEMPT" -lt 3 ] && jq -e 'length > 0 and all(.unstarted)' <<< "$jobs" > /dev/null; then
+          echo "No job of attempt ${ATTEMPT} failed; running again what never had a runner."
+          if gh run rerun "$RUN_ID" --failed; then
+            exit 0
+          fi
+        fi
         title="CI failure on develop: ${WORKFLOW}"
         body="The ${EVENT} run of ${WORKFLOW} failed on ${SHA}: ${URL}"
+        body+="$(jq -r 'map("\n- " + .name + ": " + (if .unstarted then "never given a runner" else .conclusion end)) | add // ""' <<< "$jobs")"
         existing="$(gh issue list --state open --limit 500 --json number,title \
           | jq -r --arg title "$title" 'map(select(.title == $title)) | first | .number // empty')"
         if [ -n "$existing" ]; then
